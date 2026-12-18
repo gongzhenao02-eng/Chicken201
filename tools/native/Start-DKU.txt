@@ -1,0 +1,49 @@
+DKU Online  ·  水岸十六景 33  /  Sixteen Views
+独立网页体验  /  Local Web edition
+
+O  打开水岸十六景。M 看取景点和步行路线，T 切换鸟瞰，空格自动导览，P 保存纯景。
+   点「步行去这里」回到玩家位置，跟随指引前往目标。Esc 返回，自由漫游保持原位置。
+   Explore the views. M opens the atlas, T changes height, Space starts the tour and P saves a PNG.
+   Choose Walk here to follow the route on foot. Esc returns to your original position.
+   观景时，按 A 看全校，R 环绕，C 换季，H 净屏。点「高清」单独渲染大图。
+   In a view, A shows campus, R orbits, C changes season, H hides controls. HD renders a larger still.
+   点建筑可查详情。要自动沿路前进，选「辅助步行」。按方向键可接管。室外双击可行走地面也能出发。
+   Tap a building for details. Use Auto walk or double-click a walkable surface. Move to take control.
+   只看图集可直接打开 http://127.0.0.1:4173/native/?album=1 试试左右拖动对比四季。
+   Add ?album=1 to the local address for a lightweight gallery with a seasonal comparison.
+I  打开三条漫游路线。跟随路线，到达后按 Q 收录校园来信。
+   Choose a walk. Follow the trail and press Q at a view to collect a letter.
+Z  前往田径场西侧起跑线，选「开始单圈计时」，向任意方向跑一圈。
+   Follow directions to the west straight. Start a lap and run either way.
+R  查找楼栋。试试 AB1087 或 IB1046，进楼后核对楼层图。
+   Find buildings by room code. Check the floor plan once inside.
+
+1. 完整解压。在终端输入 node 和一个空格，再把 Start-DKU.cjs 拖进窗口按回车。
+   Extract the entire folder. Run node Start-DKU.cjs in that folder.
+2. 打开 http://127.0.0.1:4173/native/ 选择语言，点游客进入。
+   Choose your language, then enter as a guest. Leave the terminal open.
+3. WASD 或方向键移动，Shift 跑步，F 切换滑板，F7 看角色动作，F8 切换镜头，滚轮缩放。
+   Move with WASD or arrows. Shift runs, F toggles the board, F7 opens the studio, F8 changes lens.
+   按住鼠标左键或单指拖动校园画面转向，上下拖动调整俯仰。点罗盘或按 Home 恢复朝北。
+   触屏摇杆轻推慢走，推到外圈奔跑，另一只手可同时转向。双指在场景内捏合缩放。
+   Drag the scene to turn and tilt. Tap the compass or press Home to reset north.
+   Use the stick to walk, push to the edge to run, and steer with your other hand. Pinch to zoom.
+   空格跳跃，C 冲刺，T 切换跟随和俯视。朝北时，出生点左前方是台阶和矮栏。
+   Space jumps, C dashes, T swaps follow and overhead views. Try the raised steps northwest of spawn.
+   U 换装，Y 打开心情和动作轮盘，P 保存邮戳明信片。双人合拍使用本地搭档。穿搭按本机身份和角色保存。
+   U opens the wardrobe, Y opens the expression wheel, P saves a postcard. Pair poses use a local partner.
+   F7 可切换插画背景或校园实景。选择动作后左右拖动查看造型，滚轮拉近，移动即可退出。
+   F7 offers a painted backdrop or campus scenery. Pick a pose, drag to turn and scroll to zoom in. Move to exit.
+4. Q 互动，M 地图，H 隐藏界面，N 切换时段。推荐保留动态画质。关闭本地服务按 Ctrl+C。
+   Q interacts, M opens the map, H hides the HUD, N changes light. Ctrl+C stops the host.
+
+需要 Node.js。无需 npm 安装依赖或 Java。首次加载请等离线文件校验完成。
+静态包用于单人探索。账号、联机、社区写入和在线公告请用完整服务版。
+Node.js only. This edition serves local assets for solo exploration. Accounts, live services and
+multiplayer require the separate server edition. Locations and directions are for in-game use.
+
+若 4173 被占用，可先设置 DKU_PORT 为 1024–65535 之间的空闲端口；启动器会打印实际地址。
+If 4173 is occupied, set DKU_PORT to a free port from 1024 to 65535; the launcher prints the URL.
+
+在「今日 → 校园设置 → 时光与声音」切换天气和季节。H 隐藏界面，F2 拍照。
+Choose weather and season in Light and sound. H toggles the HUD. F2 takes a snapshot.

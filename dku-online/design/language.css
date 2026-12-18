@@ -1,0 +1,56 @@
+html[data-language-pending] body>:not(.wj-gate){visibility:hidden!important}
+html[data-language-pending],dialog.wj-gate{background:linear-gradient(175deg,#174846,#0b2839)}
+dialog.wj-gate,dialog.wj-gate *{box-sizing:border-box}
+dialog.wj-gate{
+  position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  border:0;border-radius:0;box-shadow:none;color:white;overflow:hidden;
+  padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));
+  font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+dialog.wj-gate[open]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px}
+dialog.wj-gate::backdrop{background:#10353e;backdrop-filter:none}
+.wj-gate .locale-heading{flex:none;text-align:center}
+.wj-gate .locale-heading strong{display:block;font:700 clamp(26px,4.5vh,36px)/1.15 system-ui;letter-spacing:-.045em;color:#fff}
+.wj-gate .locale-heading span{display:block;font-size:15px;margin-top:8px;color:#d3e6e6}
+.wj-gate .locale-list{
+  flex:0 1 auto;min-height:0;width:min(100%,340px);overflow:auto;overscroll-behavior:contain;
+  background:#fafbfc;border-radius:16px;scrollbar-width:thin;scrollbar-color:#a9bdc5 transparent;
+  scroll-padding-block:6px;color:#152338;
+}
+.wj-gate .locale-list button{
+  display:block;position:relative;width:100%;min-height:clamp(44px,6dvh,54px);
+  margin:0;padding:10px 44px;border:0;border-radius:0;background:transparent;color:inherit;
+  font:500 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  letter-spacing:normal;text-align:center;cursor:pointer;box-shadow:none;white-space:normal;
+}
+.wj-gate .locale-list button+button{border-top:1px solid #e1e6eb}
+.wj-gate .locale-list button:hover{background:#eaf1fb}
+.wj-gate .locale-list button[aria-pressed=true]{color:#fff;background:#096ada;font-weight:650;border-color:transparent}
+.wj-gate .locale-list button[aria-pressed=true]::after{
+  content:"";position:absolute;top:calc(50% - 8px);right:22px;width:7px;height:13px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+.wj-gate .locale-list button:focus-visible{outline:2px solid #125aa7;outline-offset:-4px}
+.wj-gate .locale-list button[aria-pressed=true]:focus-visible{outline-color:#fff}
+.wj-gate .locale-close{
+  position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-end:14px;width:44px;height:44px;
+  padding:0;background:transparent;border:none;border-radius:50%;font:400 28px/1 system-ui;color:#fff;cursor:pointer;
+}
+.wj-gate .locale-close:hover{background:#ffffff1c}
+@media(max-height:660px){
+  dialog.wj-gate[open]{gap:12px;padding-block:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-bottom))}
+  .wj-gate .locale-heading span{margin-top:3px}
+}
+@media(max-height:610px){
+  dialog.wj-gate[open]{gap:8px;padding-block:12px}
+  .wj-gate .locale-heading span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .wj-gate .locale-close{top:5px}
+}
+.wj-switch,#wj-conflict button{font:500 15px system-ui;cursor:pointer;min-height:44px;padding:.6em 1em;color:white;background:#123e45;border:0;border-radius:12px}
+body>.wj-switch{position:fixed;z-index:40;right:12px;bottom:12px}
+body[data-section]>.wj-switch{bottom:calc(76px + env(safe-area-inset-bottom));font-size:.85rem}
+dialog>.wj-switch{margin:.5rem 1rem}
+#wj-conflict{position:fixed;bottom:0;left:0;right:0;z-index:5000;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:10px 14px;background:#123e45;color:#fff}
+#wj-conflict button{border:1px solid #fff9}
+body[data-page=profile] .hero-copy h1{font-size:clamp(2.1rem,6vw,5rem);overflow-wrap:anywhere}
+body[data-page=profile] .card{min-width:0;overflow-wrap:anywhere}
