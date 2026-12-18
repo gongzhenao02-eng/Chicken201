@@ -1,0 +1,86 @@
+// family41 == 0 for low perennial beds, 1..7 for the surveyed crown
+// families in bloom.py, 8 for the magnolia flower mesh. p is the rotated
+// offset in world metres so the sun-facing side stays fixed across instances.
+vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
+    vec3 c=pigment;
+    float sunlit=(1.-cap28.w)*(1.-cloud28.x*.81);
+    if(leaf>.5){
+        float lift=smoothstep(.28,4.87,p.y);
+        float sideSun=smoothstep(-1.76,1.92,dot(p.xz,sun28.xz));
+        float seed=.5+.5*sin(dot(origin.xz,vec2(2.17,.873)));
+        float sunFace=lift*(.26+.74*sideSun);
+        bool green=c.g>max(c.r*.88,c.b*1.09);
+        if(green){
+            float v=dot(c,vec3(.24,.68,.08));
+            // A cool canopy interior, with translucent outer foliage.
+            vec3 summer=mix(c*vec3(.765,.892,.867),vec3(.675,1.057,.619)*v,.18);
+            if(family41==4. || family41==5.)summer*=vec3(.897,.945,1.066);
+            if(family41==2.)summer*=vec3(.94,1.025,1.06);
+            // Distinct mantle and shaded inner wood. Distant crowns retain
+            // their silhouette without an extra texture or wind pass.
+            float shoot43=.5+.5*sin(dot(p,vec3(4.77,5.81,-3.91))+6.28*seed);
+            float edge43=smoothstep(.12,2.41,length(p.xz));
+            summer*=mix(vec3(.744,.828,.883),vec3(1.05,1.003,.93),.58*edge43+.42*shoot43);
+            summer*=mix(vec3(.927,.997,1.03),vec3(1.092,.984,.899),seed);
+            // Light transmitted through a second layer of smaller shoots.
+            float speck44=sin(dot(p,vec3(13.21,7.14,-8.13))+seed*13.)*sin(dot(p,vec3(2.98,-9.44,11.91)));
+            float rim44=smoothstep(.34,.89,speck44)*sunFace*sunlit;
+            summer*=1.+.064*speck44+.053*shoot43-.046;
+            summer+=vec3(.065,.054,.009)*rim44;
+            if(family41==1.||family41==6.)summer*=vec3(.907,.954,.981);
+            c=summer;
+            if(era28.y==0.)c=mix(c,vec3(.825,1.226,.534)*v,.26+.31*lift);
+            if(era28.y==2.){
+                float turn=clamp(.49*seed+.35*lift+.16*sin(1.47*p.z+1.3*p.y),0.,1.);
+                vec3 ochre=mix(vec3(1.59,.805,.148),vec3(1.99,1.34,.231),turn);
+                vec3 russet=mix(vec3(1.126,.51,.162),vec3(1.76,.444,.098),turn);
+                if(family41==4.)c=ochre*(v+.043);
+                else if(family41==5.)c=mix(c,russet*(v+.041),.52+.46*turn);
+                else if(family41==7.)c=russet*(v+.038);
+                else if(family41==2. || family41==3.)c=mix(c,ochre*v,.11+.42*turn);
+                else c*=vec3(1.09,.92,.817);
+            }
+            if(era28.y==3.)c=mix(c*vec3(.71,.757,.813),vec3(.86,.773,.415)*v,family41<.5?.52:.091);
+            c*=mix(vec3(.49,.651,.767),vec3(1.163,1.097,.937),.41*lift+.59*sunFace);
+            c+=vec3(.039,.038,.006)*sunFace*sunlit*(.55+seed)*(1.+rim28.w);
+        }else if(family41==8. && c.r>c.g && c.b>c.g*.77){
+            c=mix(c,vec3(.981,.751,.715),.23*lift);
+            c*=.78+.236*sunFace;
+        }else{
+            c*=mix(vec3(.435,.507,.61),vec3(.95,.895,.781),.48*lift+.36*sideSun+.16*smoothstep(.0,.81,p.y));
+        }
+    }else{
+        c*=mix(vec3(.704,.771,.878),vec3(1.027,.997,.944),smoothstep(.0,1.41,p.y));
+    }
+    float humidity=cloud28.w;
+    float d=max(0.,dist-3.);
+    float fog=1.-exp(-d*(.00071+.0037*humidity+.020*humidity*humidity));
+    vec3 sky=mix(rim28.rgb,vec3(.83,.882,.896),.51*humidity*(1.-cap28.w));
+    c*=1.-cloud28.x*.26;
+    return mix(c,sky*sky,fog);
+}
+// Offsets in local metres. The wing root stays on the body. Birds bank in
+// a circle; butterflies dip over the same bed, ducks stay in their basin.
+vec3 fauna28(vec3 p,vec3 origin,float specimen){
+    if(era28.w<.01)return p;
+    float seed=dot(origin.xz,vec2(.583,.912));
+    float t=era28.x;
+    float a=t*.297+seed*.053;
+    if(specimen==1.){
+        float bend=sin(t*19.4+seed);
+        p.y+=abs(p.x)*(.62*bend+.14);
+        p.x*=1.-.211*abs(bend);
+        p+=vec3(.68*sin(3.2*a),.39*sin(5.3*a)+.134*sin(12.*a),.69*cos(4.*a));
+    }else if(specimen==2.){
+        float beat=sin(t*9.7+seed)*(.42+.39*sin(4.*a));
+        p.y+=abs(p.x)*(.3+beat)+p.x*.24;
+        float u=sin(a), v=cos(a);
+        p.xz=vec2(p.x*v-p.z*u,p.x*u+p.z*v);
+        p+=vec3(10.6*v,.91*sin(a*2.3),10.6*u);
+    }else if(specimen==3.){
+        float u=sin(a), v=cos(a);
+        p.xz=vec2(p.x*v-p.z*u,p.x*u+p.z*v);
+        p+=vec3(.866*v,.018*sin(3.2*t+seed),.866*u);
+    }
+    return p;
+}

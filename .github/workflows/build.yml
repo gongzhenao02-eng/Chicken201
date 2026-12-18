@@ -1,0 +1,251 @@
+name: Build playable game
+
+on:
+  push:
+    branches: [main, codex/campus-realism-art-pass, codex/campus-model-v3, codex/terrain-chunks, codex/south-gate-player-profiles]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_playable:
+        description: Upload the playable desktop package for download
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: runner.os == 'Linux'
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: runner.os == 'Linux'
+        with:
+          python-version: '3.12'
+      - name: Bake registered HD atlases
+        if: runner.os == 'Linux'
+        run: |
+          node --check dku-online/social-hub.js
+          python -m pip install Pillow==11.3.0
+          node tools/bake_oblique.mjs --hd
+      - name: Build self-contained resource JAR
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            java tools/Build.java --require-hd
+          else
+            java tools/Build.java
+          fi
+      - name: Compile startup check
+        shell: bash
+        run: javac -encoding UTF-8 -cp dist/DKU-Online.jar -d build/tests tests/*.java
+      - name: Test JAR outside the source folder
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/dku-isolated"
+          cp dist/DKU-Online.jar "$RUNNER_TEMP/dku-isolated/"
+          cp -R build/tests "$RUNNER_TEMP/dku-isolated/"
+          cd "$RUNNER_TEMP/dku-isolated"
+          if [ "$RUNNER_OS" = Windows ]; then
+            java -cp 'DKU-Online.jar;tests' StartupSmokeTest
+            java -cp 'DKU-Online.jar;tests' TileLoadQueueTest
+            java -cp 'DKU-Online.jar;tests' CampusGroundCacheTest
+            java -cp 'DKU-Online.jar;tests' WheelZoomTest
+            java -cp 'DKU-Online.jar;tests' AnnouncementTest
+            java -cp 'DKU-Online.jar;tests' DeveloperModeTest
+            java -cp 'DKU-Online.jar;tests' BuildingInteractionTest
+            java -cp 'DKU-Online.jar;tests' BuildingEntranceTest
+            java -cp 'DKU-Online.jar;tests' CharacterArtTest
+            java -cp 'DKU-Online.jar;tests' ResourceDirectoryTest
+            java -cp 'DKU-Online.jar;tests' GuideImageDisplayTest
+            java -Xmx350m -cp 'DKU-Online.jar;tests' LibraryCompanionTest
+            java -Xmx350m -cp 'DKU-Online.jar;tests' CompanionSystemsTest
+            java -cp 'DKU-Online.jar;tests' CampusCommunityTest
+            java -cp 'DKU-Online.jar;tests' LocalPlayerTest
+            java -cp 'DKU-Online.jar;tests' ClubInteractionTest 0
+            java -cp 'DKU-Online.jar;tests' MapReferenceTest
+            java -cp 'DKU-Online.jar;tests' CampusExpansionTest
+            java -cp 'DKU-Online.jar;tests' CampusCourtsTest
+            java -cp 'DKU-Online.jar;tests' StudySpacesTest
+            java -cp 'DKU-Online.jar;tests' GateWalkTest
+            java -cp 'DKU-Online.jar;tests' ChannelEntryTest
+            java -cp 'DKU-Online.jar;tests' CampusCalibrationTest
+            java -cp 'DKU-Online.jar;tests' DistrictCalibrationTest
+            java -cp 'DKU-Online.jar;tests' ModelRegistrationTest
+            java -cp 'DKU-Online.jar;tests' VegetationRenderTest
+            java -cp 'DKU-Online.jar;tests' GardenArtTest
+            java -cp 'DKU-Online.jar;tests' LibraryPavingTest
+            java -Xmx500m -cp 'DKU-Online.jar;tests' StreetPerspectiveTest
+          else
+            java -cp 'DKU-Online.jar:tests' StartupSmokeTest
+            java -cp 'DKU-Online.jar:tests' TileLoadQueueTest
+            java -cp 'DKU-Online.jar:tests' CampusGroundCacheTest
+            java -cp 'DKU-Online.jar:tests' WheelZoomTest
+            java -cp 'DKU-Online.jar:tests' AnnouncementTest
+            java -cp 'DKU-Online.jar:tests' DeveloperModeTest
+            java -cp 'DKU-Online.jar:tests' BuildingInteractionTest
+            java -cp 'DKU-Online.jar:tests' BuildingEntranceTest
+            java -cp 'DKU-Online.jar:tests' CharacterArtTest
+            java -cp 'DKU-Online.jar:tests' ResourceDirectoryTest
+            java -cp 'DKU-Online.jar:tests' GuideImageDisplayTest
+            java -Xmx350m -cp 'DKU-Online.jar:tests' LibraryCompanionTest
+            java -Xmx350m -cp 'DKU-Online.jar:tests' CompanionSystemsTest
+            java -cp 'DKU-Online.jar:tests' CampusCommunityTest
+            java -cp 'DKU-Online.jar:tests' LocalPlayerTest
+            java -cp 'DKU-Online.jar:tests' ClubInteractionTest 0
+            java -cp 'DKU-Online.jar:tests' MapReferenceTest
+            java -cp 'DKU-Online.jar:tests' CampusExpansionTest
+            java -cp 'DKU-Online.jar:tests' CampusCourtsTest
+            java -cp 'DKU-Online.jar:tests' StudySpacesTest
+            java -cp 'DKU-Online.jar:tests' GateWalkTest
+            java -cp 'DKU-Online.jar:tests' ChannelEntryTest
+            java -cp 'DKU-Online.jar:tests' CampusCalibrationTest
+            java -cp 'DKU-Online.jar:tests' DistrictCalibrationTest
+            java -cp 'DKU-Online.jar:tests' ModelRegistrationTest
+            java -cp 'DKU-Online.jar:tests' VegetationRenderTest
+            java -cp 'DKU-Online.jar:tests' GardenArtTest
+            java -cp 'DKU-Online.jar:tests' LibraryPavingTest
+            java -Xmx500m -cp 'DKU-Online.jar:tests' StreetPerspectiveTest
+            if [ "$RUNNER_OS" = Linux ]; then
+              java -Xmx600m -cp 'DKU-Online.jar:tests' HdCampusTest
+            fi
+          fi
+      - name: Test actual game window on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/dku-isolated"
+          xvfb-run -a java -cp 'DKU-Online.jar:tests' StartupSmokeTest --window
+          xvfb-run -a java -cp 'DKU-Online.jar:tests' BuildingEntranceTest --window
+          xvfb-run -a java -cp 'DKU-Online.jar:tests' CompanionWindowTest
+          xvfb-run -a java -cp 'DKU-Online.jar:tests' CampusCommunityTest --window
+          xvfb-run -a java -Xmx750m -cp 'DKU-Online.jar:tests' PlayerEntryWindowTest
+      - name: Preserve launcher permissions in download
+        if: >-
+          runner.os == 'Linux' && ((github.event_name == 'workflow_dispatch' && inputs.upload_playable) ||
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/south-gate-player-profiles')))
+        run: tar -czf DKU-Online.tar.gz -C dist .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: >-
+          runner.os == 'Linux' && ((github.event_name == 'workflow_dispatch' && inputs.upload_playable) ||
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/south-gate-player-profiles')))
+        with:
+          name: DKU-Online-playable
+          path: |
+            dist/DKU-Online.jar
+            DKU-Online.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Bundle the tested HD release
+        if: runner.os == 'Linux' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Desktop release:')
+        run: |
+          package=DKU-Online-Campus-Survey
+          if [ "$GITHUB_REF" = "refs/heads/codex/campus-model-v3" ]; then package=DKU-Online-V3; fi
+          mv dist "$package"
+          zip -qr "$package.zip" "$package"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: runner.os == 'Linux' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Desktop release:')
+        with:
+          name: tested-desktop
+          path: DKU-Online-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop-release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Desktop release:')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: tested-desktop
+      - name: Publish the tested revision as a downloadable desktop build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          package=DKU-Online-Campus-Survey
+          if [ "$GITHUB_REF" = "refs/heads/codex/campus-model-v3" ]; then package=DKU-Online-V3; fi
+          tag="desktop-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            release_flags=()
+            title="DKU Online · 高清校园斜俯视 × 落日鎏金"
+            notes="Offline HD Swing desktop package, tested before publishing. Requires Java 17 or newer. Shift+N toggles neutral daylight. N toggles night."
+            if [[ "$GITHUB_REF" == "refs/heads/main" && "$(git log -1 --format=%s)" == "Desktop release: integrate campus profiles and four-direction view" ]]; then
+              release_flags=(--latest)
+              title="DKU Online V3 · 南门登录与四向校园"
+              notes="离线 Java Swing 版，含南门登录、本机档案、六位主角、原地换角、四向行人视角、图书馆细节及星球讨论区。保留高清校园、日历、论坛、个人计划、学校预约入口和旧游客档。需 Java 17 或更新版本，完整解压后按 README 启动。"
+            fi
+            if [ "$GITHUB_REF" = "refs/heads/codex/campus-realism-art-pass" ]; then
+              release_flags=(--prerelease --latest=false)
+              title="走进昆杜的一天 · 校园实景校准"
+            fi
+            if [ "$GITHUB_REF" = "refs/heads/codex/campus-model-v3" ]; then
+              release_flags=(--prerelease --latest=false)
+              title="DKU Online V3.0 · 模型校准校园"
+            fi
+            gh release create "$tag" "${release_flags[@]}" --target "$GITHUB_SHA" --title "$title" --notes "$notes" "$package.zip"
+          fi
+
+  window-performance:
+    needs: desktop-release
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      startsWith(github.event.head_commit.message, 'Desktop release: reuse native campus pixels')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: tested-desktop
+      - name: Compare the published baseline and tested build in virtual desktop windows
+        shell: bash
+        run: |
+          mkdir -p bench/{base,new,classes,results}
+          curl -fsSL --retry 2 https://github.com/gongzhenao02-eng/Chicken101/releases/download/desktop-7f3812ea713b/DKU-Online-Campus-Survey.zip -o bench/base.zip
+          unzip -jo bench/base.zip '*/DKU-Online.jar' -d bench/base
+          unzip -jo DKU-Online-Campus-Survey.zip '*/DKU-Online.jar' -d bench/new
+          javac -encoding UTF-8 -cp bench/base/DKU-Online.jar -d bench/classes tools/{CampusPlayBenchmark,RetinaRenderBenchmark}.java
+          failed=0
+          for scale in 1 2; do
+            for trial in 1 2 3; do
+              for variant in base new; do
+                name="$variant-$scale-$trial"
+                fullscreen=false
+                if [ "$scale" = 2 ]; then fullscreen=true; fi
+                xvfb-run -a -s '-screen 0 2560x1600x24' java -Xmx750m \
+                  "-Dsun.java2d.uiScale=$scale" "-Ddku.benchmark.fullscreen=$fullscreen" \
+                  -cp "bench/$variant/DKU-Online.jar:bench/classes" \
+                  CampusPlayBenchmark "bench/results/$name" "$scale" > "bench/results/$name.log" 2>&1 || failed=1
+              done
+            done
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: campus-window-timings
+          path: bench/results

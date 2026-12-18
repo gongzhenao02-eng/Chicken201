@@ -1,0 +1,146 @@
+// Node CPU import check. Decode and verify embedded image bytes with Pillow;
+// substitute only the image adapter. There is no GL context in this test.
+import {registerHooks} from 'node:module';
+import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {MeshoptDecoder} from '../../dku-online/vendor/meshopt_decoder.module.js';
+registerHooks({resolve(specifier,ctx,next){
+  if(specifier==='three')return {shortCircuit:true,url:new URL('../../dku-online/vendor/three.module.js',import.meta.url).href};
+  return next(specifier,ctx);
+}});
+globalThis.self=globalThis;
+let decoded=0;
+globalThis.createImageBitmap=async blob=>{
+  const child=spawnSync('python3',['-c','import sys,io;from PIL import Image; im=Image.open(io.BytesIO(sys.stdin.buffer.read())); im.load();print(im.width,im.height)'],{input:Buffer.from(await blob.arrayBuffer())});
+  assert.equal(child.status,0,child.stderr.toString());
+  const [width,height]=child.stdout.toString().trim().split(' ').map(Number);
+  decoded++;
+  return {width,height};
+};
+const {GLTFLoader}=await import('../../dku-online/vendor/GLTFLoader.js');
+const T=await import('three');
+await MeshoptDecoder.ready;
+let failed=0;
+const manager=new T.LoadingManager();
+manager.onError=()=>failed++;
+const loader=new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+const pack=JSON.parse(fs.readFileSync('build/native/public/campus.json'));
+const report=JSON.parse(fs.readFileSync('build/native/model.json'));
+const {addressPanes46}=await import('../../dku-online/native/surface.mjs');
+const reference=new Map();
+function paneParity(asset,source){
+  if(source){
+    const body=fs.readFileSync('build/native/public/panes46.bin');
+    const bytes=body.buffer.slice(body.byteOffset,body.byteOffset+body.length);
+    addressPanes46(asset,bytes,pack.facades46.parts);
+    assert.throws(()=>addressPanes46(asset,bytes.slice(0,-4),pack.facades46.parts),/Invalid pane/);
+  }
+  let count=0;
+  asset.scene.traverse(node=>{
+    if(!node.isMesh)return;
+    const assoc=asset.parser.associations.get(node);
+    if(!assoc)return;
+    const {meshes,primitives}=assoc;
+    const spec=asset.parser.json.meshes[meshes]?.primitives?.[primitives];
+    if(!spec)return;
+    const [name,kind,baked]=pack.finishes[spec.material];
+    if(kind!==9||baked||name==='OC | clear pavilion glass')return;
+    const {position,uv,uv1}=node.geometry.attributes;
+    const key=meshes+'/'+primitives;
+    assert(uv&&uv1&&uv.count===position.count&&uv1.count===position.count,key);
+    const bytes=[uv,uv1].map(a=>Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength));
+    if(source)reference.set(key,bytes);
+    else assert.deepEqual(bytes,reference.get(key),key);
+    count++;
+  });
+  assert.equal(count,pack.facades46.parts);
+  if(!source)console.log('PASS facade streams, identical web and native addresses on',count,'primitives');
+}
+async function inspect(path,source){
+  const b=fs.readFileSync(path);
+  const asset=await loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+  const {scene}=asset;
+  const pivot=new T.Vector3(...pack.library.pivot);
+  let meshes=0,triangles=0;
+  scene.traverse(o=>{
+    if(source&&o.userData['Campus group']===pack.library.group){
+      o.position.sub(pivot).multiplyScalar(pack.library.factor).add(pivot);
+      o.scale.multiplyScalar(pack.library.factor);
+      o.updateMatrix();
+    }
+    if(!o.isMesh)return;
+    const n=o.isInstancedMesh?o.count:1;
+    meshes+=n;
+    triangles+=n*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+  });
+  if(source){
+    // Multiple materials may give a child the generated name of a different
+    // authored tier. Verify the GLTF metadata used by the Web client.
+    const expected=new Set(pack.fieldReplace),found=[];
+    scene.traverse(o=>{
+      if(o.userData['Campus group']==='Athletics grandstand'&&expected.has(o.userData.name))found.push(o.userData.name);
+    });
+    assert.equal(expected.size,20);
+    assert.equal(found.length,expected.size);
+    assert.deepEqual(new Set(found),expected);
+    console.log('PASS Three.js grandstand metadata, 20 distinct authored nodes');
+  }
+  const bounds=new T.Box3().setFromObject(scene,true);
+  console.log(path,meshes,'primitive instances',triangles,'triangles',decoded,'cumulative images');
+  assert.equal(meshes,report.drawnPrimitives);
+  assert.equal(triangles,report.drawnTriangles);
+  assert.equal(failed,0);
+  paneParity(asset,source);
+  if(source)await verifyDistance(asset);
+  return bounds;
+}
+const a=await inspect('dku-online/assets/dku-campus.glb',true);
+const b=await inspect('build/native/app/campus.bin',false);
+console.log('Bounds delta (m)',a.min.distanceTo(b.min),a.max.distanceTo(b.max));
+assert(a.min.distanceTo(b.min)<.05&&a.max.distanceTo(b.max)<.05);
+assert.equal(decoded,report.images*2);
+
+// Exercise the live Three.js group switch in both directions, including the
+// dead band where a camera moving back and forth must retain its current LOD.
+async function verifyDistance(asset){
+  const {districts}=await import('../../dku-online/native/distance36.mjs');
+  const saved=globalThis.fetch,groupCount=pack.lod36.groups.length;
+  const nearNodes=new Set(pack.lod36.groups.flatMap(g=>g[2]));
+  assert.equal(nearNodes.size,pack.lod36.groups.reduce((n,row)=>n+row[2].length,0));
+  assert.equal(groupCount,28);
+  try{
+    globalThis.fetch=async path=>{
+      assert.equal(path,'pack/horizon36.bin');
+      return new Response(fs.readFileSync('build/native/public/horizon36.bin'));
+    };
+    const adjust=await districts(loader,asset,pack,new T.MeshBasicMaterial());
+    const groups=asset.scene.children.slice(-groupCount-1,-1);
+    const layer=asset.scene.children.at(-1);
+    let triangles=0;
+    for(const [i,[label,key,ids,x,y,z,r]] of pack.lod36.groups.entries()){
+      const far=layer.getObjectByName(label),near=groups[i];
+      assert.equal(near.children.length,ids.length);
+      assert(near.children.every(n=>n.userData['Campus group']===key));
+      const geo=far.geometry,{position,normal,color,uv}=geo.attributes;
+      assert.equal(position.count,normal.count);
+      assert.equal(position.count,uv.count);
+      assert.equal(color.count,uv.count);
+      const center=new T.Vector3(x,y,z),v=new T.Vector3();
+      for(let j=0;j<position.count;j++){
+        assert(Math.abs(v.fromBufferAttribute(normal,j).length()-1)<.002);
+        assert(v.fromBufferAttribute(position,j).distanceTo(center)<r+.005);
+        assert(uv.getX(j)>=0&&uv.getX(j)<=11&&Number.isInteger(uv.getX(j)));
+      }
+      assert(geo.index.array.every(a=>a<position.count));
+      triangles+=geo.index.count/3;
+      for(const [offset,expected,range=134] of [[-30,false],[5,false],[11,true],[0,true],[-11,false],[11,true],[500,false,0]]){
+        adjust(new T.Vector3(x+r+134+offset,y,z),range);
+        assert.equal(far.visible,expected,label);
+        assert.equal(near.visible,!expected,label);
+      }
+    }
+    assert(groups.every(o=>o.visible)&&layer.children.every(o=>!o.visible));
+    console.log('PASS distance switching, original restoration, class and geometry',groupCount,nearNodes.size,triangles);
+  }finally{globalThis.fetch=saved;}
+}

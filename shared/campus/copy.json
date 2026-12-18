@@ -1,0 +1,217 @@
+{
+  "lookouts": ["水岸二十景", "Twenty views"],
+  "shoreBusy": ["请先回到室外，结束计时或离开同行房间，再打开二十景。", "Return outdoors and finish your lap or leave your room first."],
+  "shoreWait": ["正在载入校园，请稍后再试。", "The campus is loading. Try again shortly."],
+  "boot": [
+    "水庭手记",
+    "Water Court"
+  ],
+  "start": [
+    "游客进入",
+    "Continue as guest"
+  ],
+  "where": [
+    "南门 · 校园漫游",
+    "South Gate · Campus walk"
+  ],
+  "help": [
+    "方向键或 WASD 行走，Shift 跑步，Q 互动，Tab 地图，N 昼夜，F8 镜头，F2 拍照。",
+    "Walk with WASD or arrows. Shift to run, Q to interact, Tab for map, N for light, F8 for camera, F2 for photo."
+  ],
+  "indoor": [
+    "室内示意 · 一层",
+    "Interior guide · Floor 1"
+  ],
+  "search": [
+    "搜索地点、社团、人物或资源",
+    "Search places, clubs, people or resources"
+  ],
+  "star": [
+    "收藏",
+    "Save"
+  ],
+  "unstar": [
+    "已收藏 · 取消收藏",
+    "Saved · Remove bookmark"
+  ],
+  "saved": [
+    "本机收藏",
+    "Device bookmarks"
+  ],
+  "clubs": [
+    "社团名册",
+    "Club directory"
+  ],
+  "sit": [
+    "坐下看看",
+    "Sit down"
+  ],
+  "pet": [
+    "摸摸猫",
+    "Pet the cat"
+  ],
+  "record": [
+    "记录风景",
+    "Record the view"
+  ],
+  "visit": [
+    "访问来源",
+    "Open source"
+  ],
+  "set": [
+    "在地图上查看",
+    "Show on map"
+  ],
+  "remove": [
+    "清除标记",
+    "Clear marker"
+  ],
+  "channels": [
+    "频道",
+    "Channels"
+  ],
+  "profile": [
+    "在线资料",
+    "Online profile"
+  ],
+  "online": [
+    "在线服务将在浏览器打开，关闭后可回到此处。",
+    "Online services open separately. Close that tab to return."
+  ],
+  "base": [
+    "在线校园根地址（HTTPS）",
+    "Online campus base URL (HTTPS)"
+  ],
+  "error": [
+    "无法读取或写入本机手记，原档已保留。",
+    "Local journal unavailable. Original retained."
+  ],
+  "offline": [
+    "离线包已校验",
+    "Offline pack verified"
+  ],
+  "gpu": [
+    "三维场景无法载入，仍可使用地图和资源。",
+    "3D unavailable. Map and resources remain available."
+  ],
+  "empty": [
+    "这里还没有记录。",
+    "No entries yet."
+  ],
+  "poster": [
+    "字章 · 海报缺失",
+    "Monogram · Poster unavailable"
+  ],
+  "plan": [
+    "添加本机计划",
+    "Add a local plan"
+  ],
+  "note": [
+    "写下计划或私人笔记",
+    "Write a plan or a private note"
+  ],
+  "done": [
+    "完成",
+    "Done"
+  ],
+  "scene": [
+    "视角",
+    "View"
+  ],
+  "sky": [
+    "时段",
+    "Lighting"
+  ],
+  "back": [
+    "返回",
+    "Back"
+  ],
+  "choose": [
+    "选择角色",
+    "Choose avatar"
+  ],
+  "go": [
+    "继续探索",
+    "Resume"
+  ],
+  "picture": [
+    "拍照",
+    "Capture"
+  ],
+  "import": [
+    "导入游客副本",
+    "Import guest copy"
+  ],
+  "locked": [
+    "当前为离线游客，管理功能不可用。",
+    "Management is unavailable to offline guests."
+  ],
+  "savedPhoto": [
+    "相片已保存至本机",
+    "Photo saved locally"
+  ],
+  "retry": [
+    "重试",
+    "Retry"
+  ],
+  "quiet": [
+    "减少动效",
+    "Reduce motion"
+  ],
+  "available": [
+    "可互动",
+    "Interact"
+  ],
+  "newsEmpty": [
+    "离线包没有公告快照。联网后可打开校园频道。",
+    "No offline notices are stored. Open campus channels when online."
+  ],
+  "accept": [
+    "开始任务",
+    "Begin quest"
+  ],
+  "notices": [
+    "全部公告",
+    "All notices"
+  ],
+  "events": [
+    "校园活动",
+    "Campus events"
+  ],
+  "ask": [
+    "问组织者",
+    "Ask the organizer"
+  ],
+  "crowds": ["校园行人和骑行者 · 本地模拟","Walkers and cyclists · Local simulation"],
+  "walkFull": ["当前存档无法写入，请先备份并检查存储空间。","Unable to save. Back up your journal and check available storage."],
+  "walkNear": ["到现场解锁这封信","Visit to reveal this letter"],
+  "walkComplete": ["本段已走完 · 试试另一条路线","Walk complete · Try a new trail"],
+  "roomNote": ["导航至楼栋入口。具体教室请核对楼层图或现场标识。","Directions end at the building. Check the floor plan or signs for your room."],
+  "pages": ["阅览室 · 轻轻翻页","Reading room · Turning pages"],
+  "court": ["体育馆 · 场地回响","Sports centre · Court echoes"],
+  "walkField": ["沿途观察","Field notes"],
+  "track": ["逐风 · 一圈挑战","Windward · One lap"],
+  "trackGuide": ["到田径场西侧的绿金格起跑线。开始后自动切换为步行，迈步开始计时。沿任意方向绕场一圈，按住 Shift 或把摇杆推到底奔跑。可冲刺，打开菜单不会停表。","Find the green and gold line on the west straight. Start on foot and move to begin timing. Run either way around the oval. Hold Shift or push the stick fully to run. Dashes are allowed. Menus do not pause the clock."],
+  "trackReady": ["准备好了 · 迈步起跑","Ready · Move to start"],
+  "trackStart": ["开始单圈计时","Start a lap"],
+  "trackEnd": ["结束本次挑战","Stop this attempt"],
+  "trackFailed": ["已结束 · 请全程徒步沿跑道完成一圈","Attempt ended · Stay on foot and follow the track"],
+  "trackFinish": ["完赛成绩","Lap time"],
+  "trackBest": ["个人最佳","Personal best"],
+  "trackSolo": ["离开联机房间后即可计时。","Leave the shared room to start a solo lap."],
+  "walks": ["水庭漫游","Campus walks"],
+  "nextView": ["前往下一景","Walk to next view"],
+  "walkHere": ["导航到这里","Guide me here"],
+  "moments": [
+    "校园十二景",
+    "Twelve Campus Views"
+  ],
+  "observe": [
+    "收录这一景",
+    "Collect this view"
+  ],
+  "observed": [
+    "已收录",
+    "Collected"
+  ]
+}

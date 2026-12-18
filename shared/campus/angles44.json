@@ -1,0 +1,18 @@
+{
+  "moment:water-pavilion-frame": {"eye":[-200.08,2.03,22.7],"at":[-200.09,1.72,-15.78],"fov":31,"note":["从水面正对四道弧顶，看看柱脚和倒影有没有对齐。","Face the four curved bays and follow the columns down into the water."]},
+  "moment:lakeside-windline": {"eye":[-211.3,1.77,-63],"at":[-211.25,1.6,-47],"fov":52,"note":["沿树下步道，找一找石阶开始转向湖面的地方。","Follow the shaded path to the first steps down to the lake."]},
+  "moment:west-court-after-rain": {"eye":[-238.7,1.7,-9.45],"at":[-235.21,1.79,9.73],"fov":53,"note":["把视线放低，看看沿岸的树影。","Look along the waterline beneath the trees."]},
+  "door:academic-building-east-fnyrvj": {"eye":[-36.3,1.64,75.17],"at":[-19.8,1.86,76.3],"fov":53,"note":["站到廊下，让顶上的横梁把视线引向尽头。","Follow the rhythm of the overhead beams to the end of the walk."]},
+  "moment:innovation-courtyard": {"eye":[-115.3,1.66,112.8],"at":[-99,2.6,114.68],"fov":52,"note":["贴近玻璃转角，看看檐下的细窄线条。","Follow the slender lines under the eaves at the glass corner."]},
+  "moment:observatory-open-sky": {"eye":[-236.8,1.67,141],"at":[-237,2.2,171],"fov":47,"note":["从林道向南看，银色穹顶落在树冠之间。","Look south to find the silver dome between the trees."]},
+  "moment:south-gate-first-light": {"eye":[166.11,1.68,241.45],"at":[165.91,3.67,178.34],"fov":46,"note":["从进校的第一段路，沿树影向前望。","Look down the first stretch of path inside the gate."]},
+  "moment:tower-between-classes": {"eye":[141,2.45,199],"at":[165,13,143],"fov":47,"note":["沿草坪边缘回望塔身，留意它与建筑天际线的高度差。","Look up from the lawn at the tower above the roofline."]},
+  "moment:campus-axis-breath": {"eye":[152.4,1.79,146],"at":[160,1.9,96],"fov":54,"note":["顺着草坪长边看，远端的建筑就在树梢后面。","Follow the long side of the lawn towards the distant buildings."]},
+  "moment:library-leaf-window": {"eye":[32.2,1.7,45.7],"at":[41,2.74,59.2],"fov":52,"note":["从门前铺地看向竖窗，石缝与窗框的方向在这里交汇。","Find the meeting of the stone joints and vertical window frames."]},
+  "door:administration-building-west-1cx3a7m": {"eye":[198.8,1.73,71.6],"at":[218,6,40],"fov":50,"note":["从西侧转角看过去，竖向遮阳片会慢慢重叠。","Look from the west corner to see the fins overlap."]},
+  "door:community-center-e-south-2mh8w3": {"eye":[140,1.81,-0.35],"at":[154,1.65,-7],"fov":50,"note":["沿着浅水池走，玻璃幕墙在水面上又延伸了一层。","Follow the narrow pool and watch the glass facade continue below the water."]},
+  "door:sports-complex-east-rib0o7": {"eye":[375.85,1.61,4.44],"at":[369.41,1.9,-0.78],"fov":51,"note":["从石岸这一角看喷泉，水面与檐口几乎平行。","Look past the fountain to the line of the eaves."]},
+  "moment:field-last-whistle": {"eye":[364.2,2.02,-162.3],"at":[373.6,3.6,-174.4],"fov":60,"note":["走到看台下，抬头看彩色座椅和两侧扶手。","Look up at the rows of coloured seats from the edge of the track."]},
+  "moment:north-gate-departure": {"eye":[354.57,4.7,-229],"at":[334.5,3.28,-202],"fov":53,"note":["沿校园北缘望向场内，找一找转弯处的白色跑道线。","Look into the stadium from the north edge and trace the lane markings."]},
+  "moment:residence-evening-window": {"eye":[197,2.22,-138.5],"at":[205.5,7.93,-151.6],"fov":63,"note":["走进宿舍庭院，抬头看红色窗框下的斜撑。","Look up at the diagonal braces under the red window bays."]}
+}

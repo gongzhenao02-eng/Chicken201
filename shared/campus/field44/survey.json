@@ -1,0 +1,135 @@
+{
+  "sourceHash": "9086176f30fc1ca5af467f0cae33e3bc654fd476d15ade49e8fb94dab5f2676a",
+  "zones": {
+    "sport": {
+      "group": "Phase 1 | Open Basketball and Pickleball",
+      "parts": [
+        "Phase1Court | 01 Blue modular tile deck",
+        "Phase1Court | 02 Charcoal basketball area",
+        "Phase1Court | 03 Terracotta painted keys",
+        "Phase1Court | 04 White basketball markings",
+        "Phase1Court | 06 Blue backboard stanchions",
+        "Phase1Court | 07 Yellow goal cantilevers",
+        "Phase1Court | 08 Framed clear backboards",
+        "Phase1Court | 09 Backboard frames",
+        "Phase1Court | 10 Backboard white targets",
+        "Phase1Court | 11 Steel hoops",
+        "Phase1Court | 12 Hanging basketball nets",
+        "Phase1Court | 05 Yellow pickleball markings",
+        "Phase1Court | 17 Fence posts and rails",
+        "Phase1Court | 19 Green diamond wire mesh",
+        "Phase1Court | 18 Swing gate frame",
+        "Phase1Court | 20 Outdoor floodlight masts",
+        "Phase1Court | 21 Double lamp housings",
+        "Phase1Court | 22 Silver lamp lenses"
+      ],
+      "triangles": 15166,
+      "sha256": "e117b28427b9bc5c20c14940a0c8251ddc6d5e8d00633bf6e7f2021ddd31d18a"
+    },
+    "nets": {
+      "group": "Athletics | Football goal frames and nets",
+      "parts": [
+        "ATH GOAL | 03 | Open mesh white goal nets"
+      ],
+      "triangles": 8424,
+      "sha256": "364b6f79ae255c7c91e3ad43adc4aaf8c6f5fb62d5cd0b107d830403eaf53849"
+    },
+    "entry": {
+      "group": "Library | Entry Apron Granite Overlay",
+      "parts": [
+        "Library Arrival | 01 Dark sand-bedded joints / sand joints",
+        "Library Arrival | 02 Stone coursing / graphite",
+        "Library Arrival | 02 Stone coursing / warm",
+        "Library Arrival | 02 Stone coursing / silver",
+        "Library Arrival | 02 Stone coursing / ash",
+        "Library Arrival | 02 Stone coursing / pearl",
+        "Library Arrival | 03 Recessed tree wells / tree well aggregate"
+      ],
+      "triangles": 6346,
+      "sha256": "6c5499bb03ba57dad56a95905a33b7c03931e458892775f7b034aee33bf4b6c1"
+    },
+    "north": {
+      "group": "Academic Quad | North tree court hardscape",
+      "parts": [
+        "North Quad Court | 01 Blue granite setts",
+        "North Quad Court | 02 Limestone border course",
+        "North Quad Court | 03 Flush stone tree collars",
+        "North Quad Court | 04 Permeable aggregate in wells"
+      ],
+      "triangles": 2356,
+      "sha256": "51c17a6b4ef35ae3e83c83e17a5caf3b972e77cc573cd2b93a9fdaea2396ada9"
+    },
+    "south": {
+      "group": "Academic Quad | South tree court hardscape",
+      "parts": [
+        "South tree court | 01 Permeable paving",
+        "South tree court | 02 Pale header course",
+        "South tree court | 03 Segmented well rims",
+        "South tree court | 04 Gravel wells around trunks"
+      ],
+      "triangles": 1410,
+      "sha256": "a82a623ec3a50ac7171b733a769ec9cd9ea7906f7531fa35f9de301ca56163dc"
+    },
+    "basin": {
+      "group": "CC PLAZA | Reflecting pool and frontage",
+      "parts": [
+        "CC PLAZA | 01 Basin rim | shadow bed",
+        "CC PLAZA | 02 Basalt coping | narrow jointed stone",
+        "CC PLAZA | 03 Wet edge | inner liner",
+        "CC PLAZA | 04 Water | continuous rippled rectangle",
+        "CC PLAZA | 05 Paving | pool promenade joint substrate",
+        "CC PLAZA | 05 Paving | pool promenade",
+        "CC PLAZA | 06 Paving | bridge-side apron joint substrate",
+        "CC PLAZA | 06 Paving | bridge-side apron",
+        "CC PLAZA | 07 Paving | east access apron joint substrate",
+        "CC PLAZA | 07 Paving | east access apron",
+        "CC PLAZA | 08 Drain | perimeter channel joint",
+        "CC PLAZA | 08 Drain | perimeter grates",
+        "CC PLAZA | 09 Lights | base shoe",
+        "CC PLAZA | 09 Lights | dark short bollard",
+        "CC PLAZA | 09 Lights | recessed lens",
+        "CC PLAZA | 09 Lights | black cap"
+      ],
+      "triangles": 21442,
+      "sha256": "01669135ee7e659249475ec22e61bc589be65762ca15d5657877bc482ef6ca1b"
+    },
+    "jet": {
+      "group": "Sports Complex | East fountain stone apron",
+      "parts": [
+        "SC Apron | Mortared set and flush edges",
+        "SC Apron | Staggered flamed-stone slabs"
+      ],
+      "triangles": 3176,
+      "sha256": "8875da5214e414cb07f74227f178a7e777603e6f0e6aa197f305405850831dd3"
+    },
+    "arrival": {
+      "group": "Visitor Center | Pale Arrival Plaza Granite",
+      "parts": [
+        "VC apron | flush joint bed",
+        "VC apron | staggered granite slabs"
+      ],
+      "triangles": 1962,
+      "sha256": "92c2fc622235e9dabaac37292f5d04f2e01c4c9f3e20b7b46bf5844df55ff57f"
+    },
+    "shrubs": {
+      "group": "Visitor Center | South arcade shrub borders",
+      "parts": [
+        "VC Beds | Dark soil substrate",
+        "VC Beds | Recessed border bedding",
+        "VC Beds | Low stone edge bands",
+        "VC Beds | Compact inner shrub canopy",
+        "VC Beds | Layered broadleaf shrub foliage"
+      ],
+      "triangles": 54100,
+      "sha256": "1f589d79c8c672589b02b224c1ffda4191c364114cafe83ceb414be3200e6f24"
+    },
+    "shore": {
+      "group": "Phase 1 | North pond planted edge",
+      "parts": [
+        "North pond | Low aquatic leaf mats"
+      ],
+      "triangles": 13986,
+      "sha256": "b1678325dd0454033399e1b709208ea64876fda0e7e866a7c707dc658a91ea80"
+    }
+  }
+}

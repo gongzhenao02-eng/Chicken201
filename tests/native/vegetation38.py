@@ -1,0 +1,43 @@
+"""Regression checks for the photo-led V38 vegetation pass."""
+import json
+from pathlib import Path
+import struct
+
+
+data=json.loads(Path('build/native/public/campus.json').read_text())
+flora=data['iris']['campus']
+meta=data['vegetation38']
+
+counts=[len(flora['canopy'+str(i)]) for i in range(7)]
+assert counts==meta['crownCounts']
+assert sum(counts)>2000
+assert counts[2]<20, 'flowering trees must be place-specific, not random scatter'
+
+# Willows stay in the photographed water district.
+assert all(x < -135 and -112 < z < 96 for x,_,z,*_ in flora['canopy1'])
+
+# The dome avenue and residence district are dominated by upright deciduous
+# rows. A few evergreen anchors are allowed, but no willows are introduced.
+dome=[r for r in flora['canopy3'] if -270<r[0]<-205 and 96<r[2]<186]
+res=[r for r in flora['canopy4'] if 32<r[0]<272 and -245<r[2]<-43]
+assert len(dome)>=20 and len(res)>=150
+assert not any(-270<x<-205 and 96<z<186 for x,_,z,*_ in flora['canopy1'])
+assert not any(32<x<272 and -245<z<-43 for x,_,z,*_ in flora['canopy1'])
+assert counts[4]>500 and counts[5]>0 and counts[6]>0
+
+for key,minimum in [('v38Hedge',30),('v38Ground',20),('v38Clipped',9),('v38Grass',4)]:
+    assert len(flora[key])>=minimum,key
+raw=Path('build/native/public/iris.bin').read_bytes()
+size=struct.unpack_from('<I',raw,12)[0]
+glb=json.loads(raw[20:20+size])
+meshes={mesh['name'] for mesh in glb['meshes']}
+for key in ('v38Hedge','v38Ground','v38Clipped','v38Grass'):
+    assert key in meshes and 'far'+key in meshes
+for key in ('v40Azalea','v40Wetland'):
+    assert len(flora[key])==6 and key in meshes and 'far'+key in meshes
+assert len(flora['ginkgo'])>=60 and len(flora['petals'])>=5
+
+assert len(flora['fwLime'])>=400
+assert meta['newBracedTrees']>=350
+assert len(meta['evidence'])==4 and 'authored estimates' in meta['inference']
+print('PASS V38 vegetation zoning',counts,'with',meta['newBracedTrees'],'new photographed-row braces')

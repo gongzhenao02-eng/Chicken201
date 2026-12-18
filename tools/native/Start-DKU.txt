@@ -1,0 +1,71 @@
+DKU Online  ·  校园漫步 49  /  Campus Walk
+独立网页体验  /  Local Web edition
+V49  西门沿会议中心前场进入。湖心亭西侧的桥通往会议中心东门，过桥后沿岸向南转。
+     AB 西门朝向湖畔广场，沿四级石阶上行。校园环路沿北侧宿舍、体育场和南门延伸。
+     From the west arrival court, walk toward the Conference Center lobby.
+     Cross the bridge from the pavilion and turn south along the bank for the east entrance.
+     Visit the Academic Building's west stair or follow the ring road past the stadium.
+V45  按 O 进入取景，按 M 查看地图。17 西溪木桥，18 柳岸栈道，19 水亭露台，20 水廊栏杆。
+     取景时按 B 播放 40 秒水岸路线。空格暂停。
+     Within the gallery press B for the 40-second water tour. Space pauses playback.
+     Press O then M for the atlas. Select 17–20 for the creek, boardwalk, terrace and gallery.
+V44  按 O，选择湖心亭。按 V 从正面看四跨弧顶，用 L 依次切换日光、夕照和月夜。
+     二十景各有两个机位。切换机位会保留季节和光线。西南球场南北两端都能进入。
+     Press O to open the gallery. V changes the angle, L changes the light.
+     Both views at each stop share the same season, light and walking destination.
+V43  北路、宿舍庭院、看台和湖岸步道仍可沿原路线到达。
+     Follow the north road to the residence courts, the stands and the lakeside paths.
+     远近景自动切换，高清档保留原建筑。首次进场后继续校验离线资源。
+     Distant models switch automatically. High quality keeps the full architecture.
+     Wait for the offline check before closing the tab on the first visit.
+
+O  打开水岸二十景。M 看取景点和步行路线，T 切换鸟瞰，空格自动导览，P 保存纯景。
+   点「步行去这里」回到玩家位置，跟随指引前往目标。Esc 返回，自由漫游保持原位置。
+   Explore the views. M opens the atlas, T changes height, Space starts the tour and P saves a PNG.
+   Choose Walk here to follow the route on foot. Esc returns to your original position.
+   观景时，按 A 看全校，R 环绕，C 换季，H 净屏。点「高清」单独渲染大图。
+   In a view, A shows campus, R orbits, C changes season, H hides controls. HD renders a larger still.
+   点建筑可查详情。要自动沿路前进，选「辅助步行」。按方向键可接管。室外双击可行走地面也能出发。
+   Tap a building for details. Use Auto walk or double-click a walkable surface. Move to take control.
+   只看图集可直接打开 http://127.0.0.1:4173/native/?album=1 试试左右拖动对比四季。
+   Add ?album=1 to the local address for a lightweight gallery with a seasonal comparison.
+I  打开三条漫游路线。跟随路线，到达后按 Q 收录校园来信。
+   Choose a walk. Follow the trail and press Q at a view to collect a letter.
+Z  前往田径场西侧起跑线，选「开始单圈计时」，向任意方向跑一圈。
+   Follow directions to the west straight. Start a lap and run either way.
+R  可以查找北看台高排、天文台坡阶、蓝伞桌椅、创新楼水阶等 52 个新增步行点。
+   Search for Observatory rise, Blue parasol tables or Innovation water steps.
+   查找楼栋。试试 AB1087 或 IB1046，进楼后核对楼层图。
+   Find buildings by room code. Check the floor plan once inside.
+
+1. 完整解压。在终端输入 node 和一个空格，再把 Start-DKU.cjs 拖进窗口按回车。
+   Extract the entire folder. Run node Start-DKU.cjs in that folder.
+2. 打开 http://127.0.0.1:4173/native/ 选择语言，点游客进入。
+   Choose your language, then enter as a guest. Leave the terminal open.
+3. WASD 或方向键移动，Shift 跑步，F 切换滑板，F7 看角色动作，F8 切换镜头，滚轮缩放。
+   Move with WASD or arrows. Shift runs, F toggles the board, F7 opens the studio, F8 changes lens.
+   按住鼠标左键或单指拖动校园画面转向，上下拖动调整俯仰。点罗盘或按 Home 恢复朝北。
+   触屏摇杆轻推慢走，推到外圈奔跑，另一只手可同时转向。双指在场景内捏合缩放。
+   Drag the scene to turn and tilt. Tap the compass or press Home to reset north.
+   Use the stick to walk, push to the edge to run, and steer with your other hand. Pinch to zoom.
+   空格跳跃，C 冲刺，T 切换跟随和俯视。朝北时，出生点左前方是台阶和矮栏。
+   Space jumps, C dashes, T swaps follow and overhead views. Try the raised steps northwest of spawn.
+   U 换装，Y 打开心情和动作轮盘，P 保存邮戳明信片。双人合拍使用本地搭档。穿搭按本机身份和角色保存。
+   U opens the wardrobe, Y opens the expression wheel, P saves a postcard. Pair poses use a local partner.
+   F7 可切换插画背景或校园实景。选择动作后左右拖动查看造型，滚轮拉近，移动即可退出。
+   F7 offers a painted backdrop or campus scenery. Pick a pose, drag to turn and scroll to zoom in. Move to exit.
+4. Q 互动，M 地图，H 隐藏界面，N 切换时段。推荐保留动态画质。关闭本地服务按 Ctrl+C。
+   Q interacts, M opens the map, H hides the HUD, N changes light. Ctrl+C stops the host.
+
+需要 Node.js。无需 npm 安装依赖或 Java。首次加载请等离线文件校验完成。
+静态包用于单人探索。账号、联机、社区写入和在线公告请用完整服务版。
+Node.js only. This edition serves local assets for solo exploration. Accounts, live services and
+multiplayer require the separate server edition. Locations and directions are for in-game use.
+
+若 4173 被占用，可先设置 DKU_PORT 为 1024–65535 之间的空闲端口；启动器会打印实际地址。
+If 4173 is occupied, set DKU_PORT to a free port from 1024 to 65535; the launcher prints the URL.
+
+在「时光与声音」调整天气、季节和画质。走动时建议选「自动调节画质」，持续掉帧时可改选「轻量绘制」。
+按 O 找到实拍机位，按 H 隐藏界面。取景时点「高清」保存大图，无须一直开着高清绘制。
+Open Light and sound for weather, seasons and graphics. Use Adaptive quality while walking.
+For a larger still, press O, select a viewpoint and choose HD. H toggles the controls.

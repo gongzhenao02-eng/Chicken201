@@ -1,0 +1,420 @@
+"""Academic Building · the east water table and the two unequal surrounds.
+
+All plans are in campus metres, Z south. 4955 fixes the order of the bays.
+4959/4962 show that the small landing is an island, not stairs through water.
+4963/4966 show a third, glazed return, independent of the east pair.
+The project survey fixes the arc and the two axes. Other sizes are estimates.
+"""
+import math, random
+import numpy as np
+from fieldwork import box, quad, tile, tone
+
+NORTH=-20.90023
+ISLAND=34.9
+SOUTH=-74.61
+DECK=.64
+WATER=.608
+OUT=-59.16
+START=-17.31
+END=78.16
+SIDE=-8.805
+STONE='c3bfb5'
+MILK='eaece9'
+SILVER='b6c3c4'
+IRON='465359'
+BLACK='24343c'
+
+# Selecting old geometry by authored name avoids deleting similarly named
+# material primitives or changing the survey, UV identity, or model indices.
+RETIRED=[
+    'North entrance canopy','North entrance pier 548','North entrance pier 581',
+    'South entrance canopy','South entrance pier 661','South entrance pier 687',
+    'AB | Entry portals | pale stone cheeks','AB | Vestibules | door tracks and thresholds',
+    'AB | Vestibules | recessed door glazing','AB | Vestibules | push-pull hardware',
+    'AB | Plaza | entry landings and granite steps','AB | Plaza | accessible stair rails',
+    'AB | Plaza | recessed stair lights','AB | Plaza | low stone reflecting beds',
+    'FD2 | 01 | Soffit panel joints']
+
+# Half the original glazed arc at the 39 modelled mullions, reflected
+# across the central rib. A parabola left the bolts floating near the ends.
+RIBS=(-75.2053,-75.188,-75.1726,-75.1552,-75.109,-75.0589,-75.0088,-74.9356,
+      -74.8509,-74.768,-74.6679,-74.5523,-74.4367,-74.3115,-74.167,-74.0226,
+      -73.8723,-73.7009,-73.5294,-73.358,-73.1615,-72.965,-72.7685,-72.5566,
+      -72.3389,-72.1232,-71.894,-71.6609,-71.4259,-71.187,-70.9385,-70.6919,
+      -70.4415,-70.1872,-69.931,-69.6748,-69.4148,-69.1547,-68.8947)
+PITCH=63.12/38
+
+def wall(z):
+    u=min(38.,abs(z-7.89)/PITCH)
+    j=min(int(u),37)
+    return RIBS[j]+(RIBS[j+1]-RIBS[j])*(u-j)
+
+def inner(z):
+    if z<SIDE:return -63.92
+    if 17.1<=z<38.28:return -65.72
+    return wall(min(z,71.04))+.61
+
+def strips():
+    # Duplicate end knots at landings to get a square corner rather than a
+    # diagonal gap between two planes. All facing, water and slots share them.
+    for a,b in [(START,SIDE),(SIDE,17.1),(17.1,38.28),(38.28,71.04),(71.04,END)]:
+        zs=np.linspace(a,b,math.ceil((b-a)/1.21)+1)
+        for u,v in zip(zs,zs[1:]):
+            yield u,v,inner(u+.00001),inner(v-.00001)
+
+def wet(x,z):
+    return START<=z<=END and inner(z)<=x<=OUT
+
+def walkgrid(mask,x,z):
+    # The old freestanding letters and two forward columns obstructed the
+    # entrance axis. Reopen only their dry footprint, above the old plaza.
+    mask[(x>-66.3)&(x< -61.5)&(z>-31.2)&(z<START)]=1
+    # One continuous edge. Neither the submerged island nor the service
+    # portal is a shortcut to the lobby. Keep the exterior through lane.
+    dead=((z>START-.34)&(z<END+.36)&(x> -76)&(x<OUT+.39)&
+          ((z>SIDE-.12)|(x> -64.21)))
+    mask[dead]=0
+    mask[(x>-79.1)&(x< -69.15)&(z>72.46)&(z<79.16)]=1
+    # 4965 shows an open axis all the way to the crosswalk. The original
+    # tree and its collision disc both move to the grove behind the planter.
+    mask[(abs(x+74.8)<1.84)&(abs(z-84.7)<1.93)]=1
+    mask[(x+86.2)**2+(z-80.2)**2<.85**2]=0
+    mask[(x-194.4)**2+(z-17.736)**2<.56**2]=0
+    # The south flight and approach stop at the IB glass line. Preserve
+    # both door triggers as well as the clear through-path in front.
+    mask[(abs(x+149.547)<4.69)&(z>150.47)&(z<160.97)]=1
+    mask[(abs(x-339.409)<1.81)&(z> -8.9)&(z< -4.3)]=1
+    for a,b,w,d in [(-157.89,157.38,1.29,.51),(-155.74,154.53,.57,3.76),
+                    (-143.32,154.55,.41,1.83),(-145.65,153.,1.66,.57),
+                    (-116.1,15.7,1.31,1.31),(-116.1,27.72,1.31,1.31),
+                    (175.32,-8.42,.77,2.577),(183.24,-8.42,.77,2.577),
+                    (185.38,-9.14,.993,1.812),(202.28,-9.14,.994,1.812),
+                    (-105.02,17.54,1.32,.833),(-105.02,35.87,1.32,.833)]:
+        mask[(abs(x-a)<w)&(abs(z-b)<d)]=0
+    for a,b,w,d in [(-64.1,-14.51,.85,3.17),(-65.,-28.13,4.39,1.12),
+                    (-80.63,75.02,1.72,3.78),(-67.99,-32.66,1.09,.58),
+                    (-68.04,-9.14,1.13,.67),(-71.11,-14.8,1.48,3.22)]:
+        mask[(abs(x-a)<w)&(abs(z-b)<d)]=0
+
+def level(x,z):
+    if abs(x-179.28)<3.61 and -10.36<z< -5.56:return .177
+    if abs(x+149.547)<=5.96 and 149.38<=z<=157.47:
+        return .68 if z<154.77 else max(.045,.68-.106*(1+int((z-154.77)/.45)))
+    if abs(x-339.409)<7 and -10.41<z< -7.68:return .217
+    if -73.47<=x<=OUT and -33.2<=z<=SIDE:return DECK
+    if OUT<x<=OUT+5.6 and -31.66<z<START:
+        if z<-26.61:return DECK-.60*(x-OUT)/5.6
+        return max(.042,DECK-.15*(1+int((x-OUT)/1.4)))
+    if -79.1<=x<=-68.69 and 71.21<=z<=END:
+        return DECK if z<=75.36 else DECK-.15*(1+int((z-75.36)/.70))
+    if -80.2<=x<=-56.7 and -39<=z<=83:return .047
+    return None
+
+def heights(grid):
+    for i,j,k,l in [(-321,-212,-156,333),(-623,-574,597,631),(1328,1387,-42,-30),(702,733,-42,-21)]:
+        for a in range(i,j):
+            for b in range(k,l):
+                h=level(.25*a,.25*b)
+                if h is not None:grid[a*8192+b]=round(h*1000)
+
+def edge(s,x,z,X,Z,base,h,d,c):
+    length=math.hypot(X-x,Z-z)
+    dx=(Z-z)*d/(2*length);dz=(x-X)*d/(2*length)
+    pts=[(u+t*dx,y,v+t*dz)for y in [base,base+h]for u,v,t in
+         [(x,z,-1),(X,Z,-1),(X,Z,1),(x,z,1)]]
+    for f,k in [((0,1,5,4),.85),((2,3,7,6),.91),((4,5,6,7),1.01),
+                ((1,2,6,5),.8),((3,0,4,7),.8)]:
+        quad(s,c,[pts[i]for i in f],k,True)
+
+def pools(s,water,light):
+    for u,v,p,q in strips():
+        quad(water,'234147',[(p,WATER,u),(q,WATER,v),(OUT,WATER,v),(OUT,WATER,u)],1,True)
+        edge(s,p,u,q,v,.042,.568,.068,'394344')
+        edge(s,p-.14,u,q-.14,v,.532,.013,.254,'303b3a')
+        if SIDE<u+.0001<17.1 or 38.28<u+.0001<71.04:
+            edge(s,p-.42,u,q-.42,v,.012,.623,.311,'bbb9ad')
+        # The pool edge has no concrete lip above the water line.
+        edge(s,OUT,u,OUT,v,.042,.553,.044,'79766c')
+        edge(s,OUT,u,OUT,v,.572,.037,.049,'a19d90')
+        edge(s,OUT+.168,u,OUT+.168,v,.034,.009,.298,'2c3437')
+        if not light:
+            edge(s,OUT+.32,u,OUT+.32,v,.04,.019,.036,'858784')
+            box(s,IRON,OUT+.023,.334,u,.002,.531,.013)
+    for z,a,b in [(START,inner(START),OUT),(SIDE,inner(SIDE),-63.91),
+                  (17.1,inner(17.09),-65.72),(38.28,inner(38.29),-65.72),(END,inner(END),OUT)]:
+        edge(s,a,z,b,z,.032,.572,.051,'7e817d')
+    # Pale, shallow projecting island seen at the single white reveal.
+    box(s,'989991',-70.12,.315,27.69,8.76,.625,21.16)
+    tile(s,'d1ccbd',-70.12,.639,27.69,8.75,21.16)
+    for j in range(14):
+        tile(s,'999785',-70.12,.642,18.42+j*1.445,8.71,.017)
+    for j in range(13):
+        z=START+2.6+7.3*j
+        box(s,'6b7170',OUT+.173,.085,z,.274,.064,.36)
+        for h in range(7):tile(s,BLACK,OUT+.173,.118,z+.038*(h-3),.227,.017)
+        tile(s,'646969',OUT+2.65,.073,z,4.64,.042)
+    for j in range(24):
+        z=START+1.92+3.84*j
+        tile(s,'858583',OUT+4.2,.065,z,7.65,.109)
+
+def pebbles(s,n,light):
+    rng=random.Random(4962+n)
+    # Local reusable patch of river cobbles, under 0.1 m each.
+    for i in range(22 if light else 37):
+        for j in range(3 if light else 4):
+            u=(j+.5)*.282/(3 if light else 4)-.141
+            v=((i+.5+.21*(j%2))/(22 if light else 37)-.5)*2.74
+            r=rng.uniform(.031,.049)*(1.38 if light else 1.)
+            c=rng.choice(['4e5657','343a3a','505051','2a3033','5f6260','666664','353d44','424749'])
+            s.blob(c,(u+rng.uniform(-.011,.011),.048,v+rng.uniform(-.016,.016)),
+                   (r,r*.8,r*1.28),5 if light else 7,2 if light else 3,rng.random())
+
+def flight(s,x,z,wide,depth,south=False):
+    def rect(u,h,v,w,y,d,c):
+        if south:box(s,c,x+u,h,z+v,w,y,d)
+        else:box(s,c,x+v,h,z+u,d,y,w)
+    for i in range(4):
+        v=depth*(i+.5)
+        top=DECK-(i+1)*.15
+        width=wide+(.32 if south else .035)*i
+        centre=0. if south else -.0175*i
+        rect(centre,top/2,v,width,top,depth-.004,'aba99f')
+        rect(centre,top-.021,v,width+.021,.044,depth+.013,STONE)
+        rect(centre,top+.149,i*depth+.008,width,.025,.036,'d3cec2')
+        rect(centre,top+.122,i*depth+.003,width,.02,.015,'595a56')
+        for j in range(-4,5):
+            if abs(j*1.23)>width*.5:continue
+            rect(centre+j*1.23,top+.004,v,.014,.007,depth-.011,'777977')
+            if j%2==0:
+                rect(centre+j*1.23,top+.072,i*depth+.012,.271,.078,.016,'444949')
+                rect(centre+j*1.23,top+.072,i*depth+.023,.214,.031,.012,'ffe4a2')
+    def rail(u,v,h):return (x+u,h,z+v)if south else (x+v,h,z+u)
+    for u in ((-wide*.5+.31,wide*.5-.31)if south else (-wide*.5+.13,)):
+        for v in [-1.02,0.,depth*2,depth*4]:
+            y=.64-.6*max(0,v)/(depth*4)
+            s.reed(SILVER,rail(u,v,y-.06),rail(u,v,y+.88),.026,9)
+            s.disk(IRON,*rail(u,v,y+.012),.06,.023,n=10)
+        nodes=[(-1.18,1.38),(-1.18,1.479),(-1.13,1.516),(.03,1.516),
+               (4*depth,.916),(4*depth+.14,.889),(4*depth+.14,.784)]
+        for (v,h),(w,k)in zip(nodes,nodes[1:]):s.reed('c4cacc',rail(u,v,h),rail(u,w,k),.036,10)
+
+def doors(s,x,z,width,top,count,south=False,small=False):
+    def put(u,y,d,w,h,b,col):
+        if south:box(s,col,x+u,y,z+d,w,h,b)
+        else:box(s,col,x+d,y,z-u,b,h,w)
+    base=DECK
+    pitch=width/count
+    for j in range(count):
+        u=(j+.5)*pitch-width/2
+        put(u,(base+top)/2,0,pitch-.025,top-base,.051,'395567' if j%3 else '324d5d')
+        put(u,base+.096,.064,pitch,.128,.052,MILK)
+        put(u,base+1.25,.045,pitch,.066,.015,'89979e')
+        put(u,base+1.24,.054,.24,.048,.012,'23436c')
+        if small or j%3==0:
+            v=u+(.5*pitch-.133)*(-1 if j%2 else 1)
+            put(v,1.83,.114,.033,.748,.035,SILVER)
+            for y in (1.49,2.17):put(v,y,.086,.039,.028,.08,IRON)
+    for j in range(count+1):
+        u=j*pitch-width/2
+        put(u,(base+top)*.5,.024,.098,top-base,.136,'253c42')
+        put(u,(base+top)*.5,.099,.067,top-base,.04,MILK)
+        put(u-.03,(base+top)*.5,.126,.011,top-base,.013,'8f9da2')
+    put(0,top,.038,width+.11,.119,.194,MILK)
+    put(0,base+.023,.052,width+.18,.04,.244,'a2afb4')
+    put(0,base+.005,.769,width+.03,.017,1.17,'494c4b')
+    for j in range(10):put(0,base+.018,.21+j*.118,width-.1,.008,.02,'777872')
+
+def lobby(s):
+    z=NORTH
+    # Recessed dark bays in one broad white portal. No posts in front.
+    box(s,'b9b7ad',-66.51,.315,z,14.69,.625,24.19)
+    tile(s,'c1beb3',-66.51,DECK,z,14.69,24.19)
+    for j in range(16):tile(s,'888b89',-66.51,.644,z+(j-7.5)*1.49,14.67,.012)
+    for j in range(10):tile(s,'92948f',-59.5-j*1.4,.644,z,.015,24.18)
+    for sign in (-1,1):
+        u=z+sign*11.78
+        box(s,'cdd2ce',-70.79,2.39,u,5.63,3.52,.638)
+        box(s,MILK,-68.016,2.39,u+sign*.002, .145,3.51,.637)
+        for i in range(4):
+            box(s,'e6e8e5',-68.62-1.39*i,2.38,u+sign*.342,1.376,3.49,.06)
+        box(s,IRON,-70.08,3.911,u-sign*.324,3.56,.068,.04)
+        for j in range(2):box(s,'314049',-69.41-.723*j,2.18,u-sign*.339,.552,.364,.022)
+    box(s,'bbc0c0',-70.73,4.505,z,5.65,.65,24.2)
+    box(s,'657479',-70.75,4.15,z,5.59,.064,22.93)
+    for j in range(18):box(s,'ecedea'if j%3 else'e4e7e5',-67.909,4.509,z+(j-8.5)*1.344,.081,.663,1.334)
+    for j in range(13):box(s,'424d50',-70.68,4.112,z+(j-6)*1.72,5.21,.011,.013)
+    for j in range(-9,10):
+        w=z+j*1.201
+        if abs(j)<=2:continue
+        box(s,'344e66' if j%3 else '365069',-72.054,2.385,w,.05,3.456,1.193)
+        box(s,'212e30',-71.983,2.386,w+.593,.111,3.465,.052)
+        box(s,'91a0a0',-71.966,1.912,w,.026,.076,1.144)
+    # 4960 • two pairs, separated by a narrow fixed vision bay.
+    # The side lights are fixed. Pull bars stop at the centre of each pair.
+    for side in (-1,1):
+        doors(s,-72.034,z+side*1.201,2.074,4.056,2,small=True)
+        box(s,'344e66',-72.054,2.385,z+side*2.62,.05,3.456,.784)
+        box(s,'8b9a9a',-71.965,1.912,z+side*2.62,.026,.076,.755)
+        box(s,IRON,-71.98,1.21,z+side*2.46,.14,1.152,.139)
+        s.disk(SILVER,-71.35,1.15,z+side*2.41,.069,1.019,n=12)
+    box(s,'365069',-72.054,2.385,z,.05,3.456,.315)
+    box(s,IRON,-71.922,4.08,z,.199,.069,5.447)
+    # Finely jointed flamed stone steps with a northern sloping return.
+    flight(s,OUT,-21.892,9.15,1.4)
+    # The grade and stair flight end at the same paving datum. Treads
+    # widen northward only within the stair cutout, never across the ramp.
+    def run(v,z,lift=0.):
+        return (OUT+v,DECK-.60*v/5.6+lift,z)
+    for j in range(8):
+        a=j*.7
+        b=a+.7
+        quad(s,'b5b3a9',[run(a,-31.79),run(a,-26.55),run(b,-26.55),run(b,-31.79)],.968,True)
+        quad(s,'757673',[run(a,-31.79,.002),run(a,-26.55,.002),
+                         run(a+.016,-26.55,.002),run(a+.016,-31.79,.002)],.74,True)
+    for u in (-31.79,-26.55):
+        quad(s,'9d9a93',[run(0,u),run(5.6,u),(OUT+5.6,.01,u),(OUT,.01,u)],.84,True)
+    for u in (-26.71,-31.64):
+        s.reed(SILVER,(OUT,1.515,u),(OUT+5.62,.91,u),.035,10)
+        for x in range(5):
+            h=DECK-.15*x
+            s.reed(SILVER,(OUT+x*1.4,h-.02,u),(OUT+x*1.4,h+.88,u),.025,8)
+    # Low pale plinth for the leaning lettering beside water.
+    box(s,'dadcd6',-64.47,.635,-14.42,1.016,.082,5.643)
+    box(s,'333d40',-65.25,.67,-27.95,1.13,.13,2.68)
+    box(s,MILK,-65.25,.979,-27.95,.748,.535,2.391)
+    for h,w in [(1.07,1.333),(.912,1.928)]:box(s,'263546',-64.871,h,-27.95,.015,.034,w)
+    # The small reveal is only double-leaf, not a second matching canopy.
+    for j in range(13,21):
+        a=7.89+j*PITCH
+        b=a+PITCH
+        edge(s,wall(a)+.131,a,wall(b)+.131,b,.63,2.968,.048,'334f66')
+        edge(s,wall(a)+.175,a,wall(b)+.175,b,.976,.057,.054,'243438')
+        edge(s,wall(a)+.175,a,wall(b)+.175,b,3.533,.057,.054,'243438')
+        box(s,'233338',wall(a)+.186,2.101,a,.079,2.954,.059)
+    x=wall(ISLAND)+.36
+    for dz in [-1.392,1.392]:
+        box(s,'e7e9e5',x+.511,2.112,ISLAND+dz,1.856,2.964,.303)
+        box(s,'829291',x+.268,2.117,ISLAND+dz*.879,1.215,2.94,.021)
+    box(s,MILK,x+.53,3.718,ISLAND,1.816,.303,3.077)
+    doors(s,x+.137,ISLAND,2.46,3.569,2,small=True)
+
+def south(s):
+    box(s,'aca99c',-74.16,.302,73.24,10.89,.601,4.245)
+    tile(s,'d3cdbb',-74.16,DECK,73.24,10.89,4.245)
+    for i in range(10):tile(s,'8d897f',-78.83+i*1.04,.643,73.24,.015,4.24)
+    flight(s,-74.16,75.36,10.89,.70,True)
+    doors(s,SOUTH,71.678,4.26,3.479,4,True)
+    for i in [-1,1]:
+        s.disk('b9b9ad',SOUTH+i*1.16,1.13,73.,.084,.98,n=14)
+        s.disk('5c6260',SOUTH+i*1.16,1.618,73.,.067,.019,n=12)
+    # Chamfered mullion assembly and slim tension rods at the glazed return.
+    for j in range(9):
+        x=-69.38-1.349*j
+        if abs(x-SOUTH)>2.09:box(s,SILVER,x,9.987,71.592,.062,19.622,.079)
+        else:box(s,SILVER,x,11.664,71.592,.062,16.26,.079)
+    for h in [4.7,8.57,12.68,16.75]:
+        box(s,SILVER,-74.29,h,71.623,9.82,.064,.088)
+    for x in (-69.11,-69.39,-69.72):
+        s.reed(SILVER,(x,.593,71.707),(x,19.76,71.707),.019,7)
+        for j in range(10):
+            h=1.06+j*1.89
+            s.reed(IRON,(x,h,71.11),(x,h,71.71),.03,6)
+    for j in range(10):box(s,SILVER,-69.43,1.08+j*1.89,71.714,.743,.037,.088)
+    box(s,'c7c1b4',-81.98,5.81,72.08,5.64,11.55,1.03)
+    for j in range(21):box(s,'98978f',-81.98,.53+j*.523,72.601,5.65,.017,.015)
+    box(s,'22343e',-81.28,5.82,72.635,.563,6.45,.036)
+    for j in [4.95,7.05]:box(s,IRON,-81.28,j,72.66,.561,.071,.021)
+    box(s,'ada798',-81.39,.315,75.19,3.68,.61,5.92)
+    tile(s,'625d46',-81.39,.631,75.19,3.46,5.66)
+    for i in (-1,1):
+        x=-81.393+i*.795
+        z=75.099+1.479*i
+        s.disk('e5e5db',x,1.047,z,.129,.835,n=11)
+        s.reed('5b5448',(x,1.45,z),(x-.077,2.736,z+.18),.087,7)
+    for x in (-83.112,-79.667):
+        box(s,'ccc9b9',x,.641,75.19,.246,.106,5.935)
+    box(s,'cecaba',-81.39,.641,78.095,3.691,.105,.231)
+    for j in range(3):box(s,'847e70',-81.39,.155+j*.19,78.152,3.686,.015,.014)
+    for j in range(6):box(s,'79776f',-83.1+j*.671,.292,78.157,.014,.58,.014)
+
+def spiders(s):
+    # Cross fittings occupy the actual mullion/glass intersections.
+    for j in range(-37,38):
+        z=7.89+j*PITCH
+        for y in (1.001,2.97,4.95,5.46,7.87,10.249,10.681,13.,15.4,15.839,17.8):
+            if abs(z-NORTH)<12.13 and y<4.92:continue
+            if abs(z-ISLAND)<1.69 and y<4.:continue
+            x=wall(z)+(.24 if 29.44<z<42.67 and y<3.5 else .116)
+            for d in (-1,1):
+                vs=[(x+.004*d,y+i,d*(i+t)+z)for i,t in
+                    [(-.073,-.018),(-.073,.018),(.073,.018),(.073,-.018)]]
+                quad(s,'c7c9bf',vs,1.04,True)
+            box(s,'48545a',x-.009,y,z,.041,.055,.058)
+
+def display(s):
+    # Reverse face of the freestanding frames in 4963. Do not reconstruct
+    # exhibition graphics or personal information hidden on the other side.
+    for i in range(3):
+        x=-64.31+1.087*i
+        y=2.16+.293*(i%2)
+        z=76.92-.08*i
+        box(s,'222c30',x,.621+y*.5,z,.942,y,.078)
+        for u in (-.484,.484):
+            box(s,MILK,x+u,.621+y*.5,z+.048,.08,y,.089)
+            s.reed(MILK,(x+u,.641,z+.688),(x+u,y*.723,z+.058),.043,6)
+        for h in (.718,1.278,y+.584):box(s,MILK,x,h,z+.088,1.02,.082,.08)
+        box(s,MILK,x,.651,z+.349,1.023,.086,.776)
+
+def install(S,objects,add,layout,data):
+    flat=layout['campus']
+    data['court47']=dict(retire=RETIRED,level=WATER,edge=OUT,span=[START,END],
+                         portalZ=[NORTH,ISLAND],returnX=SOUTH)
+    def put(key,part,x,z,profile=24):
+        # Vertices are authored in station coordinates. Localize each
+        # culling sphere before exporting to the shared instance buffer.
+        shade=part.shade
+        def local():
+            v,c,i=shade()
+            return v-[x,0,z],c,i
+        part.shade=local
+        objects[key]=part
+        data['relief36'][key]=profile
+        if not key.startswith('far'):add(key,x,z)
+    for k in ['fwMirror','fwLetters']:flat[k].clear()
+    add('fwLetters',-64.44,-14.42,1.,math.pi*.5,.62)
+    flat['fwFin'][:]=[p for p in flat['fwFin'] if not -77<p[0]<-68]
+    flat['v38Hedge'][:]=[p for p in flat['v38Hedge'] if not(-64<p[0]<-60 and 22<p[2]<53)]
+    for k,points in flat.items():
+        if k.startswith('canopy') or k in ('grass','fwLime','fwFineTree'):
+            for p in points:
+                if -80<p[0]<-69 and 71<p[2]<78:
+                    p[0]=-82.188 if p[2]>74 else -80.598
+                    p[2]=76.578 if p[2]>74 else 73.62
+                    p[1]=.625
+    for p in flat['canopy0']:
+        if abs(p[0]+74.8)<.45 and abs(p[2]-84.7)<.45:
+            p[0],p[2]=-86.2,80.2
+        if abs(p[0]+80.598)<.01 and abs(p[2]-73.62)<.01:
+            p[:4]=[-85.48,.014,73.88,1.061]
+    for p in flat['lantern']:
+        if abs(p[0]-182.138)<.01 and abs(p[2]-17.736)<.01:p[0]=194.4
+    for i in range(4):
+        for x in (-82.19,-80.62):add('v38Hedge',x,73.09+1.369*i,.89,math.pi*.5,.59)
+    add('v38Hedge',-62.55,-28.22,1.,math.pi*.5,.63)
+    import approaches47
+    approaches47.install(S,put,flat)
+    import conference48
+    conference48.install(S,put,flat,data)
+    s=S();lobby(s);put('fw47Lobby',s,-67,0,38)
+    s=S();spiders(s);put('fw47Clamps',s,-72,8)
+    s=S();display(s);put('fw47Board',s,-63,77)
+    s=S();south(s);put('fw47South',s,-76,72,38)
+    s=S();water=S();pools(s,water,False)
+    put('fwMirror',water,-66,30,30)
+    put('fw47Sill',s,-66,30)
+    for i in range(3):
+        for low in (False,True):
+            key=('far' if low else '')+'fw47Stone'+str(i)
+            s=S();pebbles(s,i,low);objects[key]=s;data['relief36'][key]=27
+    for i in range(35):
+        add('fw47Stone'+str(i%3),OUT+.169,START+1.37+2.728*i,1.,math.pi*(i%2))

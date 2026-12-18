@@ -1,0 +1,30 @@
+[
+  {
+    "to":"path:willow-bridge","title":["西溪木桥","West creek footbridge"],
+    "note":["沿木板走上七级台阶，在桥顶听一会儿流水。","Climb seven steps and pause above the creek."],
+    "eye":[-313.4191,1.58,95.6201],"at":[-327.3618,1.76,98.311],"fov":47,"bed":"water",
+    "pair":{"eye":[-323.6965,1.74,88.4375],"at":[-328.9118,1.12,98.4065],"fov":55,
+      "note":["顺着两道木栏看过去，最深的水色在桥下。","Follow the two timber rails to the shade beneath the bridge."]}
+  },
+  {
+    "to":"path:willow-walk","title":["柳岸栈道","Willow boardwalk"],
+    "note":["木栏跟着河道转弯。穿过树影，桥就在前面。","Round the bend beneath the trees to find the footbridge."],
+    "eye":[-335.0519,1.69,85.5369],"at":[-328.963,1.72,98.7219],"fov":50,"bed":"water",
+    "pair":{"eye":[-327.46,2.78,98.33],"at":[-331.305,0.98,86.8506],"fov":52,
+      "note":["站在桥顶，向北看两岸的木板路。","Look north from the crest to see the paths on both banks."]}
+  },
+  {
+    "to":"path:teahouse","title":["水亭露台","Pavilion terrace"],
+    "note":["沿窗走到长桌尽头，回头看阳伞和屋檐。","Walk along the glass and look back at the folded parasols."],
+    "eye":[-186.18,1.68,-21.87],"at":[-184.9,1.36,-11.28],"fov":48,"bed":"water",
+    "pair":{"eye":[-182,1.51,-1],"at":[-198.5,1.8,-15],"fov":48,
+      "note":["从水面回望露台，弧形屋顶一直延伸到倒影里。","Across the water, the curves of the roof continue into their reflection."]}
+  },
+  {
+    "to":"path:ib-rail","title":["水廊栏杆","Waterside rail"],
+    "note":["越过水边的花，看木色檐底和一排圆柱。","Look past the flowers to the timber soffit above the columns."],
+    "eye":[-146.8,1.67,107.7],"at":[-111.7,1.6,112],"fov":52,"bed":"water",
+    "pair":{"eye":[-181,1.67,113.9],"at":[-113,1.54,113.9],"fov":49,
+      "note":["沿着玻璃往前，穿过中庭入口可以走到东端。","Follow the glazing through the atrium entrance to the east end of the gallery."]}
+  }
+]
