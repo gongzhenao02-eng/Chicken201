@@ -324,6 +324,7 @@ export async function court(world,data,botanicalGrain,outdoor){
                       ((!reach&&ry>(eco?20:40))||lod41>(kind==='fwSedge'?(eco?11:23):
                         kind.startsWith('fw42')?(eco?15:full?33:23):
                         kind.startsWith('fw43')?(eco?13:full?28:20):
+                        kind.startsWith('fw54')?(eco?12:full?26:18):
                         (kind.startsWith('fw44')||kind.startsWith('fw45'))?(eco?21:full?48:34):(eco?36:full?110:62))):
                     tree?(ry>(eco?17:29)||distance2>(eco?200:full?824:441)):
                       (ry>(eco?15:21)||distance2>(eco?184:286));

@@ -314,6 +314,7 @@ func scan(s,aim,rx,ry,angle,dt,mode,quiet,yaw=0.,player=null,reach=0.,air=null,l
                     if kind.begins_with("fw42"):far=far or depth_lod>(15. if eco else (33. if full else 23.))
                     if kind.begins_with("fw43"):far=far or depth_lod>(13. if eco else (28. if full else 20.))
                     if kind.begins_with("fw44") or kind.begins_with("fw45"):far=far or depth_lod>(21. if eco else (48. if full else 34.))
+                    if kind.begins_with("fw54"):far=far or depth_lod>(12. if eco else (26. if full else 18.))
                     if far and not alternate and kind.begins_with("fwFine"):continue
                 var skyline=tree and not full and (ry>(33 if eco else 52) or depth_lod>(39 if eco else 66))
                 if shore:far=not full and (ry>14 or depth_lod>(9 if eco else 16))

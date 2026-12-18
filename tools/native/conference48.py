@@ -557,6 +557,10 @@ def install(S,put,flat,data):
     alignment52.install(S,put,flat,data)
     import studio53
     studio53.install(S,put,flat,data)
+    import return54
+    return54.build(S,put)
+    import art54
+    art54.install(put)
     s=S()
     fronts51.rear_doors(s)
     put('fw51Rear',s,377.6,-170.5,38)

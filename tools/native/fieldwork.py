@@ -70,6 +70,8 @@ def bake():
     north52.walkgrid(mask,x,z)
     import studio53
     studio53.walkgrid(mask,x,z)
+    import art54
+    art54.obstacles(mask,x,z)
     assert mask[(x>357)&(x<381)&(abs(z+142.5)<.45)].all()
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']

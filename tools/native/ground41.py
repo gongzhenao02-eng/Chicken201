@@ -88,6 +88,8 @@ def substrate(path,g,buf,rules):
         for pen in (lawn,street):pen.polygon(vertices,0)
     import north52
     north52.surfaces(lawn,street,uv)
+    import return54
+    return54.surfaces(lawn,street,uv)
     # Trace both outer and inner outlines to preserve courtyard openings.
     contact=Image.new('L',(WIDTH,HEIGHT))
     for building in rules['plans']:

@@ -82,6 +82,7 @@ python3 tests/native/site50_check.py
 python3 tests/native/portal51_check.py
 python3 tests/native/alignment52_check.py
 python3 tests/native/polish53_check.py
+python3 tests/native/polish54_check.py
 python3 tests/native/export52_test.py
 node tests/native/water-court.mjs
 node tests/native/conference-walk.mjs
