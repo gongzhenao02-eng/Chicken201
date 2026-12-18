@@ -107,7 +107,7 @@ LINES=[
 ]
 SITES += [
  ('garden-seat',54,-54,'学生中心花坛','Student garden beds','3955–3966','在树下看一层花坛和透空底层。','Look under the trees for beds and open ground floors.'),
- ('cloud-seat',34,-82,'白云草地','Cloud lawn','3967–3978','草坪旁有白色曲面装置和矮木凳。','Find the white sculptural forms and timber bench.'),
+ ('cloud-seat',11,-96,'白云草地','Cloud lawn','3967–3978','草坪旁有白色曲面装置和矮木凳。','Find the white sculptural forms and timber bench.'),
  ('cobble',28,-68,'卵石树庭','Cobbled grove','3979–3985','树池边使用不规则拼石。','Irregular stone blocks surround the tree wells.'),
  ('low-bay',37,-131,'西侧挑窗','West projecting bays','3986–4007','从步道回望挑窗、矮灌木和浅灰色檐下。','Look back at the bays above the planted verge.'),
  ('supply',32,-163,'北侧服务路','Service walk','4008–4025','此段连接北侧宿舍与服务楼。','Follow the path past the service building.'),
@@ -204,6 +204,8 @@ def heights(table):
     conference48.heights(grid)
     import west49
     west49.heights(grid)
+    import alignment52
+    alignment52.heights(grid)
     rows=[]
     for i,h in sorted(grid.items()):
         if rows and sum(rows[-1][:2])==i and rows[-1][2]==h:rows[-1][1]+=1
@@ -488,17 +490,21 @@ def ramp(S):
     for j in range(5):box(s,'868984',0,.274,.019+j*.32-2.96,2.55,.046,.308)
     return s
 
-def rear(S,far):
+def rear(S,far,service=False):
     s=S()
     # The oblique folds are geometry. The small holes are cut in the shader.
     for j in range(4):
         a=-8.5+j*4.25
         for u,v in ((0,2.125),(2.125,4.25)):
             def p(z,h):return (.28+.14*h+.34*(z==2.125),h,a+z)
-            quad(s,'b3b9ba',[p(u,.19),p(u,5.76),p(v,5.76),p(v,.19)],.97 if u else .84,True)
+            base=2.939 if service and j in (1,2) else .19
+            quad(s,'b3b9ba',[p(u,base),p(u,5.76),p(v,5.76),p(v,base)],.97 if u else .84,True)
+            if base>2:
+                # Fold a sloped soffit under each lifted perforated panel.
+                quad(s,'858a8a',[p(u,base),p(v,base),(-.121,base,a+v),(-.121,base,a+u)],.77,True)
         if not far:
             s.reed('818889',p(0,.12),p(0,5.74),.032,5)
-    box(s,'555c61',.31,.14,0,.43,.28,16.97)
+        if base<1:box(s,'555c61',.31,.14,a+2.125,.43,.28,4.246)
     return s
 
 def steps(S):
@@ -870,7 +876,8 @@ def install(S,objects,add,layout,data):
     pair('SeatEdge',bench37,26)
     for x,z,a in SEATS:add('fwSeatEdge',x,z,angle=a)
     pair('Screen',rear,29)
-    for z in BANKS:add('fwScreen',377.6,z)
+    mesh('ScreenAccess',rear(S,False,True),29,rear(S,True,True))
+    for z in BANKS:add('fwScreenAccess' if z==-170.5 else 'fwScreen',377.6,z)
     mesh('StandStair',steps(S),28)
     for x,z,a in STEP_CENTRES:add('fwStandStair',x,z,angle=a)
     mesh('EdgeGuard',side_guard(S),24)

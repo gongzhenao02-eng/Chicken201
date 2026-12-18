@@ -516,14 +516,17 @@ vec3 projected46(vec3 p,vec3 n,vec3 ray,vec3 base,float quality){
     if(number<0.)return base;
     vec2 centre=(cell-vec2(71.5,52.5))*6.+code.gb-128.;
     vec2 delta=p.xz-centre;
-    float shift=(32.-dot(delta,axis))/forward;
+    // In the enclosed courts the closest foliage is much nearer than
+    // the lake horizon. Parallax follows that local depth at street level.
+    float focus50=number>=48. && number<56.?19.5:32.;
+    float shift=(focus50-dot(delta,axis))/forward;
     vec2 screen=vec2(dot(delta+ray.xz*shift,vec2(-axis.y,axis.x)),2.65-p.y-ray.y*shift);
-    vec2 pos=screen/vec2(92.201,57.626);
+    vec2 pos=screen/(focus50*vec2(2.88128,1.80081));
     float border=max(abs(pos.x),abs(pos.y));
     float weight=(1.-smoothstep(.352,.493,border))*(1.-smoothstep(12.,36.,abs(dot(delta,axis))));
     if(weight<.001)return base;
     vec2 tile=vec2(mod(number,8.),floor(number/8.));
-    vec2 tc=((tile+pos+.5)*vec2(512.,320.)+vec2(0.,128.))/vec2(4096.,2048.);
+    vec2 tc=((tile+pos+.5)*vec2(512.,240.)+vec2(0.,128.))/vec2(4096.,2048.);
     vec3 capture=textureLod(reflect46,tc,mix(1.54,.16,quality)).rgb;
     float luma=dot(capture,vec3(.23,.68,.09));
     capture=mix(vec3(luma),capture,.61);
@@ -591,7 +594,8 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     float near46=(1.-smoothstep(.031,.153,px))*(1.-smoothstep(47.,86.,depthJade));
     float night=cap28.w;
     float gold=rim28.w;
-    vec3 mirror=reflected46(p,ray,near46*.46);
+    bool court50=p.x< -108.49 && p.x> -322. && p.z> -71. && p.z<85. && abs(n.y)<.18;
+    vec3 mirror=reflected46(p,ray,court50?.0:near46*.46);
     float fidelity=(1.-smoothstep(.061,.269,px))*(1.-smoothstep(64.,131.,depthJade));
     if(era28.z==0.)mirror=projected46(p,n,ray,mirror,fidelity);
     vec3 iron=mix(vec3(.112,.164,.207),dye*.54,.26);
@@ -632,16 +636,31 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         roomTint49+=vec3(.845,.586,.313)*(lamp49*(.08+.77*night)*opening49+roll49*recess49*(.101+.37*night));
         float foyer49=(1.-smoothstep(3.5,4.096,p.y))*(tall49?1.:.0);
         roomTint49+=vec3(.65,.384,.155)*foyer49*(.05+.861*night);
-        // Combine the sky with the live bank/tree height field, including
-        // for panes with no corresponding panorama capture. The earlier
-        // low-resolution observation is kept as indirect light only.
-        vec3 real49=mix(film,reflected46(p,ray,fidelity),.676*fidelity);
-        float ceiling49=smoothstep(.012,.42,ray.y);
-        real49=mix(real49,real49*vec3(.762,.844,.966),ceiling49*.807);
-        float floor49=1.-smoothstep(-.18,.029,ray.y);
-        real49*=1.-floor49*.314;
-        float film49=mix(.64-.201*foyer49,.94,pow(1.-incidence,2.4));
-        return mix(roomTint49,real49,film49*(1.-.45*night));
+        // Project local captures across adjoining panes. Neither the
+        // room lighting nor the probe projection restarts at each joint.
+        vec3 real50=film*vec3(.837,.894,.993);
+        float roof50=smoothstep(.085,.512,ray.y);
+        real50*=mix(vec3(.94,.973,1.),vec3(.674,.739,.897),roof50);
+        real50*=1.-.237*(1.-smoothstep(-.29,.008,ray.y));
+        float daylight50=1.-night;
+        float overhead50=1.-smoothstep(.013,.04+px*.28,abs(room49.y-.81));
+        float lamp50=overhead50*(1.-smoothstep(.086,.151,rr49))*recess49;
+        float fin50=1.-smoothstep(.006,.017+px*.13,abs(room49.x-.044));
+        float far50=1.-smoothstep(.006,.018+px*.14,abs(room49.x-.917));
+        vec3 studio50=mix(roomTint49,vec3(.051,.087,.108),.31*daylight50);
+        studio50*=1.-.417*max(fin50,far50);
+        studio50+=vec3(.682,.604,.482)*lamp50*(.67+night*.237);
+        float cone50=1.-smoothstep(.0,.636,incidence);
+        float strength50=mix(.72-.223*foyer49,.948,cone50);
+        float theatre50=step(34.84,p.z)*step(p.z,71.)*step(-112.44,p.x);
+        vec3 mix50=mix(studio50,real50,strength50*(1.-.464*night));
+        if(theatre50>.5){
+            float u50=abs(fract((p.z-49.1)/3.997111+.5)-.5);
+            float v50=fract((p.y-.43)/6.415);
+            float shade50=smoothstep(.744,.942,v50)*.346+smoothstep(.327,.442,u50)*.22;
+            mix50*=1.-shade50*.774;
+        }
+        return mix50;
     }
     bool upper47=abs(p.x+72.05)<.114 && abs(p.z+20.90)<11.47 && p.y<4.13;
     bool small47=abs(p.x+73.46)<1.83 && p.z>29.4 && p.z<43.1 && p.y<3.62;

@@ -37,7 +37,10 @@ tiles=[blades[y:y+512,x:x+512,0] for y in (0,512) for x in (0,512)]
 assert len({sha256(a.tobytes()).digest() for a in tiles})==4
 assert all(.023 < (a>96).mean() < .65 for a in tiles)
 layout=world['iris']['campus']
-assert len(layout['fwRedEntry'])==6 and len(layout['fwRedEntryCanopy'])==2
+assert len(layout['fwRedEntry'])==3 and len(layout['fwRedEntryCanopy'])==2
+assert sorted(round(row[2],1) for row in layout['fwRedEntryDrain'])==[-226.5,-151.6,-140.4]
+assert len({(row[0],row[2]) for key,rows in layout.items()
+            if key.startswith('fwRedEntry') for row in rows})==8
 assert len(layout['fwRedApron'])==8 and len(layout['v41Bed'])==4
 assert len(layout['v41Skirt'])==36
 for key in ('fwBorder2','v41Skirt','v41Bed'):

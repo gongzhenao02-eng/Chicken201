@@ -3,7 +3,7 @@
 Run after a native build from the repository root. The generated capture script
 uses the project's real offscreen camera and high quality game render path.
 The atlas has power-of-two dimensions, a small integer address area at the
-top, and six rows of rectilinear 84-degree vertical-FOV reflection probes.
+top, and eight rows of rectilinear 84-degree vertical-FOV reflection probes.
 """
 import json
 from pathlib import Path
@@ -28,14 +28,17 @@ def camera(folder):
 
 
 def encode(folder):
-    assert len(PROBES)==48
+    assert len(PROBES)==64
     atlas=np.zeros((2048,4096,3),dtype='uint8')
     for i in range(len(PROBES)):
         path=folder/('probe%02d-high.png'%i)
         rgba=np.asarray(Image.open(path))
         assert rgba.shape[:2]==(320,512)
-        x,y=i%8*512,128+i//8*320
-        atlas[y:y+320,x:x+512]=rgba[:,:,:3]
+        # Keep the 84-degree projection. Pack the vertical axis more
+        # tightly to retain the existing 4096 x 2048 GPU allocation.
+        x,y=i%8*512,128+i//8*240
+        atlas[y:y+240,x:x+512]=np.asarray(Image.fromarray(rgba[:,:,:3]).resize(
+            (512,240),Image.Resampling.LANCZOS))
     # Find the most relevant capture per normal and cell, offline. Store a
     # signed offset to the camera in metres, so the projection is continuous
     # when crossing cells served by the same capture.

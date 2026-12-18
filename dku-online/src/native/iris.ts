@@ -221,7 +221,7 @@ export async function court(world,data,botanicalGrain,outdoor){
         const pose=new T.Matrix4().makeRotationY(rot).scale(strip?new T.Vector3(k,1,1):new T.Vector3(k,k,k)).setPosition(a,h,b);
         const w=(tree?2.61:kind.startsWith('bed')?1.62:1.06)*k;
         const shadow=shade?new T.Matrix4().makeRotationX(-Math.PI/2).scale(new T.Vector3(w,w*.84,1)).setPosition(a+.19*w,h+.031,b+.11*w):null;
-        const cover=tree?k:(kind==='fwLime'||kind==='fwFineTree')?(crowns.get(a+','+b)||0):0;
+        const cover=tree?k:(kind==='fwLime'||kind==='fwFineTree'||kind==='fw50Wash')?(crowns.get(a+','+b)||0):0;
         patch.items.push({a,h,b,k,y,r,pose,shadow,cover});
       }
       const tiles=[...grid.values()];

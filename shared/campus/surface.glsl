@@ -442,22 +442,87 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             vec2 bump=texture(aggregate26,address).rg-.5;
             detail=dot(bump,vec2(.173,.132));
         }
-        if(kind==49.){
-            // Shallow dark reflecting pools, isolated from the lake mesh.
-            vec3 incident49=normalize(point-eye28.xyz);
-            float wave49=sin(point.z*5.6+point.x*1.74+era28.x*.64);
-            vec3 normal49=normalize(vec3(thread.r*.033,1.,.013*wave49+.042*thread.b));
-            float edge49=pow(1.-clamp(-dot(incident49,normal49),.0,1.),3.);
-            vec3 echo49=reflected46(point,reflect(incident49,normal49),.4);
-            result=mix(vec3(.075,.127,.127)+.021*thread.b,echo49,.26+.56*edge49);
+        if(kind==54.){
+            vec2 strip50=point.xz-vec2(-140.,112.786);
+            result=paver41(strip50,vec2(.814,.193),dye,point.xz,span,thread,.5);
+            result*=.762+.238*smoothstep(.0,.819,abs(point.z-115.812));
             kind=3.;
+        }else if(kind==51. || kind==53.){
+            // Clipped shrubs and the separate narrow grass borders. The
+            // leaf clusters have an independent silhouette, in world space.
+            vec3 fleck50=texture(weave26,coord*1.246).rgb-.5;
+            float spot50=hash26(floor(coord*24.65))-.5;
+            float green50=smoothstep(.017,.096,dye.g-dye.r);
+            float ground50=kind==53.?1.:0.;
+            float leafy50=kind==51.?1.:green50;
+            float shell50=mix(smoothstep(.015,.64,point.y),1.,ground50);
+            result=dye*(.72+.315*shell50+.36*thread.g);
+            result*=1.+leafy50*(.667*fleck50.r+.277*fleck50.b+.325*spot50*fade);
+            result+=vec3(.037,.046,.012)*shell50*green50;
+            if(ground50>.5 && green50>.5){
+                float beside50=1.-smoothstep(.0,.481,abs(point.x+114.81));
+                float under50=1.-smoothstep(.08,.84,abs(point.x+117.82));
+                result*=1.-.372*max(beside50,under50);
+            }
+            kind=leafy50>.6?10.:4.;
+        }else if(kind==52.){
+            vec3 noise50=texture(weave26,coord*.721).rgb-.5;
+            float pits50=hash26(floor(coord*103.))-.5;
+            result=dye*(.973+.287*noise50.g+.18*thread.r+.236*pits50*fade);
+            kind=4.;
+        }else if(kind==49.){
+            // IMG_5036/37. Intersect the reflected ray with the projecting
+            // pier plane first, then the recessed glass. Both planes share
+            // the spacing and level of the model. No second scene pass.
+            vec3 incident50=normalize(point-eye28.xyz);
+            vec2 uv50=point.xz-vec2(-113.152,34.759);
+            float w50=sin(uv50.y*7.28+uv50.x*4.72+era28.x*.581);
+            vec3 n50=normalize(vec3(thread.r*.012+.0019*w50,1.,.0021*w50+.019*thread.b));
+            vec3 r50=reflect(incident50,n50);
+            float cos50=clamp(-dot(incident50,n50),.0,1.);
+            float edge50=pow(1.-cos50,3.);
+            vec3 echo50=reflected46(point,r50,.264);
+            float t50=(-111.98-point.x)/max(.012,r50.x);
+            vec3 front50=point+r50*t50;
+            vec3 back50=front50+r50*(1.254/max(.012,r50.x));
+            float strip50=abs(fract((front50.z-49.1)/3.997111)-.5)*3.997111;
+            float step50=abs(fract((front50.y-.43)/6.415+.5)-.5)*6.415;
+            float bay50=abs(fract((back50.z-49.1)/3.997111+.5)-.5)*3.997111;
+            float sill50=fract((back50.y-.43)/6.415)*6.415;
+            float pixel50=clamp(span*.842,.003,.173);
+            float mull50=min(min(bay50,abs(bay50-1.659)),abs(sill50-5.129));
+            float pane50=1.-smoothstep(.027,.053+pixel50,mull50);
+            vec3 glass50=mix(vec3(.112,.169,.198),vec3(.332,.442,.535),smoothstep(.71,9.78,back50.y));
+            glass50*=mix(.47,1.,smoothstep(.054,.456,abs(sill50-6.415)));
+            glass50+=vec3(.21,.18,.15)*pane50;
+            glass50*=1.-.55*smoothstep(1.64,1.689+pixel50,bay50);
+            float stone50=1.-smoothstep(.143,.174+pixel50,min(strip50,step50));
+            float valid50=(1.-smoothstep(17.88,18.162,abs(front50.z-52.555)))
+                          *(1.-smoothstep(19.59,20.,front50.y))*smoothstep(.0,.071,r50.x);
+            vec3 return50=mix(glass50,vec3(.722,.747,.746),stone50);
+            echo50=mix(echo50,return50*(1.-.755*night),valid50);
+            float tile50=bond26((uv50+vec2(.0,.092))*vec2(1.72,1.72),.014,.0);
+            vec3 floor50=vec3(.128,.152,.147)*(.242+.758*tile50+.244*thread.r);
+            float rim50=1.-smoothstep(.972,1.173,abs(uv50.x));
+            result=mix(floor50,echo50,.307+.604*edge50+.132*(1.-cos50));
+            result*=.69+.305*rim50;
+            return mist28(tone36(result),depthJade);
         }else if(kind==50.){
             // Lane grain is in metres. Preserve the vector paint at all LODs.
             if(dye.r<.48 && dye.b<.51){
                 float chip49=hash26(floor(point.xz*96.))-.5;
                 float close49=1.-smoothstep(.005,.023,span);
-                result=dye*(1.+.178*thread.g+.095*thread.r+.33*chip49*close49+detail);
-            }else result=dye*(1.+.137*thread.r);
+                // Two aggregate sizes and soft tyre polishing. Both fade
+                // before the aggregate reaches subpixel size.
+                float grit50=hash26(floor(point.xz*41.))-.5;
+                float fine50=1.-smoothstep(.011,.036,span);
+                float wear50=texture(weave26,point.xz*.053).g-.5;
+                result=dye*(1.+.194*thread.g+.122*thread.r+.329*chip49*close49+detail);
+                result*=1.+.279*grit50*fine50+.154*wear50;
+            }else{
+                float tooth50=hash26(floor(point.xz*69.))-.5;
+                result=dye*(.987+.172*thread.r+.17*tooth50*(1.-smoothstep(.007,.032,span)));
+            }
             kind=3.;
         }else if(kind==42.){
             // Distinct joint spacing per survey zone. Entry granite is
@@ -726,10 +791,33 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         float lines49=1.-smoothstep(.091,.096+aa49,abs(edge49-.264));
         float joint49=1.-smoothstep(.023,.026+aa49,drain49);
         vec3 noise49=texture(weave26,apron49*.184).rgb-.5;
-        vec3 tint49=mix(vec3(.61,.615,.602),vec3(.711,.707,.669),smoothstep(3.98,4.3,abs(apron49.y)));
-        tint49=mix(tint49,vec3(.87,.808,.63),lines49);
+        vec3 tint49=mix(vec3(.498,.506,.503),vec3(.612,.611,.587),smoothstep(3.98,4.3,abs(apron49.y)));
+        tint49=mix(tint49,vec3(.804,.793,.741),lines49);
         result=paver41(apron49,vec2(.876,.438),tint49,point.xz,span,noise49,.5);
         result*=1.-.627*joint49;
+        float long50=abs(fract((apron49.x+1.188)/6.133+.5)-.5)*6.133;
+        float slab50=abs(fract((apron49.y+.438)/4.38+.5)-.5)*4.38;
+        float joint50=1.-smoothstep(.004,.008+aa49*.61,min(long50,slab50));
+        result*=1.-.416*joint50*(1.-smoothstep(.01,.083,span));
+        float bottom50=abs(point.x+114.64);
+        float recess50=1.-smoothstep(1.424,1.657,abs(point.z-49.1));
+        if(point.z>34.5 && point.z<69.25)
+            result*=1.-.36*(1.-smoothstep(.013,.598,bottom50))*(1.-recess50);
+
+    }
+    if(exterior && level && point.y<.048 && (walk41 || profile.x<=3. || profile.x==11.)){
+        vec2 lane50=point.xz-vec2(-291.84,-60.1);
+        if(abs(lane50.x)<3.74 && abs(lane50.y)<8.98){
+            vec3 grain50=texture(weave26,point.xz*.246).rgb-.5;
+            vec3 concrete50=vec3(.581,.568,.541)*(1.+.317*grain50.g+.161*grain50.b);
+            concrete50*=bond26(lane50*vec2(.274,.363),.003,.0);
+            float mask50=(1.-smoothstep(3.55,3.72,abs(lane50.x)))*(1.-smoothstep(8.77,8.968,abs(lane50.y)));
+            result=mix(result,concrete50,mask50);
+        }
+        if(point.x> -127. && point.x< -119. && point.z>23. && point.z<34.){
+            vec2 planter50=max(abs(point.xz-vec2(-121.728,28.658))-vec2(.99,2.955),vec2(.0));
+            result*=1.-.549*exp(-dot(planter50,planter50)*8.4);
+        }
     }
     vec3 sun=normalize(sun28.xyz);
     if(exterior && point.y<.84 && point.x> -47. && point.x<25. && point.z>60. && point.z<91.){
@@ -744,6 +832,17 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         slat42*=1.-smoothstep(1.998,2.18,dz42);
         slat42*=1.-smoothstep(.104,.223,abs(dx42-len42*.5)-len42*.5);
         result*=mix(vec3(1.),vec3(.712,.78,.854),slat42*(1.-night)*(1.-cloud28.x));
+    }
+    if(exterior && point.y<1.3 && point.x> -318. && point.x< -273. && abs(point.z+58.826)<6.1){
+        vec2 projected50=point.xz+sun.xz*((3.72-point.y)/max(.17,sun.y));
+        float dx50=projected50.x+(projected50.x< -293.?313.1:286.76);
+        float len50=projected50.x< -293.?13.17:8.78;
+        float dz50=abs(projected50.y+58.826);
+        float rib50=abs(fract(dx50/4.39+.5)-.5)*4.39;
+        float bar50=1.-smoothstep(.067,.137+span,rib50);
+        float shadow50=max(bar50,1.-smoothstep(.048,.104+span,abs(dz50-1.644)));
+        shadow50*=(1.-smoothstep(1.728,1.824,dz50))*(1.-smoothstep(.024,.119,abs(dx50-len50*.5)-len50*.5));
+        result*=mix(vec3(1.),vec3(.582,.663,.745),shadow50*(1.-night)*(1.-cloud28.x));
     }
     float bright=clamp(.5+dot(face,sun)*.49,.0,1.0);
     result*=mix(vec3(.75,.815,.886),vec3(1.052,1.03,.992),bright);

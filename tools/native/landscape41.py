@@ -1,6 +1,7 @@
 """Visual planting and small-scale construction calibrated to the December survey.
 The setting outside the surveyed plinth is scenic and never added to the walk grid.
 """
+from survey_parts52 import cloud, lawn_sign
 from math import atan2, cos, sin, pi, hypot
 import random
 import numpy as np
@@ -48,47 +49,6 @@ def bed(S,low=False,marigolds=False):
                 s.reed('738346',(x,.117,z),(ax,h+.18,az),.007,4)
                 for p in range(3):
                     s.spray((ax,h+.109+p*.042,az),('e9caad','f5ede2','fffcde')[p],.044-.004*p,a)
-    return s
-
-
-def cloud(s):
-    # IMG_3972. Elliptical caps rise directly out of the lawn. Store analytic
-    # unit normals in the shared colour stream for smooth porcelain highlights.
-    domes=[(-2.72,.42,.58,.34),(-2.02,-.51,.96,.63),(-1.05,.55,1.11,.73),
-           (-.217,-.24,1.42,1.15),(.81,.28,1.03,.74),(1.91,-.16,1.05,.67),
-           (2.7,.5,.562,.324),(-2.26,1.31,.61,.31),(.72,1.34,.67,.39),
-           (1.98,1.33,.44,.233),(3.12,-.5,.416,.23),(-3.68,-.71,.392,.26)]
-    for x,z,r,h in domes:
-        pts,colors,faces=[],[],[]
-        n=38
-        for i in range(14):
-            a=(pi/2)*(i/13)
-            for j in range(n):
-                b=TAU*j/n
-                u,v,w=cos(a)*cos(b),sin(a),cos(a)*sin(b)
-                pts.append((x+r*u,h*v-.022,z+.87*r*w))
-                normal=np.asarray([u/r,v/h,w/(.87*r)])
-                colors.append(.5+.5*normal/np.linalg.norm(normal))
-                if i<13:
-                    a0=i*n+j
-                    b0=i*n+(j+1)%n
-                    faces.append((a0,a0+n,b0))
-                    if i<12:faces.append((b0,a0+n,b0+n))
-        s.facet(pts,colors,faces)
-
-
-def lawn_sign(S):
-    s=S()
-    box(s,'938f83',0,.034,0,.313,.068,.232)
-    s.reed('8b9594',(0,.048,0),(0,.603,0),.017,9)
-    box(s,'b1b7b7',0,.647,0,.343,.285,.019)
-    for sign in (-1,1):
-        box(s,'263b48',0,.647,.012*sign,.315,.26,.004)
-        for i in range(3):
-            box(s,'bcc3bc',0,.59-i*.019,.016*sign,.181-i*.026,.006,.002)
-        for u in (-1,1):
-            s.reed('e0ded4',(0,.741,.018*sign),(.057*u,.651,.018*sign),.006,4)
-        box(s,'e0ded4',0,.651,.018*sign,.113,.009,.002)
     return s
 
 
@@ -224,10 +184,21 @@ def install(S,objects,add,layout,data):
     prop('fwRedApron',forecourt,39)
     portals=flat['fwRedEntry'][:]
     prop('fwRedEntryCanopy',secondary_entry(S),38)
+    # Where the original ground-floor red bays meet each other, a
+    # second projected tower would stand inside the opposite approach.
+    # Keep the plaza datum, using the photographed low canopy profile.
+    apron=S()
+    tile(apron,'605f59',0,.081,-.101,3.61,.149)
+    for j in range(26):
+        tile(apron,'979288',(j-12.5)*.137,.083,-.102,.074,.145)
+    prop('fwRedEntryDrain',apron,24)
     flat['fwRedEntry']=[]
     for i,(x,y,z,k,turn) in enumerate(portals):
         opposite=any(abs(a-x)<6.1 and abs(b-z)<5. and t<.1 for a,_,b,_,t in portals)
-        add('fwRedEntryCanopy' if turn>3. and opposite else 'fwRedEntry',x,z,k,turn)
+        feature='fwRedEntryCanopy' if turn>3. and opposite else 'fwRedEntry'
+        if abs(z+140.4)<.1 or abs(z+151.6)<.1 or abs(z+226.5)<.1:
+            feature='fwRedEntryDrain'
+        add(feature,x,z,k,turn)
         add('fwRedApron',x,z,k,turn,.001*(i%4))
     # Extend scenery past the physical plinth using the surveyed outline.
     # No invented off-campus destination or extra walkable area is introduced.

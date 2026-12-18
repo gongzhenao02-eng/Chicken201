@@ -78,6 +78,10 @@ python3 tests/native/facades46.py
 python3 tests/native/court_check.py
 python3 tests/native/conference_check.py
 python3 tests/native/west_check.py
+python3 tests/native/site50_check.py
+python3 tests/native/portal51_check.py
+python3 tests/native/alignment52_check.py
+python3 tests/native/export52_test.py
 node tests/native/water-court.mjs
 node tests/native/conference-walk.mjs
 engine_test desktop --path "$root/desktop" --quit-after 3

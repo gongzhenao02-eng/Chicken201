@@ -2,7 +2,7 @@
 Photo numbers document the visual model, not a metric survey. Shared by both
 clients. Reapply the solid footprints with python3 tools/native/fieldwork.py.
 """
-from functools import lru_cache
+from survey_parts52 import tone, quad, box, tile
 from math import pi, sin, cos, atan2, atan
 from pathlib import Path
 import hashlib, json, struct
@@ -62,8 +62,12 @@ def bake():
     conference48.walkgrid(mask,x,z)
     import west49
     west49.obstacles(mask,x,z)
+    import site50
+    site50.obstacles(mask,x,z)
     import ring49
     ring49.clear_lane(mask,x,z)
+    import north52
+    north52.walkgrid(mask,x,z)
     assert mask[(x>357)&(x<381)&(abs(z+142.5)<.45)].all()
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']
@@ -72,25 +76,6 @@ def bake():
     path.write_bytes(body)
     source.write_text(source.read_text().replace(old,hashlib.sha256(body).hexdigest()))
 
-@lru_cache(maxsize=None)
-def tone(c,gain):
-    from mesh import pigment
-    return np.asarray(pigment(c))*gain
-
-def quad(s,c,pts,gain=1.,both=False):
-    idx=[(0,1,2),(0,2,3)]
-    if both:idx.extend([(2,1,0),(3,2,0)])
-    s.facet(pts,[tone(c,gain)]*4,idx)
-
-def box(s,c,x,y,z,w,h,d):
-    q=[(x+a*w/2,y+b*h/2,z+k*d/2) for b in (-1,1)
-       for a,k in ((-1,-1),(-1,1),(1,1),(1,-1))]
-    for ids,light in (((0,3,2,1),.56),((4,5,6,7),1.06),((0,1,5,4),.86),
-                      ((1,2,6,5),.94),((2,3,7,6),.72),((3,0,4,7),.78)):
-        quad(s,c,[q[i] for i in ids],light)
-
-def tile(s,c,x,y,z,w,d):
-    quad(s,c,[(x+a*w*.5,y,z+b*d*.5) for a,b in ((-1,-1),(-1,1),(1,1),(1,-1))])
 
 def guard(s,x,y,z,length):
     for i in range(11):
@@ -174,10 +159,8 @@ def tunnel(S):
         box(s,'918e87',.63,.047,j*.541,11.83,.007,.012)
     for z in (-4.21,-2.527,-.842,.842,2.527,4.21):
         box(s,'b6ad9b',-5.476,4.11,z,.012,1.3,.019)
-    for j,ch in enumerate('DKU'):
-        for y,row in enumerate(MONO[ch]):
-            for col,on in enumerate(row):
-                if on=='1':box(s,'233c5c',-5.49,4.44-y*.103,(j-1)*.82+(col-2)*.12,.086,.11,.122)
+    from districts50 import plaque
+    plaque(s)
     for i in range(9):
         box(s,'625f5a',i*1.32-4.75,3.39,0,.13,.21,9.92)
         for a in (-1,1):
@@ -187,15 +170,13 @@ def tunnel(S):
 
 def shelter(S):
     s=S()
-    box(s,'495764',0,.28,0,.43,.22,5.75)
-    for j in range(9):
-        box(s,'24619b',-.11,.51,(j-4)*.62,.56,.125,.54)
-        box(s,'306da7',.18,.78,(j-4)*.62,.083,.53,.54)
+    from districts50 import shelter as dugout
+    dugout(s)
     def point(t,b):
         return (.92*cos(t)-.05,1.39+.94*sin(t),b)
     for j in range(10):
         u,v=j*.202,(j+1)*.202
-        quad(s,('527f90','5b8b99','7aa1a4')[j//4],
+        quad(s,('206373','246878','367b85')[j//4],
              [point(u,-3),point(u,3),point(v,3),point(v,-3)],1.,True)
         for z in (-3,-1.5,0,1.5,3):s.reed('ccd4cf',point(u,z),point(v,z),.039,5)
     for z in (-3,-1.5,0,1.5,3):

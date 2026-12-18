@@ -1,30 +1,21 @@
 """V49 photographed west courts. Geometry in metres, +X east / +Z south.
 Axes come from the surveyed footprints. Secondary lights are not room links.
 """
+from survey_parts52 import SAND, REVEAL, SHADOW, RAIL, COPING, joints, stairs
 import math
 from fieldwork import box,quad,tile
-from entries46 import opening
+from fronts51 import front
 from conference48 import Plane,head,curtain,STONE,IVORY,EDGE,DARK,ALU,BRONZE,GASKET,LAMPS
+import site50
 from west_axes import AB_Z,WEST_Z,LANDINGS,DOCK_Z
 
-SAND='d9d0bd'
-REVEAL='948e82'
 FRAME='565957'
 SMOKE='527080'
-SHADOW='34393c'
-RAIL='b4babc'
-COPING='c3bfb2'
 WARM='d2a876'
 AB_X=LANDINGS[5][0]
 WEST_X=LANDINGS[1][0]
 SIDE_Z=49.1
 
-def joints(a,u,y,d,w,h,depth=.24,color=SAND,rows=7,cols=1):
-    a(u,y+h*.5,d-depth*.5,w,h,depth,color)
-    for j in range(1,rows):
-        a(u,y+h*j/rows,d+.005,w,.015,.012,REVEAL)
-    for j in range(1,cols):
-        a(u+w*(j/cols-.5),y+h*.5,d+.005,.014,h,.014,REVEAL)
 
 def frame(a,u,d,w,h,bottom=.12,t=.58):
     head(a,u,bottom,d,w,h-bottom,1.45,t,IVORY)
@@ -71,25 +62,6 @@ def bays(a,centre,width,count,lo,hi,storeys,depth=.47,reach=1.075,pair=False):
         a(centre,lo+hh*i-.154,depth+reach*.48,width,.036,reach*.92,FRAME)
     a(centre,hi+.221,depth+.032,width+.62,.154,2.28,STONE)
 
-def stairs(a,u,width,rise,n,at,tread,rails):
-    high=rise*n
-    a(u,high*.5,at*.5-.04,width,high,at+.13,COPING)
-    for i in range(n):
-        y=high-rise*i
-        d=at+tread*(i+.5)
-        a(u,y*.5,d,width,y,tread+.006,'b7b4aa')
-        a(u,y-.031,d+tread*.499,width,.036,.022,'5a5850')
-        a(u,y+.004,d+.33*tread,width,.011,.043,IVORY)
-        for j in range(1,round(width/1.23)):
-            a(u+width*(j/round(width/1.23)-.5),y+.003,d,.012,.01,tread-.025,'786f61')
-    for pos in rails:
-        for x,y in ((at-.27,high),(at+n*tread+.09,0.)):
-            a.line(RAIL,(pos,y,x),(pos,y+.878,x),.027)
-            a(pos,y+.04,x,.104,.074,.109,SHADOW)
-        for top in (.887,.521):
-            a.line(RAIL,(pos,high+top,at-.36),(pos,high+top,at),.029)
-            a.line(RAIL,(pos,high+top,at),(pos,top,at+n*tread),.029)
-            a.line(RAIL,(pos,top,at+n*tread),(pos,top,at+n*tread+.32),.029)
 
 def academic(S,put):
     # IMG_5028–5032 and 028. The four doors are offset to the left of the
@@ -104,9 +76,10 @@ def academic(S,put):
     a(-.928,4.227,1.306,8.99,.476,1.506,IVORY)
     a(-.928,3.972,1.34,8.907,.055,1.393,DARK)
     a(-.98,2.14,.07,8.983,4.201,.088,SHADOW)
-    opening(a,5.139,3.143,3.978,4,'research',.381,.525)
-    for u,w in [(-3.906,2.56),(2.94,.615)]:
-        curtain(a,u,.438,w,2,[.521,3.123,3.94],FRAME)
+    front(a,'academic')
+    for u in (-4.555,2.902):
+        a(u,2.232,.341,.56 if u<0 else .389,3.437,.124,FRAME)
+        a(u,2.213,.423,.469 if u<0 else .35,3.35,.066,SAND)
     for u in (-5.,3.264):
         a(u,2.244,1.032,.326,3.521,1.46,IVORY)
         a(u,1.808,1.787,.172,.258,.026,BRONZE)
@@ -123,16 +96,9 @@ def academic(S,put):
     # 5036 and 5040. Two thin water troughs run up to a separate stair.
     s=S()
     a=Plane(s,AB_X,0,-1,0)
-    bays(a,52.823,35.974,9,.43,19.675,3,1.084,1.241)
-    for side in (35.058,70.58):
-        a(side,2.664,-2.229,.389,5.356,8.318,SAND)
-    a(SIDE_Z,2.593,1.238,2.87,4.264,.119,GASKET)
-    for side in (-1,1):
-        a(SIDE_Z+side*1.334,2.323,1.428,.145,3.58,.349,FRAME)
-    a(SIDE_Z,4.168,1.437,2.82,.15,.43,IVORY)
-    opening(Plane(s,AB_X,SIDE_Z,-1,0),2.511,3.297,4.09,2,'research',1.483,.522)
-    for z in (36.,39.36,43.12,52.95,57.86,63.07,67.95):
-        a(z,2.6,1.203,.686,.104,.063,EDGE)
+    site50.gallery(a)
+    for side in (35.,70.86):
+        a(side,2.648,-2.229,.31,5.32,8.318,SAND)
     put('fw49WestFrames',s,-111,52,38)
     # Ribbed return of the tall stone volume and metal eaves in the
     # north-west corner visible from the approach in 025.
@@ -153,6 +119,24 @@ def academic(S,put):
     for j in range(10):
         a(-18.34+4.103*j,2.623,.415,.397,5.246,.819,IVORY)
     joints(a,0,5.249,.514,38.151,.554,1.87,SAND,1,24)
+    # The two existing window ribbons are between y=5.40 and 16.70.
+    # Keep the podium's one-metre setback and existing sill levels.
+    b=Plane(s,-140.981,-25.248,0,1)
+    for j in range(2):
+        h=5.4+5.65*j
+        joints(b,0,h,.308,26.814,1.426,.357,SAND,3,19)
+        curtain(b,0,.137,26.794,18,[h+1.409,h+4.26,h+5.053],FRAME)
+        b(0,h+1.403,.31,26.816,.102,.541,COPING)
+        b(0,h+1.324,.349,26.826,.033,.126,FRAME)
+        b(0,h+5.119,.321,26.816,.161,.599,'958e80')
+        joints(b,0,h+5.172,.355,26.825,.473,.403,SAND,1,19)
+        for i in range(18):
+            d=(i-8.5)*26.794/18
+            b(d,h+4.297,.229,1.479,.058,.08,ALU)
+            if i%4==1:
+                b(d,h+4.979,.303,1.419,.044,.332,DARK)
+                b(d,h+4.385,.363,1.392,.041,.071,EDGE)
+    b(0,16.681,.257,26.952,.128,.872,IVORY)
     put('fw49NorthCourt',s,-126,-12,38)
     s=S()
     a=Plane(s,-169.97,-38.923,-1,0)
@@ -186,7 +170,7 @@ def academic_ground(S,put,flat):
         a(AB_Z+3.541,.52,.212+.199*j,17.16,.012,.012,'999691')
     for j in range(14):a(AB_Z-4.70+1.268*j,.519,1.237,.014,.01,2.302,'857f77')
     stairs(a,SIDE_Z,3.254,.13,4,2.935,.391,[SIDE_Z-1.357,SIDE_Z+1.357])
-    for start,end in ((34.64,47.421),(50.789,68.933)):
+    for start,end in site50.TROUGH:
         width=end-start
         mid=(start+end)*.5
         a(mid,.205,3.471,width,.405,2.68,FRAME)
@@ -196,6 +180,7 @@ def academic_ground(S,put,flat):
             a(mid+sign*(.5*width-.061),.263,3.516,.207,.509,2.521,COPING)
         for i in range(1,round(width)):
             a(start+width*i/round(width),.579,4.79,.015,.015,.26,REVEAL)
+    a(SIDE_Z,.267,.492,3.21,.526,.963,COPING)
     a(AB_Z+12.397,.249,1.543,.34,.498,3.054,STONE)
     # 5028. Keep the access ramp on the left of the stair. The stone
     # frame occupies the inner 1.69 m. Continue the landing past the jamb.
@@ -222,6 +207,7 @@ def academic_ground(S,put,flat):
     trunks=[(x,z)for key,rows in flat.items() if key.startswith('canopy') for x,y,z,*_ in rows
             if -148<x<-115.32 and -17<z<71]
     for i,(x,z) in enumerate(trunks):
+        if -118.95<x<-114 and 34.5<z<69.02:continue
         if any(math.hypot(x-X,z-Z)<1.67 for X,Z in trunks[:i]):continue
         if min(math.hypot(x+116.10,z-zz) for zz in (15.7,27.72))<1.52:continue
         for sig in (-1,1):
@@ -232,7 +218,8 @@ def academic_ground(S,put,flat):
             for sig in (-1,1):
                 tile(s,'474838',x+.229*sig+.098*j*sig,.059,z,.036,1.431)
     # Upper end of 5048, short freestanding metal rail against the pond.
-    for i in range(10):
+    # Return the guard at the water edge, before the stair in 5047.
+    for i in range(8):
         x=-170.93+i*1.766
         box(s,'424e51',x,.497,-23.894,.089,.993,.095)
         if i:
@@ -245,27 +232,38 @@ def west_arrival(S,put):
     # face the road, to the west of the water court, not the lake.
     s=S()
     a=Plane(s,WEST_X,WEST_Z,-1,1/6)
-    frame(a,-1.185,2.062,14.248,13.273,.016,.826)
-    curtain(a,-1.185,1.128,14.241,11,[4.019,7.46,9.62,13.375],ALU)
+    # 4123, 4127. One continuous two-storey opening with the entrance
+    # tucked into its lower right. The projecting lintel ends at the
+    # intermediate pier, leaving the full-height glazed corner exposed.
+    # The right jamb stops on the projecting canopy. Only the left
+    # cheek runs uninterrupted to grade (4127).
+    frame(a,-1.185,2.062,14.248,13.273,4.379,.826)
+    joints(a,-8.722,.016,2.062,.826,4.371,1.45,IVORY,5)
+    a(-8.297,2.192,1.338,.03,4.382,1.312,'a19f95')
+    curtain(a,-1.185,1.128,14.241,9,[4.019,6.492,8.577,11.452,13.375],DARK)
     joints(a,-1.185,13.971,1.258,15.948,.893,2.626,SAND,2,11)
     curtain(a,-1.185,.963,15.911,12,[14.883,16.153])
     a(-1.185,16.239,.413,16.155,.216,2.263,IVORY)
-    a(0,1.906,.272,5.192,3.769,.134,GASKET)
-    opening(a,4.887,2.774,3.452,4,'hotel',.608,.074)
-    for pos,w in ((-5.342,5.754),(4.222,3.47)):
-        curtain(a,pos,.731,w,round(w/1.168),[.127,2.917,4.048])
-    a(-1.066,3.861,1.558,14.641,.376,2.13,IVORY)
-    a(-1.066,3.645,1.558,14.376,.069,1.996,FRAME)
-    for i in range(9):a(-7.766+i*1.682,3.601,2.166,.466,.031,.098,LAMPS)
-    for u in (-2.723,2.731):
-        a(u,1.824,1.133,.42,3.581,.865,IVORY)
-        a(u,1.442,1.579,.201,.38,.053,BRONZE)
-    # Flanking strips and low pushplates catch the light at walking height.
-    for j in (-1,1):
-        a(1.81*j,.766,.737,.041,1.27,.072,ALU)
-        a(j*2.732,2.074,1.58,.188,.086,.023,WARM)
-    a(0,.053,1.923,5.11,.08,2.487,SHADOW)
-    for j in range(11):a(0,.099,1.161+.157*j,5.09,.011,.012,'938e80')
+    curtain(a,-6.471,1.128,3.669,3,[.127,1.792,4.019],DARK)
+    curtain(a,4.485,.642,2.887,2,[.127,2.917,4.048],DARK)
+    joints(a,-3.849,.066,2.37,1.659,3.618,2.28,IVORY,4,2)
+    a(-3.865,1.931,2.396,.622,.419,.058,'413e3a')
+    for u in (-4.106,-3.981,-3.856,-3.731,-3.606):
+        a(u,1.975,2.434,.073,.043,.023,BRONZE)
+    a(-3.063,1.793,1.461,.072,3.453,1.609,FRAME)
+    a(0,1.906,.272,6.131,3.769,.134,GASKET)
+    front(a,'west')
+    joints(a,1.012,3.607,2.506,11.394,.792,2.109,IVORY,1,8)
+    a(1.024,3.552,1.558,11.351,.113,1.979,FRAME)
+    for i in range(5):a(-3.026+i*2.023,3.489,1.983,.247,.032,.137,LAMPS)
+    a(0,.053,1.923,6.223,.08,2.487,SHADOW)
+    for j in range(14):a(0,.099,.935+.146*j,6.209,.011,.019,'797b78')
+    # Low directory beside the right jamb.
+    for u in (3.239,3.957):a(u,.614,1.319,.059,1.228,.06,ALU)
+    a(3.598,1.182,1.316,.846,.526,.098,FRAME)
+    a(3.598,1.182,1.372,.781,.471,.04,'243c54')
+    for y,w in ((1.271,.391),(1.196,.297),(1.123,.459)):
+        a(3.296+w/2,y,1.395,w,.019,.01,SAND)
     put('fw48West',s,WEST_X,WEST_Z,38)
     # Paired slit windows, limestone mullions and three long horizontal
     # string courses are visible in 4134, 4139, 4140.
@@ -345,18 +343,23 @@ def northern(S,put):
     s=S()
     # The long conference room looks down the north pool. Its top floor
     # steps back. There are no ground-floor openings across the pond.
-    b=Plane(s,-249.96,-34.94,1,-.219)
-    joints(b,-.33,0,.506,36.161,1.083,2.482,SAND,2,24)
-    curtain(b,-.29,.527,35.615,22,[1.04,4.54,8.91,12.715],FRAME)
-    for z in (4.524,12.585):
-        b(-.28,z,.975,36.559,.399,1.297,IVORY)
-        b(-.28,z-.219,1.06,36.576,.056,1.129,SHADOW)
-    for j in range(12):b(-16.684+2.979*j,2.424,.915,.171,4.458,1.339,'a3acac')
-    for i in (-1,1):
-        joints(b,-.28+17.768*i,.013,1.374,.873,13.634,3.257,SAND,15)
-    b(-.21,12.871,-2.516,36.473,.417,8.517,IVORY)
-    curtain(b,-.14,-.397,35.493,18,[13.,15.794],FRAME)
-    b(-.093,16.024,-1.572,35.647,.516,4.312,STONE)
+    # Use the door tangent itself. The old end pier overlapped the
+    # northern leaf by more than one metre at eye height (4042, 4043).
+    b=Plane(s,*LANDINGS[4],1,-.222)
+    start,end=4.214,38.426
+    middle=(start+end)*.5
+    span=end-start
+    joints(b,middle,0,.623,span,1.083,2.482,SAND,2,24)
+    curtain(b,middle,.698,span,21,[1.04,4.54,8.91,12.715],FRAME)
+    for h in (4.524,12.585):
+        b(middle,h,1.136,span,.399,1.297,IVORY)
+        b(middle,h-.219,1.225,span,.056,1.129,SHADOW)
+    for j in range(11):b(start+(j+.5)*span/11,2.424,1.093,.171,4.458,1.339,'a3acac')
+    for u in (start+.369,end-.369):
+        joints(b,u,.013,1.552,.737,13.634,3.257,SAND,15)
+    b(middle,12.871,-2.37,span,.417,8.517,IVORY)
+    curtain(b,middle,-.274,span,17,[13.,15.794],FRAME)
+    b(middle,16.024,-1.436,span,.516,4.312,STONE)
     put('fw49NorthGlass',s,-251,-34,38)
     s=S()
     # 4146. Two hedge runs stop at the forecourt of the service bay.
@@ -375,9 +378,9 @@ def northern(S,put):
             box(s,DARK,x,3.576,-58.826,.134,.025,3.256)
         for i in range(13):
             edge=i in (0,12)
-            box(s,EDGE,mid,3.733,-60.47+i*.274,width,.082 if edge else .015,.093 if edge else .018)
+            box(s,EDGE,mid,3.733,-60.47+i*.274,width,.082 if edge else .007,.093 if edge else .008)
         for k in range(count*8):
-            box(s,'8b918d',start+.549*(k+.5),3.753,-58.826,.014,.013,3.278)
+            box(s,'8b918d',start+.549*(k+.5),3.742,-58.826,.007,.007,3.278)
         for j in range(count):
             x=start+(j+.5)*4.39
             if not(j==0 and count==3):
@@ -389,13 +392,6 @@ def northern(S,put):
                 Z=-60.91 if side<0 else -56.783
                 box(s,'5b604a',x,.201,Z,4.37,.401,.737)
                 box(s,'888575',x,.072,Z+.419,4.376,.145,.099)
-                box(s,'364d28',x,.633,Z,4.379,.652,.744)
-                for i in range(10):
-                    a=j*17+i+side
-                    c=('485f2d','536d3a','445d2c','5d753c')[a%4]
-                    X=x+(i-4.5)*.439
-                    s.blob(c,(X,.913+.044*math.cos(a*8.14),Z),(.344,.184,.441),6,4)
-                    s.blob(c,(X,.617,Z-side*.346),(.314,.322,.127),5,3)
         # Shallow approach step, tactile nosing and a tubular handrail.
         box(s,'bab4a3',mid,.038,-58.826,width,.076,3.551)
         for side in (-1,1):box(s,'888374',mid,.084,-58.826+side*1.419,width,.012,.039)
@@ -405,42 +401,6 @@ def northern(S,put):
             s.reed(RAIL,(x,.056,-57.358),(x,.923,-57.358),.032,8)
         s.reed(RAIL,(start-.218,.923,-57.358),(start+.712,.923,-57.358),.033,8)
     put('fw49NorthWalk',s,-297,-58.82,24)
-
-def arrival_court(S,put):
-    # A low arcing rock terrace appears between 4137 and 4141. Model
-    # the cut stone lattice and individual boulders, leaving the drive open.
-    s=S()
-    x,z=-311.14,-11.52
-    def p(i,r,y):
-        a=.094+i*math.tau/54
-        return (x+r*math.cos(a),y,z+r*math.sin(a))
-    for i in range(54):
-        for r,h,R,H,c in [(4.282,.075,4.308,.418,REVEAL),(4.48,.417,3.751,1.746,'b3a184'),
-                          (3.816,1.743,3.816,1.863,SAND),(3.816,1.863,.023,1.863,'796f54'),
-                          (5.568,.043,5.568,.226,'a8967d'),(5.568,.226,5.268,.226,COPING),
-                          (5.267,.227,4.256,.218,'716c63')]:
-            quad(s,c,[p(i,r,h),p(i+1,r,h),p(i+1,R,H),p(i,R,H)],1.,True)
-        if i%6 in (0,1):
-            quad(s,'a89470',[p(i,4.51,.416),p(i+1,4.51,.416),p(i+1,3.796,1.751),p(i,3.796,1.751)],1.,True)
-        else:
-            for j in range(3):
-                y=.422+j*.437
-                r=4.53-j*.242
-                for k in (0,1):s.reed('877355',p(i+k,r,y),p(i+1-k,r-.239,y+.438),.034,5)
-        if i%4==1:
-            a=math.sin(i*.318)
-            s.blob(('928677' if i%3 else '766955'),p(i,4.89,.476),(.511+.117*a,.489+.146*a,.625-.144*a),9,6,i*.747)
-    for j in range(30):
-        i=1.8*j
-        s.blob(('62753f','4b6236','586c3a')[j%3],p(i,3.184,1.904),(.642,.238+.079*math.sin(i*1.776),.536),10,5,j*.793)
-    # Edge course, arch and sunk diamond lattice, in warm local granite.
-    for i in range(54):
-        quad(s,'c8b490',[p(i,4.55,.407),p(i,4.59,.309),p(i+1,4.59,.309),p(i+1,4.55,.407)],.94,True)
-        if i%2==0:s.reed('887b65',p(i,3.837,1.846),p(i,4.506,.413),.012,4)
-    for j in range(7):
-        box(s,FRAME,-317.55,.569,-16.287+1.636*j,.061,.998,.078)
-    for j in range(4):box(s,ALU,-317.554,.264+j*.256,-11.384,.069,.061,9.89)
-    put('fw49ArrivalCourt',s,x,z,24)
 
 def landscape(flat):
     # Keep the crowns, whitewashed stems and tree wells together. The
@@ -524,9 +484,10 @@ def obstacles(mask,x,z):
 
 def install(S,put,flat,data,doors):
     landscape(flat)
+    site50.prune(flat)
     west_arrival(S,put)
     northern(S,put)
-    arrival_court(S,put)
+    site50.arrival(S,put)
     academic(S,put)
     academic_ground(S,put,flat)
     data['west49']={'axes':{str(i):list(p) for i,p in LANDINGS.items()},'galleryZ':SIDE_Z,

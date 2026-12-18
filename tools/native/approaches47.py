@@ -177,19 +177,11 @@ def library(s):
         box(s,IRON,121.651,.863,51.88+side*3.448,.052,1.636,.063)
 
 def red(s):
-    # A thin shadow break and reveals at the foot of the projecting
-    # red vestibule. Keep the previous upper tower and its clear width.
-    for u in (-1.877,1.877):
-        box(s,'a53531',205.5+u,1.596,-152.609,.256,3.154,2.117)
-        box(s,'642c2d',205.5+u*.917,1.59,-152.59,.051,3.112,2.07)
-        for h in (.798,1.583,2.368):box(s,'763734',205.5+u,h,-151.544,.243,.015,.01)
-    box(s,'ae352e',205.5,3.534,-152.575,4.009,.77,2.073)
-    box(s,'7a2621',205.5,3.148,-152.589,3.542,.034,2.063)
-    for i in (-1,0,1):
-        box(s,'762628',205.5+i*.997,3.534,-151.532,.015,.773,.021)
-    box(s,'c6c5bb',205.5,.051,-151.33,5.081,.081,4.72)
-    mat(s,205.5,-152.266,3.084,1.548,.108)
-    for i in range(3):s.disk('ffe0ad',204.58+.92*i,3.148,-151.782,.075,.034,n=9)
+    # The one-storey reading room has a wider red reveal than the upper
+    # lounge. Its leaves and returns now share one survey in fronts51.
+    box(s,'c6c5bb',205.5,.031,-151.33,5.081,.058,4.72)
+    for j in range(4):
+        box(s,'938f87',205.5,.062,-150.944+j*.584,5.064,.009,.017)
 
 def community(s):
     # 072. The east lobby is the narrow projecting bay of two offset

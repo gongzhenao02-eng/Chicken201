@@ -198,31 +198,15 @@ def flight(s,x,z,wide,depth,south=False):
                (4*depth,.916),(4*depth+.14,.889),(4*depth+.14,.784)]
         for (v,h),(w,k)in zip(nodes,nodes[1:]):s.reed('c4cacc',rail(u,v,h),rail(u,w,k),.036,10)
 
-def doors(s,x,z,width,top,count,south=False,small=False):
+def doors(s,x,z,width,top,key,south=False):
+    import fronts51
     def put(u,y,d,w,h,b,col):
         if south:box(s,col,x+u,y,z+d,w,h,b)
         else:box(s,col,x+d,y,z-u,b,h,w)
-    base=DECK
-    pitch=width/count
-    for j in range(count):
-        u=(j+.5)*pitch-width/2
-        put(u,(base+top)/2,0,pitch-.025,top-base,.051,'395567' if j%3 else '324d5d')
-        put(u,base+.096,.064,pitch,.128,.052,MILK)
-        put(u,base+1.25,.045,pitch,.066,.015,'89979e')
-        put(u,base+1.24,.054,.24,.048,.012,'23436c')
-        if small or j%3==0:
-            v=u+(.5*pitch-.133)*(-1 if j%2 else 1)
-            put(v,1.83,.114,.033,.748,.035,SILVER)
-            for y in (1.49,2.17):put(v,y,.086,.039,.028,.08,IRON)
-    for j in range(count+1):
-        u=j*pitch-width/2
-        put(u,(base+top)*.5,.024,.098,top-base,.136,'253c42')
-        put(u,(base+top)*.5,.099,.067,top-base,.04,MILK)
-        put(u-.03,(base+top)*.5,.126,.011,top-base,.013,'8f9da2')
-    put(0,top,.038,width+.11,.119,.194,MILK)
-    put(0,base+.023,.052,width+.18,.04,.244,'a2afb4')
-    put(0,base+.005,.769,width+.03,.017,1.17,'494c4b')
-    for j in range(10):put(0,base+.018,.21+j*.118,width-.1,.008,.02,'777872')
+    rail={'eastAB':3.871,'island':3.318,'southAB':3.296}[key]
+    fronts51.glass(put,key,width,DECK,rail,top,.047)
+    put(0,DECK+.005,.769,width+.03,.017,1.17,'494c4b')
+    for j in range(10):put(0,DECK+.018,.21+j*.118,width-.1,.008,.02,'777872')
 
 def lobby(s):
     z=NORTH
@@ -251,11 +235,11 @@ def lobby(s):
         box(s,'91a0a0',-71.966,1.912,w,.026,.076,1.144)
     # 4960 • two pairs, separated by a narrow fixed vision bay.
     # The side lights are fixed. Pull bars stop at the centre of each pair.
+    doors(s,-72.034,z,5.026,4.056,'eastAB')
     for side in (-1,1):
-        doors(s,-72.034,z+side*1.201,2.074,4.056,2,small=True)
         box(s,'344e66',-72.054,2.385,z+side*2.62,.05,3.456,.784)
         box(s,'8b9a9a',-71.965,1.912,z+side*2.62,.026,.076,.755)
-        box(s,IRON,-71.98,1.21,z+side*2.46,.14,1.152,.139)
+        box(s,IRON,-71.98,1.21,z+side*2.693,.14,1.152,.139)
         s.disk(SILVER,-71.35,1.15,z+side*2.41,.069,1.019,n=12)
     box(s,'365069',-72.054,2.385,z,.05,3.456,.315)
     box(s,IRON,-71.922,4.08,z,.199,.069,5.447)
@@ -296,14 +280,14 @@ def lobby(s):
         box(s,'e7e9e5',x+.511,2.112,ISLAND+dz,1.856,2.964,.303)
         box(s,'829291',x+.268,2.117,ISLAND+dz*.879,1.215,2.94,.021)
     box(s,MILK,x+.53,3.718,ISLAND,1.816,.303,3.077)
-    doors(s,x+.137,ISLAND,2.46,3.569,2,small=True)
+    doors(s,x+.137,ISLAND,2.46,3.569,'island')
 
 def south(s):
     box(s,'aca99c',-74.16,.302,73.24,10.89,.601,4.245)
     tile(s,'d3cdbb',-74.16,DECK,73.24,10.89,4.245)
     for i in range(10):tile(s,'8d897f',-78.83+i*1.04,.643,73.24,.015,4.24)
     flight(s,-74.16,75.36,10.89,.70,True)
-    doors(s,SOUTH,71.678,4.26,3.479,4,True)
+    doors(s,SOUTH,71.678,4.26,3.479,'southAB',True)
     for i in [-1,1]:
         s.disk('b9b9ad',SOUTH+i*1.16,1.13,73.,.084,.98,n=14)
         s.disk('5c6260',SOUTH+i*1.16,1.618,73.,.067,.019,n=12)

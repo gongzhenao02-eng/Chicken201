@@ -45,7 +45,7 @@ func prepare(rooms):
                     var w=width*k
                     shade=Transform3D(Basis.from_scale(Vector3(w,1,w*.84)),pos+Vector3(.19*w,.031,.11*w))
                 var cover=k if kind.begins_with("canopy") else 0.
-                if kind=="fwLime" or kind=="fwFineTree":cover=crowns.get(Vector2(p[0],p[2]),0.)
+                if kind=="fwLime" or kind=="fwFineTree" or kind=="fw50Wash":cover=crowns.get(Vector2(p[0],p[2]),0.)
                 patch.items.append([pos,k,r,pose,shade,cover])
             room[kind]=grid.values()
             for patch:Patch in room[kind]:

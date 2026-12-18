@@ -8,6 +8,7 @@ vec3 facet36(vec3 p,vec3 fallback36){
     return dot(f,eye28.xyz-p)<0.?-f:f;
 }
 float prop36(vec3 c,float k){
+    if(k>=51. && k<=54.)return k;
     if(k==23. || (k>=31. && k<=34.) || k==42. || k==43. || k==49. || k==50.)return k;
     // The exterior batch has both vision units and structural returns.
     // Select the blue vision glass without turning grey seals into mirrors.

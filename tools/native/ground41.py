@@ -86,6 +86,8 @@ def substrate(path,g,buf,rules):
         vertices=[uv(x+nx*d+nz*u,z+nz*d-nx*u) for u,d in
                   [(-span,0),(span,0),(span,depth),(-span,depth)]]
         for pen in (lawn,street):pen.polygon(vertices,0)
+    import north52
+    north52.surfaces(lawn,street,uv)
     # Trace both outer and inner outlines to preserve courtyard openings.
     contact=Image.new('L',(WIDTH,HEIGHT))
     for building in rules['plans']:
@@ -112,13 +114,15 @@ def substrate(path,g,buf,rules):
     fixtures={'fw45Clay':(.74,1.06),'fw45Sage':(.74,1.06),'fw45Edge':(2.76,.108),
               'fw45End':(.918,.108),'fw45Roots':(.35,.82),'fw45Rock':(.28,.78),'fwFluted':(1.71,1.71),'fwSeatEdge':(2.1,.45),'bench':(1.05,.32),
               'v38Hedge':(1.6,.39),'v38Clipped':(.48,.48),'v40Azalea':(1.28,.48),
-              'fwSedge':(.66,.66),'fwCloud':(2.08,1.14),'fwCycleRoof':(2.95,1.47),
+              'fwSedge':(.66,.66),'fwCloud':(3.28,1.3),'fw52NorthBasin':(5.39,2.94),'fwCycleRoof':(2.95,1.47),
               'fwTerrace':(1.26,.82),'fwPier':(.29,.29),'lantern':(.24,.24),
               'v41Bed':(.85,.86),'fwDirectory':(.52,.23),'fwHydrant':(.22,.22),
               'fwNote':(.17,.12),'v41Skirt':(.86,.86),'fwLime':(.19,.19)}
     heights={'fwLime':1.48,'fwCloud':.78,'fwFluted':.61,'fwNote':.7,'fwCycleRoof':2.64,
              'v41Bed':.28,'v41Skirt':.27,'fwDirectory':1.8,'fwPier':4.61}
     from lakeshore42 import OCCLUSION
+    imprint(*north52.SEAT,1.99,.392,0.,228,.49)
+    for x,z,a in north52.CHAIRS:imprint(x,z,.36,.374,a,219,.765)
     # Under the bridge and along the sleepers. This does not add shadow
     # draws to either client.
     from creek45 import ANGLE, PATHS, path as creek_path

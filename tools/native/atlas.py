@@ -68,6 +68,8 @@ def plate(pack, rules):
     draw.polygon([(74,33),(74,88),(94,102)],'#cf9452')
     for i in range(4):
         draw.rectangle((54+i*50,h-42,104+i*50,h-35),fill='#f9d593' if i%2 else '#fff9e8')
+    import north52
+    north52.atlas(draw,project)
     ink.save(pack/'atlas.png',compress_level=7)
     # Label centres are offset where neighbouring roofs would obscure a pin.
     pins=[(-204,-8),(-214,-67),(-278,15),(-93,-14),(-134,136),(-237,171),

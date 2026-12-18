@@ -4,52 +4,20 @@ Geometry follows the envelope and door survey. Inferred storey divisions,
 materials and planting are artistic estimates. Keep photographs and personal
 metadata out of both runtime clients.
 """
+from survey_parts52 import IVORY, GASKET, DARK, ALU, EDGE, GLASS, LAMPS, Plane, curtain
 import json
 import math
 from pathlib import Path
 from fieldwork import quad, box
-from entries46 import opening
+import fronts51
 
-IVORY='e6e3d9'
 STONE='d2cabb'
-GASKET='303635'
-ALU='abb0ad'
-DARK='555b59'
-GLASS='567484'
 PANEL='526c80'
 BRONZE='79674f'
-LAMPS='ffe4ad'
-EDGE='c7c8c1'
 RIVER=.222
 LAGOON=-242.39
 from west_axes import DOCK_Z as LOBBY
 EAST=70.58226
-
-class Plane:
-    """Facade coordinates U right, Y up, D towards the pedestrian."""
-    def __init__(self,s,x,z,nx,nz):
-        self.s=s
-        self.x=x
-        self.z=z
-        l=math.hypot(nx,nz)
-        self.nx=nx/l
-        self.nz=nz/l
-
-    def p(self,u,y,d):
-        return self.x+u*self.nz+d*self.nx,y,self.z-u*self.nx+d*self.nz
-
-    def __call__(self,u,y,d,w,h,t,c):
-        if self.nx*self.nz==0:
-            box(self.s,c,*self.p(u,y,d),t if self.nx else w,h,w if self.nx else t)
-            return
-        v=[self.p(u+a*w*.5,y+b*h*.5,d+k*t*.5) for b in (-1,1)
-           for a,k in ((-1,-1),(-1,1),(1,1),(1,-1))]
-        for face,g in (((0,3,2,1),.56),((4,5,6,7),1.06),((0,1,5,4),.86),
-                       ((1,2,6,5),.94),((2,3,7,6),.72),((3,0,4,7),.78)):
-            quad(self.s,c,[v[i] for i in face],g)
-
-    def line(self,c,a,b,r,n=7):
-        self.s.reed(c,self.p(*a),self.p(*b),r,n)
 
 
 def head(a,u,y,d,w,h,projection,t,colour=IVORY):
@@ -71,25 +39,6 @@ def head(a,u,y,d,w,h,projection,t,colour=IVORY):
         a(u+(j/n-.5)*(w+2*t),y+h+t*.5,d+.003,.014,t,.012,'a4a298')
     for j in range(1,n,2):
         a(u+(j/n-.5)*w,y+h-.108,d-projection*.42,.229,.032,.101,LAMPS)
-
-
-def curtain(a,u,d,w,count,levels,face=ALU):
-    # A complete back pan stops the previous storey bands showing through
-    # at the sill. The outer stainless noses project past the black seals.
-    h=levels[-1]-levels[0]
-    y=(levels[-1]+levels[0])*.5
-    a(u,y,d-.092,w,h,.103,GASKET)
-    pitch=w/count
-    for i in range(count+1):
-        x=u+w*(i/count-.5)
-        a(x,y,d+.017,.066,h,.143,GASKET)
-        a(x,y,d+.098,.04,h,.034,face)
-        if i==count:continue
-        for lo,hi in zip(levels,levels[1:]):
-            a(x+pitch*.5,(lo+hi)*.5,d,pitch-.042,hi-lo-.025,.06,GLASS)
-    for top in levels:
-        a(u,top,d+.024,w,.083,.115,DARK)
-        a(u,top+.018,d+.091,w,.032,.02,face)
 
 
 def south_return(S,put):
@@ -154,9 +103,9 @@ def waterside(S,put):
     x=LAGOON+RIVER*LOBBY
     a=Plane(s,x,LOBBY,1,-RIVER)
     head(a,0,.54,1.784,7.012,13.937,5.79,.671)
-    curtain(a,0,.44,7.06,6,[3.49,4.13,4.79,8.82,12.28,14.48],DARK)
+    curtain(a,0,.44,7.06,5,[3.625,4.792,8.82,12.28,14.48],DARK)
     a(0,1.892,.362,7.02,3.38,.143,GASKET)
-    opening(a,6.859,3.121,3.617,6,'research',.481,.58)
+    fronts51.front(a,'lake')
     a(0,3.89,1.104,7.004,.223,1.427,EDGE)
     for q in (-1,1):
         a(q*3.83,7.478,-1.65,.672,13.946,4.011,STONE)
@@ -173,6 +122,13 @@ def waterside(S,put):
         for d,y in ((1.32,.544),(2.81,.108)):
             a.line(ALU,(u,y,d),(u,y+.858,d),.026)
         a.line(EDGE,(u,1.416,1.28),(u,.947,2.894),.033)
+    # Recessed stainless grate spanning the full bank (4042).
+    a(0,.563,.944,6.711,.034,.574,'393c39')
+    for j in range(10):a(0,.585,.693+.055*j,6.691,.009,.013,'787672')
+    for i in range(1,6):
+        a((i-3)*1.143,.588,.941,.012,.012,.546,ALU)
+    for i in range(6):
+        a((i-2.5)*1.126,3.762,1.583,.154,.049,.071,LAMPS)
     put('fw48Quay',s,x,LOBBY,38)
     # Rebuild the long white lattice outside the recessed strips of glass.
     # Keep the colonnade attached to the wall, leaving the bench lane open.
@@ -229,9 +185,14 @@ def loggia(S,put):
     # 4061. The short run between the benches terminates in a dark,
     # fully glazed return with a narrow frame and a pair of side handrails.
     r=Plane(s,-211.701,54.18,0,-1)
-    head(r,0,.46,1.079,4.22,3.466,.982,.29)
     r(0,2.039,.319,4.43,3.814,.172,GASKET)
-    opening(r,4.127,3.119,3.849,4,'research',.485,.483)
+    fronts51.auditorium(r,0,4.127,.483,3.849,.485)
+    r(0,3.94,.647,8.86,.171,1.088,ALU)
+    r(0,3.849,.639,8.84,.034,1.078,DARK)
+    for q in (-1,1):
+        curtain(r,q*3.186,.48,2.203,2,[.21,3.432,3.83])
+        for h,rad,size,c in ((1.962,.166,3.848,ALU),(.113,.198,.186,DARK),(3.757,.185,.062,EDGE)):
+            s.disk(c,*r.p(q*3.071,h,.958),rad,size,n=20)
     for j in range(4):
         y=.117*(4-j)
         r(0,y*.5,.922+.321*j,4.225,y,.325,STONE)
@@ -382,13 +343,41 @@ def routed(a,i,group):
     elif group.startswith('07') or group in ('04','05','14'):kind,w,h='home',2.47,3.249
     elif i in (11,13,14,51,54,56,59,67,68):kind,w,h='stone',4.272,3.252
     else:kind,w,h='alloy',2.47,3.243
+    if i==67:
+        fronts51.gym(a,False)
+        return
+    if i in (35,39,42,46):
+        fronts51.low_hall(a,1 if i in (39,42) else -1)
+        return
+    if i==38:
+        # 3772. The narrow portal is in the centre of a glazed return.
+        head(a,0,.341,1.524,3.99,3.162,1.434,.314,'797a76')
+        fronts51.glass(a,'corner',3.914,.341,2.889,3.412,.409)
+        for j in range(3):
+            h=.106*(3-j)
+            a(0,h*.5,1.24+j*.346,4.531,h,2.301,STONE)
+            a(0,h,2.322+j*.346,4.536,.015,.048,EDGE)
+        a(0,.331,1.324,2.231,.028,1.278,DARK)
+        # In 3772 the slim portal sits inside a full-height stairwell.
+        # The old window boxes project 0.6 m beyond the substrate.
+        # Place the full stair glazing outside their noses.
+        curtain(a,-.581,1.112,6.55,4,[3.79,6.152,8.774,11.63,14.622,18.811,22.497],ALU)
+        for q in (-1,1):
+            a(-.581+q*3.319,13.115,.516,.132,18.642,1.364,EDGE)
+        for q in (-1,1):
+            a(q*2.548,1.876,.389,.716,3.738,.12,GLASS)
+            a(q*2.899,7.328,.427,.053,14.581,.119,ALU)
+        return
+    if i not in (1,4,5,6,9,10,50,53,57,58,66):
+        fronts51.inherited(a,i)
     if i in (1,4,5):
         # Inlaid stainless threshold and jamb shoes follow the wall tilt.
         face=Plane(a.s,a.x,a.z,-1,1/6) if i==1 else Plane(a.s,a.x,a.z,1,-RIVER) if i==4 else a
-        y,d,w={1:(.08,.679,4.83),4:(.569,.548,6.8),5:(.537,.468,5.077)}[i]
-        face(0,y,d,w,.025,.145,ALU)
+        key={1:'west',4:'lake',5:'academic'}[i]
+        w,y,_,_,d,u=fronts51.FRONTS[key]
+        face(u,y+.02,d+.119,w,.025,.145,ALU)
         for sign in (-1,1):
-            face(sign*w*.5,y+.165,d,.044,.33,.064,DARK)
+            face(u+sign*w*.5,y+.165,d+.098,.044,.33,.064,DARK)
         return
     elif i not in SPECIAL:
         sill(a,w,kind)
@@ -407,7 +396,7 @@ def routed(a,i,group):
         width,bottom,front={
             6:(5.564,.628,.81),9:(10.681,.737,.458),
             10:(10.681,.124,.413),12:(3.202,.134,.445),15:(4.53,.113,.458),
-            39:(2.451,.104,.461),50:(8.118,.118,.318),53:(5.22,.191,.329),
+            50:(8.118,.118,.318),53:(5.22,.191,.329),
             57:(4.616,.102,.338),58:(4.028,.105,.352),66:(10.11,.104,.468)
         }[i]
         if i in (50,57,58):sill(a,width,'alloy',1.184)
@@ -428,7 +417,8 @@ def routed(a,i,group):
 def residences(a,group,h):
     # Physical vestibules independent of the small in-game interaction area.
     red=group.startswith('15')
-    cap='a7352e' if red else 'bdb7a9'
+    fronts51.glass(a,'dorm',2.581,.082,2.7,h,.376)
+    cap='9a9c98' if red else 'bdb7a9'
     for sign in (-1,1):
         a(sign*1.413,h*.5,.407,.136,h,.291,cap)
         a(sign*1.393,1.218,.573,.104,.23,.047,DARK)
@@ -519,11 +509,25 @@ def install(S,put,flat,data):
     west49.install(S,put,flat,data,doors)
     import ring49
     ring49.install(S,put,flat,data)
+    import site50
+    site50.install(S,put,flat,data)
     data['lakeshore42']['instances']={k:len(v) for k,v in flat.items() if k.startswith('fw42')}
     waterside(S,put)
     loggia(S,put)
     approach(S,put)
     coverage=[]
+    coalesced=[]
+    atrium=json.loads(Path('shared/doors/frames46.json').read_text())['atrium']
+    for i,key,rise in ((9,'ibS',.601),(10,'ibN',0)):
+        t=doors[i]
+        x,z=atrium['centreX'],t['localAnchor'][2]
+        s=S()
+        a=Plane(s,x,z,*t['normal'])
+        # Match the curtain-wall reflections instead of using the opaque
+        # general-purpose scene boxes for an entrance.
+        fronts51.glass(a,key,atrium['jambSpacing']*atrium['panelCount'],
+                       .13+rise,atrium['transom']+rise,atrium['head']+rise,.431)
+        put('fw51'+key,s,x,z,38)
     for group,ids in BAYS.items():
         pieces=[r for r in fixed if r[0]==group]
         s=S()
@@ -532,7 +536,15 @@ def install(S,put,flat,data):
             t=doors[i]
             x,_,z=t['localAnchor']
             points.append((x,z))
-            routed(Plane(s,x,z,*t['normal']),i,group)
+            # The surveyed pivot and a separate physical doorway
+            # sometimes name the same opening. Keep a single surround.
+            same=next(((u,v) for _,u,v,d,_ in pieces if t['normal']==[0,d]
+                       and math.hypot(x-u,z-v)<1.15),None)
+            if same:
+                coalesced.append(i)
+                sill(Plane(s,*same,*t['normal']),2.581,'home')
+            else:
+                routed(Plane(s,x,z,*t['normal']),i,group)
         for _,x,z,nz,h in pieces:
             points.append((x,z))
             residences(Plane(s,x,z,0,nz),group,h)
@@ -540,6 +552,13 @@ def install(S,put,flat,data):
         cx,cz=(sum(p)/len(points) for p in zip(*points))
         put(key,s,cx,cz,38)
         coverage.append([group,list(ids),len(pieces),key])
+    fronts51.install(S,put)
+    import alignment52
+    alignment52.install(S,put,flat,data)
+    s=S()
+    fronts51.rear_doors(s)
+    put('fw51Rear',s,377.6,-170.5,38)
+    data['fronts51']={'profiles':fronts51.metadata(),'shared':sorted(coalesced)}
     data['conference48']={'schedule':coverage,'moves':moved,'tufts':cleared,
                           'other':[69,70,71,72],'quay':[LAGOON+RIVER*LOBBY,LOBBY]}
 
