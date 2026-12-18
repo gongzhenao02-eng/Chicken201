@@ -378,10 +378,13 @@ func update(s,j,pos,dt,wants,sitting,pixels,air=null,mode="",props=null,cam=null
             # into one six-second circuit and keep the server anchor fixed.
             var offset=obj.get("wander",Vector2.ZERO)
             var dest=Vector2.ZERO
-            var roaming=not active and act in ["pace","leave"] and not j.quiet
+            var breed=int(id.right(1))%4
+            var roaming=(not active or d>2.2) and act in ["pace","leave"] and not j.quiet
             if roaming:
                 var arc=fmod(t+3.,18.)*TAU/6.
-                dest=Vector2(1.56*sin(arc),.816*(1.-cos(arc)))
+                var rx=[1.56,1.27,1.02,1.39][breed]
+                var rz=[.816,-.77,.62,-.689][breed]
+                dest=Vector2(rx*sin(arc),rz*(sin(2*arc) if breed==2 else 1.-cos(arc)))
             var next=offset.move_toward(dest,minf(dt,.08)*2.42)
             var displacement=next-offset
             if s.clear(live.x+next.x*s.data.meterScale,live.y+next.y*s.data.meterScale):

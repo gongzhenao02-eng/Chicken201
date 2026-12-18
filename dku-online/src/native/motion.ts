@@ -1,8 +1,10 @@
 import {Travel} from './travel.mjs';
 type Point={x:number,y:number};
 type Door={id:string,dx:number,dy:number,trigger:Point,width:number,inside:Point,outside:Point,scene:string};
-type Data={anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
+type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
+type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
 export class Motion {
+  private returnVia:SideExit|null=null;
   sight=null;
   travel:Travel;
   private nearby=new Map<string,any[]>();
@@ -39,6 +41,7 @@ export class Motion {
       if(t.silent&&!t.live)continue;
       const dx=(t.live?.x??t.x)-this.x,dy=(t.live?.y??t.y)-this.y;
       const r=dx*dx+dy*dy,limit=t.kind==='CAT'?this.data.motion.cat:this.data.motion.reach;
+      if(t.kind==='CAT' && r<=limit*limit && ![.2,.4,.6,.8].every(f=>this.clear(this.x+dx*f,this.y+dy*f)))continue;
       if(r<distance&&r<=limit*limit){
         best=t.id;distance=r;
       }
@@ -47,6 +50,13 @@ export class Motion {
       if(m.scene!==this.scene)continue;
       const dx=m.x-this.x,dy=m.y-this.y,r=dx*dx+dy*dy;
       if(r<distance&&r<=m.radius*m.radius){best=m.id;distance=r;}
+    }
+    if(this.scene==='campus'){
+      let reach=(1.95*this.data.meterScale)**2;
+      for(const stall of this.data.commons55?.clubs??[]){
+        const r=(stall.x-this.x)**2+(stall.y-this.y)**2;
+        if(r<reach){best=stall.id;reach=r;}
+      }
     }
     return best;
   }
@@ -59,6 +69,16 @@ export class Motion {
     const dx=ax*speed/Math.max(1,length)/n,dy=ay*speed/Math.max(1,length)/n;
     const outside=this.scene==='campus';
     for(let i=0;i<n;i++){
+      // Two additional local entrances reuse the existing interior and
+      // exit at the same jamb. Authoritative multiplayer retains its portals.
+      if(outside&&!network&&!assist)for(const p of this.data.commons55?.passages??[]){
+        const u=this.x-p.x,v=this.y-p.y,depth=u*p.nx+v*p.nz;
+        if(depth<0||depth+dx*p.nx+dy*p.nz>=0||Math.abs(v*p.nx-u*p.nz)>p.half)continue;
+        const door=this.doors[p.id],dest=door.inside;
+        if(p.id===this.lock||!this.clear(dest.x,dest.y,door.scene))continue;
+        this.returnVia=p;this.x=dest.x;this.y=dest.y;this.scene=door.scene;
+        this.last=this.lock=p.id;return p.id;
+      }
       for(const id of this.data.scenes[this.scene].doors){
         const door=this.doors[id], p=outside?door.trigger:door.inside;
         const u=this.x-p.x,v=this.y-p.y;
@@ -73,10 +93,10 @@ export class Motion {
         const f=(-c.plane-a)/b;
         const cx=u+dx*f,cy=v+dy*f;
         if(Math.abs(cx*door.dy-cy*door.dx)>door.width/2||!this.clear(p.x+cx,p.y+cy))continue;
-        const dest=outside?door.inside:door.outside,to=outside?door.scene:'campus';
+        const dest=outside?door.inside:(!network&&this.returnVia?.id===id?this.returnVia.point:door.outside),to=outside?door.scene:'campus';
         if(!this.clear(dest.x,dest.y,to))continue;
         if(assist)return '';
-        this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=id;this.last=id;
+        this.returnVia=null;this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=id;this.last=id;
         return id;
       }
       if(this.clear(this.x+dx,this.y)&&(!rate||this.travel.canStep(this.x+dx,this.y,this.scene)))this.x+=dx;

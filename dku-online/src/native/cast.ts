@@ -357,10 +357,12 @@ export async function company(world,s,j){
       if(o.cat){
         act=stride.requested==='pet'&&d<8?'interact':j.quiet?'tail':['pace','turn','sit','stretch','tail','leave'][Math.floor(t/3)%6];
 
-        const roam=!active&&!j.quiet&&['pace','leave'].includes(act);
+        const breed=Number(key.slice(-1))%4;
+        const roam=(!active||d>2.2)&&!j.quiet&&['pace','leave'].includes(act);
         const f=((t+3)%18)*Math.PI/3;
         const x0=o.roamX||0,z0=o.roamZ||0;
-        const dx=(roam?1.56*Math.sin(f):0)-x0,dz=(roam?.816*(1-Math.cos(f)):0)-z0;
+        const rx=[1.56,1.27,1.02,1.39][breed],rz=[.816,-.77,.62,-.689][breed];
+        const dx=(roam?rx*Math.sin(f):0)-x0,dz=(roam?rz*(breed===2?Math.sin(2*f):1-Math.cos(f)):0)-z0;
         const step=Math.min(1,Math.min(dt,.08)*2.42/Math.max(.00001,Math.hypot(dx,dz)));
         const nx=x0+dx*step,nz=z0+dz*step;
         if(s.clear((pt.live?.x??pt.x)+nx*s.data.meterScale,(pt.live?.y??pt.y)+nz*s.data.meterScale)){

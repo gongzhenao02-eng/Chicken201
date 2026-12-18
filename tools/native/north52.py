@@ -166,58 +166,15 @@ def lawn(S,put,flat):
     put('fw52Lawn',s,11,-94,24)
 
 def mirror(S,put,flat):
-    # 4147–4150. A tapered outer wall, narrow coping, a single depressed
-    # mirror and staggered triangular precast fins. The joints remain open.
+    # 4147–4150. The coping and folded planes are nearly flush with the
+    # water. Preserve the link to the garden arcade on the south side.
     x,z=BASIN
     for row in flat['v40Wetland']:
         if row[2]==-79 and row[0] in (-291,-284,-277):
             u,v=REEDS[(-291,-284,-277).index(row[0])]
             row[:]=[u,-.067,v,.775,(u-v)*.03]
-    s=S()
-    box(s,'485553',x,.16,z,W-.128,.316,D-.128)
-    for side in (-1,1):
-        for axis in (0,1):
-            width,depth=(W,D) if axis==0 else (D,W)
-            def p(u,y,d):
-                return (x+u,y,z+side*(depth/2+d)) if not axis else (x+side*(depth/2+d),y,z+u)
-            def part(u,y,d,w,h,t,c):
-                box(s,c,*p(u,y,d),w if not axis else t,h,t if not axis else w)
-            part(0,.337,-.094,width,.667,.21,'8f8b81')
-            n=10 if not axis else 5
-            for k in range(n):
-                l=width*(k/n-.5)
-                r=l+width/n-.013
-                def pt(u,y,d):return p(u*(1+2*d/width),y,d)
-                quad(s,('bab2a4','c3bcae','beb9ad')[k%3],
-                     [pt(l,.021,.351),pt(r,.021,.351),pt(r,.611,.019),pt(l,.611,.019)],1.,True)
-                part((l+r)/2,.653,-.101,r-l,.085,.306,'d3cbb9')
-                part((l+r)/2,.605,.036,r-l,.019,.035,'7c786d')
-                part((l+r)/2,.014,.379,r-l,.026,.078,'68685f')
-    for i in range(9):
-        for j in range(5):
-            u=x+(i-4)*1.062
-            v=z+(j-2)*.934
-            # Taper the reflective triangles toward the centre of the
-            # composition. Each fin has a vertical return above water.
-            # The long folds point towards the middle of the basin.
-            # The heel dips below the water. End the return at the bed
-            # so a thin floating edge never appears behind the foam.
-            sx=-1 if i<4 or (i==4 and j<2) else 1
-            sz=-1 if j<2 or (j==2 and i>4) else 1
-            wave=math.sin(1.46*i+.92*j)
-            points=[(u+.499*sx,.606+.031*wave,v+.411*sz),
-                    (u-.489*sx,.384+.029*wave,v+.393*sz),
-                    (u+.487*sx,.507-.036*wave,v-.425*sz)]
-            c=('998f7c','b0a48e','a49a88','aba495')[(i+3*j)%4]
-            s.facet(points,[tone(c,g) for g in (1.13,.48,.96)],[(0,1,2),(0,2,1)])
-            for k in range(3):
-                a,b=points[k],points[(k+1)%3]
-                quad(s,'666658',[a,b,(b[0],.318,b[2]),(a[0],.318,a[2])],.79,True)
-            s.reed('cfc2a9',points[0],points[2],.009,5)
-    put('fw52NorthBasin',s,x,z,24)
-    s=S()
-    tile(s,'587e82',x,.433,z,W-.398,D-.398)
-    put('fw52StillWater',s,x,z,30)
+    from campus55.court import pool
+    pool(S,put)
     s=S()
     # A raised lip, steel joints, vertical blades and an extended bench
     # terminate the pergola. Keep the service bay in the centre clear.
@@ -234,18 +191,6 @@ def mirror(S,put,flat):
             box(s,'815338',a,.383,-61.593,.084,.123,.461)
             box(s,'77482f',a,.271,-61.804,.084,.165,.036)
         box(s,'a19c8d',u,.15,-61.534,4.323,.28,.419)
-    for i in range(8):
-        u=x-5.079+i*1.451
-        for v in (z-3.223,z+3.222):
-            box(s,'655f55',u,.031,v,1.442,.02,.116)
-            for j in range(21):
-                box(s,'95948c',u+.067*(j-10),.045,v,.032,.012,.113)
-    for j in range(2):
-        v=-66.518+j*.169
-        box(s,'88867c',x,.038,v,10.601,.037,.027)
-    for k in range(7):
-        u=-286.8+k*1.684
-        box(s,'88857a',u,.037,-65.57,.012,.027,5.847)
     # Outer row of downlights and two brushed-steel handrails at the
     # accessible end of the gridded canopy (4146 and 4151).
     for u in (-286.76,-282.37,-277.98):

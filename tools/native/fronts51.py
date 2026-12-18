@@ -91,6 +91,21 @@ def realign(path):
             extra.extend(pts.tobytes())
             a['min']=pts.min(axis=0).tolist()
             a['max']=pts.max(axis=0).tolist()
+    # Photos 30,32: both cross-links sit above the path. Move the
+    # two concrete shells and their shared glazing before extracting panes.
+    links=[a for a in doc['nodes'] if a.get('name') in (
+        'East courtyard link','West courtyard link','05 | ground-level curtain wall')]
+    assert len(links)==3
+    for node in links:
+        node['translation'][1]+=3.98
+    # Pull the luminous strips behind the glazing on all four sides.
+    # In the legacy mesh 0.79–0.93 m of the lights projected into open air.
+    lights=[n for n in doc['nodes'] if n.get('name','').startswith('CC | ') and
+            n['name'].endswith(' | visible warm ceiling lights')]
+    assert len(lights)==2
+    for node in lights:
+        node['scale'][0]*=.963
+        node['scale'][2]*=.905
     doc['buffers'][0]['byteLength']=original+len(extra)
     header=json.dumps(doc,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
     header+=b' '*(-len(header)%4)

@@ -90,6 +90,8 @@ def substrate(path,g,buf,rules):
     north52.surfaces(lawn,street,uv)
     import return54
     return54.surfaces(lawn,street,uv)
+    from campus55 import surfaces
+    surfaces(lawn,street,uv)
     # Trace both outer and inner outlines to preserve courtyard openings.
     contact=Image.new('L',(WIDTH,HEIGHT))
     for building in rules['plans']:

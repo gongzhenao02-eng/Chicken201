@@ -556,11 +556,11 @@ def install(S,put,flat,data):
     import alignment52
     alignment52.install(S,put,flat,data)
     import studio53
-    studio53.install(S,put,flat,data)
+    studio53.install(S,put,flat,data,retired={"Rill"})
     import return54
     return54.build(S,put)
-    import art54
-    art54.install(put)
+    import campus55
+    campus55.install(S,put,flat,data)
     s=S()
     fronts51.rear_doors(s)
     put('fw51Rear',s,377.6,-170.5,38)

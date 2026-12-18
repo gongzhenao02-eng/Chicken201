@@ -9,6 +9,7 @@ var doors := {}
 var scene := "campus"
 var x: float
 var y: float
+var return_via={}
 var lock := ""
 var last := ""
 var portal := false
@@ -60,6 +61,11 @@ func nearest() -> String:
         var p=t.get("live",t)
         var r:float=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y)
         var limit=data.motion.cat if t.kind=="CAT" else data.motion.reach
+        if t.kind=="CAT" and r<=limit*limit:
+            var accessible=true
+            for f in [.2,.4,.6,.8]:
+                if not clear(lerpf(x,p.x,f),lerpf(y,p.y,f)):accessible=false
+            if not accessible:continue
         if r<distance and r<=limit*limit:
             distance=r
             best=t.id
@@ -70,6 +76,13 @@ func nearest() -> String:
         if r<distance and r<=m.radius*m.radius:
             distance=r
             best=m.id
+    if scene=="campus":
+        var reach=pow(1.95*data.meterScale,2)
+        for stall in data.get("commons55",{}).get("clubs",[]):
+            var ds=(stall.x-x)*(stall.x-x)+(stall.y-y)*(stall.y-y)
+            if ds<reach:
+                best=stall.id
+                reach=ds
     return best
 
 func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=false) -> String:
@@ -86,6 +99,22 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
     var dy = ay*speed/maxf(1,length)/n
     var outside := scene=="campus"
     for i in range(n):
+        if outside and not network and not assist:
+            for alt in data.get("commons55",{}).get("passages",[]):
+                var du=x-alt.x
+                var dv=y-alt.y
+                var depth=du*alt.nx+dv*alt.nz
+                if depth<0 or depth+dx*alt.nx+dy*alt.nz>=0 or absf(dv*alt.nx-du*alt.nz)>alt.half:continue
+                var parent=doors[alt.id]
+                var inside_pos=parent.inside
+                if alt.id==lock or not clear(inside_pos.x,inside_pos.y,parent.scene):continue
+                x=inside_pos.x
+                y=inside_pos.y
+                scene=parent.scene
+                return_via=alt
+                last=alt.id
+                lock=alt.id
+                return alt.id
         for id in data.scenes[scene].doors:
             var door=doors[id]
             var p=door.trigger if outside else door.inside
@@ -109,10 +138,12 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             if absf(cx*door.dy-cy*door.dx)>door.width/2 or not clear(p.x+cx,p.y+cy):
                 continue
             var dest=door.inside if outside else door.outside
+            if not network and not outside and return_via.get("id")==id:dest=return_via.point
             var to=door.scene if outside else "campus"
             if not clear(dest.x,dest.y,to):
                 continue
             if assist:return ""
+            return_via={}
             x=dest.x
             y=dest.y
             scene=to

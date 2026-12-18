@@ -151,6 +151,36 @@ def feline(a,t):
     for side in (-1,1):
         o('Head','f5988b',(.096*side,.445,.41),(.021,.009,.008),6,4)
         o('Head','fff9ec',(.059*side,.479,.442),(.003,.004,.003),5,3)
+    # Keep markings on their owner's bone, including in pet and stretch.
+    if t:
+        stripe={'e6a968':'a3502b','4c4654':'292737','f8ead6':'c3834b','353043':'fff5e0'}[fur]
+        if fur=='e6a968':
+            for j in range(3):
+                for sign in (-1,1):
+                    o('Hips',stripe,(.106*sign,.367,-.158+j*.102),(.047,.062,.019),6,4)
+                o('Head',stripe,((j-1)*.044,.555,.399-abs(j-1)*.012),(.012,.043,.013),6,4)
+            for j in range(3):o('Tip',stripe,(0,.573+.06*j,-.41+.006*j),(.036,.015,.036),6,4)
+        elif fur=='4c4654':
+            for sign in (-1,1):
+                r('Head',patch,(.015*sign,.56,.405),(.053*sign,.519,.419),.012)
+                for j in range(2):
+                    r('Head',patch,(.13*sign,.447+.041*j,.382),(.092*sign,.43+.046*j,.411),.009)
+                o('ForePaw'+('L' if sign>0 else 'R'),patch,(sign*.093,.077,.18),(.043,.046,.048))
+        elif fur=='f8ead6':
+            o('Head',stripe,(-.101,.533,.353),(.065,.065,.056))
+            o('Head','483b38',(.112,.541,.351),(.04,.047,.048))
+            o('Hips','51403b',(.107,.344,-.121),(.069,.077,.125))
+            o('Hips',stripe,(-.081,.38,.006),(.089,.076,.108))
+            o('Chest',stripe,(.107,.321,.16),(.064,.082,.081))
+        else:
+            o('Chest',patch,(0,.279,.259),(.133,.128,.067))
+            o('Head',patch,(0,.486,.431),(.021,.068,.015),6,4)
+            for leg in ('ForePawR','ForePawL','HindPawR','HindPawL'):
+                o(leg,patch,(.093 if leg[-1]=='L' else -.093,.076,.182 if leg.startswith('Fore') else -.183),(.041,.065,.045),6,4)
+        for q in (-1,1):
+            for j in range(3):r('Head','fff4df',(.049*q,.422+.009*j,.436),(.174*q,.396+.026*j,.449),.002,n=3)
+        o('Chest',('197772' if fur in ('e6a968','353043')else 'b44537'),(0,.365,.181),(.155,.024,.161),10,5)
+        o('Chest','eeb94f',(0,.33,.339),(.028,.033,.015),7,4)
     for v in m.v:
         if int(v[0,11])==m.bones.index('Head'):
             v[:,:3]=[0,.44,.29]+(v[:,:3]-[0,.44,.29])*1.31

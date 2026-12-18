@@ -70,6 +70,11 @@ def plate(pack, rules):
         draw.rectangle((54+i*50,h-42,104+i*50,h-35),fill='#f9d593' if i%2 else '#fff9e8')
     import north52
     north52.atlas(draw,project)
+    from campus55.fair import CLUBS,site
+    for i,(_,_,_,color,_,_) in enumerate(CLUBS):
+        x,z,*_=site(i)
+        px,py=project(x,z)
+        draw.rectangle((px-3,py-5,px+3,py+5),fill='#'+color,outline='#f7eed4')
     ink.save(pack/'atlas.png',compress_level=7)
     # Label centres are offset where neighbouring roofs would obscure a pin.
     pins=[(-204,-8),(-214,-67),(-278,15),(-93,-14),(-134,136),(-237,171),

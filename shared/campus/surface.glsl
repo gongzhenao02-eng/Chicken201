@@ -1026,11 +1026,8 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         if(abs(point.x+281.66)<4.85 && abs(point.z+72.25)<2.449 && point.y<.647){
             // Mineral crust at the resting waterline, damp below, warm at the heel.
             float line53=1.-smoothstep(.006,.038+span,abs(point.y-.448));
-            result*=mix(vec3(.68,.796,.81),vec3(1.),smoothstep(.432,.57,point.y));
+            result*=mix(vec3(.68,.796,.81),vec3(1.),smoothstep(.432,.46,point.y));
             result+=vec3(.061,.057,.035)*line53*fade;
-            vec2 q53=abs(point.xz+vec2(281.66,72.25));
-            float pool53=abs(fract(q53.x/1.91+.5)-.5);
-            result+=vec3(.314,.199,.088)*night*exp(-10.*pool53*pool53-2.52*abs(q53.y-2.38));
         }
         if(abs(point.x+282.37)<4.75 && abs(point.z+58.826)<2.18 && point.y<.48){
             result+=vec3(.481,.27,.091)*night*exp(-5.49*abs(point.z+60.108));

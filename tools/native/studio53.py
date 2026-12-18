@@ -103,13 +103,14 @@ class Study(Plane):
                         self(x,y+(2-j)*scale,d,(k-start)*scale,.98*scale,.006,c)
                     start=k+1
 
-def install(S,put,flat,data,collect=None):
+def install(S,put,flat,data,collect=None,retired=()):
     from court53 import zones as court
     from rooms53 import zones as rooms
     from walk53 import zones as walk
     from garden53 import zones as garden
     from life53 import zones as life
     for label,area,site,builder in court+rooms+walk+garden+life:
+        if label in retired:continue
         entries=[]
         s=S()
         a=Study(s,site,entries if collect is not None else None)
