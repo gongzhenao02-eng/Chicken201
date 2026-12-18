@@ -331,10 +331,13 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         edge=1.0-smoothstep(1.0,1.15,d2);
     }
     float kind=profile.x;
+    float contact53=1.;
     if(kind==33.){
         // The white porcelain caps have an analytic normal in the vertex
         // stream, encoded before instancing. Their placement has zero yaw.
-        face=normalize(pow(max(dye,vec3(0.)),vec3(2.2))*2.-1.);
+        vec3 packed53=pow(max(dye,vec3(0.)),vec3(2.2))*2.-1.;
+        contact53=clamp(length(packed53),.48,1.);
+        face=normalize(packed53);
     }
     vec3 side=abs(face);
     vec2 coord=side.y>.675?point.xz:(side.x>side.z?point.zy:point.xy);
@@ -506,6 +509,15 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             float rim50=1.-smoothstep(.972,1.173,abs(uv50.x));
             result=mix(floor50,echo50,.307+.604*edge50+.132*(1.-cos50));
             result*=.69+.305*rim50;
+            // Elliptic wake below each narrow spout. Fade before the
+            // stone returns and filter its short wavelengths by footprint.
+            float dz53=min(abs(point.z-42.816),abs(point.z-55.29));
+            vec2 run53=vec2(point.x+112.305,max(.0,dz53-.286));
+            float radius53=length(run53*vec2(1.26,1.));
+            float ring53=sin(33.12*radius53-4.06*era28.x+thread.r*1.21);
+            float foam53=.72*exp(-16.*radius53)+.28*smoothstep(.62,1.,ring53)*exp(-3.41*radius53);
+            result+=vec3(.018,.057,.051)*rim50*(1.-night);
+            result+=vec3(.584,.768,.729)*foam53*fade*(1.-.748*night);
             return mist28(tone36(result),depthJade);
         }else if(kind==50.){
             // Lane grain is in metres. Preserve the vector paint at all LODs.
@@ -571,9 +583,13 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             kind=3.;
         }else if(kind==33.){
             float sky41=smoothstep(.0,.87,face.y);
-            vec3 porcelain=mix(vec3(.803,.829,.835),vec3(.971,.966,.919),sky41);
+            vec3 porcelain=mix(vec3(.641,.698,.682),vec3(.887,.866,.796),sky41);
             float contact41=smoothstep(.0,.245,point.y);
-            result=porcelain*(.799+.201*contact41+.047*thread.r);
+            float strata53=sin(15.*point.y+1.75*point.x+1.2*point.z+5.*thread.r);
+            result=porcelain*(.825+.175*contact41+.086*thread.r+.014*strata53);
+            result*=mix(vec3(.91,.957,1.),vec3(1.05,1.024,.972),clamp(.52+.52*face.x,0.,1.));
+            result+=vec3(.018,.04,.003)*(1.-contact41);
+            result*=.25+.75*contact53;
             result+=vec3(.051,.049,.037)*pow(max(.0,dot(face,normalize(sun28.xyz))),9.);
         }else if(kind==34.){
             // Subdued silhouettes on the far side of the campus belt.
@@ -991,6 +1007,51 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         result*=1.-.124*ground48-.09*dirt48;
         if(point.x< -184.8 && point.x> -319.7 && point.z> -54. && point.z<85.2){
             result*=mix(vec3(1.027,1.0,.949),vec3(1.),night);
+        }
+    }
+    if(exterior && point.y<4.4 && point.z< -52.){
+        if(point.x> -13. && point.x<16. && point.z> -107. && point.z< -91.){
+            if(kind==33. || point.y<.125){
+                vec2 uv53=point.xz-vec2(6.563,-98.23);
+                float lamp53=min(abs(uv53.x),min(abs(uv53.x+4.683),abs(uv53.x-3.159)));
+                float beam53=exp(-lamp53*lamp53/(.36+abs(uv53.y)*.37));
+                beam53*=smoothstep(-5.06,-2.93,uv53.y)*(1.-smoothstep(-.08,.33,uv53.y));
+                float weight53=kind==33.?contact53*(.54+.46*max(face.z,.0)):.28;
+                result+=vec3(.71,.489,.257)*night*beam53*weight53;
+            }
+            if(point.y<.22)result+=vec3(.27,.134,.04)*night*
+                (1.-smoothstep(1.59,2.16,abs(point.x-10.53)))*
+                (1.-smoothstep(.0,.66,abs(point.z+93.47)));
+        }
+        if(abs(point.x+281.66)<4.85 && abs(point.z+72.25)<2.449 && point.y<.647){
+            // Mineral crust at the resting waterline, damp below, warm at the heel.
+            float line53=1.-smoothstep(.006,.038+span,abs(point.y-.448));
+            result*=mix(vec3(.68,.796,.81),vec3(1.),smoothstep(.432,.57,point.y));
+            result+=vec3(.061,.057,.035)*line53*fade;
+            vec2 q53=abs(point.xz+vec2(281.66,72.25));
+            float pool53=abs(fract(q53.x/1.91+.5)-.5);
+            result+=vec3(.314,.199,.088)*night*exp(-10.*pool53*pool53-2.52*abs(q53.y-2.38));
+        }
+        if(abs(point.x+282.37)<4.75 && abs(point.z+58.826)<2.18 && point.y<.48){
+            result+=vec3(.481,.27,.091)*night*exp(-5.49*abs(point.z+60.108));
+        }
+    }
+    if(exterior && abs(point.x+112.215)<.132 && point.y>.462 && point.y<.733 &&
+       min(abs(point.z-42.816),abs(point.z-55.29))<.377 && kind==5.){
+        float spl53=sin(point.z*88.+point.y*13.+era28.x*3.2);
+        float flow53=sin(point.y*48.+era28.x*7.56+2.7*spl53);
+        vec3 film53=vec3(.408,.587,.594)+vec3(.136,.149,.142)*flow53+.071*spl53;
+        result=mix(result,film53*tint,.73*fade);
+    }
+    if(exterior && night>.001 && point.y<1.7){
+        if(abs(point.x+211.45)<1.67 && abs(point.z+76.483)<9.46){
+            vec2 d53=vec2((abs(point.x+211.45)-1.39)*1.47,
+                (fract((point.z+76.483)/3.869+.5)-.5)*3.869);
+            result+=vec3(.427,.235,.089)*exp(-dot(d53,d53)*2.23)*night;
+        }
+        if(abs(point.x+156.634)<1.12 && abs(point.z+25.733)<1.21){
+            float lamp53=exp(-2.5*abs(abs(point.x+156.634)-.895));
+            result+=vec3(.447,.221,.071)*lamp53*night;
         }
     }
     // Fine copper cut edge. An outer blue-green half-shadow separates the

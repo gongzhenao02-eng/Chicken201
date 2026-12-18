@@ -68,6 +68,8 @@ def bake():
     ring49.clear_lane(mask,x,z)
     import north52
     north52.walkgrid(mask,x,z)
+    import studio53
+    studio53.walkgrid(mask,x,z)
     assert mask[(x>357)&(x<381)&(abs(z+142.5)<.45)].all()
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']

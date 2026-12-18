@@ -427,6 +427,22 @@ vec3 water28(vec3 p,float depth,float px){
             base*=1.-.54*decay45;
         }
     }
+    // This little rill has a real wall on all four sides. Intersect the
+    // reflected ray with its coping before falling back to distant sky.
+    if(abs(q.x+281.66)<4.91 && abs(q.y+72.25)<2.48 && abs(p.y-.433)<.02){
+        vec2 u53=q+vec2(281.66,72.25);
+        vec2 run53=(vec2(4.84,2.44)-u53*sign(ray.xz))/max(vec2(.0001),abs(ray.xz));
+        float hit53=min(run53.x,run53.y);
+        float y53=hit53*ray.y;
+        float ed53=min(4.84-abs(u53.x),2.44-abs(u53.y));
+        float w53=sin(ed53*41.-t*2.3+2.51*a.r)*fade;
+        vec3 wall53=mix(vec3(.118,.268,.259),vec3(.537,.629,.56),smoothstep(.0,.28,y53));
+        ref=mix(wall53*(1.-.74*cap28.w),ref,smoothstep(.216,.28,y53));
+        base=mix(vec3(.064,.279,.287),vec3(.206,.537,.497),.5+.42*w53)*(1.-.74*cap28.w);
+        fresnel=.32+.32*fresnel;
+        float dot53=abs(fract((u53.x+.064*w53)/1.91+.5)-.5);
+        ref+=vec3(1.13,.684,.345)*cap28.w*exp(-dot53*dot53*23.-1.14*ed53);
+    }
     float dusk44=rim28.w*(1.-cap28.w);
     base=mix(base,base*vec3(1.19,.912,.806)+vec3(.089,.037,.006),dusk44);
     ref=mix(ref,ref*vec3(1.14,.937,.776)+vec3(.036,.01,.0),dusk44);

@@ -154,14 +154,10 @@ def cloud(s):
     # 3972–73. Front stone rises near the sign, with several low detached
     # shoulders and a small outlier on the left. Use a rounded upper
     # section and nearly upright sides rather than eleven identical arcs.
-    domes=[(-3.84,-.592,.374,.36,.231),(-2.73,.34,.41,.504,.343),
-           (-2.17,-.47,1.01,.665,.538),(-1.528,.518,.871,.59,.628),
-           (-.73,-.439,.723,.811,1.061),(.22,-.26,1.192,.875,1.103),
-           (1.195,.779,.701,.637,.958),(1.24,-.665,.595,.648,.851),
-           (1.876,-.142,.654,.601,.688),(2.543,-.332,.729,.612,.371),
-           (2.72,.602,.674,.463,.295),(3.551,-.724,.478,.362,.231),
-           (-.874,1.211,.646,.408,.305),(-.045,1.418,.38,.373,.219),
-           (-2.262,.794,.389,.366,.201),(1.94,-1.079,.524,.479,.39)]
+    domes=stone_shapes()
+    xx,zz,rx,rr,hh=np.array(domes).T
+    exponent=np.where(np.isin(np.arange(len(xx)),[4,5,6,8]),.655,.922)
+    lean=.118*np.sin(1.82*np.arange(len(xx)))
     for ix,(x,z,r,rz,h) in enumerate(domes):
         pts,colors,faces=[],[],[]
         n=38
@@ -183,7 +179,27 @@ def cloud(s):
                     b0=i*n+(j+1)%n
                     faces.append((a0,a0+n,b0))
                     if i<12:faces.append((b0,a0+n,b0+n))
+        # Direction stores normal, magnitude stores contact visibility.
+        # Measure against the neighbouring leaning ellipsoids offline.
+        X,Y,Z=np.array(pts).T[:,:,None]
+        V=(Y+.022)/hh
+        dist=np.sqrt(((X-xx)/rx-lean*V)**2+((Z-zz)/rr)**2)
+        gap=dist-np.maximum(0,1-V*V)**(.5*exponent)
+        gap=np.hypot(np.maximum(gap,0),np.maximum(V-1,0))
+        gap[:,ix]=10
+        visibility=1-.48*np.exp(-gap.min(axis=1)*6.2)
+        colors=.5+(np.array(colors)-.5)*visibility[:,None]
         s.facet(pts,colors,faces)
+
+def stone_shapes():
+    return [(-3.84,-.592,.374,.36,.231),(-2.73,.34,.41,.504,.343),
+           (-2.17,-.47,1.01,.665,.538),(-1.528,.518,.871,.59,.628),
+           (-.73,-.439,.723,.811,1.061),(.22,-.26,1.192,.875,1.103),
+           (1.195,.779,.701,.637,.958),(1.24,-.665,.595,.648,.851),
+           (1.876,-.142,.654,.601,.688),(2.543,-.332,.729,.612,.371),
+           (2.72,.602,.674,.463,.295),(3.551,-.724,.478,.362,.231),
+           (-.874,1.211,.646,.408,.305),(-.045,1.418,.38,.373,.219),
+           (-2.262,.794,.389,.366,.201),(1.94,-1.079,.524,.479,.39)]
 
 def lawn_sign(S):
     s=S()

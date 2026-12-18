@@ -114,7 +114,7 @@ def substrate(path,g,buf,rules):
     fixtures={'fw45Clay':(.74,1.06),'fw45Sage':(.74,1.06),'fw45Edge':(2.76,.108),
               'fw45End':(.918,.108),'fw45Roots':(.35,.82),'fw45Rock':(.28,.78),'fwFluted':(1.71,1.71),'fwSeatEdge':(2.1,.45),'bench':(1.05,.32),
               'v38Hedge':(1.6,.39),'v38Clipped':(.48,.48),'v40Azalea':(1.28,.48),
-              'fwSedge':(.66,.66),'fwCloud':(3.28,1.3),'fw52NorthBasin':(5.39,2.94),'fwCycleRoof':(2.95,1.47),
+              'fwSedge':(.66,.66),'fw52NorthBasin':(5.39,2.94),'fwCycleRoof':(2.95,1.47),
               'fwTerrace':(1.26,.82),'fwPier':(.29,.29),'lantern':(.24,.24),
               'v41Bed':(.85,.86),'fwDirectory':(.52,.23),'fwHydrant':(.22,.22),
               'fwNote':(.17,.12),'v41Skirt':(.86,.86),'fwLime':(.19,.19)}
@@ -148,6 +148,22 @@ def substrate(path,g,buf,rules):
                 for sign in (-1,1):imprint(x+3.41*sign,z-.512*cos(turn),.177,.177,turn,255,4.28)
                 projection.polygon([uv(x+dx-3.61,z+dz-1.58) for dx,dz in
                                     [(-4.,-1.48),(4.,-1.48),(4.,.71),(-4.,.71)]],fill=233)
+    from studio53 import SOLIDS
+    for u,v,w,h in SOLIDS:imprint(u,v,w,h,0.,193,.51)
+    for x in (-3.076,3.076):imprint(96+x,-103.095,.07,.09,0.,158,2.94)
+    from north52 import SEAT, STONES, CHAIRS
+    from survey_parts52 import stone_shapes
+    for x,z,r,rz,h in stone_shapes():
+        cx,cz=STONES[0]+1.177*x,STONES[1]+1.177*z
+        brush.ellipse([uv(cx-1.26*r,cz-1.26*rz),uv(cx+1.26*r,cz+1.26*rz)],fill=249)
+        projection.ellipse([uv(cx-1.26*r-h*.77,cz-1.26*rz-h*.28),uv(cx+1.12*r,cz+1.12*rz)],fill=225)
+    for x,z,turn in CHAIRS:imprint(x,z,.343,.394,turn,206,.475)
+    for x in (-3.031,-8.377):imprint(x,-93.683,.31,.305,0,193,.452)
+    for x in (1.88,6.563,9.722):imprint(x,-98.23,.149,.14,0,241,.261)
+    imprint(*SEAT,1.97,.356,0,207,.432)
+    for j in range(7):imprint(-61.9,118.36+j*4.94,.374,.374,0,242,.63)
+    for j in range(3):imprint(-57.57,121.41+j*10.444,.931,3.91,0,205,.52)
+    for x in (-284.54,-280.15):imprint(x,-61.593,2.17,.259,0,223,.443)
     for door in rules['doors']:
         if not door['active'] or door['no']>=69:continue
         x,_,z=door['localAnchor']

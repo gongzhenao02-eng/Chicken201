@@ -188,6 +188,11 @@ def road_mesh(S,put,r):
                 def hem(col,inner,outer,y,Y=None,e=0.):
                     ribbon(s,r,col,t+e,T-e,sign*(w+inner),sign*(w+outer),sign*(W+inner),sign*(W+outer),y,Y)
                 hem('88877d',-.171,.003,.065)
+                # Drop the upstand across the zebra crossing. Keep the
+                # bevel at both ends, never a kerb through the crossing.
+                if min(abs(m-c) for c in crosses)<1.87:
+                    hem('aaa698',.005,.209,.067)
+                    continue
                 hem('696960',0,.213,.101)
                 hem('8b877e',0,.006,.057,.169)
                 hem('d5d2c4',.006,.029,.169,.186,.009)

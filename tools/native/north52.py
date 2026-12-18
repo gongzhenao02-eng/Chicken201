@@ -15,7 +15,7 @@ BASIN=(-281.66,-72.25)
 # A 48 cm paving module. The clear path around the short edge connects
 # the west lane with the bridge walk. The north pool starts at X=-274.
 W,D=10.08,5.28
-CHAIRS=[(-1.9,-93.72,.32),(-4.16,-93.74,-.27),(-7.4,-93.81,.28),(-9.3,-93.76,-.22)]
+CHAIRS=[(-1.9,-93.72,-.58),(-4.16,-93.74,.69),(-7.4,-93.81,-2.69),(-9.3,-93.76,2.66)]
 REEDS=[(-265.44,-78.46),(-261.89,-78.31),(-235.92,-81.29)]
 
 def surfaces(lawn,street,uv):
@@ -114,7 +114,7 @@ def chair(s,x,z,ang,i):
     for q in (-1,1):
         a(q*.321,.492,.049,.128,.047,.749,c)
         for u in (-.21,.221):
-            a(q*.287,.243,u,.068,.465,.072,c)
+            a(q*.287,.242,u,.068,.458,.072,c)
         a.line('235073',(q*.252,.398,.284),(q*.252,.074,-.44),.042,5)
     b=Plane(s,x,z,math.sin(ang),math.cos(ang))
     for k in range(-3,4):
@@ -124,7 +124,7 @@ def chair(s,x,z,ang,i):
         for d in (-.018,.018):
             quad(s,c,[b.p(k*.085+v,y,z0-(y-lo)*.384+d) for v,y in
                     ((-.037,lo),(.037,lo),(.037,hi),(-.037,hi))],1.,True)
-    a(0,.712,-.44,.674,.062,.059,'246681')
+    a(0,.712,-.45,.674,.062,.059,'246681')
 
 def lawn(S,put,flat):
     # Reuse a single sculpture. Its former anchor was behind the observer,
@@ -148,10 +148,6 @@ def lawn(S,put,flat):
             for h in (.091,.413):
                 box(s,'d9d8d1',x+q*.294,h,z,.032,.034,.55)
                 box(s,'d1d3ce',x,h,z+.266*q,.596,.034,.031)
-    for x in (1.88,6.563,9.722):
-        box(s,'737770',x,.09,-98.23,.214,.158,.19)
-        box(s,'a1aaa7',x,.181,-98.265,.237,.045,.236)
-        box(s,'e5d8b2',x,.187,-98.313,.186,.045,.138)
     # Keep the linear drain flush with the pavers. Contact shadows are
     # baked from the relocated coordinates in ground41.
     for j in range(27):
@@ -203,19 +199,24 @@ def mirror(S,put,flat):
             v=z+(j-2)*.934
             # Taper the reflective triangles toward the centre of the
             # composition. Each fin has a vertical return above water.
-            direction=(-1 if i<4 else 1) * (-1 if j%2 else 1)
-            points=[(u-.512*direction,.621,v-.437),(u+.512*direction,.503,v-.437),
-                    (u-.512*direction,.592,v+.437)]
-            c=['b2b0a5','c9c1b2','b8b6aa','c5c1b4'][(i+3*j)%4]
-            s.facet(points,[tone(c,g) for g in (1.02,.88,1.)],[(0,1,2),(0,2,1)])
+            # The long folds point towards the middle of the basin.
+            # The heel dips below the water. End the return at the bed
+            # so a thin floating edge never appears behind the foam.
+            sx=-1 if i<4 or (i==4 and j<2) else 1
+            sz=-1 if j<2 or (j==2 and i>4) else 1
+            wave=math.sin(1.46*i+.92*j)
+            points=[(u+.499*sx,.606+.031*wave,v+.411*sz),
+                    (u-.489*sx,.384+.029*wave,v+.393*sz),
+                    (u+.487*sx,.507-.036*wave,v-.425*sz)]
+            c=('998f7c','b0a48e','a49a88','aba495')[(i+3*j)%4]
+            s.facet(points,[tone(c,g) for g in (1.13,.48,.96)],[(0,1,2),(0,2,1)])
             for k in range(3):
                 a,b=points[k],points[(k+1)%3]
-                quad(s,'716f67',[a,b,(b[0],.372,b[2]),(a[0],.372,a[2])],.88,True)
-            a,b=points[1],points[2]
-            s.reed('dbd5bf',a,b,.009,5)
+                quad(s,'666658',[a,b,(b[0],.318,b[2]),(a[0],.318,a[2])],.79,True)
+            s.reed('cfc2a9',points[0],points[2],.009,5)
     put('fw52NorthBasin',s,x,z,24)
     s=S()
-    tile(s,'587e82',x,.433,z,W-.35,D-.35)
+    tile(s,'587e82',x,.433,z,W-.398,D-.398)
     put('fw52StillWater',s,x,z,30)
     s=S()
     # A raised lip, steel joints, vertical blades and an extended bench
@@ -234,9 +235,9 @@ def mirror(S,put,flat):
             box(s,'77482f',a,.271,-61.804,.084,.165,.036)
         box(s,'a19c8d',u,.15,-61.534,4.323,.28,.419)
     for i in range(8):
-        u=x-5.21+i*1.451
+        u=x-5.079+i*1.451
         for v in (z-3.223,z+3.222):
-            box(s,'655f55',u,.031,v,1.424,.02,.116)
+            box(s,'655f55',u,.031,v,1.442,.02,.116)
             for j in range(21):
                 box(s,'95948c',u+.067*(j-10),.045,v,.032,.012,.113)
     for j in range(2):
@@ -250,7 +251,7 @@ def mirror(S,put,flat):
     for u in (-286.76,-282.37,-277.98):
         for v in (-60.477,-57.182):
             box(s,'e0d5b6',u,3.401,v,.104,.248,.192)
-            box(s,'8c8b82',u,3.582,v,.176,.051,.205)
+            box(s,'8c8b82',u,3.55,v,.176,.063,.205)
     for u,v in ((-278.245,-57.398),(-278.25,-60.356)):
         for i in (-.22,.711):
             s.reed('9f9f95',(u+i,.045,v),(u+i,.941,v),.031,8)

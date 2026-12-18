@@ -46,9 +46,9 @@ def generate():
         layers[name] = (v,c,f,np.array([x,y,z]),yaw,k,24)
     return layers,data['alignment52']
 
-def export(path,items,fronts,recenter=False):
+def export(path,items,fronts,recenter=False,revision=52):
     blob = bytearray()
-    doc = dict(asset={'version':'2.0','generator':'DKU Online / survey 52'},
+    doc = dict(asset={'version':'2.0','generator':f'DKU Online / survey {revision}'},
                scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[],
                materials=[], bufferViews=[], accessors=[])
     def view(values,kind,typ,fmt,position=False):
