@@ -7,10 +7,11 @@ from math import cos,sin,pi,atan,hypot
 import random
 from fieldwork import box,quad,tile,tone
 from landscape41 import blades
+from planting66 import hedge, verge
 
 # Half-widths in the model's own axes and approximate opaque heights.
 OCCLUSION={
-    'Sofa':(1.25,.39,.63),'Lip':(1.36,.51,.34),'Hedge':(1.22,.45,.63),
+    'Verge':(1.36,.48,.21),'Sofa':(1.25,.39,.63),'Lip':(1.36,.51,.34),'Hedge':(1.22,.45,.63),
     'Green':(1.34,.67,.49),'Berry':(1.25,.48,.83),'Ring':(.53,.47,.36),
     'Light':(.118,.118,3.4),'Portal':(.33,.31,3.4),'Column':(.37,.37,4.58),
     'Lakeshore':(.405,.24,.88),'Innovation':(.405,.24,.88),
@@ -105,50 +106,6 @@ def lip(S,low=False):
             for i in range(3):box(s,'a4a599',.911*(i-1),.146,z,.9,.257,.064)
     return s
 
-def hedge(S,style=0,low=False):
-    # The clipped beds and the fruited hedgerow use different proportions,
-    # not one random bush repeated at different scales.
-    rng=random.Random(4048+style)
-    s=S()
-    lush=style==2
-    h=[.665,.403,1.055][style]
-    strip=['394c2c','485730','303f23'][style]
-    box(s,strip,0,h*.407,0,2.21,h*.588,.509 if style!=1 else .554)
-    box(s,'474934',0,.03,0,2.392,.06,.702)
-    for i in range(6):
-        for j in (-1,1):
-            x=(i-2.5)*.401+rng.uniform(-.046,.048)
-            y=h*(.674+rng.uniform(-.059,.064))
-            z=.21*j+rng.uniform(-.035,.043)
-            c=rng.choice(['618342','789349','657c38','657f33']) if not lush else rng.choice(['496636','4a6f31','3c5935'])
-            top=rng.choice(['89a54f','7c9d53','a8b160']) if not lush else rng.choice(['70974e','749447','617f3a'])
-            s.bough((x,y,z),.337,.37*h,'243d23',c,top,rng.random()*6.28,low)
-            if low:continue
-            # Staggered basal shoots hide the dark core while letting light
-            # hit individual sprigs. Each run has its own small rhythm.
-            s.bough((x-.074*j,h*.237,z*1.176),.248,h*.239,'202f17','466135',c,x*2.,True)
-            blades(s,rng,x,.033,z*2.12,5,.748)
-            for k in range(20 if lush else 14):
-                t=rng.random()*pi*1.91
-                a=rng.random()*.26
-                u=x+a*cos(t)
-                v=z+a*sin(t)
-                ly=y+h*(.226+rng.random()*.151)
-                if k%3==0:
-                    v=z+j*(.282+rng.random()*.104)
-                    ly=y*(.54+rng.random()*.771)
-                l=rng.uniform(.041,.077)
-                tx,tz=l*cos(t),l*sin(t)
-                col=tone(rng.choice([c,top,'79a045','496c36']),.79+.35*ly/h)
-                pts=[(u-tx,ly-l*.3,v-tz),(u-tz*.45,ly,v+tx*.45),
-                     (u+tx,ly+l*.622,v+tz),(u+tz*.45,ly-l*.21,v-tx*.45)]
-                s.facet(pts,[.65*col,col,col*1.07,col*.85],[(0,1,2),(2,3,0),(2,1,0),(0,3,2)])
-            if lush and i%2==0:
-                for m in range(8):
-                    s.blob(rng.choice(['a34629','bc5432','d96b32']),
-                        (x+.095*sin(m*5),y+.074*cos(m*2),z+.294*j+.031*sin(m*3)),(.019,.024,.018),5,2)
-    return s
-
 def ring(S,low=False):
     s=S()
     rng=random.Random(4051)
@@ -174,8 +131,8 @@ def lamp(S,low=False):
     s.disk('797e76',0,.144,0,.115,.283,n=10)
     s.disk('d2d2c5',0,1.917,0,.072,3.702,.049,10)
     s.disk('737972',0,3.754,0,.092,.109,.252,12)
-    s.disk('f6e4b1',0,3.857,0,.265,.107,.32,14)
-    s.disk('a3a9a4',0,3.933,0,.369,.052,.211,16)
+    s.disk('e9e1ca',0,3.846,0,.239,.081,.332,14)
+    s.disk('444847',0,3.897,0,.349,.037,.322,16)
     if not low:
         for i in range(4):
             a=i*pi/2
@@ -487,6 +444,7 @@ def install(S,objects,add,layout,data):
         ('Ripples',ripple,24)]:
         register(name,fn,mat)
     for i,key in enumerate(['Hedge','Green','Berry']):register(key,hedge,27,i)
+    register('Verge',verge,27)
     register('Lakeshore',plate,24,'LAKESHORE')
     register('Innovation',plate,24,'INNOVATION RD')
 
@@ -506,11 +464,9 @@ def install(S,objects,add,layout,data):
     # The new continuous granite underneath leaves their navigation intact.
     flat['fwPath255'][:]=[p for p in flat['fwPath255'] if not(-234<p[0]<-176 and 42<p[2]<54)]
     flat['fwBorder3'][:]=[p for p in flat['fwBorder3'] if not(-186<p[0]<-184 and 48<p[2]<65)]
-    # Keep the new wash line away from the cycling bays and low channel.
-    for key in ('canopy0','canopy3','canopy4','grass','ginkgo','fwFineTree'):
-        for r in flat.get(key,[]):
-            if -191.<r[0]<-162.8 and 158.5<r[2]<160.21:r[2]+=2.44
-            if -6.9<r[0]<9.5 and 159.7<r[2]<167.14:r[2]+=3.9
+    from clearance67 import discard_sites
+    discard_sites(flat,lambda x,z:(-191.<x<-162.8 and 158.5<z<160.21)
+                  or (-6.9<x<9.5 and 159.7<z<167.14))
     a=pi*.5+atan(.222)
     def side(z,dist):return -242.39+.222*z+dist
     # 4042-4061. Open up a turning space at every change of level.
@@ -522,14 +478,14 @@ def install(S,objects,add,layout,data):
         place('Hedge',side(z,.684),z,a,1.072)
     for z in (-18.2,-9.45,-3.3,5.6,11.34,18.,24.1,31.98,38.3,44.1):
         place('Portal',side(z,.295),z,a)
-    for z in (-11.28,.14,18.94,32.11,43.18):
-        place('Light',side(z,2.044),z,a)
+    for z in (.14,18.94,32.11,43.18):
+        place('Light',side(z,1.427),z,a)
     for z in (-11.4,-.6,10.2,21.,31.8,42.6):
         place('Drain',side(z,8.93),z,a)
     for z in (5.39,9.93):
         place('Rail',side(z,1.881),z,a+pi*.5,.942)
     for z in (22.36,35.04):place('Green',side(z,.708),z,a,.865)
-    place('Lakeshore',side(21.86,1.68),21.86,a)
+    place('Lakeshore',side(21.86,1.226),21.86,a)
     # 4061-4067. The long seat wall stops on both sides of the passage.
     # The local glass surface is z=54.2 and the seat faces north.
     for left,n in [(-228.28,4),(-207.1,4)]:
@@ -537,8 +493,7 @@ def install(S,objects,add,layout,data):
             x=left+j*4
             if left==-228.28 and j==1:continue  # separate stair at the corner
             place('Planter',x,52.43,pi)
-            place('Green',x-.921,52.631,pi,.84,.422)
-            place('Green',x+.921,52.631,pi,.84,.422)
+            # The clipped hedge shares the profile of the seat wall in waters64.
             trees(5,x,53.435,rng.uniform(.618,.73))
     for x in [-211.11,-208.95,-192.31]:
         place('Rail',x,52.72,pi*.5,.931)
@@ -559,11 +514,8 @@ def install(S,objects,add,layout,data):
     place('Fascia',-199.36,114.04,pi*.5,1.158,4.623)
     for x in (-197.01,-189.01,-181.01,-173.01,-165.01,-158.56):
         place('Column',x,112.076)
-    for z in (117.02,122.42,142.14,147.54):
-        place('Rail',-202.351,z,pi*.5,1.103)
-    for z in (118.5,121.2,123.9,126.6,139.5,142.2,144.9,147.6):
-        place('Lip',-201.236,z,pi*.5)
-        place('Green',-201.236,z,pi*.5,1.105,.381)
+    import innovation65
+    innovation65.planters(place)
     for z in (118.5,125.9,141.4,147.6):place('Light',-209.2,z)
     # 4097-4105, 4111-4124. Brushed U racks and a porous fruiting hedge
     # behind the cycle row. The through route and the IB south door stay clear.
@@ -588,7 +540,7 @@ def install(S,objects,add,layout,data):
         place('Green',x,150.802,0.,1.069)
     for i in range(12):
         x=-122.19+2.71*i
-        place('Hedge',x,151.27,0.,1.096)
+        place('Hedge',x,160.94,0.,1.096)
     for x in (-124.2,-108.75,-93.3,-77.85,-62.4):
         place('Light',x,152.71)
     for x in (-146.35,-86.05):place('Litter',x,157.892,pi)
@@ -613,8 +565,8 @@ def install(S,objects,add,layout,data):
     # Across the water, pale segmented coping bounds the waterside strip.
     for i in range(9):
         x=-193.781+2.719*i
-        place('Lip',x,110.716)
-        place('Green',x,110.716,pi,1.073,.392)
+        place('Lip',x,115.521)
+        place('Green',x,115.521,pi,1.073,.392)
     for x in (-233.6,-222.7):
         for z in (103.,115.,127.,139.):
             for u in (-1.112,1.112):
@@ -622,9 +574,9 @@ def install(S,objects,add,layout,data):
     for x in (-232.07,-221.18):
         place('Sofa',x,134.234,pi)
         place('Light',x-2.42,134.34)
-    for x in (-162.61,-153.04,-120.48,-110.53,-100.58,-90.63,-80.68,-70.73,-60.78,-51.03):
+    for x in (-162.61,-157.41,-120.48,-110.53,-100.58,-90.63,-80.68,-70.73,-60.78,-51.03):
         for dx in (-1.16,1.16):place('Green',x+dx,165.51,0.,.956)
-    for x in (-149.41,-128.71):
+    for x in (-162.61,-128.71):
         place('Light',x,168.04)
         place('Hedge',x,162.87,pi*.5,1.192)
     for x in (-191.6,-171.8,-118.1,-83.5,-50.1):

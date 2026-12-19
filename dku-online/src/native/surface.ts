@@ -72,6 +72,16 @@ const fragmentShader=`
   layout(location=0) out vec4 surfaceColor;
   ${shared}
   void main(){
+    // Cut through only the ground skin. The visible below-grade walls and
+    // treads are authored geometry, separate from the unwalkable pit rim.
+    if(coord26.y>-.166 && coord26.y<.031 && (profile26.x==0.||profile26.x==1.||profile26.x==11.)){
+        vec2 pos=coord26.xz;
+        bool opening=(pos.x>367.96 && pos.x<381.02 && abs(pos.y+49.58)<1.982)
+            || (abs(pos.x-381.)<1.264 && abs(pos.y+185.231)<2.666)
+            || (abs(pos.x-382.)<1.264 && abs(pos.y+91.931)<2.666)
+            || (abs(pos.x-265.9)<1.264 && abs(pos.y+181.631)<2.666);
+        if(opening)discard;
+    }
     if(cameraPosition.y<.607 && coord26.y<.606 && abs(coord26.x+66.)<23. && abs(coord26.z-30.)<68.)discard;
     vec3 dye=pigment26;
     vec2 uv0=profile26.z>.5?detail26:base26;

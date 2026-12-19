@@ -136,21 +136,6 @@ def arrow(s,r,t,d):
         quad(s,PORCELAIN,[r.pt(t+d*a,v+i*b,.077) for a,b in
              [(.539,.0),(.539,.486),(1.596,.031),(1.596,.0)]],1.,True)
 
-def sapling_light(s,r,j,side):
-    # A short slender, asymmetric pale metal light with a small valance.
-    u=(r.width(j)+.638)*side
-    def p(a,v,y):return r.pt(j+a,u-v*side,y)
-    for c,h,H,radius in [('8f9087',.02,.247,.144),('efeadb',.214,5.76,.073)]:
-        s.reed(c,p(0,0,h),p(0,0,H),radius,9)
-    s.reed('ebeddf',p(0,0,5.67),p(0,1.023,5.926),.049,7)
-    s.reed('c7c9bf',p(0,.948,5.915),p(0,1.598,5.939),.103,8)
-    s.reed('fff6ca',p(0,1.,5.841),p(0,1.563,5.85),.053,8)
-    for y in (2.993,4.145):
-        s.reed('968f80',p(0,0,y),p(0,-.718,y),.018,6)
-    for y,Y,c in [(3.,3.167,'b37651'),(3.167,4.137,'4d6979'),(3.77,3.801,'b29e7a')]:
-        f=.015 if y==3.77 else 0
-        quad(s,c,[p(f,v,h) for v,h in ((-.116,y),(-.671,y),(-.671,Y),(-.116,Y))],1.,True)
-
 def cone(s,r,j,u):
     x,_,z=r.pt(j,u,0.)
     s.disk('343534',x,.098,z,.244,.051,n=4)
@@ -181,7 +166,13 @@ def road_mesh(S,put,r):
         for i in range(i0,last):
             t=i*distance;T=(i+1)*distance
             m=(t+T)*.5;w=r.width(t);W=r.width(T)
-            ribbon(s,r,ROAD,t,T,-w,w,-W,W,BASE)
+            # Continuous compaction bands follow each surveyed normal. Keep
+            # them in the base ribbon, never darken the raised vector paint.
+            bands=(-1.,-.81,-.685,-.565,-.408,-.292,-.187,0.,.187,.292,.408,.565,.685,.81,1.)
+            colours=('595a5d',ROAD,'525356',ROAD,'525356',ROAD,ROAD,
+                     ROAD,ROAD,'525356',ROAD,'525356',ROAD,'595a5d')
+            for a,b,c in zip(bands,bands[1:],colours):
+                ribbon(s,r,c,t,T,a*w,b*w,a*W,b*W,BASE)
             branch=any(abs(m-x)<h for x,h in cuts)
             if branch:continue
             for sign in (-1,1):
@@ -227,89 +218,15 @@ def road_mesh(S,put,r):
         start=end
     return dict(metres=round(r.length,2),crossings=len(crosses),speedTables=len(slows),roundels=2*len(roundels))
 
-def plantings(flat,r):
-    # Move a whole tree, including the tied stakes and limewash. A stem
-    # must not be shifted onto its neighbour or onto the new gutter.
-    trees={tuple((row[0],row[2])) for key,rows in flat.items() if key.startswith('canopy') for row in rows}
-    near={}
-    for i in range(0,len(r.span),5):
-        x,z=r.pts[i]
-        near.setdefault((math.floor(x/9),math.floor(z/9)),[]).append(i)
-    def project(x,z):
-        a,b=math.floor(x/9),math.floor(z/9)
-        opts=[i for k in range(a-1,a+2)for h in range(b-1,b+2)for i in near.get((k,h),())]
-        if not opts:return None
-        d=((r.pts[opts]-[x,z])**2).sum(axis=1)
-        c=int(np.argmin(d));j=opts[c]
-        if d[c]>(r.width(r.span[j])+.824)**2:return None
-        X,Z=r.pts[j];dx,dz=r.axis[j]
-        return r.span[j],(z-Z)*dx-(x-X)*dz
-    keep=set(trees)
-    moved={}
-    for x,z in sorted(trees):
-        hit=project(x,z)
-        if not hit:continue
-        j,off=hit
-        side=1 if off>0 else -1
-        if 760<j<1090:side=-1
-        if 1130<j<1490:side=1
-        keep.discard((x,z))
-        for delta in (0,2.82,-2.82,5.64,-5.64,8.2,-8.2):
-            for extra in (1.75,3.843,5.94):
-                u=side*(r.width(j)+extra)
-                X,_,Z=r.pt(j+delta,u,0.)
-                pos=(round(float(X),4),round(float(Z),4))
-                if all(math.dist(pos,p)>2.38 for p in keep):break
-            else:continue
-            break
-        keep.add(pos)
-        moved[x,z]=pos
-    for key,items in flat.items():
-        if key.startswith(('canopy','fw43Root','fw43Grille')) or key in ('fwLime','fwFineTree','fw42Ring','fwSedge','ginkgo'):
-            for row in items:
-                at=(row[0],row[2])
-                if at in moved:row[0],row[2]=moved[at]
-        if key=='grass':
-            items[:]=[p for p in items if not project(p[0],p[2])]
-        if key in ('fwWhiteLamp','fwHoop','fwBorder0'):
-            for row in items:
-                hit=project(row[0],row[2])
-                if hit:
-                    j,u=hit
-                    X,_,Z=r.pt(j,math.copysign(r.width(j)+.706,u),0)
-                    row[0],row[2]=round(float(X),4),round(float(Z),4)
-    return keep,len(moved)
-
 def install(S,put,flat,data):
+    # The old pass moved stems to arbitrary offsets and placed a lamp every
+    # 27.1 m. Use the survey fittings only. Final paving is checked by
+    # clearance67 after all wings and crossings have been assembled.
     road=Drive()
     summary=road_mesh(S,put,road)
-    keep,count=plantings(flat,road)
-    summary['relocated']=count
-    lights=[(p[0],p[2])for key,row in flat.items() if key in ('fwWhiteLamp','fw42Light') for p in row]
-    count=0
-    for i in range(7):
-        s=S()
-        start=road.length/7*i
-        for j in np.arange(start+13,start+road.length/7,27.1):
-            if any(abs(j-t)<gap+1 for t,gap in sections(road)):continue
-            for side in (1,-1):
-                x,_,z=road.pt(j,(road.width(j)+.638)*side,0.)
-                if any(math.dist(p,(x,z))<16. for p in lights):continue
-                if any(math.dist(p,(x,z))<1.45 for p in keep):continue
-                if x>394.7 or z< -241.:continue
-                sapling_light(s,road,j,side)
-                lights.append((x,z))
-                count+=1
-                break
-        for x,z in [(-331,-14),(390,-67),(-180,-155),(216,158)]:
-            j=road.at(x,z)
-            if start<=j<start+road.length/7:
-                for k in range(3):cone(s,road,j+1.471*k,road.width(j)-.342)
-        if s.v or s.tips:
-            x,z,_,_=road.frame(start+road.length/14)
-            put('fw49Verge'+str(i),s,x,z,24)
-    summary['lamps']=count
+    summary.update(relocated=0,lamps=0)
     data['ring49']=summary
+
 
 def clear_lane(mask,x,z):
     # Only the dry inside of each road section. The two verges retain
@@ -325,6 +242,7 @@ def clear_lane(mask,x,z):
 def footprints(lawn,street,uv):
     r=Drive()
     cuts=sections(r)
+    surfaces=[]
     for start in range(0,len(r.span)-1,9):
         ticks=r.span[start:start+10]
         mid=ticks[len(ticks)//2]
@@ -341,8 +259,11 @@ def footprints(lawn,street,uv):
             # and stadium frontages. The outer side looks into the trees.
             if 370<mid<657 or 753<mid<1640 or 1860<mid<2040:
                 lawn.polygon(band(2.72,-1.),0)
-        street.polygon(band(-.145,-.145),255)
-        lawn.polygon(band(-.035,-.035),0)
+        surfaces.append((band(-.145,-.145),band(-.035,-.035)))
+    # A verge on the next segment must never erase a previous road end.
+    for lane,margin in surfaces:
+        street.polygon(lane,255)
+        lawn.polygon(margin,0)
     # Newly exposed west plazas. Preserve lake edges, individual tree
     # wells and planted islands, remove the camera shadows from the mask.
     for area in [[(-155,-24.35),(-110,-24.35),(-104,71.93),(-153,71.93)],

@@ -81,10 +81,12 @@ def gallery(a):
             if j and door:
                 a(u,floor+.174,1.033,3.359,.035,1.94,'7d7a70')
                 a(u,floor+1.221,1.501,3.314,.064,.071,SILVER)
-                a(u,floor+.663,1.49,3.346,.041,.054,ZINC)
-                for k in range(-4,5):
-                    a(u+k*.408,floor+.69,1.491,.031,1.052,.039,ZINC)
+                a(u,floor+.209,1.501,3.314,.041,.051,ZINC)
+                for k in (-1,1):a(u+k*1.632,floor+.69,1.491,.027,1.052,.036,ZINC)
                 a(u,hi-.047,1.11,.394,.026,.176,LAMPS)
+            # One visible horizontal notice, no speculative text.
+            if not j and i==1:
+                fold(a,'e4e2da',u+.189,u+1.377,1.43,1.686,back+.094,back+.351)
             if not j and not door:
                 a(u,lo+.041,1.822,3.441,.146,.918,'aaa79c')
                 a(u,lo+.129,2.177,3.345,.026,.028,SILVER)
@@ -105,20 +107,14 @@ def joinery(S,put):
     put('fw50Hardware',s,-189,7,24)
 
 def prune(flat):
-    # Move all pieces of a tree together. Two stems were on the old raised
-    # stone or in the grass-free gap. Keep the accessible path to the stair.
+    from clearance67 import discard_sites
+    discard_sites(flat,lambda x,z: (-115.25<x<-110 and 50.62<z<69.01)
+                  or (-117.1<x<-115.25 and 38<z<40.6)
+                  or (-118<x<-116.5 and 33.76<z<35.32))
     for key,items in flat.items():
         if key.startswith(('canopy','fw43Root','fw43Grille','fw42Ring','fwLime','fwFineTree','ginkgo')):
             for p in items:
-                x,z=p[0],p[2]
-                if -115.25<x<-110 and 50.62<z<69.01:
-                    p[0],p[2]=-116.42,57.31
-                elif -117.1<x<-115.25 and 38<z<40.6:
-                    p[0],p[2]=-116.64,40.387
-                elif -118<x<-116.5 and 33.76<z<35.32:
-                    p[2]=36.01
-                elif -311.66<x<-309.46 and -13.9<z<-10.48:
-                    p[1]=1.854
+                if -311.66<p[0]<-309.46 and -13.9<p[2]<-10.48:p[1]=1.854
         if key=='fwBorder1':
             items[:]=[p for p in items if not(-122.4<p[0]<-121.4 and 24<p[2]<32)]
         if key in ('fwGrate','fwBorder0','fwBorder1','fwPath290'):
@@ -154,9 +150,15 @@ def gardens(S,put):
                 s.disk('787661',x,.084,z,.281,.012,n=20)
                 s.torus('46463c',x,.095,z,.199,.01,24)
                 continue
-            box(s,'918d7e',x,.065,z,.522,.037,.529)
-            box(s,'3c4040',x,.083,z,.434,.019,.446)
-            for j in range(8):box(s,'686858',x,.096,z+.05*(j-3.5),.433,.012,.024)
+            # Recessed stone-filled inspection covers, flush with the grass.
+            box(s,'8b897d',x,.054,z,.522,.026,.529)
+            box(s,'49443c',x,.063,z,.484,.014,.493)
+            for j in range(6):
+                for h in range(6):
+                    t=j*5.21+h*2.713
+                    s.blob(('797362','99927e','82786b','58544a')[(h+3*j)%4],
+                           (x+.077*(j-2.5)+.007*math.sin(t),.071,z+.078*(h-2.5)+.009*math.cos(t)),
+                           (.039,.017,.037),5,3,t)
     put('fw50Lawn',s,-116,51,53)
     s=S()
     rng=random.Random(5037)
@@ -338,10 +340,10 @@ def arrival(S,put):
 # The furniture sits in the outer two tree bays. The stripe leading to
 # the west door and the full approach to the ramp remain unoccupied.
 CAFE=((-132.61,4.54,.43),(-138.11,10.62,-.286))
-LAMPOSTS=((-129.31,9.19),(-130.09,15.49),(-121.56,35.989),(-121.61,56.78))
+LAMPOSTS=((-129.31,9.19),(-130.09,15.49),(-121.61,56.78))
 GROVE=((-311.376,-55.064),(-306.965,-55.174),(-302.768,-55.096),
        (-284.608,-55.162),(-280.254,-55.13),(-287.24,-64.74),
-       (-296.375,-62.88),(-287.36,-68.14))
+       (-296.375,-62.88))
 
 def court(S,put,flat,data):
     s=S()
@@ -394,7 +396,7 @@ def court(S,put,flat,data):
     put('fw50Mondo',s,-129,20,51)
     s=S()
     for i,(x,z) in enumerate(GROVE):
-        size=(.912,.967,1.02,.946,.987,.994,.88,.921)[i]
+        size=(.912,.967,1.02,.946,.987,.994,.88)[i]
         flat['canopy0'].append([x,0,z,size,round(i*1.539,4)])
         s.disk('dad7c9',x,.581,z,.193*size,1.17,.139*size,n=12)
         if i<5:

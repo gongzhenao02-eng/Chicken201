@@ -76,46 +76,6 @@ def tufts(S):
     return s
 
 
-def city(S):
-    s=S()
-    # A recessed lift core and two narrow roof parapets break the skyline.
-    box(s,'a9b2b2',0,11.,0,12.,22.,9.5)
-    box(s,'7b8e98',2.3,11.2,0,1.41,22.4,9.86)
-    box(s,'b1b6b5',0,22.13,0,12.4,.43,9.9)
-    box(s,'929fa6',1.51,22.74,-.22,5.42,1.07,6.31)
-    return s
-
-
-def shelter(S,variant,low=False):
-    # Perimeter trees are a separate low-cost silhouette group, exempt from
-    # campus tree counts, route collision checks and tree-trunk shadows.
-    s=S()
-    rng=random.Random(441+variant)
-    import waterside
-    s.tree_family=0
-    for i in range(5):
-        x=(i-2)*2.46
-        z=rng.uniform(-1.3,1.31)
-        k=rng.uniform(.67,1.18)
-        s.reed('5f5549',(x,-.68,z),(x+.14,k*4.7,z),.16*k,5)
-        for j in range(7):
-            a=TAU*j/6
-            r=(1.28 if j!=6 else .0)*k
-            y=k*(4.21+.62*sin(i+j*2.6)+(1.55 if j==6 else 0.))
-            cx,cz=x+r*cos(a),z+r*sin(a)
-            palette=['284336','355440','446443','557c4d','769155','82955b']
-            if low:
-                waterside.outline(s,cx,y,cz,1.55*k,1.39*k,a,palette,2,0,i*7+j,True)
-            else:
-                s.bough((cx,y,cz),1.12*k,1.061*k,palette[0],palette[2],palette[4],a,True)
-                waterside.fronds(s,cx,y,cz,1.76*k,1.41*k,a,palette,2,True,0,i*7+j,True)
-        for k in range(4):
-            h=rng.uniform(.79,1.64)
-            if not low or k%2==1:
-                s.bough((x+.72*k-1.06,h*.44,z-.61*cos(i+k)),1.56,h,'193128','34563f','628347',i+k,True)
-    return s
-
-
 def margin(S):
     s=S()
     # The direction of each segment follows the clockwise campus footprint.
@@ -135,9 +95,9 @@ def install(S,objects,add,layout,data):
     # Keep the 2.54 m clear span between the fluted planters and over the bridge.
     flat['fwBorder2'][:]=[row for row in flat['fwBorder2']
                            if not (abs(row[2]+58.)<.01 and abs(row[0]+211.4)<3.2)]
-    for x in (-214.,-208.85):
-        for i,z in enumerate((-45.10,-46.92,-54.90,-60.50)):
-            add('v41Bed' if i in (1,3) else 'v41Skirt',x,z,1.,pi*(i%2),.367)
+    # Beds flanking the centreline obstructed the stepped crossing at E11.
+    # Keep the border planting inside the four actual stone wells.
+    flat['v41Bed']=[]
     for x,y,z,k,turn in flat['fwFluted']:
         for j in range(8):
             angle=j*pi*.25
@@ -203,10 +163,6 @@ def install(S,objects,add,layout,data):
     # Extend scenery past the physical plinth using the surveyed outline.
     # No invented off-campus destination or extra walkable area is introduced.
     prop('fwMargin',margin(S),35)
-    prop('fwSkyline',city(S),34)
-    for i in range(2):
-        objects['v41Screen'+str(i)]=shelter(S,i)
-        objects['farv41Screen'+str(i)]=shelter(S,i,True)
     border=next(line.split('\t')[3] for line in (ROOT/'data/campus-model/plans.tsv').read_text().splitlines()
                 if line.startswith('G\t') and line.split('\t')[2]=='boundary')
     points=[(float(x),-float(y)) for x,y in [p.split(',') for p in border.split()]]
@@ -219,17 +175,3 @@ def install(S,objects,add,layout,data):
             u=x+(a-x)*(j+.5)/count
             v=z+(b-z)*(j+.5)/count
             add('fwMargin',u,v,length/(count*12.),turn)
-            for distance in (3.6,11.74):
-                shift=rng.uniform(-1.37,1.37)
-                add('v41Screen'+str(rng.randrange(2)),u+nz*distance+nx*shift,
-                    v-nx*distance+nz*shift,rng.uniform(.894,1.41),turn+rng.uniform(-.134,.134))
-            if (v< -124 or u>370) and rng.random()<.46:
-                distance=rng.uniform(41,79)
-                add('fwSkyline',u+nz*distance,v-nx*distance,rng.uniform(.621,1.533),turn)
-    # The plinth ends at the gate, while the south approach and spawn are
-    # outside it. Leave space for the incoming camera and both road shoulders.
-    entries=[(p['east'],-p['north']) for p in [*data['gates'],data['spawn']]]
-    for i in range(2):
-        belt=flat['v41Screen'+str(i)]
-        belt[:]=[row for row in belt
-                 if all(hypot(row[0]-x,row[2]-z)>31.+6.*row[3] for x,z in entries)]

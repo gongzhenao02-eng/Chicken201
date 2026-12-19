@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 from fieldwork import quad, box
 import fronts51
+from innovation65 import TOP as IB_FLOOR
 
 STONE='d2cabb'
 PANEL='526c80'
@@ -122,12 +123,14 @@ def waterside(S,put):
         u=q*3.455
         for d,y in ((1.32,.544),(2.81,.108)):
             a.line(ALU,(u,y,d),(u,y+.858,d),.026)
-        a.line(EDGE,(u,1.416,1.28),(u,.947,2.894),.033)
-    # Recessed stainless grate spanning the full bank (4042).
-    a(0,.563,.944,6.711,.034,.574,'393c39')
-    for j in range(10):a(0,.585,.693+.055*j,6.691,.009,.013,'787672')
-    for i in range(1,6):
-        a((i-3)*1.143,.588,.941,.012,.012,.546,ALU)
+        pts=[(.83,1.323),(.83,1.387),(.875,1.416),(1.28,1.416),(2.894,.947),(2.977,.912),(2.991,.806)]
+        for (d,y),(e,t) in zip(pts,pts[1:]):a.line(EDGE,(u,y,d),(u,t,e),.033)
+    a(0,.571,1.021,6.689,.027,.961,'252727')
+    for j in range(28):a(0,.586,.569+.033*j,6.657,.003,.006,'373734')
+    a(-4.207,7.81,.681,.241,14.26,.064,'334244')
+    for u in (-3.828,3.828):
+        for i in range(8):
+            a(u+.023*(i%3),.994+1.584*i,1.789,.018,.157+.093*(i%3),.009,'bdbeb7')
     for i in range(6):
         a((i-2.5)*1.126,3.762,1.583,.154,.049,.071,LAMPS)
     put('fw48Quay',s,x,LOBBY,38)
@@ -147,16 +150,13 @@ def waterside(S,put):
             for h in range(6,15):
                 a(u,h-.035,.373,.751,.013,.015,'979688')
             if i==n:break
-            # Pair of narrow lights on each side of the central stone return.
             u+=step*.5
-            a(u,10.058,.117,1.368,10.65,.433,STONE)
-            for side in (-1,1):
-                v=u+side*(step-.631)*.334
-                curtain(a,v,.238,1.034,1,[4.725,7.94,8.433,11.41,11.919,15.084])
-        for h in (4.704,8.251,11.756,15.365):
-            a(0,h,.479,span+.37,.136,.197,IVORY)
-        a(0,15.61,-1.99,span+.37,.458,5.025,STONE)
-        a(0,15.322,-1.65,span+.36,.113,4.322,DARK)
+            from lakeside67 import waterside_bay
+            waterside_bay(a,u,step,i+k*n)
+        for h in (4.704,8.251,11.756):
+            a(0,h,.991,span+.27,.163,.237,IVORY)
+        a(0,15.61,-1.79,span+.28,.458,5.771,STONE)
+        a(0,15.322,-1.52,span+.26,.114,5.047,DARK)
         put('fw48Grid'+str(k),s,a.x,mid,38)
 
 
@@ -175,7 +175,12 @@ def loggia(S,put):
                 a(u+j*1.218,y+.332,.119,.093,.058,.07,ALU)
             s.disk(ALU,*a.p(u,y+5.039,-.704),.296,.091,n=16)
             a(u,y+1.115,.064,8.51,.058,.069,ALU)
-            for j in range(-3,4):a(u+j*1.218,y+.618,.064,.038,.955,.056,EDGE)
+            for j in range(-3,4):
+                v=u+j*1.218
+                a(v,y+.618,.064,.038,.955,.056,EDGE)
+                for h in (.34,.92):a(v,y+h,.093,.108,.064,.056,ALU)
+                a(v,y-.174,-1.449,.016,.026,1.908,DARK)
+            for d in (-1.21,-2.034):a(u,y-.184,d,8.516,.018,.022,DARK)
         for side in (-1,1):
             a(u+side*3.469,10.036,.037,1.402,10.533,.786,STONE)
             a(u+side*3.469,10.058,.446,1.304,10.527,.055,IVORY)
@@ -348,6 +353,10 @@ def routed(a,i,group):
     elif group.startswith('07') or group in ('04','05','14'):kind,w,h='home',2.47,3.249
     elif i in (11,13,14,51,54,56,59,67,68):kind,w,h='stone',4.272,3.252
     else:kind,w,h='alloy',2.47,3.243
+    if i==11:
+        # The open pair in 4091/4092 is installed once in alignment52.
+        # Do not place a second, closed vestibule over it.
+        return
     if i==68:
         fronts51.glass(a,'pair',2.27,.249,2.833,3.529,.224)
         for j in range(3):
@@ -406,7 +415,7 @@ def routed(a,i,group):
         # Narrower supplementary seals & stop plates terminate at their jambs.
         width,bottom,front={
             6:(5.564,.628,.81),9:(10.681,.737,.458),
-            10:(10.681,.124,.413),12:(3.202,.134,.445),15:(4.53,.113,.458),
+            10:(10.681,IB_FLOOR+.034,.413),12:(3.202,.134,.445),15:(4.53,.113,.458),
             50:(8.118,.118,.318),53:(5.22,.191,.329),
             57:(4.616,.102,.338),58:(4.028,.105,.352),66:(10.11,.104,.468)
         }[i]
@@ -441,38 +450,23 @@ def residences(a,group,h):
 
 
 def paths(flat,doors):
-    # Keep paired base rings, whitewashed trunks and crowns together.
-    # Moves are constrained to the same verge and local entrance bank.
-    moved=[]
-    greenery=('canopy','fwFineTree','fwLime','fw42Ring','grass','fw43Root','fw43Grille')
-    for t in doors.values():
-        x,_,z=t['localAnchor']
-        nx,nz=t['normal']
-        i=t['no']
-        for key,items in flat.items():
-            if not key.startswith(greenery+('fw42Light','fw42Hedge','fwBorder')):continue
-            for p in items:
-                u=(p[0]-x)*nz-(p[2]-z)*nx
-                v=(p[0]-x)*nx+(p[2]-z)*nz
-                req=3.33 if i in (1,4,13,14,68) else 2.07
-                if not (-.11<v<4.685 and abs(u)<req):continue
-                if i in SPECIAL or i in (69,70,71,72):continue
-                # The easterly lamp and the two squat bushes share the
-                # waterside axis. Relocate them to the break in the tree row.
-                if i==35 and key.startswith('canopy'):
-                    p[0]=97.418
-                elif i==4:
-                    if key=='fw42Light':p[2]=80.562
-                    elif key=='fw42Hedge':p[2]=74.926 if u<0 else 65.32
-                    else:p[2]=74.275 if u<0 else 66.41
-                else:
-                    delta=math.copysign(req+1.317,u)-u
-                    p[0]=round(p[0]+nz*delta,4)
-                    p[2]=round(p[2]-nx*delta,4)
-                moved.append([i,key])
-    for p in flat['grass']:
-        if abs(p[0]+183.026)<.02 and abs(p[2]-66.463)<.02:
-            p[:3]=[-184.72,.017,63.46]
+    # Keep the door approach empty. Never redistribute intersecting props.
+    from clearance67 import discard_sites
+    def blocked(a,b):
+        for t in doors.values():
+            i=t['no']
+            if i in SPECIAL or i in (69,70,71,72):continue
+            x,_,z=t['localAnchor']
+            nx,nz=t['normal']
+            u=(a-x)*nz-(b-z)*nx
+            v=(a-x)*nx+(b-z)*nz
+            if -.11<v<4.685 and abs(u)<(3.33 if i in (1,4,13,14,68) else 2.07):
+                return True
+        return False
+    discard_sites(flat,blocked)
+    for key,items in flat.items():
+        if key.startswith(('fw42Hedge','fwBorder')):
+            items[:]=[p for p in items if not blocked(p[0],p[2])]
     # Withdraw the repeated lobby pots. Bespoke planters, aquatic reeds
     # and the two continued landscape strips are separate authored batches.
     pots=flat['planter']
@@ -483,7 +477,7 @@ def paths(flat,doors):
                         if not(-213.7<p[0]<-209.7 and 51.31<p[2]<54.)]
     for k in ('fw42Portal','fw42Rail'):
         flat[k][:]=[p for p in flat[k] if not(-244<p[0]<-236 and 3.91<p[2]<11.61)]
-    return moved
+    return []
 
 
 def heights(grid):
@@ -529,7 +523,7 @@ def install(S,put,flat,data):
     coverage=[]
     coalesced=[]
     atrium=json.loads(Path('shared/doors/frames46.json').read_text())['atrium']
-    for i,key,rise in ((9,'ibS',.601),(10,'ibN',0)):
+    for i,key,rise in ((9,'ibS',.601),(10,'ibN',IB_FLOOR-.09)):
         t=doors[i]
         x,z=atrium['centreX'],t['localAnchor'][2]
         s=S()
@@ -567,7 +561,7 @@ def install(S,put,flat,data):
     import alignment52
     alignment52.install(S,put,flat,data)
     import studio53
-    studio53.install(S,put,flat,data,retired={"Rill","Team"})
+    studio53.install(S,put,flat,data,retired=studio53.RETIRED)
     import return54
     return54.build(S,put)
     import campus55
@@ -609,6 +603,7 @@ def landmarks(S,put,flat,data):
     # signs. Omit tiny illegible words and any unverified directions.
     for i,(x,y,z,k,t) in enumerate(flat['fwDirectory']):
         s=S()
+        if (x,z)==(154,-114):continue  # replaced by the surveyed plan in courts67
         a=Plane(s,x,z,math.sin(t),math.cos(t))
         a(0,1.518,.151,.74,.457,.045,'d5d4cb')
         a(0,1.232,.157,.796,.023,.051,'535d64')

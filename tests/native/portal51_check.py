@@ -77,7 +77,7 @@ for key,i,normal in (('west',1,(-1,1/6)),('lake',4,(1,-.222)),('academic',5,(-1,
     check_pulls('fw50Hardware',LANDINGS[i] if i else (LANDINGS[5][0],SIDE),normal,key,width,base,h,d,u)
 for i,key in ((9,'ibS'),(10,'ibN')):
     check_pulls('fw51'+key,(-149.547,registry[i]['localAnchor'][2]),registry[i]['normal'],key,
-                1.1515*9,.731 if i==9 else .13,3.184 if i==9 else 2.583,.431)
+                1.1515*9,.731 if i==9 else .615,3.184 if i==9 else 3.068,.431)
 check_pulls('fw50Innovation',(-128,116.16),(0,-1),'passage',3.078,.093,2.948,.244)
 p=mesh('fw50Innovation')
 for x in (-96,-72):

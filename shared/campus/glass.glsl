@@ -16,5 +16,8 @@ vec4 pavilion33(vec3 p, vec3 normal33){
     float sun=(.25*pow(spec,26.)+.77*pow(spec,188.))*(1.-night)*(1.-cloud28.x);
     film+=vec3(1.,.813,.596)*sun;
     float alpha=.154+.083*sky+.094*cloud28.y+.54*grazing+.183*sun;
-    return vec4(film,min(.88,alpha));
+    float bar68=1.-smoothstep(.043,.071,abs(p.y-2.94));
+    float glow68=night*(1.-smoothstep(.021,.08,abs(p.y-3.087)));
+    film=mix(film,vec3(.104,.155,.174),bar68)+vec3(1.,.602,.24)*glow68;
+    return vec4(film,min(.94,alpha+.73*bar68+.55*glow68));
 }

@@ -1,0 +1,168 @@
+"""Stadium sections, in metres. X faces the back of the stand, Z south."""
+from math import sin,cos,pi
+from survey_parts52 import Plane,box,quad,tile
+from wayfinding67 import text,logo,arrow
+
+PITS=((265.9,-182),(381.,-185.6),(382.,-92.3))
+TOP=.036
+RISE=.168
+N=12
+PITCH=.307
+FIRST=-2.29
+
+def gauge(S):
+    # 132–141. The high end is the approach. Terminate at the visible
+    # landing without extrapolating an underground floor plan.
+    s=S()
+    for j in range(3):
+        box(s,'c6c2bb',0,TOP-.056,-3.17+.351*j,2.611,.112,.348)
+    for j in range(4):tile(s,'554f47',0,TOP+.003,FIRST-.066-.031*j,2.46,.012)
+    for j in range(N):
+        z=FIRST+PITCH*(j+.5)
+        top=TOP-(j+1)*RISE
+        box(s,'817e77',0,top-.101,z,2.61,.202,PITCH+.001)
+        box(s,'b5b1a8',0,top-.014,z-PITCH/2+.026,2.59,.028,.051)
+        tile(s,'403f3a',0,top+.003,z-.075,2.53,.012)
+    box(s,'4b4a46',0,TOP-N*RISE-.066,2.24,2.62,.132,1.705)
+    box(s,'151b1d',0,-.857,3.071,2.665,2.31,.138)
+    box(s,'3a4141',0,.552,3.09,2.66,.526,.128)
+    a=Plane(s,0,2.996,0,-1)
+    a(0,.412,.041,1.341,.275,.059,'982b27')
+    text(a,0,.412,.081,'人防工程',.992,.183)
+    for k in (-1,1):
+        x=k*1.34
+        box(s,'484e51',x,-.656,0,.16,2.96,6.38)
+        for i in range(6):box(s,'363d40',x-k*.077,.586-i*.431,0,.016,.014,6.36)
+        box(s,'989c99',x,.843,0,.183,.061,6.39)
+        for j in range(5):
+            z=(j-2)*1.55
+            h=2.071-.216*z
+            box(s,'515e60',x,(.834+h)/2,z,.072,h-.834,.073)
+            if j<4:box(s,'7e8889',x,.901,z+.775,.052,.054,1.55)
+        s.reed('657174',(x,2.743,-3.13),(x,1.402,3.13),.048,6)
+        s.reed('b9bdbd',(k*1.208,1.018,FIRST),(k*1.208,-1.001,FIRST+N*PITCH),.029)
+    for i in range(5):
+        z=(i-2)*1.55
+        box(s,'697576',0,2.071-.216*z,z,2.76,.087,.074)
+    s.reed('364447',(0,2.744,-3.136),(0,1.399,3.136),.044,6)
+    for y,w,h,c in [(.032,.296,.417,'a9392b'),(.368,.246,.088,'fffae2')]:
+        box(s,c,-1.237,y,-.37,.066,h,w)
+    return s
+
+
+def glazing(S):
+    s=S()
+    for j in range(4):
+        z=-3.1+j*1.55
+        quad(s,'96b3b9',[(x,2.063-.216*v,v) for x,v in
+              [(-1.34,z),(1.34,z),(1.34,z+1.55),(-1.34,z+1.55)]],both=True)
+        for x in (-1.34,1.34):
+            quad(s,'96b3b9',[(x,.85,z),(x,2.063-.216*z,z),
+                 (x,2.063-.216*(z+1.55),z+1.55),(x,.85,z+1.55)],both=True)
+    return s
+
+
+def shelter_glass(S):
+    s=S()
+    def point(t,b):return (.92*cos(t)-.05,1.39+.94*sin(t),b)
+    for j in range(10):
+        u,v=j*.202,(j+1)*.202
+        quad(s,'387d87',[point(u,-3),point(u,3),point(v,3),point(v,-3)],both=True)
+    quad(s,'205162',[(.872,y,z)for y,z in [(.29,-3),(.29,3),(1.39,3),(1.39,-3)]],both=True)
+    return s
+
+
+def tunnel(S):
+    s=S()
+    box(s,'a39d93',.7,4.086,0,12.05,1.222,10.04)
+    box(s,'c0bbb0',-5.349,4.097,0,.389,1.342,10.09)
+    box(s,'64635e',-5.202,3.432,0,.755,.075,9.961)
+    a=Plane(s,0,0,-1,0)
+    for sign in (-1,1):
+        # Return walls, recessed transoms and the dark lower course.
+        z=sign*3.917
+        box(s,'c5c0b7',.612,1.727,z,12.241,3.454,.341)
+        box(s,'565754',.612,.19,z-sign*.174,12.224,.291,.039)
+        box(s,'b2aca0',-5.266,1.757,sign*4.389,.546,3.507,1.298)
+        for j in range(4):
+            x=-3.995+j*2.91
+            box(s,'414748',x,2.793,z-sign*.19,2.39,.731,.063)
+            for u in (-.574,.574):box(s,'394f5f',x+u,2.789,z-sign*.232,1.099,.631,.037)
+        side=Plane(s,-1.986,z-sign*.178,0,-sign)
+        side(0,2.113,.065,1.517,.297,.041,'194271')
+        arrow(side,-.596,2.11,.099,"left")
+        arrow(side,.534,2.11,.099,True)
+        for j in range(6):
+            a(sign*4.37,.531+.532*j,5.549,1.22,.012,.013,'777573')
+            for p in (-.36,.36):
+                a.line('7e7972',(sign*4.352+p,.257+.531*j,5.549),
+                       (sign*4.352+p,.257+.531*j,5.556),.021,8)
+        box(s,'4e5352',.599,3.286,sign*2.176,12,.219,.116)
+        s.reed('9c9e97',(-4.899,3.096,sign*2.759),(6.63,3.096,sign*2.759),.048,7)
+        for j in range(6):
+            x=-4.59+j*2.16
+            s.reed('646664',(x,3.103,sign*2.758),(x,3.411,sign*2.758),.013,5)
+            s.disk('373f42',x,3.125,sign*2.15,.091,.049,n=9)
+            s.disk('d8d4bb',x,3.102,sign*2.15,.064,.018,n=9)
+    for i in range(6):box(s,'8c8b83',-4.581+2.16*i,3.35,0,.223,.205,7.691)
+    box(s,'726f68',.589,.012,0,12.139,.044,7.54)
+    for j in range(25):
+        for i in range(14):
+            x=-5.277+i*.907+.45*(j%2)
+            tile(s,('a89e8e','a2988b','9f988e')[(i*2+j)%3],x,.04,.30*(j-12),.899,.292)
+    tile(s,'d8d4c4',-5.49,.046,0,.166,7.48)
+    logo(a,-1.206,4.126,5.562,.929)
+    for txt,y,h,w in [('昆山杜克大学',4.424,.247,2.314),('DUKE KUNSHAN',4.087,.159,2.225),
+                      ('UNIVERSITY',3.824,.145,1.794)]:
+        text(a,w/2-.554,y,5.572,txt,w,h,'172f58')
+        text(a,w/2-.548,y-.007,5.553,txt,w,h,'253047')
+    for j in range(8):a(.0,3.543+.163*j,5.546,10.067,.004,.004,'9b9689')
+    for u in (-4.331,4.331):
+        for j in range(2):
+            a(u,.525+j*.167,5.584,.25,.143,.076,'414345')
+            a(u,.536+j*.167,5.631,.159,.04,.024,'ffeed2')
+    # Table lane and drinking fountain on the right as seen from the field.
+    for j in range(3):
+        x=-3.95+1.953*j
+        for p in range(7):box(s,'264d43',x,.823,3.26+.083*(p-3),1.87,.038,.074)
+        for p in (-.797,.797):
+            for z in (3.071,3.481):s.reed('515657',(x+p,.048,z),(x+p,.808,z),.025)
+            s.reed('515657',(x+p,.799,3.071),(x+p,.799,3.481),.025)
+    box(s,'9da4a4',1.95,.537,3.449,.939,1.013,.53)
+    box(s,'c7cfcf',1.95,1.211,3.683,.931,.53,.065)
+    s.disk('596266',1.95,1.043,3.348,.196,.012,n=16)
+    s.disk('c4cbc7',1.95,1.193,3.525,.024,.324)
+    for j in range(3):
+        x=-4.22+j*1.089
+        for u in (-.17,.17):
+            for v in (-.17,.17):box(s,'373c40',x+u,.113,-3.289+v,.33,.145,.33)
+        s.reed('474e51',(x-.207,.159,-3.29),(x-.207,2.47,-3.29),.028)
+        s.reed('474e51',(x-.207,2.47,-3.29),(x,2.573,-3.29),.028)
+        s.skin('a','315348',[(.95,.194,.194,x,-3.29),(1.5,.145,.145,x,-3.29),
+               (2.19,.195,.195,x,-3.29),(2.58,.032,.032,x,-3.29)],13)
+        for i in range(9):
+            t=2*pi*i/9
+            s.reed('254438',(x+.187*cos(t),.953,-3.29+.187*sin(t)),(x+.038*cos(t),2.52,-3.29+.038*sin(t)),.017,4)
+    return s
+
+
+def back_panel(S):
+    s=S()
+    for q in (-1,1):
+        quad(s,'a6a8a7',[(6.544,y,q*z) for z,y in
+            [(3.78,.062),(3.798,3.419),(2.311,3.419),(3.574,.062)]],both=True)
+    quad(s,'b9bcb9',[(6.544,y,z) for z,y in [(-2.351,2.77),(2.351,2.77),(2.351,3.408),(-2.351,3.408)]],both=True)
+    for y in (2.769,3.411):box(s,'696c69',6.544,y,0,.074,.045,4.731)
+    return s
+
+
+def pennant(S):
+    s=S()
+    a=Plane(s,0,0,-1,0)
+    a(0,5.381,5.406,9.951,.98,.089,'303665')
+    a(0,4.957,5.459,9.927,.053,.012,'b4914e')
+    logo(a,-4.11,5.407,5.461,.746,True)
+    logo(a,4.11,5.407,5.461,.746,True)
+    text(a,0,5.604,5.467,'校内田径赛',2.38,.312)
+    text(a,0,5.242,5.467,'INTRAMURAL TRACK MEET',5.681,.199)
+    return s

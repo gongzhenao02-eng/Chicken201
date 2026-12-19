@@ -88,7 +88,8 @@ console.log('PASS Three.js seasonal batches, rain density, weather sequence, UTC
     draw({scene:'campus',data,sight,prefs:{quality:'high'}},{quiet:false},target,12,8,.14,.016,
         {air,mode:'neutral',wind:air.wind,scale:1.5},0,target,6.4);
     assert.equal(hasTree('canopy1'),sight);
-    assert.equal(hasTree('fwLime'),sight);
+    assert.equal(hasTree('fw50Wash'),sight);
+    assert.equal(hasTree('fwLime'),false);
   }
   // Looking along the observatory path used to remove both rows of
   // trees in a single frame. The nearest pair must retain their paint.
@@ -100,6 +101,18 @@ console.log('PASS Three.js seasonal batches, rain density, weather sequence, UTC
     for(const x of [-240.17,-233.83]){
       assert(batch.userData.slots.slice(0,batch.count).some(({elements:m})=>
         Math.abs(m[12]-x)<.01&&Math.abs(m[14]-135)<.01),name+' at '+x);
+    }
+  }
+  // F13. Both sides of all four visible pairs must be submitted,
+  // including the white trunk fittings along the promenade.
+  for(const x of [-240.17,-233.83])for(const z of [135,141,147,153]){
+    for(const kinds of [['canopy3','distant3','horizon3','ridge3'],['fw50Wash','farfw50Wash']]){
+      const matches=kinds.flatMap(name=>{
+        const o=world.getObjectByName(name);
+        return o&&o.visible?o.userData.slots.slice(0,o.count).filter(({elements:m})=>
+          Math.abs(m[12]-x)<.01&&Math.abs(m[14]-z)<.01):[];
+      });
+      assert.equal(matches.length,1,kinds[0]+' at '+x+','+z);
     }
   }
   for(const prefix of ['canopy','distant','horizon','ridge']){

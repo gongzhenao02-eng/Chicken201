@@ -45,7 +45,8 @@ def surfaces(lawn,street,uv):
         lawn.rectangle([uv(x,z),uv(u,v)],g)
         street.rectangle([uv(x,z),uv(u,v)],0)
     rect(56.83,-50.21,63.17,-35.45)
-    rect(101.4,-45.21,122.28,-35.24)
+    rect(101.4,-45.21,108.38,-37.48,255)
+    rect(108.38,-44.23,121.08,-35.24)
     rect(118.88,-46.07,130.5,-10.09)
     rect(-278,-126,-149,-108.33,255)
     rect(-265,-119.31,-155,-114.65)
@@ -60,8 +61,8 @@ def surfaces(lawn,street,uv):
 
 def footprints():
     from . import fair,places,passage
-    return [(118.25,-46.61,.65,.28),(110.9,-36.96,5.24,.41),(110.9,-42.59,5.24,.41),
-            (128.68,-24,1.36,5.92),(119.8,passage.SIDE_Z,.33,1.17),
+    return [(118.25,-46.61,.65,.28),(114.15,-36.96,5.24,.41),(114.15,-42.59,5.24,.41),
+            (127.68,-22,2.36,7.92),(119.8,passage.SIDE_Z,.33,1.17),
             (-220.26,-120.67,1.15,.54),(-205,-121.86,1.99,.64),
             (-186,-110.1,4.22,1.29),(-166.78,-109.67,2.43,.71),
             (-284.98,-63.69,1.61,.28),(-279.37,-63.69,1.69,.28),
@@ -70,6 +71,7 @@ def footprints():
 def obstacles(mask,x,z):
     # Release the old counter, stool and side door footprints before
     # eroding the planted bed, scooter rails and relocated jambs.
+    for v in (-36.96,-42.59):mask[(abs(x-110.9)<6.031)&(abs(z-v)<1.201)]=1
     mask[(x>90.87)&(x<102.12)&(z>-39.27)&(z<-36.64)]=1
     mask[(x>120.18)&(x<122)&(z>-26)&(z<-21.8)]=1
     mask[(abs(x-60)<3.17)&(z>-51)&(z<-36.68)]=1

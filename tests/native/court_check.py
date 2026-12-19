@@ -29,7 +29,7 @@ for z in np.arange(court.START+.09,court.END-.08,.19):
         wet+=1
     assert clear(-57.39,z),('plaza blocked',z)
 assert not clear(-64.44,-14.42)
-assert not clear(-86.2,80.2)
+assert clear(-86.2,80.2) and clear(194.4,17.736)
 assert not any(abs(x+74.8)<1.1 and abs(z-84.7)<1.1
                for i in range(7) for x,_,z,*_ in d['iris']['campus']['canopy'+str(i)])
 for station in np.linspace(-58.98,-53.77,44):

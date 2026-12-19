@@ -52,10 +52,9 @@ def make(d):
             for kind,pairs in d['furniture']:
                 xs,ns=zip(*pairs)
                 x,z=sum(xs)/len(xs),-sum(ns)/len(ns)
-                if kind=='deckLight':
-                    h=.38
-                    box(x,h/2,z,.09,h,.09,ink)
-                    box(x,h,z,.42,.25,.42,brass)
+                # Deck light segments describe long edges. Placing an
+                # upright fixture at their midpoint created free-standing
+                # luminous cubes on the north basin.
                 # The court mesh, nets and posts are now in field44. Axis-
                 # aligned boxes made 1.49 m wide planks across diagonal nets.
                 if kind=='bench':
@@ -74,16 +73,12 @@ def make(d):
                 for arg in args:
                     a,b,*rot=map(float,arg.split(','))
                     x,z=pos(u+a,v+b)
-                    # Legacy garden offsets were authored before the IB basins.
-                    # Keep the movable stool on the north bank, off the water.
-                    if kind=='STOOL' and -145<x<-74 and 93<z<109.5:
-                        z=91.85
-                        b=round((z-s)*k+y0-v,4)
+                    # Do not turn legacy layout hints into generic wooden
+                    # furniture. Interactive SEATs and surveyed benches are
+                    # registered separately, as are the detailed garden beds.
+                    if kind in ('STOOL','TABLE'):continue
                     d['garden'].append([kind,u+a,v+b,*rot])
-                    if kind in ('FLOWER_BOX','HEDGE','HYDRANGEA','STOOL','TABLE'):
-                        w,l=(.68,2.2) if rot and rot[0]%2 else (2.2,.68)
-                        box(x,.34,z,w,.55,l,wood)
-                    elif kind in ('SIGNPOST','MAP_CASE'):
+                    if kind in ('SIGNPOST','MAP_CASE'):
                         box(x,.69,z,.12,1.38,.12,ink)
                         box(x,1.406,z,1.22,.589,.118,'264947')
                         for cap in [1.105,1.707]:

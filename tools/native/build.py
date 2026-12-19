@@ -199,11 +199,22 @@ from export05 import compile_cast
 rules['avatars']['legacy']='初代访客'
 rules['cast']=compile_cast(rules,pack)
 from bloom import make
-rules['iris']=make(pack/'iris.bin',app/'campus.bin',rules)
+from detail67 import record_paving
+rules['paving67']=[]
+with record_paving(rules['paving67']):
+    rules['iris']=make(pack/'iris.bin',app/'campus.bin',rules)
 for payload in ['people05.bin','atelier29.bin','iris.bin']:share_views(pack/payload)
-# Keep a legacy pole on the south bank of the Innovation basin.
-for post in rules['iris']['campus']['lantern']:
-    if -145<post[0]<-74 and 93<post[2]<109.5:post[2]=110.3
+# Resolve exterior footprints before shadows, paths and the light atlas.
+from clearance67 import clear
+from ground41 import surfaces41
+with (app/'campus.bin').open('rb') as campus:
+    buf67=campus.read()
+n67=struct.unpack_from('<I',buf67,12)[0]
+_,roads67=surfaces41(json.loads(buf67[20:20+n67]),memoryview(buf67)[28+n67:],rules)
+from PIL import ImageFilter
+removed67=clear(rules,roads67.filter(ImageFilter.GaussianBlur(.65)))
+(root/'clearances67.json').write_text(json.dumps(removed67))
+del buf67,roads67
 from ground import runs
 rules['cast']['ground']=runs(app/'campus.bin',rules,layer)
 import survey37

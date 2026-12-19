@@ -82,7 +82,8 @@ LINES=[
  ('academic-south',3.2,[(-56,82),(-60,86),(-107,86),(-144,86),(-151,86)]),
  ('ab-trees',2.8,[(-130,-20),(-127,9),(-121,41),(-115,77)]),
  ('lakeside',3.1,[(-153,-21),(-146,7),(-145,34),(-145,80),(-147,88)]),
- ('ib-west',3.2,[(-205,114),(-205,149),(-199,155),(-75,155),(-55,153)]),
+ # Keep both shoulders outside the raised west steps and planter walls.
+ ('ib-west',3.2,[(-206.35,114),(-206.35,149),(-199,155),(-75,155),(-55,153.55)]),
  ('ib-colonnade',2.3,[(-193,113.9),(-151,113.9),(-135,113.9),(-67,113.9)]),
  ('bridge-west',2.35,[(-334,-26),(-295,-26),(-257,-26)]),
  ('conference',2.55,[(-250,-21),(-245,5),(-241,31),(-236,45),(-202,45),(-184,49),(-184,83)]),
@@ -213,6 +214,10 @@ def heights(table):
     alignment52.heights(grid)
     import waters64
     waters64.heights(grid)
+    import innovation65
+    innovation65.heights(grid)
+    import survey68
+    survey68.heights(grid)
     rows=[]
     for i,h in sorted(grid.items()):
         if rows and sum(rows[-1][:2])==i and rows[-1][2]==h:rows[-1][1]+=1
@@ -306,11 +311,14 @@ def basin(S,low):
         for j in range(8):
             box(s,'959791',x,.475,(j-3.5)*1.297,.426,.069,1.284)
         box(s,'636467',x,.33,0,.394,.04,10.35)
+    box(s,'b3b1a1',-4,.307,0,.277,.716,10.262)
     for x in (-4,0,4):
         for i in range(4):
             z=-4.8+i*.59
-            box(s,'bdb9a9',x,.025-i*.047,z,3.68,.36,.589)
-            box(s,'e0d9bd',x,.2-i*.047,z+.258,3.68,.028,.068)
+            if x==-4: # narrower descending flight to the left of the high spine
+                box(s,'656661',x+.818,.144-i*.047,z,1.612,.174,.585)
+            box(s,'bdb9a9',x-.81 if x==-4 else x,.025-i*.047,z,2.06 if x==-4 else 3.68,.36,.589)
+            box(s,'d0cfc2',x-.81 if x==-4 else x,.2-i*.047,z+.258,2.06 if x==-4 else 3.68,.028,.068)
         for side in (-1,1):
             for j in range(3):
                 dx=side*(1.57-j*.47)
@@ -434,10 +442,11 @@ def shelter37(S,low):
         box(s,'717b75',x,.12,-1.28,.25,.24,.26)
     for z in [-1.69,-.59,.59,1.69]:box(s,'53626a',0,2.71,z,5.998,.138,.093)
     for j in range(6):
-        box(s,'869fa3' if j%2 else '9badb1',j-2.5,2.73,0,.966,.038,3.303)
+        box(s,'838e8a',j-2.5,2.728,0,.039,.041,3.299)
         box(s,'788387',j-2.99,2.76,0,.042,.057,3.412)
     for x in (-1.5,1.5):
-        s.disk('a13932',x,2.514,.81,.183,.158,.13,n=10)
+        s.disk('636665',x,2.657,.81,.019,.164,n=7)
+        s.disk('a13932',x,2.514,.81,.149,.158,.149,n=12)
         s.disk('f1d6b1',x,2.435,.81,.119,.032,n=10)
     box(s,'697873',0,.716,-1.152,5.98,.13,.081)
     if not low:
@@ -477,28 +486,16 @@ def scooter(S,body,low):
         box(s,'344544',0,.798,.676+v*.149,.38,.106,.023)
     return s
 
-def ramp(S):
-    # Glazed steel enclosure. No false route down through the solid base.
-    s=S()
-    for k in (-1,1):
-        box(s,'56666a',k*1.34,.41,0,.122,.8,6.32)
-        for j in range(5):
-            z=(j-2)*1.52;h=1.91-.24*z
-            box(s,'54646c',k*1.35,h/2,z,.088,h,.085)
-            if j<4:
-                s.reed('82949a',(1.35*k,h,z),(1.35*k,h-.367,z+1.52),.073,5)
-                s.reed('71858b',(1.35*k,.52,z),(1.35*k,h-.367,z+1.52),.036,5)
-        s.reed('9cacaa',(k*1.24,1.05,-3),(k*1.24,.43,2.85),.029)
-    for j in range(5):
-        z=(j-2)*1.52
-        box(s,'596669',0,1.91-.24*z,z,2.82,.095,.092)
-        if j<4:quad(s,'8ba3ab',[(-1.31,1.896-.24*(z+q),z+q) for q in (0,1.52)]+[(1.31,1.896-.24*(z+q),z+q) for q in (1.52,0)],1,True)
-    box(s,'232f37',0,.148,0,2.62,.225,6.13)
-    for j in range(5):box(s,'868984',0,.274,.019+j*.32-2.96,2.55,.046,.308)
-    return s
-
 def rear(S,far,service=False):
     s=S()
+    if service:
+        for k in (-1,0,1):
+            for side in (-1,1):
+                z=k*4.25
+                quad(s,'aeb3b3',[(.554,.086,z),(.593,.085,z+.056*side),
+                     (1.232,2.939,z+.851*side),(1.271,2.939,z)],both=True)
+                s.reed('757c7c',(.554,.086,z),(1.232,2.939,z+.851*side),.018,5)
+            if k==0:box(s,'a5abad',.676,1.471,z,.362,2.932,.194)
     # The oblique folds are geometry. The small holes are cut in the shader.
     for j in range(4):
         a=-8.5+j*4.25
@@ -506,6 +503,9 @@ def rear(S,far,service=False):
             def p(z,h):return (.28+.14*h+.34*(z==2.125),h,a+z)
             base=2.939 if service and j in (1,2) else .19
             quad(s,'b3b9ba',[p(u,base),p(u,5.76),p(v,5.76),p(v,base)],.97 if u else .84,True)
+            if not far:
+                s.reed('798282',p(u,base),p(v,5.76),.013,4)
+                s.reed('858988',p(u,2.94),p(v,2.94),.017,4)
             if base>2:
                 # Fold a sloped soffit under each lifted perforated panel.
                 quad(s,'858a8a',[p(u,base),p(v,base),(-.121,base,a+v),(-.121,base,a+u)],.77,True)
@@ -795,12 +795,16 @@ def ribbons(mask,rules):
 # thin enough to preserve all entrances. These surfaces never open water cells.
 WELLS=[(-216.65,-46.65),(-216.65,-55.1),(-206.42,-46.65),(-206.42,-55.1)]
 PARK=[(181.3,-226.4,pi),(187.3,-226.4,pi),(193.3,-226.4,pi),(200.5,-226.4,pi),(235.8,-59.9,0),(241.8,-59.9,0),(352,-50,pi),(358,-50,pi),(364,-50,pi),(-41,-175,0),(-35,-175,0)]
-SEATS=[(245,-4.65,0),(255,-4.65,0),(279,-5.65,0),(289,-5.65,0),(299,-4.65,0),(317,-4.65,0),(326,-4.65,0),(369,8.,0),(91,-172,0),(107,-172,0),(215,-196,0),(185,-109.3,0),(84,-92.7,0),(-288,-89.8,0),(-274,-89.8,0),(28,-85.2,0),(-124,34,pi*.5),(-122,48,pi*.5)]
+SEATS=[(245,-4.65,0),(255,-4.65,0),(279,-5.65,0),(289,-5.65,0),(299,-4.65,0),(317,-4.65,0),(326,-4.65,0),(369,8.,0),(215,-196,0),(185,-109.3,0),(84,-92.7,0),(-288,-89.8,0),(-274,-89.8,0),(28,-85.2,0),(-124,34,pi*.5),(-122,48,pi*.5)]
 TREE_ROWS=[(-237+sign*3.17,z) for sign in (-1,1) for z in (117,123,129,135,141,147,153)]
 COLS=[(x,112.91) for x in (-133,-125,-117,-109,-101,-93,-85,-77,-69)]
-RAMPS=[(265.9,-182),(381.,-185.6),(382.,-92.3)]
+from stands67 import PITS as RAMPS
 STEP_CENTRES=[(367.15,-197.92,0.),(367.15,-82.08,pi)]
-POLES=[(x,-6.45) for x in (249,273,297,321,345,369)]+[(266.69,z) for z in (-101,-120,-154,-173)]+[(x,-230.) for x in (55,86,117,173,213,241)]+[(-43,z) for z in (-146,-124,-102,-82)]+[(383.7,z) for z in (-153,-129,-99,-71)]+[(-147.4,z) for z in (17,31,56)]
+OBSOLETE_POLES=([(x,-6.45) for x in (249,273,297,321,345,369)]
+                +[(-43,z) for z in (-146,-124,-102,-82)]
+                +[(383.7,z) for z in (-153,-129,-99,-71)]
+                +[(-147.4,z) for z in (17,31,56)]+[(266.69,-101)])
+POLES=[(266.69,z) for z in (-120,-154,-173)]+[(x,-230.) for x in (55,86,117,173,213,241)]
 SIGNS=[(141,-157),(155,-91),(82,-113),(195,-119),(112,-194),(240,-142),(-51,-111),(30,-142),(269,-2.5)]
 def solids():
     for x,z in WELLS:yield x,z,2.11,2.11
@@ -917,8 +921,12 @@ def install(S,objects,add,layout,data):
     # Mirror across the middle of the field, retaining the uphill direction.
     add('fwEdgeGuard',367.15,-197.92)
     add('fwEdgeGuard',367.15,-86.0)
-    mesh('Gauge',ramp(S),24)
-    for x,z in RAMPS:add('fwGauge',x,z)
+    from stands67 import gauge,glazing
+    mesh('Gauge',gauge(S),24)
+    mesh('67Glass',glazing(S),24)
+    for x,z in RAMPS:
+        add('fwGauge',x,z)
+        add('fw67Glass',x,z)
     pair('CycleRoof',shelter37,24)
     for i,c in enumerate(['b4bebd','284059','8d3936','394643']):pair('Scoot'+str(i),scooter,24,c)
     for x,z,a in PARK:
@@ -957,8 +965,8 @@ def install(S,objects,add,layout,data):
     for x,z,a in [(148,-232,0),(148,-143,0),(-46,-144,pi*.5),(268,-57,pi*.5),(206,-56,0)]:
         add('fwZebra',x,z,angle=a)
     for x,z in [(381,-208),(382,-68),(266,-74),(39,-203),(-51,-108)]:add('fwStud',x,z)
-    for x,z in [(383,-50),(382,-133),(269,-222),(148,-175)]:add('fwHatch',x,z)
-    for x,z,a,n in [(144,-200,pi/2,3),(224,-104,0,3),(92,-186,0,3),(76,-96,pi/2,3),(162,-122,0,2)]:
+    for x,z in [(382,-133),(269,-222),(148,-175)]:add('fwHatch',x,z)
+    for x,z,a,n in [(144,-200,pi/2,3),(224,-104,0,3),(76,-96,pi/2,3),(162,-122,0,2)]:
         for j in range(n):add('fwLine',x+4*j*cos(a),z-4*j*sin(a),angle=a)
     for i in range(4):pair('Border'+str(i),plant,27,i)
     def verge(x,z,n,angle,kind,scale=1.):

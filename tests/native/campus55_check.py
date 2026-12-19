@@ -30,7 +30,9 @@ for i in range(14):
 assert walk(-26.09,np.linspace(-53,-17,201)).all()
 assert walk(np.linspace(104,119,128),-39.78).all()
 assert walk(124.16,np.linspace(-42,-14,154)).all()
-for z in (-42.59,-36.96):assert not walk(np.linspace(106,115,48),z).any()
+for z in (-42.59,-36.96):assert not walk(np.linspace(109,119,64),z).any()
+assert walk(np.linspace(105,107.95,36),-42.59).all()
+assert not walk(125.7,-18)
 assert not walk(128.68,-24)
 for x in (-249.87,-175.42):assert walk(np.linspace(x-4,x+4,71),-117).all()
 assert 'fw53Rill' not in layout

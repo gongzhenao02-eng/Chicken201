@@ -156,7 +156,7 @@ def cloud(s):
     # section and nearly upright sides rather than eleven identical arcs.
     domes=stone_shapes()
     xx,zz,rx,rr,hh=np.array(domes).T
-    exponent=np.where(np.isin(np.arange(len(xx)),[4,5,6,8]),.655,.922)
+    exponent=np.where(np.isin(np.arange(len(xx)),[4,5,6,8]),.514,.922)
     lean=.118*np.sin(1.82*np.arange(len(xx)))
     for ix,(x,z,r,rz,h) in enumerate(domes):
         pts,colors,faces=[],[],[]
@@ -166,7 +166,7 @@ def cloud(s):
             for j in range(n):
                 b=TAU*j/n
                 u,v,w=cos(a)*cos(b),sin(a),cos(a)*sin(b)
-                power=.655 if ix in (4,5,6,8) else .922
+                power=.514 if ix in (4,5,6,8) else .922
                 rho=max(.0000001,cos(a))**power
                 drift=.118*sin(1.82*ix)
                 pts.append((x+r*(rho*cos(b)+drift*v),h*v-.022,z+rz*rho*sin(b)))
@@ -214,8 +214,11 @@ def lawn_sign(S):
     box(s,'173257',0,1.049,.013,.348,.273,.005)
     for u in (-.161,-.019,.161):box(s,'b1bcc0',u,1.049,.017,.004,.245,.002)
     for y in (.929,1.168):box(s,'b1bcc0',0,y,.017,.324,.004,.002)
-    for i in range(7):
-        box(s,'c3ccd0',.068,1.131-i*.026,.018,.124-.026*(i%3),.01,.003)
+    from wayfinding67 import text
+    a=Plane(s,0,0,0,1)
+    text(a,.069,1.116,.02,'禁止攀爬',.155,.036)
+    text(a,.069,1.034,.02,'NO',.064,.025)
+    text(a,.069,.994,.02,'CLIMBING',.152,.024)
     s.reed('c9d4cf',(-.147,1.007,.019),(-.036,1.045,.019),.007,5)
     s.reed('c9d4cf',(-.138,1.117,.019),(-.066,1.052,.019),.006,5)
     s.disk('c7d5cc',-.117,1.121,.02,.014,.025,n=8)

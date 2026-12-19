@@ -34,23 +34,21 @@ def limestone(add,wide,h,t,projection):
         add(i*wide,h-.081,projection*.57,.33,.036,.127,'ffcb7b')
 
 
-def innovation(add,model):
-    width=model['jambSpacing']*model['panelCount']
-    limestone(add,width+.27,3.21,.466,1.17)
-    # The lobby glazing is set back below the bronze soffit. Continue the
-    # surveyed nine divisions up to the head of the four-metre storey.
-    for k in range(10):
-        add((k-4.5)*model['jambSpacing'],4.128,.171,.058,1.024,.092,EDGE)
-    add(0,4.636,.17,width+.115,.086,.094,ALLOY)
-    for k in range(9):
-        add((k-4)*model['jambSpacing'],4.14,.087,1.145,1.013,.042,LIGHT)
-    # Slab covers the imported flat plinth, with a shadow gap at the mat.
-    add(0,.063,1.51,15.71,.031,2.923,'c6c3b9')
-    add(0,.089,.84,8.844,.022,1.236,SHADOW)
-    for k in range(10):
-        add(0,.101,.285+.119*k,8.785,.009,.018,EDGE)
-    for k in (-1,1):
-        add(k*5.09,.135,1.064,.63,.092,1.816,STONE)
+def innovation(add,model,floor):
+    # 4979 / 087. Recessed metal joinery with a flush pale surround.
+    w=model['jambSpacing']*model['panelCount']+.24
+    h=3.12
+    for side in (-1,1):
+        u=side*(w/2+.235)
+        add(u,floor+h/2,.586,.468,h,1.15,'afa99e')
+        for j in range(5):
+            add(u,floor+(j+.5)*h/5,.609,.473,h/5-.012,1.154,STONE)
+        add(side*(w/2-.021),floor+h/2,.426,.029,h,.13,SHADOW)
+    add(0,floor+h+.216,.609,w+.945,.432,1.154,STONE)
+    for j in range(1,8):
+        add((j-4)*(w+.945)/8,floor+h+.216,1.188,.011,.428,.012,DRIP)
+    add(0,floor+h-.043,.585,w,.086,1.162,'4c4c49')
+    add(0,floor+.024,.544,w,.044,.321,EDGE)
 
 
 def prepare(data,box):
@@ -63,15 +61,8 @@ def prepare(data,box):
         if i in (9,10):
             a=model['atrium']
             offset=frame(box,a['centreX'],z,0,nz)
-            # Only the south doors stand above the six step forecourt.
-            # Preserve the survey head at 4.636 m by shortening the lights.
-            if i==9:
-                def raised(u,y,d,w,h,t,c):
-                    if y<3.7:y+=.601
-                    elif y<4.5:y,h=y+.3,h-.60
-                    offset(u,y,d,w,h,t,c)
-                innovation(raised,a)
-            else:innovation(offset,a)
+            from innovation65 import TOP
+            innovation(offset,a,.68 if i==9 else TOP)
         elif i==15:
             limestone(frame(box,x,z,nx,nz),4.756,3.478,.249,1.16)
     data['infill46']=infill(box)

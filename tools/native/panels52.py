@@ -111,8 +111,8 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
                 add(p,(base+h)/2,d+.069,.074,h-base-.018,.072,CAP)
                 add(p-side*.039,(base+h)/2,d+.099,.013,h-base-.018,.025,SEAL)
             add(u,h-.054,d+.071,w-.021,.087,.079,CAP)
-            add(u,base+.106,d+.061,w-.037,.178,.104,SILVER)
-            add(u,base+.204,d+.089,w-.093,.022,.036,EDGE)
+            add(u,base+.082,d+.061,w-.037,.132,.104,SILVER)
+            add(u,base+.153,d+.089,w-.093,.014,.036,EDGE)
             if top-h>.119:
                 add(u,(top+h)/2,depth,w-.041,top-h-.017,.042,GLASS)
                 add(u,h+.042,d+.055,w,.095,.131,CAP)
@@ -120,14 +120,11 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
             add(u,base+.059,d+.058,w,.065,.062,EDGE)
             if key in ('academic','west','lake'):
                 add(u,h+.051,d+.033,w,.069,.088,EDGE)
-        # A continuous frosted stripe is visible across both operating
-        # and fixed panels. It must stop short of the vertical gaskets.
-        gap=.085 if fixed else .202
-        add(u,base+1.137,d+.038,w-gap,.123,.018,FILM)
-        add(u,base+1.096,d+.048,(w-gap)*.46,.012,.01,'626f78')
-        if key in ('west','lake','ibS','ibN'):
-            for p in (-1,0,1):
-                add(u+p*.082,base+1.158,d+.049,.053,.024,.012,'2d4350')
+        # Full-height clear glass at IB and the gallery. The bird treatment
+        # belongs to one adjacent light, not the ten door panels.
+        if key in ('lake','west','red','dorm','corner','gym','court'):
+            gap=.091 if fixed else .205
+            add(u,base+1.14,d+.038,w-gap,.043,.013,FILM)
         if k==len(panes)-1:
             add(x+w,(base+top)/2,depth+.031,.108,top-base,.167,SEAL)
             add(x+w,(base+top)/2,depth+.129,.093,top-base,.038,CAP)
@@ -153,8 +150,9 @@ def fittings(add,key,width,base,h,depth,centre=0.):
         u=x+w*.5+direction*(w*.5-.139)
         for y in (base+.308,h-.323):
             add(side,y,depth+.119,.037,.171,.048,EDGE)
-        add(x+w*.5,h-.14,depth+.122,.362,.083,.084,EDGE)
-        add(x+w*.5,h-.137,depth+.17,.315,.057,.012,SILVER)
+        if key not in ('ibS','ibN','passage'):
+            add(x+w*.5,h-.14,depth+.122,.362,.083,.084,EDGE)
+            add(x+w*.5,h-.137,depth+.17,.315,.057,.012,SILVER)
         # Long pulls occur only on the manual doors. Use two stand-offs
         # and a dark inner strip, without a second handle over the glass.
         lo,hi=(.315,2.181) if key in ('west','lake','pool','ibS','ibN','passage') else (.634,1.514)

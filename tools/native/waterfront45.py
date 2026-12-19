@@ -50,7 +50,7 @@ def heights(grid):
     plane(-212.72,-210.18,-86.12,-24.06,42)
     plane(-238.18,-156.33,-24.16,-19.61,42)
     plane(-215.22,-185.46,-28.85,-23.39,111)
-    plane(-188.19,-182.32,-23.4,-8.06,116)
+    plane(-188.19,-184.48,-23.4,-8.06,116)
     # Treads between the low bridge and the 530 mm pavilion plinth.
     for j in range(-101,-92):
         for i in range(-797,-781):
@@ -155,7 +155,7 @@ def apron(S,low):
     # shoreline behind, so the old narrow strip does not force a detour.
     s=S()
     for a,b,c,d,h in [(-15.22,14.54,-8.85,-3.39,.111),
-                      (11.81,17.68,-3.40,11.94,.116)]:
+                      (11.81,15.52,-3.40,11.94,.116)]:
         box(s,'b7b4a7',(a+b)/2,h-.113,(c+d)/2,b-a,.226,d-c)
         box(s,'413e34',(a+b)/2,-.142,(c+d)/2,b-a-.29,.16,d-c-.31)
         if low:continue
@@ -270,8 +270,6 @@ def install(S,objects,add,layout,data):
     pair('Timber',timber,26)
     pair('Screen',parapet,24)
     pair('Return',bay,24)
-    pair('Sage',terrace,24,False)
-    pair('Clay',terrace,24,True)
     place('Apron',-200.,-20.)
     place('Steps',-197.35,-24.038,y=.069)
     def run(x,z,X,Z,kind='Edge',length=5.55,y=0.):
@@ -286,16 +284,14 @@ def install(S,objects,add,layout,data):
         run(x,-40.16,x,-28.76)
     for x,u in [(-238.22,-215.14),(-185.55,-169.5)]:
         run(x,north(x),u,north(u))
-    for x,u in [(-236.94,-217.75),(-182.37,-158.67)]:
+    for x,u in [(-236.94,-217.75),(-184.52,-158.67)]:
         run(x,-19.519,u,-19.519)
     run(-209.91,-28.733,-185.55,-28.733,y=.062)
     run(-215.08,-28.733,-212.99,-28.733,'End',1.85,.062)
     for x in (-215.111,-185.569):run(x,-28.74,x,north(x),'End',1.85,.06)
-    # Short stainless clips along the café overlook.
-    run(-182.415,-19.51,-182.415,-8.16,'Screen',2.988,.115)
-    run(-182.43,-8.16,-188.14,-8.16,'Screen',2.988,.115)
-    for j,z in enumerate((-17.38,-13.88,-10.4)):
-        place('Clay' if j==1 else 'Sage',-183.88,z,.0,.962,.118)
+    # 1321–25. Keep the existing accessible approach on the inner strip.
+    run(-184.517,-19.51,-184.517,-8.16,'Screen',2.988,.115)
+    run(-184.53,-8.16,-188.14,-8.16,'Screen',2.988,.115)
     for a,b,c,d in DECKS:run(a,d,b,d,'Timber',3.)
     for x,z in SEATS:add('fw42Sofa',x,z,.936,0.,.085)
     for x in (-157.01,-141.25):place('Return',x,116.04)
@@ -335,6 +331,11 @@ def aquatic(flat):
     # in sparse groups beside the two quieter banks.
     flat['shoreIris'][:]=[v for v in flat['shoreIris'] if not
         (-216.<v[0]<-181. and -31.<v[2]<-21. or -211.<v[0]<-191. and -8.3<v[2]<-7.25)]
+    # The IB runnels are mineral, the mirror pool has no emergent plants.
+    def open_water(p):
+        return (-191<p[0]<-71 and 92<p[2]<112) or (-75<p[0]<-59 and -17<p[2]<78)
+    for k in ('shoreIris','v40Wetland','rushes','waterRose0','waterRose1','waterRose2'):
+        if k in flat:flat[k][:]=[p for p in flat[k] if not open_water(p)]
     for n in range(3):
         key='waterRose'+str(n)
         flat[key][:]=[[x,y,z,k*.769,a] for x,y,z,k,a in flat[key]

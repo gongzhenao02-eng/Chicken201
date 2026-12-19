@@ -67,8 +67,8 @@ def shelter():
             lower=r-.059 if index else R
             start=(first,lower,None,None,.62)
             stop=last if index<2 else (89.62 if sign==-1 else 90.38)
-            bands=[start,(first,r-.022,GASKET,SEAL,.83),
-                   (first+.23,r,SPINDLE,LEAD,.87),(first+.69,r,CERAMIC,WHITE,.925)]
+            bands=[start,(first,r-.036,GASKET,SEAL,.65),
+                   (first+.39,r+.008,SPINDLE,LEAD,.76),(first+.69,r,CERAMIC,WHITE,.94)]
             for j in range(1,7):
                 t=lerp(first+.69,stop,j/6)
                 shade=1 if j<6 or index==2 else .67
@@ -92,6 +92,8 @@ def shelter():
                     (.168,.185,SPINDLE,(156,155,149)),(.15,.207,SPINDLE,(178,176,168)),
                     (.13,.21,SPINDLE,(151,149,145)),(0,.21,SPINDLE,(159,156,152))],8,pi*.125)
         hardware.part("Lock pins")
+        hardware.lathe(c,(sign,0,0),[(.171,.108,None,None),(.176,.111,GASKET,SEAL),
+                      (.174,.153,SPINDLE,(97,99,98)),(.164,.167,GASKET,LEAD)],32)
         hardware.lathe(c,(sign,0,0),[(.067,.21,None,None),(.067,.22,GASKET,SEAL),(.056,.235,SPINDLE,LEAD),
                           (0,.238,SPINDLE,(148,148,147))],12)
         for i in range(6):
@@ -120,6 +122,10 @@ def shelter():
         high=AXIS+.535*abs(sin(a))-.004
         hardware.face([point1,point2,(point2[0],high,point2[2]),(point1[0],high,point1[2])],
                       SPINDLE,(179,177,171),polar(r,a,0))
+    for n,x0 in enumerate((-.046,.008,.031)):
+        for j in range(3):
+            y0=AXIS-.061-j*.072-n*.014
+            plate(x0,x0+.008+.001*n,y0-.069,y0,.008,CERAMIC,(192+9*j,193+9*j,191+9*j))
     hardware.part('Latch and inspection hatch')
     for k in range(8):
         l=.23+.077*k
@@ -134,10 +140,10 @@ def shelter():
     plate(.276,.356,RIDGE+.516,RIDGE+.531,.032,SPINDLE,(140,139,135))
     hardware.part('Adjustable floodlights')
     for nx,nz in [(.01,-1),(.06,1)]:
-        x=nx*2.655;z=nz*2.655
+        x=nx*2.595;z=nz*2.595
         hardware.box(x,RIDGE+.021,z,.298,.036,.224,SPINDLE,(120,121,117),('bottom',),.009)
         for s in (-1,1):
-            hardware.box(x+s*.108,RIDGE+.127,z,.017,.193,.037,GRILLE,(79,80,76))
+            hardware.box(x+s*.107,RIDGE+.127,z,.012,.193,.027,GRILLE,(79,80,76))
         axis=unit((0,.79,-nz*.61))
         hardware.lathe((x,RIDGE+.213,z),axis,[(0,-.097,None,None),(.077,-.088,FIXTURE,REVEAL),
                    (.105,-.043,FIXTURE,(75,76,70)),(.119,.088,FIXTURE,(68,68,66)),
@@ -223,6 +229,10 @@ def walk():
             mid=lerp(a,b,.374)
             if sign<0:
                 band(edge(a),lawn_height(a),edge(mid),lawn_height(mid),RAMP,(189,185,174),2,True)
+                for t in (.19,.38,.57,.76):
+                    z0=lerp(edge(a),edge(mid),t)
+                    y0=lerp(lawn_height(a),lawn_height(mid),t)+.002
+                    band(z0,y0,z0+.008,y0-.001,EDGE,(121,120,113))
                 band(edge(mid),lawn_height(mid),edge(b),lawn_height(b),AGGREGATE,(149,147,139),1,True)
             else:
                 # The back approach is turf in the reverse-angle walkaround.

@@ -503,23 +503,13 @@ def make(path,source,data):
     k=data['meterScale']
     x=east+(data['spawn']['x']-u)/k
     z=south+(data['spawn']['y']-v)/k
-    add('seal',x,z)
-    # Frame the distant campus axis. Move ornamental trunks out of the
-    # carriageway, retaining their scale and the full tree inventory.
-    for group in layout['campus'].values():
-        for row in group:
-            if abs(row[0]-x)<3.82 and -29<row[2]-z<6:
-                row[0]=round(x+(7.8 if row[0]>=x else -7.8),3)
-    add('cord',x,z-9.72)
-    for sign in (-1,1):
-        for i in range(-4,6):
-            tree(x+sign*(7.284+.61*sin(i)),z-6.4+i*5.06,1.265+.126*cos(i),[2,0,0,1,3][i%5])
-            if i<-2:continue
-            for j in range(2):
-                add('bed'+str((i+j+sign)%3),x+sign*(5.364+.448*cos(i+j)),z+i*4.11+j*1.976,.932+rnd.random()*.272,sign*1.21)
-        for distance in [-25.4,-10.21,-2.92,7.25,15.56]:
-            add('lantern',x+sign*4.107,z+distance,.934)
-        add('pennant',x+sign*3.743,z-6.474,.96,0 if sign<0 else pi)
+    # Do not slide blocked trees onto a fabricated parallel line.
+    for key,rows in layout['campus'].items():
+        if key.startswith('canopy'):
+            rows[:]=[p for p in rows if not (abs(p[0]-x)<3.82 and -29<p[2]-z<6)]
+    # Preserve the deterministic sequence for the remaining authored
+    # garden beds after retiring the mirrored entrance decorations.
+    for _ in range(52):rnd.random()
     for kind,a,b,*turn in data['garden']:
         px=east+(a-u)/k
         pz=south+(b-v)/k
@@ -529,7 +519,7 @@ def make(path,source,data):
         fixture={'BICYCLE':'bicycle','RACK':'rack','PARCEL_SHELF':'parcel','BIN_PAIR':'bins','NOTICE':'posters','REEDS':'rushes'}.get(kind)
         if fixture:add(fixture,px,pz,1.,yaw)
         if kind=='BENCH':add('bench',px,pz,1,yaw)
-        if kind in ('PATHLIGHT','STREETLIGHT','BOLLARD'):add('lantern',px,pz,.91)
+        if kind in ('PATHLIGHT','STREETLIGHT'):add('lantern',px,pz,.91)
     # Lamp posts and portals use the old coordinates. The collision source
     # and every door trigger are intentionally left untouched.
     for kind,pairs in data['furniture']:
@@ -559,14 +549,7 @@ def make(path,source,data):
         a=east+(item['x']-u)/k
         b=south+(item['y']-v)/k
         add('memory',a,b,.88,TAU*i/12,y=.012)
-    for sign in [-1,1]:
-        for i in range(7):
-            add('bed'+str(i%3),x+sign*(8.34+i*2.27),south-5.46,.94)
-            if i%3==0:tree(x+sign*(10.85+i*2.679),south-16.348,1.672,i%4)
-        for i in range(5):
-            tree(x+sign*24.493,south-13.342-i*5.147,1.435,i%3)
-        for i in range(10):
-            add('bed'+str(i%3),x+sign*4.793,z-12.434-i*1.878,.92,sign*pi*.5)
+    for _ in range(16):rnd.random()
     for j,door in enumerate(data['doors']):
         if not door['active']:continue
         # Do not place generic mirrored pots across multi-leaf entrances

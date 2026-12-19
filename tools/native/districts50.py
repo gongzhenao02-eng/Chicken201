@@ -90,7 +90,9 @@ def shelter(s):
         z=(j-3.5)*.704
         shell(s,-.087,.17,z,'2072cb' if j%2 else '216bbb',j,True)
         box(s,'c4c6bf',-.193,.391,z,.297,.058,.454)
-    box(s,'afb4b0',.125,.351,0,.134,.173,5.849)
+    box(s,'e1e4e1',.125,.319,0,.088,.084,5.868)
+    for j in range(8):
+        for x in (-.327,.125):box(s,'e1e4df',x,.399,(j-3.5)*.704,.066,.111,.066)
     box(s,'d8d7cd',-.327,.312,0,.088,.084,5.868)
     for z in (-2.817,-1.367,1.367,2.817):
         box(s,'9ea5a2',.129,.245,z,1.302,.089,.108)
@@ -106,8 +108,11 @@ def shelter(s):
     for j in (-1,1):
         u=1.23*j
         a=Plane(s,.831,0,-1,0)
-        quad(s,'e8e3cd',[a.p(u+v,h,.012)for v,h in ((-.146,1.536),(-.018,1.729),(.013,1.729),(.141,1.536))],1.,True)
-        lettering(s,a,'DKU',u,1.423,.017,.099,'e1e4dc')
+        from wayfinding67 import logo,text
+        logo(a,u-.316,1.596,.016,.364,True)
+        for j,label in enumerate(('DUKE','KUNSHAN','UNIVERSITY')):
+            text(a,u+.147,1.697-j*.107,.016,label,.415,.073)
+
 
 def residence_bays(S,put,flat):
     import fronts51

@@ -13,7 +13,7 @@ SITES={
     'C':((229.78,-153.74),(0,1),(3867,3868),2,0,0),
     'Graduate':((13.61,-85.33),(0,-1),(3971,),2,0,0),
     'Single':((24.428,-85.33),(0,-1),(3967,3968,3970),1,0,0),
-    'Return':((-64.07,122.24),(1,0),(4091,4092),2,0,0),
+    'Return':((-199.354,133.79),(-1,0),(4091,4092),2,0,0),
     'Stairs':((-156.634,-27.624),(0,1),(5047,),0,0,0),
     'Shadow':((-153.57,-55.65),(-1,0),(5054,),1,0,0)
 }
@@ -71,6 +71,8 @@ def court_end(a):
         for x,y,X,Y in glyph:
             p=2.18+(k-1)*.141-.043
             a.line('903928',(p+x*.009,1.754+y*.009,.405),(p+X*.009,1.754+Y*.009,.405),.005,5)
+    a.line('6f7173',(-1.316,2.727,.632),(-1.316,3.745,.632),.014)
+    a.s.disk('e4e6da',*a.p(-1.316,2.681,.632),.126,.096,n=12)
     a(-1.27,2.159,.261,.256,.156,.027,'b5b7b2')
     a(-1.27,2.177,.283,.17,.037,.019,'545754')
     # Two blank limestone fins flank a narrow vertical glass ribbon.
@@ -87,15 +89,9 @@ def court_end(a):
     for u in (-1.402,1.402):a(u,.074,2.701,.014,.014,5.283,'8d897d')
 
 def directory(a,u,d):
-    # The C in 3867 belongs to the building name, beside the glazed door.
-    a(u,.065,d,.834,.126,.237,'74766e')
-    a(u,.9,d,.728,1.728,.135,'918a79')
-    a(u,1.688,d+.075,.734,.025,.024,'bdb9ac')
-    a(u+.351,.876,d+.076,.022,1.697,.023,'394f67')
-    a(u+.219,1.186,d+.082,.138,.899,.021,'2a4265')
-    for k in range(3):
-        a(u-.058,1.17-k*.032,d+.078,.36-.061*k,.012,.011,'294865')
-    a(u-.053,1.599,d+.081,.545,.016,.014,'59605d')
+    from wayfinding67 import hall_c
+    hall_c(a,u,d)
+
 
 def residence(a):
     # Southern face of 15C. The red lounge already exists on the right.
@@ -103,8 +99,8 @@ def residence(a):
     curtain(a,0,.195,8.56,7,[.087,3.531,4.178],'565d5d')
     glass(a,'pair',2.175,.108,2.921,3.589,.421)
     for q in (-1,1):
-        u=q*.414
-        a(u,1.667,.485,.252,.353,.013,'ecece3')
+        u=q*.524
+        a(u,1.667,.485,.213 if q<0 else .265,.307 if q<0 else .356,.013,'ecece3')
         a(u,1.794,.497,.179,.041,.013,'5d7489')
         for k in range(5):a(u,1.721-.039*k,.499,.163-.029*(k%3),.008,.012,'74746f')
         a(1.13*q,1.836,.506,.069,3.511,.116,CAP)
@@ -128,7 +124,11 @@ def residence(a):
     a(1.34,1.387,.34,.185,.441,.181,'323a38')
     a(1.34,1.48,.441,.119,.078,.039,'557689')
     for u in (-1.627,2.037):
-        a(u,.154,2.652,.077,.268,4.128,'c4beb0')
+        a(u,.176,2.652,.133,.087,4.128,'cac7bc')
+        for i in range(5):a(u,.083,.728+i*.953,.115,.146,.18,'8f8d84')
+    a(.536,.046,2.5,.454,.018,.451,'838481')
+    a(.536,.058,2.5,.412,.012,.409,'aba9a1')
+    for q in (-1,1):a(.536+.135*q,.066,2.5,.018,.011,.063,'5b5d58')
     for i in range(8):a(0,.042,.64+i*.743,3.224,.016,.019,'8a8479')
     for u in (-1.084,-.006,1.084):a(u,.039,3.248,.014,.014,5.932,'918a7f')
     a(0,.023,3.36,3.22,.035,6.378,'c7c3ba')
@@ -164,9 +164,8 @@ def graduate(a):
     for q in (-1,1):
         a(q*1.64,2.209,.658,.164,4.231,.966,'393e41')
         for i in range(1,6):a(q*1.64,.732*i,1.143,.159,.013,.009,'232727')
-    a(0,3.265,.693,3.362,.155,1.343,'b6b8b1')
-    a(0,3.174,1.161,3.328,.042,.215,'595e5e')
-    a(0,3.16,1.121,1.438,.031,.103,LAMPS)
+    a(0,4.193,.744,3.362,.129,.909,'51585b')
+    for j in range(42):a((j-20.5)*.08,4.51,1.411,.031,.411,.068,'b2b5b1')
     stairs(a,0,3.31,.114,2,1.43,.331,[])
     a(0,.033,3.232,3.391,.051,5.256,'c6c3bc')
     for j in range(5):a(0,.063,2.453+j*.737,3.391,.009,.019,'787977')
@@ -237,47 +236,36 @@ def single(a):
     a(0,.108,3.131,.012,.011,4.527,'8c897c')
 
 def open_pair(a):
-    # 4088, 4091 and 4092 show the same open pair at the end of a timber
-    # soffit. This is a different construction from 5004's sill and rail.
-    a(0,1.567,.158,2.558,3.12,.128,'584e41')
-    a(0,.097,.682,2.544,.082,1.479,'53544f')
-    # A recessed back wall and the steep diagonal rail seen through glass.
+    # 4091–92. The west doors open under the timber soffit, between
+    # sidelights. The diagonal stair can be seen beyond the opening.
+    from innovation65 import TOP
+    a(0,TOP+1.55,.165,2.54,3.1,.08,'26302e')
     for i in range(10):
-        a(-.43+i*.138,.204+i*.134,.292,.534,.134,.136,'596460')
-        a(-.43+i*.138,.266+i*.134,.371,.546,.023,.034,'979386')
-    for j in range(5):
-        u=-.686+j*.409
-        a(u,.476+j*.266,.406,.025,.772,.042,'8a928c')
-    a.line('b8b6a5',(-.81,.764,.406),(1.16,2.044,.406),.024)
+        a(.54-i*.143,TOP+.15+i*.134,.233,.513,.134,.089,'6d7470')
+        a(.54-i*.143,TOP+.212+i*.134,.283,.525,.019,.029,'afb1aa')
+    a.line('b8b6a5',(.77,TOP+.81,.31),(-.98,TOP+2.39,.31),.024)
     for q in (-1,1):
-        a(q*1.242,1.612,.33,.109,3.122,.222,STEEL)
-        a(q*1.205,1.612,.46,.033,3.122,.071,SEAL)
-        for y in (.355,2.621):a(q*1.189,y,.484,.073,.167,.086,ALU)
-        # Both leaves turn about their outside stiles. Do not leave a
-        # second closed pair of pale frames spanning the same opening.
-        angle=radians(54 if q<0 else 66)
-        ex,_,ez=a.p(q*1.188,0,.463)
-        leaf=Plane(a.s,ex,ez,cos(angle),-q*sin(angle))
-        u=-q*.576
-        leaf(u,1.546,0,1.124,2.773,.04,GLASS)
-        for p in (-.047,-1.103):
-            leaf(p*q,1.552,0,.089,2.826,.112,CAP)
-            leaf((p-.043)*q,1.552,.056,.018,2.803,.018,SEAL)
-        for h,t in ((.24,.204),(2.903,.129)):leaf(u,h,0,1.151,t,.117,'ced0cd')
+        a(q*1.841,TOP+1.52,.221,1.22,3.04,.048,GLASS)
+        for x in (1.2,2.46):
+            a(q*x,TOP+1.95,.277,.075,3.9,.124,STEEL)
+            a(q*x,TOP+1.95,.354,.024,3.9,.019,SEAL)
+        a(q*1.84,TOP+.078,.283,1.23,.149,.088,ALU)
+        angle=radians(56 if q<0 else 69)
+        ex,_,ez=a.p(q*1.165,0,.362)
+        leaf=Plane(a.s,ex,ez,-cos(angle),q*sin(angle))
+        u=-q*.574
+        leaf(u,TOP+1.49,0,1.112,2.877,.033,GLASS)
+        for p in (-.038,-1.109):
+            leaf(p*q,TOP+1.49,0,.076,2.893,.095,CAP)
+            leaf((p-.027)*q,TOP+1.49,.049,.012,2.782,.011,SEAL)
+        for h,t in ((.13,.174),(2.899,.087)):leaf(u,TOP+h,0,1.15,t,.113,'ced0cd')
         for v in (-1,1):
-            leaf(u,1.298,v*.043,.966,.112,.018,'a7b5b2')
-            for h in (.664,2.135):leaf(-.958*q,h,.112*v,.055,.042,.158,STEEL)
-            leaf(-.958*q,1.4,v*.182,.047,1.685,.057,'ebeee9')
-            if q==1:
-                leaf(u,1.569,v*.072,.423,.312,.023,IVORY)
-                leaf(u,1.569,v*.098,.387,.282,.019,'223f5f')
-                for i in range(3):leaf(u,1.62-i*.05,v*.112,.212+i*.024,.012,.012,CAP)
-        leaf(-.303*q,2.817,.105,.276,.095,.077,ALU)
-        a.s.reed(STEEL,a.p(q*.88,2.977,.523),leaf.p(-.383*q,2.921,.12),.019)
-    a(0,2.998,.369,2.573,.117,.203,CAP)
-    curtain(a,0,.268,2.597,2,[3.071,4.012])
-    a(0,3.276,.419,.387,.151,.083,'317659')
-    for i in (-1,0,1):a(.069*i,3.274,.477,.032,.057,.034,'cbede2')
+            for h in (.672,2.161):leaf(-.972*q,TOP+h,.108*v,.042,.042,.17,STEEL)
+            leaf(-.972*q,TOP+1.41,v*.177,.039,1.665,.047,'ebeee9')
+        a.s.reed(STEEL,a.p(q*.88,TOP+3,.326),leaf.p(-.383*q,TOP+2.929,.09),.019)
+    a(0,TOP+3.002,.306,4.99,.117,.18,CAP)
+    curtain(a,0,.243,4.94,4,[TOP+3.064,4.53])
+
 
 def canopy(s):
     # Column centres register with the seven structural cylinders in IB.
@@ -437,7 +425,13 @@ def plants(S,put,flat,data):
             ('BedE',19.539,-87.869,7.374,2.794,.306),('BedW',5.868,-87.84,11.591,2.819,.343),
             ('Side',-157.49,-58.21,5.228,1.752,.883),('EndBed',133.55,-174.676,4.241,3.122,.471)]:
         s=S()
-        hedge(s,(x-n/2,z),(x+n/2,z),w,h,5200+int(x*3))
+        if name=='CLeft':
+            from landscape41 import blades
+            from random import Random
+            rng=Random(3867)
+            box(s,'625441',x,.042,z,n,.08,w)
+            for i in range(55):blades(s,rng,x+rng.uniform(-1,1),.08,z+rng.uniform(-1,1),9,.76)
+        else:hedge(s,(x-n/2,z),(x+n/2,z),w,h if name!='CRight' else .36,5200+int(x*3))
         put('fw52'+name,s,x,z,51)
     for j in range(3):
         v=121.41+j*10.444

@@ -78,7 +78,11 @@ def realign(path):
                 mask=positive if sign>0 else ~positive
                 subset=local[mask]
                 mid=(subset.min(axis=0)+subset.max(axis=0))*.5
-                u=subset[:,0]-mid[0]+sign*(w*.5-.791)
+                # Narrow the shoe pair and let the two legs fan apart as
+                # they rise. Retain the surveyed support centroid.
+                height=np.clip((subset[:,1]+origin[1]-.18)/4.,0,1)
+                if foot:height*=0.
+                u=sign*(w*.5-1.097)+(subset[:,0]-mid[0])*(.57+height*.9)
                 d=subset[:,2]-mid[2]-.837
                 local[mask,0]=u*c+d*s
                 local[mask,2]=d*c-u*s
@@ -126,6 +130,8 @@ def realign(path):
     for node in lights:
         node['scale'][0]*=.963
         node['scale'][2]*=.905
+    from survey68 import setbacks
+    setbacks(doc,raw,n)
     doc['buffers'][0]['byteLength']=original+len(extra)
     header=json.dumps(doc,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
     header+=b' '*(-len(header)%4)
@@ -210,7 +216,10 @@ def low_hall(a,side):
         a(u+.562,3.81,1.531,.016,.537,.017,'802824')
         if j in (1,3,5):a.s.disk('ffebc4',*a.p(u,3.508,1.195),.087,.044,n=16)
     a(off,.037,1.101,width+.512,.061,1.922,'c1c0b6')
-    a(0,.081,1.46,2.314,.026,1.04,'393939')
+    if abs(a.x-205.496)<.04 and abs(a.z+153.744)<.04:
+        from courts67 import media
+        media(a)
+    else:a(0,.081,1.46,2.314,.026,1.04,'393939')
 
 
 def gym(a,north):
@@ -242,11 +251,11 @@ def gym(a,north):
                 a(q*2.155,j*.927,1.286,.381,.014,.018,'918f88')
             a(q*1.954,1.887,.8,.037,3.784,.917,'908b7b')
         a(0,3.941,.58,4.075,.324,1.339,'ded9cc')
-        for i in range(4):
-            u=(i-1.5)*.984
-            a(u,6.522,.413,.966,4.834,.128,GLASS)
-            a(u+.491,6.512,.51,.042,4.811,.099,STEEL)
-            for y in (5.409,7.95):a(u,y,.511,.954,.071,.115,EDGE)
+        for i in range(3):
+            u=(i-1)*1.312
+            a(u,6.522,.413,1.302,4.834,.128,GLASS)
+            a(u+.656,6.512,.51,.042,4.811,.099,STEEL)
+            for y in (5.409,7.95):a(u,y,.511,1.286,.071,.115,EDGE)
         a(0,.051,1.326,3.842,.094,2.024,'cecdbf')
         a(0,.103,1.111,1.991,.026,1.142,'454841')
 
@@ -303,10 +312,8 @@ def utility(a,foyer=False):
             u=-5.281+j*1.195
             a(u,4.774,3.324,.017,.75,.021,'99958e')
             if j%2:a.s.disk('f8ebd1',*a.p(u,4.32,2.241),.086,.04,n=14)
-        for j in range(6):
-            h=.116*(6-j)
-            a(0,h*.5,1.326+j*.339,9.91,h,2.301,'b6afa3')
-            a(0,h,2.423+j*.339,9.922,.014,.048,'696d6b')
+        # Ramp, steps and landing now use the same section as the walk grid
+        # (survey68.service). The old 9.91 m solid staircase cut the ramp.
 
 def install(S,put):
     from conference48 import Plane
@@ -353,10 +360,11 @@ def rear_doors(s):
     a=Plane(s,378.023,-170.5,1,0)
     for u,n in ((-2.125,2),(2.125,1)):
         a(u,1.469,.084,4.27,2.934,.152,'a29f94')
-        a(u,2.926,.386,4.275,.124,.692,'737576')
+        s.disk('686e6e',378.547,2.905,-170.5-u,.154,.037,n=16)
+        s.disk('fff6de',378.547,2.884,-170.5-u,.131,.013,n=16)
         a(u,.046,.292,4.282,.072,.786,'b5b2a7')
         for q in (-1,1):
-            a(u+q*2.087,1.441,.352,.101,2.887,.583,'757878')
+            for y in (.567,1.956):a(u+q*1.592,y,.166,.027,.027,.016,'737876')
         for j in range(n):
             x=u+(j-(n-1)/2)*1.517
             a(x,1.253,.203,1.223,2.409,.136,'515656')
@@ -364,5 +372,11 @@ def rear_doors(s):
             a(x+.458,1.122,.361,.084,.163,.081,EDGE)
             a(x+.407,1.167,.434,.207,.034,.081,STEEL)
             for h in (.368,1.99):a(x-.57,h,.368,.034,.167,.041,EDGE)
-            a(x,2.726,.329,.451,.046,.344,'c4c7c1')
-        a(u+1.649,1.853,.179,.622,.272,.092,'33466c')
+            a(x-.284,2.317,.37,.297,.089,.074,'969d9c')
+            a(x-.162,2.383,.413,.357,.024,.039,'686c6c')
+        from wayfinding67 import text
+        a(u+1.142,1.684,.179,.782,.315,.092,'244270')
+        text(a,u+1.142,1.739,.231,'卫生间',.385,.102)
+        text(a,u+1.142,1.625,.231,'RESTROOM',.512,.054)
+        a(u+1.142,1.548,.23,.777,.032,.01,'339783')
+        a(u+1.407,1.548,.239,.247,.032,.01,'edad4d')

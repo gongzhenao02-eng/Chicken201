@@ -154,7 +154,9 @@ def clear_walks(flat):
 
 
 def planting(S, objects, flat, data):
+    import planting66
     adjusted=clear_walks(flat)
+    planting66.tree_rows(flat)
     print('Survey walk and courtyard tree adjustments',adjusted)
     for name in ('fwLime','fwFineTree','fw50Wash'):
         for low in (False,True):
@@ -187,6 +189,9 @@ def planting(S, objects, flat, data):
     for x,z in assigned:
         if 385.4<x<387 and -47<z<-10:
             assigned[x,z]='fw50Wash'
+    from survey37 import TREE_ROWS,WELLS
+    for pos in TREE_ROWS+WELLS:
+        if pos in roots:assigned[pos]='fw50Wash'
     assert set(assigned)<=roots
     for name in fittings:
         flat[name]=[row.copy() for i in range(7) for row in flat['canopy'+str(i)]

@@ -17,7 +17,7 @@ SHELTERS=tuple(z for group in SHELTER_GROUPS for z in group)
 MASTS=((278,-205),(351,-211),(276,-75),(360,-74))
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
-PAINT=('194d96','167264','509951','509951','167264','194d96')
+PAINT=('104596','175c49','73a863','73a863','175c49','104596')
 # High-contrast white seats on the six coloured blocks. Top row first.
 MONO={
     'D':('11110','10001','10001','10001','10001','10001','11110'),
@@ -40,6 +40,27 @@ def bake():
     z,x=np.ogrid[:mask.shape[0],:mask.shape[1]]
     x=(x-u)/k+e
     z=(z-v)/k+b
+    # Invert exactly the .73 m pole stamps before applying the current
+    # ground, stand, planting and building constraints in their usual order.
+    import survey37
+    for a,c in survey37.OBSOLETE_POLES:
+        mask[(abs(x-a)<=.73)&(abs(z-c)<=.73)]=1
+    mask[(x+121.56)**2+(z-35.989)**2<.688**2]=1
+    mask[(abs(x+287.36)<1.341)&(abs(z+68.14)<1.252)]=1
+    # Small isolated stamps from retired garden lights and the bollards
+    # that were drawn as lamps. Only clear a complete isolated stamp. Never
+    # remove a connected wall, planting bed, numbered gate, or shoreline.
+    for a,c in ((-352.718,.992),(139.56,197.138),(162.523,201.922),
+                (169.221,201.922),(178.55,214.71),(191.706,172.739),
+                (202.793,-67.553),(365.366,-245.386),(372.064,-245.386),
+                (-50.1,64.65)):
+        col,row=round(u+(a-e)*k),round(v+(c-b)*k)
+        area=mask[row-4:row+5,col-4:col+5]
+        if area[4,4] or not (area[[0,-1],:].all() and area[:,[0,-1]].all()):continue
+        j,i=np.nonzero(area==0)
+        if (len(j) in (25,30,36) and len(j)==(np.ptp(j)+1)*(np.ptp(i)+1)
+                and max(np.ptp(j),np.ptp(i))<=5):
+            area[j,i]=1
     # Seats are solid. The roof across the central opening is high enough to walk under.
     dead=(x>=363.6)&(x<=378.8)&(abs(z+140)>=4.7)&(abs(z+140)<56.4)
     for a,c in MASTS:
@@ -53,7 +74,6 @@ def bake():
     mask[dead]=0
     # Reopen the later survey's six seating aisles after stamping the
     # original solid grandstand. A court update must not close the stairs.
-    import survey37
     survey37.aisles(mask,u,v,e,b,k)
     import field44
     field44.court_grid(mask,x,z)
@@ -79,7 +99,27 @@ def bake():
     campus55.obstacles(mask,x,z)
     import waters64
     waters64.obstacles(mask,x,z)
+    import innovation65
+    innovation65.obstacles(mask,x,z)
+    import survey68
+    survey68.obstacles(mask,x,z)
+    mask[(x>365.18)&(x<378.07)&(abs(z+140.)<=3.03)]=1
     assert mask[(x>357)&(x<381)&(abs(z+142.5)<.45)].all()
+    # IMG_3619. Solid raised planters leave an open passage to the
+    # grandstand end. The rubber apron itself stays at grade.
+    mask[(x>=362.27)&(x<=370.04)&(z>=-204.48)&(z<=-203.19)]=0
+    mask[(x>=361.28)&(x<=362.62)&(z>=-211.59)&(z<=-204.22)]=0
+    mask[(x>=353.14)&(x<=360.04)&(z>=-213.86)&(z<=-212.46)]=0
+    mask[(x>=349.1)&(x<=353.78)&(z>=-212.41)&(z<=-209.62)&((x+z)<142.42)]=0
+    # The former planters and benches left blocked cells in the input mask.
+    # Only reopen the surveyed flush paving between the two residence wings
+    # and in front of the library. Leave the recessed entrance walls intact.
+    mask[(x>=62.4)&(x<=107)&(z>=-188.77)&(z<=-172.35)]=1
+    mask[(x>=13.)&(x<=30.2)&(z>=42.638)&(z<=63.082)]=1
+    mask[(x>=104.33)&(x<=109.62)&(z>=-172.39)&(z<=-171.12)]=1
+    mask[(x>=88.44)&(x<=93.56)&(z>=-172.39)&(z<=-171.12)]=1
+    # Solid entrance cheeks and furniture. Retain the centre through path.
+    mask[(x>365.18)&(x<378.07)&(abs(z+140.)>3.03)&(abs(z+140.)<4.35)]=0
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']
     assert old==hashlib.sha256(path.read_bytes()).hexdigest()
@@ -97,7 +137,7 @@ def guard(s,x,y,z,length):
 def grandstand(S,i,far):
     # IMG_3588, 3594, 3602, 3629, 3634. Local -X faces the playing field.
     s=S()
-    box(s,'b7b8af',-6,.05,0,2.35,.09,16.99)
+    box(s,'823a34',-6,.002,0,2.35,.008,16.99)
     box(s,'ada998',1.36,.958,0,10.99,1.916,16.99)
     # A continuous cast face under the walk, split only at the aisles.
     from athletics61 import face
@@ -107,64 +147,33 @@ def grandstand(S,i,far):
     for j in range(10):
         x=-3.63+j*.94
         y=2.38+j*.373
-        box(s,'cabfaf' if j%2 else 'd9d1bf',x,(y+2.04)/2,0,.94,y-2.04,14.9)
+        box(s,'aba496' if j%2 else 'b5afa4',x,(y+2.04)/2,0,.94,y-2.04,14.9)
         box(s,'8d867a',x-.48,y-.074,0,.033,.15,14.92)
         for sign in (-1,1):
             for h in range(2):
                 top=y-(1-h)*.1865
                 box(s,'bbb8ac',x+(h-.5)*.47,(top+2.04)/2,sign*7.975,.47,top-2.04,1.05)
+                if not far:
+                    mid=x+(h-.5)*.47
+                    box(s,'898579',mid-.228,top-.043,sign*7.975,.012,.074,1.049)
+                    tile(s,'dfdac9',mid-.181,top+.003,sign*7.975,.044,1.045)
+                    if i==1 and sign>0 and j in (2,3,5,8):
+                        tile(s,'d5d0c8',mid,top+.006,sign*(7.79+.064*(j%4)),.469,.147+h*.068)
         row=[]
         for q in range(24):
-            white=(1<=j<=7 and 2<=q<22 and glyph[7-j][(q-2)//4]=='1')
+            white=(1<=j<=9 and 5<=q<19 and glyph[round((9-j)*.75)][(q-5)*5//14]=='1')
             row.append('f4f4ec' if white else PAINT[i])
         if far:
             start=0
             for end in range(1,25):
                 if end==24 or row[end]!=row[start]:
-                    box(s,row[start],x+.04,y+.32,(start+end-24)*.3,.55,.53,(end-start)*.6-.008)
+                    box(s,row[start],x-.187,y+.32,(start+end-24)*.2964,.55,.53,(end-start)*.6-.008)
                     start=end
             continue
         for q,c in enumerate(row):
             z=(q-11.5)*.6
             from precincts43 import shell
-            shell(s,x,y,z,c,(i*137+j*43+q))
-    return s
-
-def tunnel(S):
-    s=S()
-    box(s,'a09789',.7,4.1,0,11.95,1.23,10.04)
-    # IMG_3634 • splayed steel brackets, handrails, ceiling gaps and a
-    # darker base course along the track-to-promenade portal.
-    for sign in (-1,1):
-        z=4.91*sign
-        box(s,'938e82',.69,1.76,z,12.1,3.52,.162)
-        box(s,'484c49',.69,.15,z-.086*sign,12.15,.3,.075)
-        box(s,'b3bcbc',.63,.96,4.6*sign,11.94,.065,.068)
-        box(s,'696e6f',.63,.31,4.6*sign,11.94,.035,.055)
-        for j in range(9):
-            x=-5.28+j*1.49
-            box(s,'7f8785',x,.482,4.6*sign,.05,.964,.05)
-            box(s,'716e68',x,1.75,z-sign*.099,.025,3.5,.027)
-            s.reed('77786f',(x,2.41,4.78*sign),(x,3.29,3.62*sign),.081,6)
-            s.reed('b8b7aa',(x,2.94,4.78*sign),(x,3.29,3.42*sign),.045,6)
-        for j in range(3):box(s,'667071',.7,.69+.68*j,z-sign*.103,12.02,.014,.018)
-    for j in range(11):
-        x=-4.75+j*1.06
-        box(s,'a9a293' if j%2 else 'a49f95',x,.024,0,1.046,.043,9.5)
-    box(s,'d7cebc',-5.32,4.12,0,.29,1.35,10.09)
-    box(s,'283d63',-5.5,4.87,0,.16,.21,10.12)
-    for j in range(-8,9):
-        box(s,'918e87',.63,.047,j*.541,11.83,.007,.012)
-    for z in (-4.21,-2.527,-.842,.842,2.527,4.21):
-        box(s,'b6ad9b',-5.476,4.11,z,.012,1.3,.019)
-    from districts50 import plaque
-    plaque(s)
-    for i in range(9):
-        box(s,'625f5a',i*1.32-4.75,3.39,0,.13,.21,9.92)
-        for a in (-1,1):
-            box(s,'fff0c5',i*1.32-4.75,3.265,a*3,.11,.05,.78)
-    from athletics61 import portal
-    portal(s)
+            shell(s,x-.218,y,z*.988,c,(i*137+j*43+q))
     return s
 
 def shelter(S):
@@ -175,11 +184,7 @@ def shelter(S):
         return (.92*cos(t)-.05,1.39+.94*sin(t),b)
     for j in range(10):
         u,v=j*.202,(j+1)*.202
-        quad(s,('206373','246878','367b85')[j//4],
-             [point(u,-3),point(u,3),point(v,3),point(v,-3)],1.,True)
         for z in (-3,-1.5,0,1.5,3):s.reed('ccd4cf',point(u,z),point(v,z),.039,5)
-    box(s,'165664',.872,.866,0,.036,1.081,5.989)
-    box(s,'1b4850',.865,.485,0,.037,.247,5.99)
     for z in (-3.,3.):
         box(s,'d3d8cf',.215,1.217,z,1.324,.044,.045)
         box(s,'315360',-.431,2.209,z,.082,.098,.087)
@@ -291,13 +296,13 @@ def windows(S,objects,add,g,raw):
                     box(s,'bd2030',0,h/2+.164,.25,span+.57,.34,.89)
                     box(s,'dd644f',0,h/2+.336,.25,span+.65,.037,.945)
                 else:
-                    box(s,'273439',0,h/2+.16,.208,span,.39,.434)
+                    box(s,'273439',0,h/2+.16,-.062,span,.124,.196)
                     box(s,'667279',0,h/2+.13,.435,span,.042,.033)
                 if bottom:
                     box(s,'c61f2f',0,-h/2-.181,.22,span+.58,.37,.88)
                     box(s,'632b27',0,-h/2-.38,.17,span+.58,.032,.95)
                 else:
-                    box(s,'263339',0,-h/2-.079,.194,span,.162,.306)
+                    box(s,'263339',0,-h/2-.079,-.071,span,.063,.172)
                 for j in range(1,len(chain)):
                     # 3818, 3826, 3904: bright continuous pressure caps
                     # against the darker frame behind the projecting red rim.
@@ -362,7 +367,13 @@ def install(S,objects,add,layout,data,g,raw):
         for low in (False,True):
             objects[('far' if low else '')+key]=grandstand(S,j,low)
         add(key,371,z)
+    from stands67 import tunnel,back_panel,pennant,shelter_glass
     objects['fwTunnel']=tunnel(S)
+    objects['fw67PortalScreen']=back_panel(S)
+    objects['fw67Banner']=pennant(S)
+    for name in ('fw67PortalScreen','fw67Banner'):add(name,371,-140)
+    objects['fw67Tint']=shelter_glass(S)
+    for z in SHELTERS:add('fw67Tint',362.81,z)
     add('fwTunnel',371,-140)
     objects['fwShelter']=shelter(S)
     from revisions60 import meet
@@ -377,7 +388,8 @@ def install(S,objects,add,layout,data,g,raw):
     for x,z in MASTS:add('fwMast',x,z,angle=atan2(317-x,-140-z))
     windows(S,objects,add,g,raw)
     objects['fwCourt']=paving(S)
-    for x,z in COURTS:add('fwCourt',x,z)
+    # The northwest POI remains, but its pavers now span the entire forecourt.
+    for x,z in COURTS[1:]:add('fwCourt',x,z)
     objects['fwFineTree']=stakes(S)
     for kind in range(4):
         for i,(x,y,z,k,a) in enumerate(layout['campus']['canopy'+str(kind)]):
@@ -394,6 +406,7 @@ def install(S,objects,add,layout,data,g,raw):
         add('fwFin',x,z,angle=pi*.5+atan(.00308*(z-6.)),y=4.8)
     # Render slots are shared by the two clients and include far variants.
     def style(key):
+        if key=='fw67PortalScreen':return 29
         if key=='fwCourt':return 37
         if key.startswith(('fwRed','fwFineReveal','fwFin','fwMast','fwShelter')):return 24
         if key=='fwEave':return 25

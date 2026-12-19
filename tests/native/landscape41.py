@@ -39,19 +39,19 @@ assert sorted(round(row[2],1) for row in layout['fwRedEntryDrain'])==[-226.5,-15
 assert len({(row[0],row[2]) for key,rows in layout.items()
             if key.startswith('fwRedEntry') for row in rows})==7
 assert not any(z < -210 for x,_,z,*_ in layout['fwRedEntry'])
-assert len(layout['fwRedApron'])==8 and len(layout['v41Bed'])==4
-assert len(layout['v41Skirt'])==36
+assert len(layout['fwRedApron'])==8 and not layout['v41Bed']
+assert len(layout['v41Skirt'])==32
+assert all(abs(x+211.45)>3.9 for x,_,z,*_ in layout['v41Skirt'])
 for key in ('fwBorder2','v41Skirt','v41Bed'):
     assert not any(-62<z<-43 and abs(x+211.4)<1.44 for x,y,z,*t in layout[key])
 assert all(.006<=y<=.011 for x,y,z,*t in layout['fwGrate']+layout['fwWell'])
 assert world['shore']['finish41']['Terrace']==31
-for portal in [*world['gates'],world['spawn']]:
-    for x,_,z,k,_ in layout['v41Screen0']+layout['v41Screen1']:
-        assert np.hypot(x-portal['east'],z+portal['north'])>31.+6.*k
+for key in ('v41Screen0','v41Screen1','fwSkyline'):
+    assert key not in layout, 'procedural backdrop returned'
 n=struct.unpack_from('<I',raw,12)[0]
 g=json.loads(raw[20:20+n])
 m={v['name']:v['primitives'][0] for v in g['meshes']}
-for key in ('v41Bed','v41Skirt','v41Screen0','v41Screen1','fwSedge','v38Hedge'):
+for key in ('v41Bed','v41Skirt','fwSedge','v38Hedge'):
     def indices(k):return g['accessors'][m[k]['indices']]['count']
     assert indices('far'+key)<indices(key)*.64,key
 for i in range(7):
@@ -65,4 +65,4 @@ for i in range(7):
         assert (np.ptp(np.floor(uv4[:,:,0]),axis=1)==0).all()
         assert np.allclose(uv4[:,:,1],[0.,0.,1.,1.])
         assert np.allclose(np.mod(uv4[:,:,0],1),[.012,.988,.988,.012],atol=.00001)
-print('PASS survey spacing, procedural sprig variants, clear terrace and six LOD pairs')
+print('PASS survey spacing, procedural sprig variants, clear terrace and four LOD pairs')

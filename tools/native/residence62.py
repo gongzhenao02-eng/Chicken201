@@ -15,6 +15,9 @@ def entry(a,i):
             for q in (-1,1):
                 a.line('94a1a3',(-2.69*q,h+(q+1)*.88,1.17),(2.69*q,h+(q+3)*.88,1.17),.11)
             a(0,h,1.14,5.83,.145,.243,'b3b8b6')
+            for j in range(18):
+                u=-2.559+.299*j if j<9 else 2.559-.299*(j-9)
+                a(u,h+.196*j,1.156,.303,.098,.097,'798789')
         joints(a,-4.916,.16,1.38,3.617,21.186,.51,'d5d2c8',29,3)
         glass(a,'pair',2.213,.126,2.618,3.31,1.256)
         a(0,.108,1.253,3.19,.102,2.577,'585b58')
@@ -28,7 +31,11 @@ def entry(a,i):
         a(offset,3.76,.415,w+.434,.524,1.203,'aa1e2d')
         for j in range(7):a(offset+(j-3)*1.021,3.492,.692,.764,.023,.019,'666766')
         glass(a,'pair',2.13,.107,2.57,3.452,.64)
-        a(0,.047,1.176,2.86,.087,1.52,'a39c90')
+        a(0,.041,1.176,2.316,.076,1.52,'a39c90')
+        a.s.disk('fff1e0',*a.p(0,3.478,.831),.144,.043,n=14)
+        for q in (-1,1):
+            a.line('c5cbcb',(q*.119,.337,.814),(q*.119,2.365,.814),.018)
+            a(q*.119,.193,.819,.072,.079,.039,'d7d9d3')
         a(-1.812,1.521,.58,.293,.437,.026,'e0ddd0')
     elif i in (41,48):
         # Glass infill set back behind the existing pilotis.
@@ -59,29 +66,21 @@ def dorms(S,put,flat):
     for name,(x,z,angle,w) in CANTILEVERS.items():
         s=S()
         a=Plane(s,x,z,sin(angle),cos(angle))
-        for k in range(4):
-            y=5.36+3.81*k
-            a(0,y+.023,.476,w-.365,.134,.197,'453332')
-            for j in range(-2,3):
-                a(j*w/5,y+1.854,.391,.045,3.642,.19,'736b6a')
-            for q in (-1,1):
-                a(q*w*.483,y+1.902,.472,.302,3.811,.537,'af2832')
-                a(q*w*.482,y+1.902,.746,.172,3.755,.032,'b9353d')
-            a(0,y+.18,.531,w,.223,.095,'942730')
-        for j in range(6):a(0,5.158,-j*.399,w,.062,.023,'453c39')
+        from courts67 import lounge
+        lounge(a,name,w)
         put('fw62Bay'+name,s,x,z,38)
     for j,(x,z,w,d,turn) in enumerate(((91,-103,21,8,0),(92,-179.83,24,10,1),(212,-103,17,8,0))):
         s=S()
+        if turn:continue  # replaced by one continuous forecourt in courts67
         tile(s,'cac8bd',x,.026,z,w,d)
         for n in range(-8,9):
             for dx,thick in ((-.32,.061),(-.178,.097),(.175,.21 if n%3 else .408)):
-                if turn:tile(s,'656567',x,.036,z+n*.55+dx,w,thick*.5)
-                else:tile(s,'696766',x+n+dx,.036,z,thick,d)
+                tile(s,'696766',x+n+dx,.036,z,thick,d)
         for i in range(15):
             tile(s,'96948c',x,.038,z+(i-7)*d/15,w,.012)
         put('fw62Plaza'+str(j),s,x,z,28)
     for i,(x,z,nx,nz) in enumerate(((88.97,-64.7,0,1),(209.01,-73.77,0,1),
-                   (205.5,-224.39,0,-1),(13.61,-85.34,0,-1),(230.45,-153.4,0,1))):
+                   (205.5,-224.39,0,-1),(13.61,-85.34,0,-1),(229.78,-153.74,0,1))):
         s=S()
         a=Plane(s,x,z,nx,nz)
         for j in range(7):
@@ -89,11 +88,9 @@ def dorms(S,put,flat):
             a(0,.052,1.22+j*.911,.011,.008,.891,'8c8c87')
         for q in (-1,1):
             a(q*1.748,.056,3.932,.083,.087,6.49,'aaa9a3')
-            a(q*.52,1.521,.868,.261 if q>0 else .216,.324 if q>0 else .284,.022,'e3e1d6')
-        a(0,.092,1.219,2.223,.063,1.003,'3a3e3b')
-        if i==4:
-            a.line('ccb695',(1.57,.126,1.136),(1.61,.913,.639),.104)
-            for h,d in ((.138,1.16),(.771,.735)):a.line('323937',(1.482,h,d),(1.696,h,d),.039)
+            if i!=4:
+                a(q*.52,1.521,.868,.261 if q>0 else .216,.324 if q>0 else .284,.022,'e3e1d6')
+        if i!=4:a(0,.092,1.219,2.223,.063,1.003,'3a3e3b')
         put('fw62Path'+str(i),s,x,z)
     s=S()
     for j in range(15):
@@ -106,7 +103,8 @@ def dorms(S,put,flat):
         x=186.8+i*1.276
         box(s,'9eadad',x,2.746,-226.55,.055,.117,3.415)
         box(s,'9a3231',x,2.466,-227.821,.042,.608,.062)
-        box(s,'c04c3f',x,2.173,-227.815,.313,.063,.089)
+        s.disk('ae3d34',x,2.173,-227.815,.124,.169,n=13)
+        s.disk('77453b',x,2.073,-227.815,.059,.036,n=9)
     for z in (-227.798,-225.73):box(s,'7a878b',191.66,2.991,z,10.097,.07,.088)
     put('fw62Roof',s,191,-226)
     s=S()
@@ -149,14 +147,14 @@ def install(S,put,flat):
     # Sloping canopy with an open centre, bent wheel stops and a second
     # short run on the opposite edge of the path.
     for index,(left,n) in enumerate(((64,12),(51,3))):
-        s=S()
+        s=S();roof=S()
         for j in range(n+1):
             x=left+j*2.159
             box(s,'a3a9a8',x,1.303,-36.51,.083,2.61,.089)
             s.reed('bdc3c0',(x,2.597,-36.51),(x,2.249,-39.806),.048,6)
             s.reed('a1aaa9',(x,1.932,-36.51),(x,2.416,-38.143),.039,6)
             if j<n:
-                quad(s,'839ca3',[(x+u,y,z)for u,y,z in [(0,2.58,-36.51),(2.13,2.58,-36.51),
+                quad(roof,'839ca3',[(x+u,y,z)for u,y,z in [(0,2.58,-36.51),(2.13,2.58,-36.51),
                     (2.13,2.229,-39.806),(0,2.229,-39.806)]],1.,True)
                 for f in (.32,.99,1.67):
                     for side in (-.098,.098):
@@ -165,6 +163,9 @@ def install(S,put,flat):
                 if x<76 or x>87:
                     flat['bicycle'].append([x+.87,.018,-37.746,.906+.06*sin(j),.13 if index==0 else .54])
         box(s,'879591',left+n*1.08,1.124,-36.841,n*2.16,.062,.055)
+        put('fw67GuardBikes'+str(index),roof,left+n*1.08,-38)
+        box(s,'3f655a',left,2.559,-36.54,.1,.12,.103)
+        s.reed('395c4e',(left,2.598,-36.51),(left,2.25,-39.806),.059)
         put('fw62Bikes'+str(index),s,left+n*1.08,-38,38)
     s=S()
     a=Plane(s,104.08,-35.83,0,-1)
@@ -186,13 +187,31 @@ def install(S,put,flat):
     put('fw62Service',s,104,-36,38)
     s=S()
     a=Plane(s,179.28,-10.52,0,1)
-    for level,(w,y) in enumerate(((20,4.019),(30.4,8.617),(42.3,18.719))):
+    # 0675–0684. A continuous recessed band behind four blades. The
+    # taller frames meet the transom rather than splitting the ground floor.
+    for level,(w,y) in enumerate(((21.9,5.17),(30.4,8.617),(42.3,18.719))):
         u=-level*2.191
-        a(u,y,1.038,w,.393,2.661,'e2e1d7')
-        a(u,y-.261,1.14,w-.04,.134,2.438,'454b4d')
-        for q in (-1,1):a(u+q*w*.5,(y+.06)/2,1.309,.398,y,.746,'d4d2c7')
-    for j in range(11):a(-4.3,10.934+j*.462,1.183,38.92,.115,1.032,'444f57')
+        a(u,y,1.46,w,.237,3.718,'e2e1d7')
+        a(u,y-.163,1.52,w-.04,.088,3.47,'454b4d')
+        for q in (-1,1):
+            base=3.84 if q<0 or level==2 else .303
+            a(u+q*w*.5,(base+y)/2,1.609,.343,y-base,.746,'d4d2c7')
+    a(-4.3,17.287,1.725,41.87,2.581,.22,'999b9b')
+    curtain(a,-4.3,1.738,41.786,27,[9.026,12.17,15.993])
+    for j in range(4):a(-4.3,11.127+j*1.153,2.136,41.942,.074,.799,'71797b')
+    for j in range(14):a(-23.904+j*3.02,12.859,2.509,.038,3.72,.04,'9ea3a3')
+    a(9.23,4.047,1.868,7.886,1.04,.211,'c9ccc9')
+    a(9.23,.398,1.791,7.886,.711,.378,'ceccc2')
     for u in (-2.923,2.923):a(u,1.726,1.26,.114,3.493,.881,'babeb9')
+    flat['lantern'][:]=[p for p in flat['lantern'] if not (151<p[0]<203 and -8<p[2]<3)]
+    for j in range(4):
+        x=154.8+j*5.3
+        s.disk('384043',x,.337,-2.08,.083,.669,n=9)
+        s.disk('d8d7ca',x,.637,-2.08,.085,.065,n=9)
+    for j in range(9):
+        x=158.7+j*4.594
+        quad(s,'515559',[(x-2.282,.067,-1.35),(x,.067,.94),(x+2.282,.067,-1.35),(x,.067,-3.64)],both=True)
+        quad(s,'727777',[(x-2.281,.067,-1.39),(x,.067,-3.69),(x-2.281,.067,-3.69),(x-2.281,.067,-1.39)],both=True)
     put('fw62East',s,176,-10,38)
     s=S()
     for j in range(7):

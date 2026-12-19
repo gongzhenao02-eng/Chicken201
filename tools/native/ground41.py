@@ -13,7 +13,7 @@ def uv(x,z):
     return WIDTH/2+x*PPM,HEIGHT/2+z*PPM
 
 
-def substrate(path,g,buf,rules):
+def surfaces41(g,buf,rules):
     # The geo-referenced texture includes cast shadows, cars and tree tops.
     # Reject dark low-chroma shadows as evidence for a new road, and close
     # isolated holes before building a material map. Never sample it as albedo.
@@ -92,6 +92,12 @@ def substrate(path,g,buf,rules):
     return54.surfaces(lawn,street,uv)
     from campus55 import surfaces
     surfaces(lawn,street,uv)
+    return grass,roads
+
+def substrate(path,g,buf,rules):
+    import north52
+    from creek45 import world
+    grass,roads=surfaces41(g,buf,rules)
     # Trace both outer and inner outlines to preserve courtyard openings.
     contact=Image.new('L',(WIDTH,HEIGHT))
     for building in rules['plans']:
@@ -115,7 +121,7 @@ def substrate(path,g,buf,rules):
         # falls away as the simulated sun moves, leaving diffuse occlusion.
         for t in (.35,.68,1.):
             projection.polygon([uv(u-.838*t*height,v-.365*t*height) for u,v in corners],fill=239)
-    fixtures={'fw45Clay':(.74,1.06),'fw45Sage':(.74,1.06),'fw45Edge':(2.76,.108),
+    fixtures={'fw45Edge':(2.76,.108),
               'fw45End':(.918,.108),'fw45Roots':(.35,.82),'fw45Rock':(.28,.78),'fwFluted':(1.71,1.71),'fwSeatEdge':(2.1,.45),'bench':(1.05,.32),
               'v38Hedge':(1.6,.39),'v38Clipped':(.48,.48),'v40Azalea':(1.28,.48),
               'fwSedge':(.66,.66),'fw52NorthBasin':(5.39,2.94),'fwCycleRoof':(2.95,1.47),

@@ -43,11 +43,19 @@ def innovation(s):
     x=-149.547
     box(s,'a39e94',x,.326,152.08,11.91,.653,5.387)
     tile(s,'b4b1a6',x,.671,152.08,11.91,5.387)
-    for j in range(9):tile(s,'878982',x+(j-4)*1.236,.674,153.583,.014,2.33)
+    for j in range(-7,8):tile(s,'888a83',x+j*.798,.674,152.08,.009,5.376)
+    for j in range(1,10):tile(s,'888a83',x,.674,149.386+j*.538,11.91,.008)
+    box(s,'231f1d',x,.685,151.384,9.594,.018,1.68)
+    for j in range(28):tile(s,'332f2a',x,.696,150.574+j*.06,9.55,.018)
+    # The stair itself stops at 157.47. Seven courses reach the plaza,
+    # covering the complete lawn seam in the south approach.
+    from detail67 import Plane,paving
+    paving(Plane(s,x,157.47,0,1),0,2.051,11.86,4.102,.04,.913,.586,c='aaa9a4')
     for i in range(6):
         z=154.77+(i+.5)*.45
         y=.68-.106*(i+1)
         box(s,'8f918b',x,y/2,z,11.93,y,.449)
+        box(s,'9e9f9b',x,y+.052,z-.221,11.928,.104,.015)
         box(s,'c0bbb1',x,y+.102,z-.21,11.94,.024,.047)
         box(s,'545957',x,y+.077,z-.212,11.923,.018,.025)
         for j in range(-4,5):
@@ -66,16 +74,16 @@ def innovation(s):
                   (157.47,.915),(157.73,.915),(157.78,.887),(157.78,.762)]
             for (z,h),(v,k) in zip(path,path[1:]):
                 s.reed('c2caca',(u,h,z),(u,k,v),.029,9)
-    for u,z,w,d in [(-155.77,154.43,.34,7.25),(-158.086,155.61,4.61,.32)]:
+    for u,z,w,d in [(-155.77,153.82,.34,8.47),(-158.086,155.61,4.61,.32)]:
         box(s,'aaa8a0',u,.375,z,w,.75,d)
         box(s,'c7c7bd',u,.76,z,w+.033,.059,d+.034)
         for k in range(6):box(s,'7c8281',u,.104+k*.106,z,w+.014,.009,d+.014)
     for j in range(2):
-        for u in (-146.89,-145.56,-144.23):
-            s.disk(BLACK,u,.697,152.98+j*.94,.196,.043,n=13)
-            s.disk(BLACK,u,1.141,152.98+j*.94,.037,.884,n=8)
-            s.disk(SILVER,u,1.57,152.98+j*.94,.054,.117,n=8)
-        box(s,'1a3761',-145.56,1.496,152.98+j*.94,2.656,.063,.023)
+        for u in (-139.26,-137.93,-136.60):
+            s.disk(BLACK,u,.075,152.98+j*.94,.196,.043,n=13)
+            s.disk(BLACK,u,.519,152.98+j*.94,.037,.884,n=8)
+            s.disk(SILVER,u,.947,152.98+j*.94,.054,.117,n=8)
+        box(s,'1a3761',-137.93,.871,152.98+j*.94,2.656,.063,.023)
     # 4980 shows the round corner column and an unbroken timber soffit.
     for u in (-157.753,-141.061):
         s.disk('989d96',u,2.29,152.618,.363,4.58,n=23)
@@ -122,14 +130,14 @@ def sports(s):
     # leaves and an open bay. The central opening is free to the trigger.
     x=339.409
     mat(s,x,-8.78,5.41,2.103,.238)
-    for dx in (-2.389,-1.199,0.,1.191,2.383):
+    for dx in (-2.389,-1.199,0.,2.383):
         box(s,'30383c',x+dx,1.512,-9.571,.117,2.653,.121)
         box(s,'a4aaad',x+dx,1.513,-9.503,.083,2.612,.037)
     for dx in (-1.79,-.599):
         box(s,'415663',x+dx,1.512,-9.575,1.083,2.553,.051)
         box(s,IRON,x+dx,1.317,-9.54,1.073,.048,.022)
         box(s,'82878a',x+dx,.319,-9.534,1.081,.164,.041)
-    for dx in (-1.367,-1.024,1.366):
+    for dx in (-1.367,-1.024):
         box(s,SILVER,x+dx,1.356,-9.417,.039,.848,.042)
         for y in (.952,1.76):box(s,'929c9a',x+dx,y,-9.471,.035,.03,.131)
     for dx in (0.,2.383):
@@ -137,10 +145,10 @@ def sports(s):
         box(s,SILVER,x+dx,1.534,-8.59,.099,2.61,.115)
         for h in (.262,2.802,1.323):
             box(s,SILVER,x+dx,h,-9.061,.087,.066,.969)
-    box(s,'535f64',x,2.892,-9.587,5.037,.211,.399)
+    box(s,'535f64',x,2.847,-9.498,5.037,.091,.193)
     box(s,'262e33',x,2.757,-9.346,4.963,.047,.065)
     # Recessed dark lobby visible between the two opened leaves.
-    box(s,'19262a',x+1.18,1.478,-9.848,2.283,2.53,.061)
+    box(s,'19262a',x+1.18,1.478,-9.513,2.283,2.53,.061)
     s.reed('eaeadd',(x+2.34,1.626,-8.942),(x+2.426,1.626,-8.942),.083,12)
     for u in (2.735,):
         s.disk('afb5b5',x+u,.711,-8.542,.065,.999,n=10)
@@ -223,13 +231,11 @@ def install(S,put,flat):
         for j,p in enumerate(items):
             p[0]=-157.43-2.68*j
             p[2]=156.796 if k=='fw42Berry' else 156.411
-    for k in ('lantern','fw42Litter','fw42Green'):
+    flat['lantern'][:]=[p for p in flat['lantern'] if not (-205<p[0]<-57 and 108<p[2]<169)]
+    for k in ('fw42Litter','fw42Green'):
         for p in flat[k]:
             if -155<p[0]<-144.6 and 149<p[2]<158.1:
-                if k=='lantern':
-                    p[0]=-159.41 if p[0]<-149 else -140.11
-                    p[2]=159.33
-                elif k=='fw42Green':p[0],p[2]=-157.42,152.023
+                if k=='fw42Green':p[0],p[2]=-157.42,152.023
                 else:p[0],p[2]=-142.32,157.91
     # The 42 surround used to stand across the WDR forecourt, over six
     # metres ahead of the actual doors. Return it to the glazed facade.

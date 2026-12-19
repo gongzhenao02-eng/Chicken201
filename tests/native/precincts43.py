@@ -13,9 +13,11 @@ layout = data['iris']['campus']
 survey = data['precincts43']
 details = {k: len(rows) for k, rows in layout.items() if k.startswith('fw43')}
 assert details == survey['components'] and len(details) == 10
-assert all(details.values()) and survey['relocatedNorthTrees'] == 39
-# The side flight replaces one planter and its two root clusters.
-assert sum(details.values()) == 1068
+assert all(details.values()) and survey['relocatedNorthTrees'] == 0
+assert survey['clearedNorthTrees']==39
+# No planting or washed stems should be relocated onto invented verges.
+assert sum(details.values()) == 965
+assert data['ring49']['lamps']==data['ring49']['relocated']==0
 assert 'fw64Corner' in layout
 for name in ('fw42Planter','fw42Green','fw43Root3'):
     assert not any(abs(x+224.28)<1.65 and 51.62<z<54.05 for x,_,z,*_ in layout[name]),name

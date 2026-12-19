@@ -97,6 +97,14 @@ def academic(S,put):
     s=S()
     a=Plane(s,AB_X,0,-1,0)
     site50.gallery(a)
+    # Recessed balcony. Transparent faces share the runtime guard material.
+    glass=S()
+    for j in (1,2):
+        floor=.43+j*(19.675-.43)/3
+        for q in (-1,1):
+            quad(glass,'92afbc',[a.p(site50.SIDE+q*dx,floor+h,1.501)
+                  for dx,h in ((.007,.226),(1.62,.226),(1.62,1.203),(.007,1.203))],both=True)
+    put('fw67GuardAB',glass,AB_X,site50.SIDE,28)
     for side in (35.,70.86):
         a(side,2.648,-2.229,.31,5.32,8.318,SAND)
     put('fw49WestFrames',s,-111,52,38)
@@ -247,21 +255,27 @@ def west_arrival(S,put):
     curtain(a,-6.471,1.128,3.669,3,[.127,1.792,4.019],DARK)
     curtain(a,4.485,.642,2.887,2,[.127,2.917,4.048],DARK)
     joints(a,-3.849,.066,2.37,1.659,3.618,2.28,IVORY,4,2)
-    a(-3.865,1.931,2.396,.622,.419,.058,'413e3a')
-    for u in (-4.106,-3.981,-3.856,-3.731,-3.606):
-        a(u,1.975,2.434,.073,.043,.023,BRONZE)
+    a(-3.865,1.931,2.396,.622,.419,.043,'574738')
+    for u in (-4.234,-3.524):
+        a(u,3.413,2.396,.617,.177,.043,'212623')
+        for j in range(6):a(u,3.342+.027*j,2.427,.61,.009,.026,'4c5351')
+    a(-3.74,3.227,2.491,.073,.144,.272,'dbdcd9')
+    s.disk('dedfda',*a.p(-3.74,3.121,2.599),.102,.099,n=14)
+    s.blob('1f2323',a.p(-3.74,3.055,2.599),(.089,.085,.089),9,5)
     a(-3.063,1.793,1.461,.072,3.453,1.609,FRAME)
     a(0,1.906,.272,6.131,3.769,.134,GASKET)
     front(a,'west')
     joints(a,1.012,3.607,2.506,11.394,.792,2.109,IVORY,1,8)
     a(1.024,3.552,1.558,11.351,.113,1.979,FRAME)
-    for i in range(5):a(-3.026+i*2.023,3.489,1.983,.247,.032,.137,LAMPS)
-    a(0,.053,1.923,6.223,.08,2.487,SHADOW)
-    for j in range(14):a(0,.099,.935+.146*j,6.209,.011,.019,'797b78')
+    for j in range(9):
+        a(-4.04+j*1.266,3.481,1.598,1.251,.049,1.81,'c7c9c7')
+    a(.064,.045,1.647,5.956,.021,2.098,'232626')
+    a(0,3.395,.664,6.038,.316,.062,'2c3b42')
+    for j in range(9):a(-2.978+.744*j,3.395,.714,.024,.329,.021,'202727')
     # Low directory beside the right jamb.
     for u in (3.239,3.957):a(u,.614,1.319,.059,1.228,.06,ALU)
-    a(3.598,1.182,1.316,.846,.526,.098,FRAME)
-    a(3.598,1.182,1.372,.781,.471,.04,'243c54')
+    a(3.598,1.182,1.316,.846,.526,.098,IVORY)
+    a(3.598,1.182,1.372,.781,.471,.04,'194377')
     for y,w in ((1.271,.391),(1.196,.297),(1.123,.459)):
         a(3.296+w/2,y,1.395,w,.019,.01,SAND)
     put('fw48West',s,WEST_X,WEST_Z,38)
@@ -270,11 +284,10 @@ def west_arrival(S,put):
     for i,(start,stop,n) in enumerate([(-18.45,-9.02,2),(6.762,37.48,7),(37.48,65.68,6),(65.68,91.22,6)]):
         s=S();a=Plane(s,WEST_X,WEST_Z,-1,1/6)
         mid=(start+stop)/2
-        bays(a,mid,stop-start,n,.55,16.065,4,.484,1.308,True)
+        from lakeside67 import west_bay
         for j in range(n):
-            u=start+(j+.5)*(stop-start)/n
-            a(u,2.181,1.332,.831,4.23,.856,STONE)
-            for k in range(1,5):a(u,k*.872,1.765,.832,.013,.023,REVEAL)
+            pitch=(stop-start)/n
+            west_bay(a,start+(j+.5)*pitch,pitch,j,i)
         x,_,z=a.p(mid,0,0)
         put('fw49WestWing'+str(i),s,x,z,38)
     s=S()
@@ -397,25 +410,19 @@ def northern(S,put):
         for side in (-1,1):box(s,'888374',mid,.084,-58.826+side*1.419,width,.012,.039)
         for k in range(count*6):
             box(s,'89877c',start+k*.7317,.078,-58.826,.012,.008,3.517)
+        if start==-313.1:continue
         for x in (start-.218,start+.712):
             s.reed(RAIL,(x,.056,-57.358),(x,.923,-57.358),.032,8)
         s.reed(RAIL,(start-.218,.923,-57.358),(start+.712,.923,-57.358),.033,8)
     put('fw49NorthWalk',s,-297,-58.82,24)
 
 def landscape(flat):
-    # Keep the crowns, whitewashed stems and tree wells together. The
-    # obsolete bench and tree collars on the new east stair cannot remain.
+    from clearance67 import discard_sites
+    discard_sites(flat,lambda x,z: (-248<x<-237 and -20.75<z<-10.51)
+                  or (-121<x<-114 and abs(z-AB_Z)<3.532)
+                  or (-111.5<x<-109 and -24<z<72)
+                  or (-280<x<-269 and abs(z-WEST_Z)<6.284))
     for key,items in flat.items():
-        if key.startswith(('canopy','fwLime','fw42Ring','fwFineTree','fw43Root','fw43Grille')):
-            for p in items:
-                x,z=p[0],p[2]
-                if -248<x<-237 and -20.75<z<-10.51:
-                    p[2]=z+11.431 if z> -15.12 else z-8.437
-                    p[0]=x+.222*(p[2]-z)+1.821
-                elif -121<x<-114 and abs(z-AB_Z)<3.532:
-                    p[2]=z+7.38
-                elif -111.5<x<-109 and -24<z<72:p[0]=-115.554
-                elif -280<x<-269 and abs(z-WEST_Z)<6.284:p[2]=3.71
         if key=='planter':
             items[:]=[p for p in items if not (-248<p[0]<-236 and -21<p[2]<-10)]
         # Former approach strips produced broken black edges when viewed
@@ -427,18 +434,11 @@ def landscape(flat):
         if key=='v38Ground':
             items[:]=[p for p in items if not (-153<p[0]<-105 and -24<p[2]<72)]
         if key=='fw42Sofa':
-            for p in items:
-                if -248<p[0]<-237 and -20.75<p[2]<-10.4:
-                    # Keep the timber bench on the garden side of the
-                    # first northern bay, facing the open promenade.
-                    p[0],p[2],p[4]=-310.904,-57.74,math.pi
+            items[:]=[p for p in items if not (-248<p[0]<-237 and -20.75<p[2]<-10.4)]
         if key.startswith(('fw42Hedge','fw42Light','fw42Portal','fw42Rail','fwBorder','fw42Berry')):
             items[:]=[p for p in items if not(-248<p[0]<-237 and -20.75<p[2]<-10.4)]
         if key=='grass':
             items[:]=[p for p in items if not (-323<p[0]<-269 and -26<p[2]<4 or -150<p[0]<-104 and -24<p[2]<70)]
-    # Do not let patches of the source grass map show through the squares.
-    for p in flat.get('fw42Light',[]):
-        if -116<p[0]<-110 and 34<p[2]<69:p[0]=-116.11
 
 def heights(grid):
     for start,count in ((-313.1,3),(-286.76,2)):

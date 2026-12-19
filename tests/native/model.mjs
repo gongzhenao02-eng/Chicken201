@@ -2,6 +2,8 @@
 // substitute only the image adapter. There is no GL context in this test.
 import {registerHooks} from 'node:module';
 import fs from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {MeshoptDecoder} from '../../dku-online/vendor/meshopt_decoder.module.js';
@@ -12,7 +14,17 @@ registerHooks({resolve(specifier,ctx,next){
 globalThis.self=globalThis;
 let decoded=0;
 globalThis.createImageBitmap=async blob=>{
-  const child=spawnSync('python3',['-c','import sys,io;from PIL import Image; im=Image.open(io.BytesIO(sys.stdin.buffer.read())); im.load();print(im.width,im.height)'],{input:Buffer.from(await blob.arrayBuffer())});
+  // On macOS a synchronous pipe can block while Pillow waits for EOF.
+  // Give the decoder a seekable file and clean it up even on an exception.
+  const folder=fs.mkdtempSync(join(tmpdir(),'dku-decoder-'));
+  const file=join(folder,'image');
+  let child;
+  try{
+    fs.writeFileSync(file,Buffer.from(await blob.arrayBuffer()));
+    child=spawnSync('python3',['-c','import sys;from PIL import Image; im=Image.open(sys.argv[1]); im.load();print(im.width,im.height)',file],{timeout:15000});
+  }finally{
+    fs.rmSync(folder,{recursive:true,force:true});
+  }
   assert.equal(child.status,0,child.stderr.toString());
   const [width,height]=child.stdout.toString().trim().split(' ').map(Number);
   decoded++;
@@ -88,8 +100,15 @@ async function inspect(path,source){
   }
   const bounds=new T.Box3().setFromObject(scene,true);
   console.log(path,meshes,'primitive instances',triangles,'triangles',decoded,'cumulative images');
-  assert.equal(meshes,report.drawnPrimitives);
-  assert.equal(triangles,report.drawnTriangles);
+  // Only the first two VC supports (32 triangles each) leave the
+  // derived model. Their nodes must survive for the scene index.
+  for(const name of ['Curved steel arcade post','Curved steel arcade post.001']){
+    const nodes=asset.parser.json.nodes.filter(node=>node.name===name);
+    assert.equal(nodes.length,1);
+    assert.equal(nodes[0].mesh!==undefined,source);
+  }
+  assert.equal(meshes,report.drawnPrimitives-(source?0:2));
+  assert.equal(triangles,report.drawnTriangles-(source?0:64));
   assert.equal(failed,0);
   paneParity(asset,source);
   if(source)await verifyDistance(asset);

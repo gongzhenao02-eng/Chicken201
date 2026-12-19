@@ -12,7 +12,8 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
     vec3 noon=c*day*mix(vec3(.926,1.032,1.04),vec3(1.09,.842,.643),rim28.w);
     noon+=vec3(.056,.051,.018)*(edge*glass33*.43+high*.34);
     vec3 blue=c*vec3(.339,.488,.641)*(.84+.19*sun+.069*n.y);
-    float lamp=edge*(.17+.635*high+.482*low+.14*crest);
+    float edge68=smoothstep(6.69,7.19,abs(p.z+15.78));
+    float lamp=edge*(.063+.095*high+.58*low+.05*crest+.98*high*edge68);
     float inset=1.-smoothstep(.049,.268,abs(p.y-4.41));
     vec3 warm=vec3(1.,.701,.335)*lamp;
     vec3 night=blue+warm+.084*inset*vec3(1.,.8,.62);

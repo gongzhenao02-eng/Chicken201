@@ -75,18 +75,21 @@ def walkgrid(mask,x,z):
           ((z>SIDE-.12)|(x> -64.21)))
     mask[dead]=0
     mask[(x>-79.1)&(x< -69.15)&(z>72.46)&(z<79.16)]=1
-    # 4965 shows an open axis all the way to the crosswalk. The original
-    # tree and its collision disc both move to the grove behind the planter.
+    # IMG_4965. Both original and previously shifted positions must be
+    # walkable after the decorative tree and lamp have been removed.
     mask[(abs(x+74.8)<1.84)&(abs(z-84.7)<1.93)]=1
-    mask[(x+86.2)**2+(z-80.2)**2<.85**2]=0
-    mask[(x-194.4)**2+(z-17.736)**2<.56**2]=0
+    mask[(x+86.2)**2+(z-80.2)**2<.85**2]=1
+    mask[(x-194.4)**2+(z-17.736)**2<.56**2]=1
     # The south flight and approach stop at the IB glass line. Preserve
     # both door triggers as well as the clear through-path in front.
     mask[(abs(x+149.547)<4.69)&(z>150.47)&(z<160.97)]=1
+    mask[(abs(x+145.65)<1.66)&(abs(z-153.)<.57)]=1
     mask[(abs(z+20.064)<1.58)&(x>381.39)&(x<387.51)]=1
+    # Visible below-grade approach, no playable basement.
+    mask[(x>367.6)&(x<381.35)&(abs(z+49.58)<2.51)]=0
     mask[(abs(x-339.409)<1.81)&(z> -8.9)&(z< -4.3)]=1
     for a,b,w,d in [(-157.89,157.38,1.29,.51),(-155.74,154.53,.57,3.76),
-                    (-143.32,154.55,.41,1.83),(-145.65,153.,1.66,.57),
+                    (-143.32,154.55,.41,1.83),(-137.93,153.45,1.54,.694),
                     (-116.1,15.7,1.31,1.31),(-116.1,27.72,1.31,1.31),
                     (175.32,-8.42,.77,2.577),(183.24,-8.42,.77,2.577),
                     (185.38,-9.14,.993,1.812),(202.28,-9.14,.994,1.812),
@@ -135,10 +138,10 @@ def pools(s,water,light):
         if SIDE<u+.0001<17.1 or 38.28<u+.0001<71.04:
             edge(s,p-.42,u,q-.42,v,.012,.623,.311,'bbb9ad')
         # The pool edge has no concrete lip above the water line.
-        edge(s,OUT,u,OUT,v,.042,.553,.044,'84817a')
+        edge(s,OUT,u,OUT,v,.042,.553,.044,'78898e')
         edge(s,OUT+.023,u,OUT+.023,v,.047,.134,.008,'494a47')
         edge(s,OUT+.027,u,OUT+.027,v,.548,.024,.009,'424749')
-        edge(s,OUT,u,OUT,v,.572,.037,.049,'a19d90')
+        edge(s,OUT,u,OUT,v,.572,.037,.049,'c0cacc')
         edge(s,OUT+.168,u,OUT+.168,v,.034,.009,.298,'2c3437')
         if not light:
             edge(s,OUT+.32,u,OUT+.32,v,.04,.019,.036,'858784')
@@ -170,7 +173,12 @@ def pebbles(s,n,light):
             r=rng.uniform(.031,.049)*(1.38 if light else 1.)
             c=rng.choice(['4e5657','343a3a','505051','2a3033','5f6260','666664','353d44','424749'])
             s.blob(c,(u+rng.uniform(-.011,.011),.048,v+rng.uniform(-.016,.016)),
-                   (r,r*.8,r*1.28),5 if light else 7,2 if light else 3,rng.random())
+                   (r,r*(.36 if i%7==2 else .68),r*1.28),5 if light else 7,2 if light else 3,rng.random())
+
+    for i in range(3):
+        s.leaf('785136',(-.081,.084,-1.04+i*.817),i*.371,.12,.018,.031)
+        s.blob('9c9f9e',(.057,.048,-.73+i*.825),(.066,.028,.091),7,3,i*.71)
+
 
 def flight(s,x,z,wide,depth,south=False):
     def rect(u,h,v,w,y,d,c):
@@ -194,7 +202,7 @@ def flight(s,x,z,wide,depth,south=False):
         for j in range(-4,5):
             if abs(j*1.23)>width*.5:continue
             rect(centre+j*1.23,top+.004,v,.014,.007,depth-.011,'777977')
-            if j%2==0:
+            if (abs(j)==3 and i%2==0) if south else j%2==0:
                 rect(centre+j*1.23,top+.072,i*depth+.012,.271,.078,.016,'444949')
                 rect(centre+j*1.23,top+.072,i*depth+.023,.214,.031,.012,'ffe4a2')
     def rail(u,v,h):return (x+u,h,z+v)if south else (x+v,h,z+u)
@@ -212,7 +220,7 @@ def doors(s,x,z,width,top,key,south=False):
     def put(u,y,d,w,h,b,col):
         if south:box(s,col,x+u,y,z+d,w,h,b)
         else:box(s,col,x+d,y,z-u,b,h,w)
-    rail={'eastAB':3.871,'island':3.318,'southAB':3.296}[key]
+    rail={'eastAB':3.871,'island':3.318,'southAB':4.311}[key]
     fronts51.glass(put,key,width,DECK,rail,top,.047)
     put(0,DECK+.005,.769,width+.03,.017,1.17,'494c4b')
     for j in range(10):put(0,DECK+.018,.21+j*.118,width-.1,.008,.02,'777872')
@@ -231,7 +239,8 @@ def lobby(s):
         for i in range(4):
             box(s,'e6e8e5',-68.62-1.39*i,2.38,u+sign*.342,1.376,3.49,.06)
         box(s,IRON,-70.08,3.911,u-sign*.324,3.56,.068,.04)
-        for j in range(2):box(s,'314049',-69.41-.723*j,2.18,u-sign*.339,.552,.364,.022)
+        if sign>0:
+            for j in range(2):box(s,'314049',-69.41-.723*j,2.18,u-sign*.339,.552,.364,.022)
     box(s,'bbc0c0',-70.73,4.505,z,5.65,.65,24.2)
     box(s,'657479',-70.75,4.15,z,5.59,.064,22.93)
     for j in range(18):box(s,'ecedea'if j%3 else'e4e7e5',-67.909,4.509,z+(j-8.5)*1.344,.081,.663,1.334)
@@ -287,7 +296,7 @@ def lobby(s):
     x=wall(ISLAND)+.36
     for dz in [-1.392,1.392]:
         box(s,'e7e9e5',x+.511,2.112,ISLAND+dz,1.856,2.964,.303)
-        box(s,'829291',x+.268,2.117,ISLAND+dz*.879,1.215,2.94,.021)
+        box(s,'9da5a3',x+.268,2.117,ISLAND+dz*.879,.083,2.94,.021)
     box(s,MILK,x+.53,3.718,ISLAND,1.816,.303,3.077)
     doors(s,x+.137,ISLAND,2.46,3.569,'island')
 
@@ -296,7 +305,7 @@ def south(s):
     tile(s,'d3cdbb',-74.16,DECK,73.24,10.89,4.245)
     for i in range(10):tile(s,'8d897f',-78.83+i*1.04,.643,73.24,.015,4.24)
     flight(s,-74.16,75.36,10.89,.70,True)
-    doors(s,SOUTH,71.678,4.26,3.479,'southAB',True)
+    doors(s,SOUTH,71.678,4.26,4.612,'southAB',True)
     for i in [-1,1]:
         s.disk('b9b9ad',SOUTH+i*1.16,1.13,73.,.084,.98,n=14)
         s.disk('5c6260',SOUTH+i*1.16,1.618,73.,.067,.019,n=12)
@@ -304,7 +313,7 @@ def south(s):
     for j in range(9):
         x=-69.38-1.349*j
         if abs(x-SOUTH)>2.09:box(s,SILVER,x,9.987,71.592,.062,19.622,.079)
-        else:box(s,SILVER,x,11.664,71.592,.062,16.26,.079)
+        else:box(s,SILVER,x,12.273,71.592,.062,15.042,.079)
     for h in [4.7,8.57,12.68,16.75]:
         box(s,SILVER,-74.29,h,71.623,9.82,.064,.088)
     for x in (-69.11,-69.39,-69.72):
@@ -377,20 +386,10 @@ def install(S,objects,add,layout,data):
     add('fwLetters',-64.44,-14.42,1.,math.pi*.5,.62)
     flat['fwFin'][:]=[p for p in flat['fwFin'] if not -77<p[0]<-68]
     flat['v38Hedge'][:]=[p for p in flat['v38Hedge'] if not(-64<p[0]<-60 and 22<p[2]<53)]
-    for k,points in flat.items():
-        if k.startswith('canopy') or k in ('grass','fwLime','fwFineTree'):
-            for p in points:
-                if -80<p[0]<-69 and 71<p[2]<78:
-                    p[0]=-82.188 if p[2]>74 else -80.598
-                    p[2]=76.578 if p[2]>74 else 73.62
-                    p[1]=.625
-    for p in flat['canopy0']:
-        if abs(p[0]+74.8)<.45 and abs(p[2]-84.7)<.45:
-            p[0],p[2]=-86.2,80.2
-        if abs(p[0]+80.598)<.01 and abs(p[2]-73.62)<.01:
-            p[:4]=[-85.48,.014,73.88,1.061]
-    for p in flat['lantern']:
-        if abs(p[0]-182.138)<.01 and abs(p[2]-17.736)<.01:p[0]=194.4
+    from clearance67 import discard_sites
+    discard_sites(flat,lambda x,z: (-80<x<-69 and 71<z<78)
+                  or (abs(x+74.8)<.45 and abs(z-84.7)<.45)
+                  or (abs(x-182.138)<.01 and abs(z-17.736)<.01))
     for i in range(4):
         for x in (-82.19,-80.62):add('v38Hedge',x,73.09+1.369*i,.89,math.pi*.5,.59)
     add('v38Hedge',-62.55,-28.22,1.,math.pi*.5,.63)
@@ -412,6 +411,16 @@ def install(S,objects,add,layout,data):
     commons63.install(S,put,flat)
     import waters64
     waters64.install(S,put,flat)
+    import sports67
+    sports67.install(S,put,flat)
+    import courts67
+    courts67.install(S,put,flat,data)
+    import lakeside67
+    lakeside67.install(S,put)
+    import public67
+    public67.install(S,put)
+    import innovation65
+    innovation65.install(S,put)
     data["site50"]["verges"]["wash"]=len(flat["fw50Wash"])
     data["vegetation38"]["crownCounts"]=[len(flat["canopy"+str(i)]) for i in range(7)]
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)

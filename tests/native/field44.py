@@ -13,13 +13,15 @@ source=json.loads(Path('shared/campus/field44/survey.json').read_text())
 r=d['field44']
 assert r['sourceHash']==source['sourceHash']==json.loads(Path('shared/campus/shore.json').read_text())['sourceHash']
 assert len(r['zones'])==10 and sum(v[1] for v in r['zones'].values())==60
-assert len(r['restoredTrees'])==12
-assert r['duplicateSupportsRemoved']==116
+assert r['removedFromApproach']==[[73.231,-5.854],[237.152,153.638]]
+assert len(r['restoredTrees'])+len(r['removedFromApproach'])==12
+assert r['duplicateSupportsRemoved']==94
 flat=d['iris']['campus']
 trees={(x,z) for i in range(7) for x,_,z,*_ in flat['canopy'+str(i)]}
 braced=[(x,z) for kind in ('fwFineTree','fwLime') for x,_,z,*_ in flat[kind]]
 assert len(set(braced))==len(braced) and set(braced)<=trees
 assert set(map(tuple,r['restoredTrees']))<=trees
+assert not trees.intersection(map(tuple,r['removedFromApproach']))
 assert len(d['lookouts'])==20 and all(v['eye']!=v['pair']['eye'] for v in d['lookouts'])
 
 # Test the published height table, both gates, supports, centre line and
@@ -71,4 +73,4 @@ for path,prefix in [('DKU-Web-26.zip','native/'),('DKU-Godot-26-project.zip','')
         assert z.read(prefix+'pack/campus.json')==(pack/'campus.json').read_bytes()
         assert z.read(prefix+'pack/iris.bin'+('' if prefix else '.bytes'))==raw
         assert z.read(prefix+'pack/campus.stand')==bits
-print('PASS exterior meshes in Web and Godot, 40 angles, court gates, foot heights, 12 restored crowns and',len(braced),'unique braces')
+print('PASS exterior meshes in Web and Godot, 40 angles, court gates, foot heights, 11 retained crowns and 1 cleared approach and',len(braced),'unique braces')

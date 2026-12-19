@@ -49,26 +49,26 @@ def shell(s,x,y,z,c,i,bench=False):
     # One drawn bucket in section. Each end curls up towards the raised side
     # lip. Connecting the seat and back eliminates the gap in a two-box seat.
     if not bench:
-        y-=.206
-        box(s,'5b6464',x+.04,y+.235,z,.301,.071,.308)
+        y-=.237
+        box(s,'454c4b',x+.04,y+.246,z,.257,.047,.26)
     box(s,'35434f',x+.03,y+.281,z,.272,.042,.419)
     rings=[(-.273,.307,.203),(-.248,.359,.261),(-.129,.341,.269),
            (.116,.332,.267),(.193,.386,.262),(.242,.601,.257),
            (.289,.784,.248),(.287,.824,.192),(.317,.805,.189)]
     pts=[];cols=[];faces=[]
-    base=tone(c,.90+.079*sin(i*4.385))
+    base=tone(c,.938+.027*sin(i*4.385))
     for j,(lx,ly,w) in enumerate(rings):
         if bench:ly=min(ly,.45)+max(0,ly-.45)*.6
         for v in (-1.,-.71,0.,.71,1.):
             q=v*v
-            pts.append((x+lx-(.044*q if j>3 else 0),y+ly+(.044*q if j<5 else -.009*q),z+w*v))
-            cols.append(base*(.82+.15*q+(.192 if j in (1,7) else 0.)+(.131 if j==6 else 0.)))
+            pts.append((x+lx-(.044*q if j>3 else 0),y+ly+(.053*q if j<5 else -.026*q*q)-(.009 if v==0 and j<5 else 0),z+w*v))
+            cols.append(base*((.774 if v==0 else .86)+.098*q+(.192 if j in (1,7) else 0.)+(.131 if j==6 else 0.)))
         if not j: continue
         for k in range(4):
             n=(j-1)*5+k
             faces.extend(((n,n+5,n+1),(n+1,n+5,n+6)))
     s.facet(pts,cols,faces)
-    s.disk('354049',x-.033,y+.352,z,.025,.018,n=6)
+    s.disk('646b6c',x+.069,y+.347,z,.017,.017,n=5)
     if not bench:return
     y-=.129
     quad(s,'223445',[(x+.262,y+.743,z-.072),(x+.267,y+.762,z-.057),
@@ -105,43 +105,13 @@ def folded(s,w,h,top,bottom):
             x=w*(i/max(2,round(w/1.04))-.5)
             box(s,'87252a',x,h/2+.158,.707,.017,.324,.028)
 
-def displace_trees(flat, data):
-    # Keep whitewash, braces and crowns registered even when the original
-    # canopy reconstruction placed the stem in an asphalt or zebra strip.
-    from survey37 import LINES
-    from math import dist
-    u,v,e,b=data['anchor']
-    doors=[(e+(a['outside']['x']-u)/data['meterScale'],
-            b+(a['outside']['y']-v)/data['meterScale']) for a in data['doors']]
-    corridors=[(p,q,w*.5) for _,w,line in LINES for p,q in zip(line,line[1:])]
-    def separation(x,z,p,q):
-        dx,dz=q[0]-p[0],q[1]-p[1]
-        a=max(0.,min(1.,((x-p[0])*dx+(z-p[1])*dz)/max(.001,dx*dx+dz*dz)))
-        return hypot(p[0]+a*dx-x,p[1]+a*dz-z)
-    def open_at(x,z):
-        return (abs(x-148)>4.05 and all(dist((x,z),p)>3.7 for p in doors)
-                and all(separation(x,z,p,q)>w+1.03 for p,q,w in corridors))
-    groups=[flat['canopy'+str(i)] for i in range(7)]
-    adjust={};kept=[];rows=[]
-    for group in groups:
-        for x,y,z,k,a in group:
-            if 31.8<x<276.1 and -237.5<z<-229.17:rows.append((x,z))
-            elif z< -226.:kept.append((x,z))
-    candidates=[(round(33.55+j*3.91,3),z) for z in (-238.7,-241.65,-244.9)
-                 for j in range(62) if open_at(33.55+j*3.91,z)]
-    for x,z in sorted(rows):
-        if (x,z) in adjust:continue
-        options=[v for v in candidates if all(dist(p,v)>2.38 for p in kept)]
-        if not options:raise ValueError('No verge left for tree')
-        to=min(options,key=lambda pos:dist(pos,(x,z)))
-        kept.append(to)
-        adjust[(x,z)]=to
-    for key,group in flat.items():
-        if not key.startswith('canopy') and key not in ('fwFineTree','fwLime','fwSedge','fw42Ring'):continue
-        for row in group:
-            loc=(row[0],row[2])
-            if loc in adjust:row[0],row[2]=adjust[loc]
-    return len(adjust)
+def clear_north_road(flat):
+    removed={(x,z) for key,rows in flat.items() if key.startswith('canopy')
+             for x,_,z,*_ in rows if 31.8<x<276.1 and -237.5<z<-229.17}
+    for key,rows in flat.items():
+        if key.startswith('canopy') or key in ('fwFineTree','fwLime','fwSedge','fw42Ring'):
+            rows[:]=[p for p in rows if (p[0],p[2]) not in removed]
+    return len(removed)
 
 
 def island(S,low):
@@ -255,7 +225,7 @@ def bench_seam(S,low):
 
 def install(S,objects,add,layout,data):
     flat=layout['campus']
-    shifts=displace_trees(flat,data)
+    cleared=clear_north_road(flat)
     def register(key,fn,profile,*args):
         for low in (False,True):
             name=('far' if low else '')+'fw43'+key
@@ -327,7 +297,7 @@ def install(S,objects,add,layout,data):
     for x,z,n,a in [(-147.12,16.,10,-pi/2),(-182.32,48.,15,pi),
                     (-210.12,-64.,7,pi/2),(-190.,112.89,15,0.)]:
         for i in range(n):add('fw43Coping',x+3.*i*cos(a),z-3.*i*sin(a),1.,a)
-    data['precincts43']={'relocatedNorthTrees':shifts,
+    data['precincts43']={'relocatedNorthTrees':0,'clearedNorthTrees':cleared,
         'components':{k:len(rows)for k,rows in flat.items()if k.startswith('fw43')},
         'units':'m','accuracy':'Photo-based surface and silhouette estimates. Existing navigation retained.'}
     print('Precincts 43',data['precincts43'])

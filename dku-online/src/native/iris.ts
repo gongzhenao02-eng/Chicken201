@@ -32,6 +32,10 @@ export function architecture(model,bands=[]){
   model.traverse(o=>{
     if(!o.isMesh)return;
     if(/^canopy/i.test(o.material.name)){o.visible=false;return;}
+    // These six soil disks were separate GLB nodes over the visitor apron.
+    if(/^Granite inset \| planting bed (1[6-9]|2[01])$/.test(o.userData.name||o.parent?.userData.name||'')){
+      o.visible=false;return;
+    }
     if(o.isInstancedMesh)return;
     const geom=o.geometry;
     if(!geom.boundingBox)geom.computeBoundingBox();
@@ -200,7 +204,9 @@ export async function court(world,data,outdoor){
       for(const [x,,z,k] of points)crowns.set(x+','+z,k);
     }
     for(const [kind,points] of Object.entries(room)){
-      if(kind==='fw60Jump'&&options.get('jumps')==='off')continue;
+      if((kind==='fw60Jump'||kind==='fw55Jump')&&options.get('jumps')==='off')continue;
+      if((kind.startsWith('fw67Event')||kind==='fw67Banner'||kind==='fw55Practice')&&options.get('meet')!=='on')continue;
+      if(['fw53Read','fw53Chalk','fw53Grad','fw53Cove','fw53Reeds','fw53Lake','fw53Waters','fw53Span','fw53Trellis'].includes(kind)&&options.get('props')!=='on')continue;
       const tree=kind.startsWith('canopy'),bound=volumes[kind];
       const shore=kind.startsWith('waterRose')||kind==='shoreIris';
       const small=kind.startsWith('v41Meadow57')||['grass','butterfly','petals','ginkgo','v41GrassEdge'].includes(kind);
@@ -225,15 +231,26 @@ export async function court(world,data,outdoor){
           patch={box:new T.Box3(),radius:0,items:[]};
           grid.set(tile,patch);
         }
-        const y=h+bound.center.y*(strip?1:k),r=bound.radius*(strip?Math.max(1,k):k)+(kind==='bird'?16:1.8);
-        patch.box.expandByPoint(new T.Vector3(a,y,b));
-        patch.radius=Math.max(patch.radius,r);
-        const pose=new T.Matrix4().makeRotationY(rot).scale(strip?new T.Vector3(k,1,1):new T.Vector3(k,k,k)).setPosition(a,h,b);
+        const pose=new T.Matrix4().makeRotationY(rot).scale(strip?new T.Vector3(k,1,1):new T.Vector3(k,k,k));
+        // F19. The willow beside the west gate has a narrow crown on
+        // the traffic side. Keep its base, height and the single sign.
+        // Apply before computing bounds so all seasonal LODs agree.
+        if(tree&&Math.abs(a+350.703)<.002&&Math.abs(b+10.971)<.002){
+          pose.premultiply(new T.Matrix4().makeScale(.68,1,.34));
+        }
+        pose.setPosition(a,h,b);
+        // Long bends are not centred on their placement point. Rotate the
+        // combined near/far bounds before making either culling decision.
+        const box=localBox?.clone().applyMatrix4(pose).expandByScalar(.6);
+        const center=box?box.getCenter(new T.Vector3()):bound.center.clone().applyMatrix4(pose);
+        const r=(box?box.getSize(new T.Vector3()).length()*.5:bound.radius*(strip?Math.max(1,k):k))+(kind==='bird'?16:1.8);
+        if(box)patch.box.union(box);
+        else patch.box.expandByPoint(center);
+        patch.radius=Math.max(patch.radius,box?1.8:r);
         const w=(tree?2.61:kind.startsWith('bed')?1.62:1.06)*k;
         const shadow=shade?new T.Matrix4().makeRotationX(-Math.PI/2).scale(new T.Vector3(w,w*.84,1)).setPosition(a+.19*w,h+.031,b+.11*w):null;
         const cover=tree?k:(kind==='fwLime'||kind==='fwFineTree'||kind==='fw50Wash')?(crowns.get(a+','+b)||0):0;
-        const box=localBox?.clone().applyMatrix4(pose).expandByScalar(.6);
-        patch.items.push({a,h,b,k,y,r,pose,shadow,cover,box});
+        patch.items.push({a,h,b,k,center,r,pose,shadow,cover,box});
       }
       const tiles=[...grid.values()];
       for(const patch of tiles){
@@ -291,7 +308,7 @@ export async function court(world,data,outdoor){
     breeze.value.set(air.clock,ry<35?weather.wind:0);
     // A generous guard band lets a camera drift within a cell at no upload cost.
     const full=s.prefs?.quality==='high';
-    const key=[full,s.fair,!!frustum,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
+    const key=[s.prefs?.quality,s.sight?.fov,full,s.fair,!!frustum,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
     if(last===key)return;
     last=key;
     glow.set(-angle,yaw,0,'YXZ');
@@ -313,9 +330,9 @@ export async function court(world,data,outdoor){
         const span=reach?Math.max(0,(depth+radius)/reach):1;
         if(Math.abs(u*cos-v*sin)>rx*span+radius||Math.abs(t*ca-along*sa)>ry*span+radius)continue;
         if((small||shore)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>((shore?64:17)+radius)**2)continue;
-        for(const {a,h,b,k,y:top,r,pose,shadow,cover,box} of items){
-          const dx=a-x,dz=b-z;
-          const depth=dx*sin+dz*cos,dy=top-y;
+        for(const {a,h,b,k,center:mid,r,pose,shadow,cover,box} of items){
+          const dx=mid.x-x,dz=mid.z-z;
+          const depth=dx*sin+dz*cos,dy=mid.y-y;
           const ahead=reach-dy*sa-depth*ca;
           if(reach&&(ahead< -r||ahead>210+r))continue;
           const spread=reach?Math.max(0,(ahead+r)/reach):1;
@@ -337,8 +354,7 @@ export async function court(world,data,outdoor){
           let distance2=dx*dx+dz*dz;
           if(reach&&!tree)distance2=Math.min(distance2,(dx-lensX)**2+(dz-lensZ)**2);
           const lod41=reach?ahead:Math.sqrt(distance2);
-          const far=kind.startsWith('v41Screen')?(lod41>(eco?48:85)||ry>40):
-                    kind==='v41Skirt'&&k<.6?lod41>(eco?6:11):
+          const far=kind==='v41Skirt'&&k<.6?lod41>(eco?6:11):
                     kind.startsWith('fw')?
                       ((!reach&&ry>(eco?20:40))||lod41>(kind==='fwSedge'?(eco?11:23):
                         kind.startsWith('fw42')?(eco?15:full?33:23):
@@ -380,7 +396,8 @@ export async function court(world,data,outdoor){
     const materials=new Map();
     for(const [key,id] of Object.entries(data.relief36)){
       if(!materials.has(id))materials.set(id,finishes.relief(id));
-      if(key.startsWith('fw60Net')){
+      if(key.startsWith('fw60Net')||key.startsWith('fw67Wire')||key.startsWith('fw67Scrim')){
+        const tennis=key.startsWith('fw67'),cloth=key.startsWith('fw67Scrim');
         // One transparent quad per end. Filter both diagonal threads in
         // screen space so the green mesh fades smoothly at long range.
         const net=new T.ShaderMaterial({
@@ -388,24 +405,39 @@ export async function court(world,data,outdoor){
           vertexShader:`varying vec2 meshXY;
             void main(){
               vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
-              meshXY=p.xy;
+              meshXY=${tennis?'p.zy':'p.xy'};
               gl_Position=projectionMatrix*viewMatrix*p;
             }`,
           fragmentShader:`varying vec2 meshXY;
             void main(){
-              vec2 uv=${options.get('net')==='diamond'
+              vec2 uv=${tennis?'vec2(meshXY.x+meshXY.y,meshXY.x-meshXY.y)/.092':options.get('net')==='diamond'
                 ?'vec2(meshXY.x+meshXY.y*.78,meshXY.x-meshXY.y*.78)/.21'
                 :'meshXY/.154'};
               vec2 span=max(fwidth(uv),vec2(.001));
               vec2 d=abs(fract(uv+.5)-.5);
               vec2 w=1.-smoothstep(.032-span*.5,.032+span*.5,d);
               w=mix(w,vec2(.057),smoothstep(.12,.57,span));
-              gl_FragColor=vec4(.025,.31,.16,.86*max(w.x,w.y)+.045);
+              gl_FragColor=${cloth?'vec4(.052,.244,.197,.826+.046*cos(meshXY.x*11.))':'vec4(.025,.31,.16,.86*max(w.x,w.y)+.045)'};
             }`
         });
         net.forceSinglePass=true;
         batches[key].material=net;
-      }else if(key==='fw59Glass'||key==='fw64Glass'){
+      }else if(key==='fw67Tint'||key==='fw67Glass'||key.startsWith('fw67Guard')){
+        const cover=key==='fw67Tint';
+        batches[key].material=new T.ShaderMaterial({
+          transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
+          uniforms:{cover:{value:cover},sky:outdoor.cap28},
+          vertexShader:`varying float rise;
+            void main(){rise=position.y;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+          fragmentShader:`varying float rise;uniform bool cover;uniform vec4 sky;
+            void main(){
+              float k=smoothstep(.28,2.33,rise);
+              vec3 c=cover?mix(vec3(.042,.205,.256),vec3(.31,.617,.646),k):vec3(.51,.657,.705);
+              gl_FragColor=vec4(c*(1.-sky.w*.69),cover?.82-.24*k:.225);
+            }`
+        });
+        batches[key].material.forceSinglePass=true;
+      }else if(key==='fw59Glass'||key==='fw64Glass'||key==='fw65Glass'){
         const pane=new T.ShaderMaterial({
           transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
           vertexShader:`varying vec3 ray;

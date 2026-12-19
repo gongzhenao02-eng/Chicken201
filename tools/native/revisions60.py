@@ -19,8 +19,8 @@ def meet(S):
         a.words(u,1.58,.048,'MEET',.274)
         for j in range(4):
             h=.84+j*.091
-            a.q(ink,(u-.725,h,.05),(u+.725,h+.257,.05),
-                (u+.725,h+.292,.05),(u-.725,h+.035,.05))
+            def p(t):return (u-.719+1.438*t,h+.271*t*t,.05)
+            for k in range(12):a.line(ink,p(k/12),p((k+1)/12),.012,4)
         a.words(u,.643,.048,event,.186,ink)
     return s
 
@@ -39,6 +39,7 @@ def goal_screen(S,put,end,z):
         if i<4:
             for j in (1,2):
                 posts.disk('16583f',u+5*j/3,3.65,z,.043,7.28,n=6)
+                posts.disk('1d3863',u+5*j/3,1.005,z,.074,1.993,n=7)
             for j in range(6):
                 def node(t):return (u+5*t,9.94-1.12*t*(1-t),z)
                 a,b=node(j/6),node((j+1)/6)
@@ -53,6 +54,11 @@ def goal_screen(S,put,end,z):
     for q in (-1,1):
         box(posts,'e3e6d8',x+20,2.404,z+.147*q,.414,.051,.018)
         posts.reed('eee9cf',(x+20,2.65,z+.15*q),(x+20,2.841,z+.15*q),.068,7)
+        posts.reed('f1efdf',(x+20,2.855,z+.15*q),(x+20,2.876,z+.15*q),.049,9)
+        for sign in (-1,1):
+            for y in (2.54,2.724):
+                posts.reed('f0f3dd',(x+20,2.655+.54*(y-2.54),z+.15*q),
+                           (x+20+sign*.109,y,z+.15*q),.019,5)
     put('fw60Posts'+end,posts,x,z)
     put('fw60Net'+end,net,x,z)
 
@@ -60,6 +66,7 @@ def goal_screen(S,put,end,z):
 def jumps(s):
     # Southern crescent. Keep the runway inside the track and leave a
     # separate padded landing area behind the adjustable high-jump bar.
+    from math import sin
     from random import Random
     rand=Random(60)
     z=-78.4
@@ -74,7 +81,10 @@ def jumps(s):
         box(s,'d9d3c4',x,.034,z,.154,.068,3.54)
     tile(s,'f9f4e1',326.51,.029,z,.212,1.31)
     tile(s,'ce692e',326.69,.028,z,.103,1.31)
-    tile(s,'dabe8c',333,.018,z,9,3.18)
+    for j in range(12):
+        for k in range(27):
+            def at(a,b):return (328.5+b/3,.018+.005*sin(b*1.476+a*.614),z-1.59+.265*a)
+            quad(s,rand.choice(('ccbb97','d6c29a','cdbb98')),[at(j,k),at(j+1,k),at(j+1,k+1),at(j,k+1)])
     for j in range(123):
         tile(s,rand.choice(('d2b684','e3c99c','c8ad80')),rand.uniform(328.9,337.1),
              .021,z+rand.uniform(-1.51,1.51),rand.uniform(.083,.53),rand.uniform(.017,.077))

@@ -84,9 +84,13 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     // Stand-side sprint starts 11 m before the south tangent. The
     // straight and oval share six lines for the central 78 m.
     float sprint=max(max(34.55-p.x,p.x-44.07),abs(p.y)-53.);
-    if(r>46.9 && sprint>1.)return source;
+    bool northApron=point.x>348.2 && point.x<363.92 && point.y< -193. &&
+                    point.y> -213.65 && (point.x>354.03 || point.y> -211.5);
+    bool seatsApron=point.x>358. && point.x<364.25 && abs(point.y+140.)<56.;
+    if(r>46.9 && sprint>1. && !northApron && !seatsApron)return source;
     float aa=clamp(px,.003,.177);
-    float stripe=smoothstep(-.15,.15,cos(.415*p.y+.027*fibres.g));
+    // Thirteen full mowing passes on either side of midfield.
+    float stripe=smoothstep(-.068,.068,sin(3.14159265*13.*p.y/52.95));
     vec3 grass=mix(vec3(.262,.489,.249),vec3(.338,.549,.267),stripe);
     float nap=0.;
     if(px<.078){
@@ -121,8 +125,13 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     rubber+=grain;
     float arcLine=abs(r-clamp(floor((r-34.55)/1.19+.5),0.,6.)*1.19-34.55);
     float straightLine=abs(p.x-clamp(floor((p.x-34.55)/1.19+.5),0.,8.)*1.19-34.55);
-    float marking=traceJade(min(arcLine,max(straightLine,sprint)),.031,aa);
-    if(sprint<.05){
+    // Keep run-out rubber beyond each end of the measured 100 m.
+    float ruled=max(sprint,a.y-50.);
+    // End the sprint paint at the transverse line. Where both tracks
+    // overlap, avoid painting the same lane a second time on the bend.
+    float sharedRun=min(53.-a.y,p.x-34.55);
+    float marking=traceJade(min(max(arcLine,sharedRun),max(straightLine,ruled)),.036,aa);
+    if(ruled<.08){
         float line=min(abs(p.y-50.),abs(p.y+50.));
         float relay=max(abs(mod(p.y+39.,10.)-5.)-.031,straightLine-.18);
         marking=max(marking,max(traceJade(line,.068,aa),1.-smoothstep(-aa,aa,relay)));
@@ -140,23 +149,34 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
         if(p.y>24.)yellow=min(yellow,max(abs(p.x-35.145)-.045,abs(fract(p.y)-.5)-.144));
         rubber=mix(rubber,vec3(.996,.758,.218),1.-smoothstep(-aa,aa,yellow));
     }
-    rubber=mix(rubber,vec3(.93,.917,.871)+grain*.45,marking*(1.-smoothstep(.09,.35,px)));
+    rubber=mix(rubber,vec3(.89,.887,.866)+grain*.65,marking*(1.-smoothstep(.09,.35,px)));
     // 3562–69, 3614–33. End the ochre running surface at the galvanised
     // drain. The small cover slots disappear before they become subpixel.
     rubber=mix(rubber,rubber*vec3(.813,.804,.843),1.-marking);
     float channel43=traceJade(r-34.55,.065,aa);
-    float slot43=.5+.5*cos((a.x+a.y)*80.);
-    slot43=mix(.54,slot43,1.-smoothstep(.014,.063,px));
     vec3 apron=vec3(.73,.742,.669)+grain*.26;
     vec3 result=mix(grass,apron,smoothstep(34.55-aa,34.55+aa,r));
     // A continuous red field edge under the benches and behind each net.
-    if((point.x>358. && point.x<363.86 && abs(point.y+140.)<56.) ||
+    if(seatsApron ||
        (r<35. && (point.y> -82.46 || point.y< -194.51))){
         result=vec3(.526,.242,.221)+grain;
     }
     result=mix(rubber,result,smoothstep(-aa,aa,track-.065));
-    result=mix(result,vec3(.267,.301,.307)+.184*slot43,channel43);
-    return mix(result,source,smoothstep(.3,1.,min(r-45.9,sprint)));
+    // Discontinuous drain slots are cut in the rubber, not a grey kerb.
+    float slot67=1.-smoothstep(.112,.122+aa,abs(mod(a.x+a.y,.416)-.208));
+    result=mix(result,vec3(.147,.126,.128),max(channel43,traceJade(r-41.54,.037,aa))*slot67*smoothstep(-aa,aa,sprint));
+    if(p.y< -54.6 && r<34.5){
+        float wedge=max(max(a.x-25.75,54.72-a.y),r-31.82);
+        result=mix(grass,result,smoothstep(-aa,aa,wedge));
+        result=mix(result,vec3(.89,.891,.87),traceJade(wedge,.046,aa));
+    }
+    if(northApron && r>41.69 && sprint>.03){
+        // Short transverse line stops at the planting return. It is
+        // independent of the two sprint lanes, which stop at 50 m.
+        float edge=max(abs(point.x-361.54)-.026,abs(point.y+197.83)-5.465);
+        return mix(vec3(.526,.242,.221)+grain,vec3(.91,.89,.84),1.-smoothstep(-aa,aa,edge));
+    }
+    return seatsApron?result:mix(result,source,smoothstep(.3,1.,min(r-45.9,sprint)));
 }
 
 // Work in slab metres. Use the footprint before staggering so mortar does
@@ -417,7 +437,7 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
     vec3 tint=atmosphere.rgb;
     vec3 result=dye;
     if(kind==29.){
-        vec2 screen37=point.zy*vec2(10.,11.);
+        vec2 screen37=coord*vec2(10.,11.);
         screen37.x+=.5*mod(floor(screen37.y),2.);
         float hole37=length(fract(screen37)-.5);
         if(span<.038 && hole37<.29)discard;
@@ -587,15 +607,6 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             float rim50=1.-smoothstep(.972,1.173,abs(uv50.x));
             result=mix(floor50,echo50,.307+.604*edge50+.132*(1.-cos50));
             result*=.69+.305*rim50;
-            // Elliptic wake below each narrow spout. Fade before the
-            // stone returns and filter its short wavelengths by footprint.
-            float dz53=min(abs(point.z-42.816),abs(point.z-55.29));
-            vec2 run53=vec2(point.x+112.305,max(.0,dz53-.286));
-            float radius53=length(run53*vec2(1.26,1.));
-            float ring53=sin(33.12*radius53-4.06*era28.x+thread.r*1.21);
-            float foam53=.72*exp(-16.*radius53)+.28*smoothstep(.62,1.,ring53)*exp(-3.41*radius53);
-            result+=vec3(.018,.057,.051)*rim50*(1.-night);
-            result+=vec3(.584,.768,.729)*foam53*fade*(1.-.748*night);
             return mist28(tone36(result),depthJade);
         }else if(kind==50.){
             // Lane grain is in metres. Preserve the vector paint at all LODs.

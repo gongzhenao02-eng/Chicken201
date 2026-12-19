@@ -5,15 +5,15 @@ import sys
 import hashlib
 
 sys.path[:0]=['tools/cast','tools/doors']
-from studio53 import install, SOLIDS
+from studio53 import install, SOLIDS, RETIRED
 from bloom import Sculpture
 from checklist53 import inventory
 
 groups=[]
 seen=set()
 def inspect(name,s,x,z,slot):
-    if name in ('fw53Rill','fw53Team'):
-        # The old pool is retained only for reproducible historical reports.
+    if name[4:] in RETIRED:
+        # Historic study meshes must be absent in both exported registries.
         assert name not in layout and name not in data['relief36']
         return
     assert name not in seen and data['relief36'][name]==slot

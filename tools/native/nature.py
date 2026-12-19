@@ -127,7 +127,17 @@ def props(S):
         for i in range(13):
             a=i*2.4+.12*sin(i*9.)
             length=1.91-1.17*i/13+.214*sin(4*a)
-            p=(.054,1.54+i*.219,.03)
+            # Start each fork at the trunk centre at this height.
+            y=1.54+i*.219+.063*cos(i*3.7)
+            if y<2.42:
+                f=(y-1.35)/1.07
+                p=(.02-.105*f,y,-.03+.073*f)
+            elif y<4.22:
+                f=(y-2.42)/1.8
+                p=(-.085+.32*f,y,.043-.043*f)
+            else:
+                f=(y-4.22)/1.38
+                p=(.235-.116*f,y,.09*f)
             if ridge:
                 # One tapered main branch per fork, keeping the winter silhouette.
                 s.skin('a','624c42',[(p[1],.075,.075,p[0],p[2]),
@@ -137,11 +147,14 @@ def props(S):
             for j in range(3):
                 h=.617+.153*sin(4*a+j*3.)+.069*cos(i*1.7)
                 q=(p[0]+length*(.388-j*.07)*cos(a+.19*j),p[1]+h,p[2]+length*(.38-j*.056)*sin(a+.19*j))
-                s.reed('624c42',p,q,[.075,.052,.027][j],3 if low else 6)
+                widths=(.084,.059,.029,.011)
+                s.skin('a','624c42',[(p[1],widths[j],widths[j],p[0],p[2]),
+                                     (q[1],widths[j+1],widths[j+1],q[0],q[2])],3 if low else 6)
                 if not low or j==1:
                     for sign in [-1,1]:
                         u=a+sign*(.852+.161*sin(i*4+j*2))
-                        tip=(q[0]+.55*cos(u),q[1]+h*.62,q[2]+.45*sin(u))
+                        reach=.53+.188*cos(3.62*i+sign*j)
+                        tip=(q[0]+reach*cos(u),q[1]+h*(.67+.31*sin(i+u)),q[2]+reach*sin(u))
                         s.reed('78594b',q,tip,.024 if j<2 else .016,3)
                         if low:continue
                         for m in [-1,1]:
@@ -221,20 +234,9 @@ def props(S):
             'duck':duck(),'bird':wings(False),'butterfly':wings(True)}
 
 def arrange(add,layout,x,z):
-    # South gate margins, leaving both the centre and the low training lane clear.
-    for i in range(12):
-        k=(-1)**i
-        for season in ['petals','ginkgo']:
-            add(season,x+k*(3.51+.071*cos(i*3)),z+.942-2.17*i,.922,i*.358,.032)
-    add('posters',x+4.69,z-5.437,.974,-.623)
-    add('rack',x-4.94,z-4.813,1.,1.571)
-    add('bicycle',x-4.66,z-4.206,1.015,-.283)
-    add('bicycleOchre',x-4.93,z-5.243,.94,.14)
-    add('bins',x+4.8,z-11.726,.97,-.81)
-    add('vending',x-5.223,z-14.571,1.,1.01)
-    for i in range(12):
-        sign=(-1)**i
-        add('butterfly',x+sign*(3.24+.75*sin(3.45*i)),z-1.58-1.614*i,.73+.185*sin(4*i),i*1.78,.83+.237*sin(i))
+    # Seasonal litter follows real crown positions in vegetation38.
+    # No improvised bicycle stand, sign, vending machine or decorative
+    # flock on the arrival walk. Authored objects come from the site data.
     for px,pz in [(x,z-41.),(-196.,-62.),(-186.,8.),(122.,51.)]:
         for i in range(6):
             add('bird',px+2.77*i,pz+sin(i*4)*7.68,1.+.237*cos(i*2),.83,10.284+i*.69+sin(i*2.8)*1.19)

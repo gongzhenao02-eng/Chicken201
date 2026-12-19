@@ -9,6 +9,9 @@ from random import Random
 import numpy as np
 from survey_parts52 import Plane, quad, tone
 
+# The historic study inventory includes set dressing absent in the field
+# photographs. Offline study exports still catalogue these prototypes.
+RETIRED={'Rill','Team','Commons','South','Hall','Arc','Front','Crest','Dorm','Grad','Plant','Single'}
 EMITTERS={'Music','Span','Read','Chalk','Trellis','Rill','Plant','Slot','Shade','Arc','Shore','Commons','Waters'}
 INK='343c3e'
 IRON='636d6e'
@@ -126,16 +129,17 @@ SOLIDS = [
     (96,-102.129,3.214,1.083),(-6.7,-105.17,.89,.664),(-7.894,-105.415,.08,.07),
     (-8.876,-104.959,.341,.341),(-5.577,-105.26,.182,.192),(-4.255,-104.723,.416,.416),
     (10.87,-99.9,.438,.093), (24.428-1.346,-87.72,.194,.183),
-    (126.726,-173.58,.086,.477), (131.808,-175.09,.174,.171),
-    (-111.16,28.17,.289,.719),(-110.918,31.61,.239,1.87),
-    (-149.547-3.616,151.865,.921,.373),(-154.533,151.29,.313,.29),
-    (-155.129,152.961,.463,.188),(-143.533,115.623,.212,.21),
-    (-155.561,115.623,.212,.21),(-273.504,-11.31,.412,.62),
-    (-271.235,-1.54,.312,.33),(-249.988,-79.586,.252,.265),
+    (-249.988,-79.586,.252,.265),
     (386.459,-97.479,.198,.151),(394.572,-101.132,.22,.226),
     (-329.226,-27.78,.067,.067),(-336.71,-33.167,.084,.084),
 ]
 def walkgrid(mask,x,z):
+    # The stand file is cumulative. Restore the dry approaches previously
+    # occupied by the registration table, course board, luggage and posts.
+    for x0,x1,z0,z1 in [(-155.48,-151.35,150.5,154.0),(-155.25,-142.54,114.7,115.18),
+                         (-112.64,-110.4,26.9,29.33),(-274.75,-272.42,-12.4,-10.2),
+                         (-272.4,-271.58,-2.59,-.46)]:
+        mask[(x>=x0)&(x<=x1)&(z>=z0)&(z<=z1)]=1
     for u,v,w,h in SOLIDS:
         cols=np.flatnonzero(abs(x.ravel()-u)<w+.79)
         rows=np.flatnonzero(abs(z.ravel()-v)<h+.79)

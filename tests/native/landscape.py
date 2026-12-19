@@ -84,7 +84,9 @@ field=np.asarray(Image.open(pack/'relief57.png'))
 assert field.shape==(1920,2560,4) and np.max(field[:,:,0])>90
 assert not (pack/'vapour.png').exists()
 assert field[:,:,3].min()>=128 and field[:,:,3].max()>222
-for k in ('duck','bird','butterfly','rack','posters','vending','bins','parcel','bicycle','grass','rushes','petals','ginkgo'):
+for k in ('vending','butterfly','cord','seal','pennant'):
+    assert k in meshes and not flora.get(k),k
+for k in ('duck','bird','rack','posters','bins','parcel','bicycle','grass','rushes','petals','ginkgo'):
     assert k in meshes and flora[k],k
 for k in ['blossom','bare','farbare','farblossom']:assert k in meshes
 for a,_,b,k,turn in flora['duck']:

@@ -8,10 +8,10 @@ import math
 from survey_parts52 import box, tile, quad, tone, Plane
 
 # The last bench faces the sculpture. Keep the clear circulation strip at Z=-96.
-STONES=(6.24,-109.37)
+STONES=(6.24,-106.08)
 STONE_SCALE=1.66
 SEAT=(10.53,-93.77)
-SIGN=(10.04,-104.94)
+SIGN=(10.04,-101.65)
 BASIN=(-281.66,-72.25)
 # A 48 cm paving module. The clear path around the short edge connects
 # the west lane with the bridge walk. The north pool starts at X=-274.
@@ -55,6 +55,7 @@ def walkgrid(mask,x,z):
     solid(*SEAT,1.94,.38)
     mask[(x>.43)&(x<11.55)&(z>-104.5)&(z<-99.29)]=1
     mask[(abs(x-10.04)<.98)&(abs(z+97.94)<.97)]=1
+    mask[(abs(x-10.04)<.98)&(abs(z+104.94)<.97)]=1
     solid(*SIGN,.144,.128)
     solid(.92,-87.85,.19,.19)
     solid(-164.755,-23.894,6.183,.04)
@@ -71,13 +72,19 @@ def walkgrid(mask,x,z):
     # the same shape data used to generate the porcelain and shadows.
     from survey_parts52 import stone_shapes
     for dx,dz,rx,rz,_ in stone_shapes():
+        dist=(abs(x-6.24-dx*1.66)-rx*1.66).clip(0)**2+(abs(z+109.37-dz*1.66)-rz*1.66).clip(0)**2
+        mask[dist<.79**2]=1
+    for dx,dz,rx,rz,_ in stone_shapes():
         solid(STONES[0]+dx*STONE_SCALE,STONES[1]+dz*STONE_SCALE,rx*STONE_SCALE,rz*STONE_SCALE)
     # Set the signage, the IB column line and the two planted returns
     # back from the walking line. No new teleport or interior destination.
     solid(231.36,-149.79,.36,.11)
     for i in range(3):solid(-57.64,121.41+i*10.444,.89,3.95)
+    # The open pair was on the wrong end of IB. Clear only the old
+    # approach east of the curtain wall, then reapply the column line.
+    mask[(x> -63.44)&(x< -62.16)&(z>120.2)&(z<124.3)]=1
+    solid(-57.52,148.15,.61,2.756)
     for j in range(7):solid(-61.9,118.36+4.94*j,.263,.263)
-    solid(-63.95,122.24,.84,1.22)
     for cx,cz,rx,rz in [(9.977,-87.56,1.906,1.15),(19.534,-87.56,3.51,1.15),
                         (226.77,-151.83,1.17,1.29),(233.68,-151.82,1.26,1.23)]:
         solid(cx,cz,rx,rz)
@@ -104,7 +111,7 @@ def bench(s,x,z):
         for v in (-.39,.39):s.disk('61625e',x+u,.079,z+v,.023,.017,n=8)
     for k in range(9):
         v=z+(k-4)*.093
-        col=('965736','a36440','945237','83492d')[k%4]
+        col=('794d33','85563c','805135','694129')[k%4]
         box(s,col,x,.458,v,3.967,.104,.078)
         box(s,'b57950',x,.507,v+.035,3.967,.007,.009)
         for u in (-1.62,0,1.62):s.disk('694c38',x+u,.511,v,.007,.003,n=6)
@@ -138,8 +145,8 @@ def lawn(S,put,flat):
     flat['fwCloud'][:]=[[STONES[0],.012,STONES[1],STONE_SCALE,0.]]
     flat['fwNote'][:]=[[SIGN[0],.034,SIGN[1],1.09,-.158]]
     flat['fwSeatEdge'][:]=[r for r in flat['fwSeatEdge'] if not (abs(r[0]-28)<.11 and -86<r[2]<-85)]
-    for r in flat['fw43SeatPlinth']:
-        if abs(r[0]-28)<.11 and -86<r[2]<-85:r[0],r[2]=SEAT[0],SEAT[1]+.48
+    plinth=flat['fw43SeatPlinth']
+    plinth[:]=[r for r in plinth if not(abs(r[0]-28)<.11 and -86<r[2]<-85)]
     flat['fwCloudWalk'][:]=[[SEAT[0]+(i-1.5)*3,.009,SEAT[1],1.,0.] for i in range(4)]
     s=S()
     bench(s,*SEAT)

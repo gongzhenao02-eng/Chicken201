@@ -21,8 +21,8 @@ for name in groups:
 # closer arms accidentally transformed by a second local frame.
 assert mesh('fw52End')[:,1].max() > 18 and mesh('fw52EndBed')[:,1].max() < 1
 p = mesh('fw52Return')
-assert (p.min(axis=0) > [-64.15,-.01,120.74]).all()
-assert (p.max(axis=0) < [-62.47,4.12,123.65]).all()
+assert (p.min(axis=0) > [-200.95,.56,131.21]).all()
+assert (p.max(axis=0) < [-199.4,4.61,136.37]).all()
 check_pulls('fw52C',(229.78,-153.74),(0,1),'pair',2.175,.108,2.921,.421)
 check_pulls('fw52Graduate',(13.61,-85.33),(0,-1),'dorm',2.12,.233,2.927,.397)
 for key in ('fwBorder0','fw43Slot','fw43Root0'):

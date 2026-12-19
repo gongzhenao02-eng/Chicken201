@@ -26,7 +26,7 @@ export async function shoreline(T,loader,world,model,data,outdoor){
   `;
   scene.traverse(o=>{
     if(!o.isMesh)return;
-    if(o.name.startsWith('Lotus_')){o.visible=false;return;}
+    if(o.name.startsWith('Lotus_')||o.name.startsWith('Marigold')){o.visible=false;return;}
     if(o.name==='Pool')pool=o;
     if(o.name==='Zinc'||o.name==='Seams'){
       o.material=o.material.clone();
@@ -69,7 +69,7 @@ export async function shoreline(T,loader,world,model,data,outdoor){
     });
     o.geometry.computeBoundingSphere();
     const {center,radius}=o.geometry.boundingSphere;
-    const limit=/^(Canopy|PavilionGlass|Zinc)$/.test(o.name)?1000:/^(Lotus|Marigold|Seams)/.test(o.name)?58:135;
+    const limit=/^(Canopy|PavilionGlass|Zinc|NorthCourt|SouthCourt)$/.test(o.name)?1000:/^(Lotus|Marigold|Seams)/.test(o.name)?58:135;
     zones.push({o,center,radius,limit});
   });
   // Remove retired meshes before the source culler takes its snapshot.

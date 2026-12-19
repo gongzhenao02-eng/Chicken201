@@ -38,14 +38,22 @@ def meadow_models(S,objects):
                             (x+.052*(1-.027*k),h*(1-k*.024),z),2.4*k,.032,.027,.014)
 
 def plant(rules,grass,road,ao,roof,water):
+    from clearance67 import entrance
     layout=rules['iris']['campus']
     rng=Random(57301)
     rows={key:[] for key in MEADOW}
     doors=[(x,z) for portal in rules['doors'] if portal['active'] for x,_,z in [portal['localAnchor']]]
     cells=set()
     def scatter(x,z,family,scale):
+        # Quantize before raster lookup. A sub-millimetre rounding error at
+        # a texel boundary must not move an exported clump onto the path.
+        x,z,scale=round(x,3),round(z,3),round(scale,3)
         # Use the full root footprint instead of just the plant centre. Never
         # place a seedling in a doorway, under a roof, on a bank or in water.
+        if entrance(x,z,.41):return
+        if 250.6<x<266.74 and -94.99<z<-63.86 or 249.52<x<265.43 and -222.29<z<-185.88:return
+        for a,b,u,v,w,d in rules['paving67']:
+            if abs((x-a)*v-(z-b)*u)<w+.37 and abs((x-a)*u+(z-b)*v)<d+.37:return
         if abs(x)>386 or abs(z)>287 or (265<x<369 and -231<z<-48):return
         # The terrain pack replaces this entire circular apron. The new
         # west drive and parking area cover grass in the original atlas.
@@ -55,13 +63,14 @@ def plant(rules,grass,road,ao,roof,water):
         if any((x-u)**2+(z-v)**2<10.24 for u,v in doors):return
         cell=(round(2.6*x),round(2.6*z))
         if cell in cells:return
-        for dx,dz in [(0,0),(.377,0),(-.377,0),(0,.377),(0,-.377)]:
+        offsets=(0.,.15,-.15,.30,-.30,.377,-.377)
+        for dx,dz in [(t,0) for t in offsets]+[(0,t) for t in offsets[1:]]:
             u,v=x+dx*scale,z+dz*scale
             a,b=(floor(1024+2.5*u),floor(768+2.5*v)),(floor(1280+3*u),floor(960+3*v))
             if grass.getpixel(a)<241 or road.getpixel(a)>16 or ao.getpixel(a)>124:return
             if roof.getpixel(b)>2 or water.getpixel(b)>5:return
         cells.add(cell)
-        rows[MEADOW[family]].append([round(x,3),.003,round(z,3),round(scale,3),round(rng.random()*tau,3)])
+        rows[MEADOW[family]].append([x,.003,z,scale,round(rng.random()*tau,3)])
     for k in range(7):
         for x,y,z,scale,angle in layout['canopy'+str(k)]:
             if abs(y)>.035 or rng.random()>.68:continue
@@ -98,7 +107,7 @@ def contacts(imprint):
     for x,z,r,h in RESIDENCE:
         imprint(x,z,.32,.32,0.,253,1.36)
     for z in (-36.96,-42.59):
-        imprint(110.9,z,5.24,.41,0.,214,2.33)
+        imprint(114.15,z,5.24,.41,0.,214,2.33)
     for x,z,rx,rz,h in [
         (-281.66,-72.25,5.39,2.99,.46),(-186.,-110.1,4.22,1.29,2.47),
         (-175.42,-117.,4.24,2.18,4.2),(-249.87,-117.,4.24,2.18,4.2),

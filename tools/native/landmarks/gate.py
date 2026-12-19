@@ -1,4 +1,4 @@
-"""South gate sculpture, cut silver sheets over a rounded intersecting vault.
+"""South gate sculpture, cut silver sheets over a pointed intersecting vault.
 The video reconstruction is scale-free. One course is set by matching the
 original campus datum at the very tip, while retaining the original anchor.
 """
@@ -29,7 +29,7 @@ def shell():
         # Compound, more pronounced draw-in at the spring of the two side arches.
         return (.55+(W-.55)*((1-t)**1.80*.90+.10*(1-t)),
                 .398+(D-.398)*((1-t)**2.24*.84+.16*(1-t)),
-                .043+.056*(1-t)**1.75)
+                .078+.021*(1-t)**1.75)
     def contour(along,u,h,fold):
         w,d,slot=dims(h)
         if along==0:
@@ -39,7 +39,7 @@ def shell():
     def vertex(along,u,h,fold):return mirror(contour(along,u,h,fold))
     def baseHeight(t):
         # Intrados at the cut edge. The apex rises a little towards the centre.
-        return 2.51*sqrt(max(0,1-t*t))
+        return 3.063*sqrt(max(0,(1-t)*(1+.235*t)))
     # Split both returns on the same set of crease parameters. Extra
     # samples close to the foot keep the curve vertical at the spring.
     params=sorted({i/(2*n) for n in (7,10) for i in range(2*n+1)}|{.992,.9994})
@@ -85,7 +85,8 @@ def shell():
                     na,nb=normal(t,0),normal(t,1)
                     sa,sb=1-.17*f0,1-.17*f1
                     if j:
-                        rgb=PEARL if margin else tint(SILVER,1.02 if f0>f1 else .99)
+                        rgb=PEARL if margin else tint(SILVER,(1.02 if f0>f1 else .99)*(.945 if sx<0 else 1.))
+                        if not along and i==0:rgb=tint(rgb,.66)
                         body.face([p0,p1,b,a],SATIN if margin else STEEL,rgb,front,
                                   [n0,n1,nb,na],[sa,sb,sb,sa])
                     p0,p1,n0,n1=a,b,na,nb
@@ -105,7 +106,7 @@ def shell():
                 h=baseHeight(r)
                 a=contour(0,u,h,tooth(r,nx))
                 b=contour(1,v,h,tooth(r,nz))
-                c=(a[0],DECK+CROWN*sqrt(max(0,1-r*r)),b[2])
+                c=(a[0],DECK+CROWN*sqrt(max(0,(1-r)*(1+.235*r))),b[2])
                 return (a if not along else b),c
             def rib(r,t,k):
                 a,c=path(r)
@@ -140,7 +141,7 @@ def shell():
                 body.face([lip[0],topEdge[1],start],SATIN,SILVER,(-sx,0,0),ao=.7)
                 body.face([start,ridge[1],lip[-1]],SATIN,SILVER,(-sx,0,0),ao=.7)
             else:
-                body.face([topEdge[j],ridge[j],ridge[j+1],topEdge[j+1]],SATIN,SILVER,(-sx,0,0),ao=.74)
+                body.face([topEdge[j],ridge[j],ridge[j+1],topEdge[j+1]],SATIN,TRIM,(-sx,0,0),ao=.54)
         # Curved closures at the tip.
         center=mirror((.294,DECK+HEIGHT-.21,.20))
         for a,b in capX+capZ+[(ridge[-1],topEdge[-1]),(capZ[0][0],ridge[-1])]:

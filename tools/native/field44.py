@@ -91,6 +91,18 @@ def sculpture(S,key,parts,origin,low):
     for part,p0,faces in parts:
         if low and part not in KEEP[key]:continue
         pos=p0.copy()
+        if key=='nets':
+            # Keep the four side goals anchored to the original posts.
+            # The corners and roof stay fixed while the bag sags behind them.
+            x,y,z=pos.T
+            for side,cx,cz in [(1,349.002,-167.141),(1,349.254,-112.803),
+                               (-1,282.472,-112.411),(-1,282.724,-167.018)]:
+                subset=(abs(x-cx)<1.71)&(abs(z-cz)<2.85)
+                f=np.clip(side*(x-cx)/.713,0,1)
+                r=np.clip(y/1.914,0,1)
+                k=np.maximum(0,1-((z-cz)/2.804)**2)
+                x[subset]+=side*(f*k*(.341*np.sin(r*np.pi)+.05*np.sin(5*r*np.pi)))[subset]
+                y[subset]-=(k*f*r*.126)[subset]
         if key=='sport' and 16<=part<=18:
             faces=open_gates(pos,faces,part)
         if key=='sport' and part>=19:
@@ -218,6 +230,34 @@ def tennis(S,objects,add,data):
         name='fw44Tennis'+str(i)
         for low in (False,True):
             s=S()
+            # A single plane subdivided on painted lines, common to both
+            # detail levels. No overlapping green rectangle below the blue.
+            from survey_parts52 import tile,box
+            w,d=((7.62,17.87),(7.602,15.229))[i]
+            dx,dz=((-0.023,.002),(.029,.004))[i]
+            def divisions(limit,lines):
+                return sorted([-limit,limit]+[q+e for q in lines for e in (-.039,.039)])
+            xx=divisions(w,[-5.485,-4.115,0,4.115,5.485])
+            zz=divisions(d,[-11.885,-6.4,6.4,11.885])
+            for x0,x1 in zip(xx,xx[1:]):
+                for z0,z1 in zip(zz,zz[1:]):
+                    x,z=(x0+x1)*.5,(z0+z1)*.5
+                    blue=abs(x)<5.53 and abs(z)<11.93
+                    line=((x1-x0<.1 and (abs(x)>.1 or abs(z)<6.4))
+                          or (z1-z0<.1 and (abs(z)>11 or abs(x)<4.12)))
+                    color=('f2f3ea' if line else '316a98') if blue else '4c8053'
+                    tile(s,color,x+dx,.047,z+dz,x1-x0,z1-z0)
+            if i==1:
+                for j in range(10):
+                    z=-13.65+3.03*j
+                    box(s,'1f5141',-7.41,1.074,z,.038,1.813,3.012)
+                    box(s,'2d5146',-7.41,1.649,z-1.505,.072,3.24,.072)
+                    if not low:
+                        for n in range(23):
+                            box(s,'3e635c',-7.41,2.63,z-1.452+n*.13,.012,1.261,.011)
+                        for n in range(9):
+                            box(s,'355d51',-7.41,2.113+n*.136,z,.014,.014,3.015)
+                box(s,'2a5043',-7.41,3.256,-.025,.068,.063,30.33)
             for kind,pairs in data['furniture']:
                 if kind not in ('fence','net'):continue
                 a,b=np.array(pairs).T
@@ -225,6 +265,7 @@ def tennis(S,objects,add,data):
                 if abs(x)>10 or abs(z)>19:continue
                 dx,dz=(np.ptp(a)/2,0) if np.ptp(a)>np.ptp(b) else (0,np.ptp(b)/2)
                 net=kind=='net'
+                if not net and i==1 and abs(x+cx-266.62)<1.12 and dz>dx:continue
                 def p(u,h):
                     return (x+dx*u,h,z-dz*u)
                 def top(u):

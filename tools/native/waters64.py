@@ -26,6 +26,9 @@ def pond_step(offset):
 
 
 def heights(grid):
+    for i in range(-1256,-1163):
+        for j in range(-241,-229):
+            grid[i*8192+j]=48 if i<-1254 else 94
     for i in range(-988,-945):
         for j in range(-73,-3):
             v,d=local(i*.25,j*.25)
@@ -83,6 +86,8 @@ def ramp(S,put):
                 ribbon(v+.021,w-.021,d,d+.028,.008,'d6c7a9')
     for i in range(6):
         for j in range(6):s.disk('d6c7a9',*pt(5.26+.064*i,2.82+.064*j,.006),.018,.012,n=6)
+    stone=s
+    s=S()
     for d,start in ((2,4.49),(3.98,3.66)):
         for lo,hi in ((start,5.7),(5.7,13.86)):
             for h in (.61,.912):s.reed(ALU,pt(lo,d,h),pt(hi,d,h),.029)
@@ -93,11 +98,14 @@ def ramp(S,put):
         for j in range(8):
             def end(t):return pt(13.86+.151*sin(t),d,.761+.151*cos(t))
             s.reed(ALU,end(j*pi/8),end((j+1)*pi/8),.026)
+    put('fw68QuayRail',s,-241,-8,24)
+    s=S()
     for lo,hi,d in ((5.3,9.7,1.46),(9.7,13.6,1.46),(6.1,12.89,4.52)):
         x,_,z=pt(lo,d)
         u,_,w=pt(hi,d)
         hedge(s,(x,z),(u,w),.79,.585,round(lo*808))
-    put('fw64Ramp',s,-241,-8)
+    put('fw68QuayHedge',s,-241,-8,27)
+    put('fw64Ramp',stone,-241,-8,28)
 
 
 def gallery(S,put):
@@ -127,11 +135,17 @@ def gallery(S,put):
             s.reed(ALU,tip(i*pi/10),tip((i+1)*pi/10),.032)
     s.disk('a4aaa9',-227.48,2.392,53.13,.214,4.778,n=20)
     for x0,x1 in ((-222.26,-214.44),(-208.93,-191.31)):
+        hedge(s,(x0,52.487),(x1,52.487),.891,1.145,int(-x0))
         n=round((x1-x0)/1.48)
         for i in range(n):
             w=(x1-x0)/n
             x=x0+(i+.5)*w
-            box(s,'777569',x,.266,51.688,w-.006,.43,.526)
+            box(s,'777569',x,.266,51.786,w-.006,.43,.368)
+            for j in range(4):
+                y=.041+j*.105
+                quad(s,('909088','96968e','8a8b87','99988d')[j],
+                     [(x+u*(w-.007),h,51.602-h*.421) for u,h in
+                      [(-.5,y),(.5,y),(.5,y+.101),(-.5,y+.101)]],1.,True)
             for j in range(5):box(s,'724333',x,.502,51.48+j*.104,w-.012,.052,.098)
     put('fw64Corner',s,-210,52,26)
 
@@ -232,7 +246,9 @@ def gate(S,put,flat):
     put('fw64Gate',s,-358,-6,38)
     s=S()
     r=Drive()
-    stencil(s,r,r.at(-333,-23),-1)
+    # Three pairs of transverse slow lines end at s_crossing-6.656.
+    # The upstream roundel has a 1.594 m semi-axis on this same lane.
+    stencil(s,r,r.at(-333,-30)-9.6,-1)
     for z in (-21,-39):
         t=r.at(-333,z)
         x,_,z=r.pt(t,4.073,0)
@@ -268,13 +284,19 @@ def parking(S,put,flat):
             w=2.625-.066*max(0,5-i)**1.3
             box(s,'a7a799',x,.123,-164.32+i*.457,w,.183,.462)
             tile(s,'5d563f',x,.217,-164.32+i*.457,w-.246,.461)
-        hedge(s,(x,-163.67),(x,-159.69),1.925,.852,round(-x*31))
+        for lo,hi in ((-163.67,-162.215),(-161.46,-159.69)):
+            hedge(s,(x,lo),(x,hi),1.781,.792,round(-x*31+lo),('66722b','6a7d3d','879433','717b3e','718044','8b9e3f'))
+        s.disk('5b4d3a',x,.229,-161.834,.463,.043,n=16)
         tree(flat,x,-161.834,.967)
     for i in range(6):
         for j in range(10):
             tile(s,('aaa9a2','b4b3ab','bdbab1')[(j*i+j)%3],-262.991+i*.773+.287*(j%2),.089,
                  -164.255+.545*j,.765,.532)
-    box(s,PAVING,-264.26,.146,-158.79,27.222,.143,.214)
+    # Interrupt the raised kerb at the opening between the two planted islands.
+    for l,end in ((-277.871,-263.42),(-258.457,-250.649)):
+        box(s,PAVING,(l+end)*.5,.146,-158.79,end-l,.143,.214)
+    from detail67 import paving
+    paving(Plane(s,-261,-158.5,0,1),0,0,4.915,1.635,.089,.942,.268,True)
     for x in (-273.1,-257.16):lamp(s,x,-176.42)
     put('fw64Parking',s,-260,-166)
     s=S()
@@ -302,28 +324,14 @@ def parking(S,put,flat):
     s.disk('bf4937',x+2,.751,z,.174,.138,.071,n=12)
     s.reed('93392c',(x+2,.523,z-.224),(x+2,.523,z+.224),.086)
     put('fw64Bays',s,-261,-152)
-    # Transplant trees within drive and stall outlines with their companion details.
-    moves={}
-    for row in flat['canopy1']:
-        x,_,z,*_=row
-        if -373<x<-334 and -9.96<z<-2.03:
-            moves[x,z]=(x,-14.29 if x<-355 else 1.39)
-    for key,rows in flat.items():
-        if key.startswith(('canopy','fw42Ring','fw43Root','fw43Grille','fw42Light')):
-            for x,_,z,*_ in rows:
-                v,d=local(x,z)
-                if 4.3<v<14.58 and 1.87<d<4.08:
-                    moves[x,z]=(x+(1.251-d)/R,z-RIVER*(1.251-d)/R)
-    for name,rows in flat.items():
-        if not name.startswith('canopy'):continue
-        for x,_,z,*_ in rows:
-            if -278<x<-243 and -176<z<-158.1 and x not in ISLANDS:
-                moves[x,z]=(x,-177.47 if z<-166 else -158.22)
-            if -276<x<-246 and -150<z<-145.55:moves[x,z]=(x,-144.44)
-    for name,rows in flat.items():
-        if name.startswith(('canopy','fw42Ring','fw43Root','fw43Grille','fw42Light')) or name in ('fwLime','fwFineTree','fw50Wash','ginkgo','grass'):
-            for p in rows:
-                if (p[0],p[2]) in moves:p[0],p[2]=moves[p[0],p[2]]
+    from clearance67 import discard_sites
+    def blocked(x,z):
+        if -373<x<-334 and -9.96<z<-2.03:return True
+        if -278<x<-243 and -176<z<-158.1 and x not in ISLANDS:return True
+        if -276<x<-246 and -150<z<-145.55:return True
+        v,d=local(x,z)
+        return 4.3<v<14.58 and 1.87<d<4.08
+    discard_sites(flat,blocked)
 
 
 def install(S,put,flat):
@@ -340,19 +348,23 @@ def shore(S,put):
     s=S()
     for j in range(6):
         x=-212.74+j*4.945
-        box(s,'777671',x,-.047,-28.846,4.914,.285,.153)
+        box(s,'636561',x,-.095,-28.846,4.914,.391,.211)
         for z in (-28.566,-24.145):box(s,'5c5e58',x,-.442,z,.302,.642,.352)
     for q in (-1,1):
         a=Plane(s,-200.09+10.589*q,-15.78,q,0)
         a(0,3.867,.043,12.086,.229,.181,'d1d3cb')
+        for j in range(39):a(-5.896+.31*j,5.12,.027,.019,.421,.037,'4c5352')
         for u in (-5.96,-2.98,0,2.98,5.96):
             a(u,2.223,.025,.132 if u else .197,3.364,.117,'b9bdb9')
-        a(0,.515,.11,12.184,.134,.224,'888781')
-        a(0,.394,.091,12.135,.106,.177,'384346')
+        a(0,.515,.11,12.184,.082,.194,'888781')
+        a(0,.422,.091,12.135,.049,.154,'384346')
         a=Plane(s,-200.09,-15.78+q*6.228,0,q)
         for i in (-1,0,1):
             mid=i*5.259
             a(mid,3.416,0,3.824,.08,.096,'b7c3bf')
+            a(mid,3.094,0,3.463,.052,.087,'858a8a')
+            for side in (-1,1):
+                a.line('bfc1bb',(mid,4.769,.032),(mid+side*.519,4.203,.032),.022)
             for k in range(14):
                 def p(t):return (mid+t*1.977,3.51+1.425*(1-t*t),.012)
                 a.line('9baba8',p(k/7-1),p((k+1)/7-1),.044)
@@ -384,13 +396,15 @@ def shore(S,put):
             x=-211.535+q*5.115
             for i in (-1,1):
                 for j in (-1,1):
-                    s.reed('84735e',(x+i*.819,.655,z+j*.788),(x+i*.067,1.978,z+j*.084),.038)
+                    s.reed('777975',(x+i*1.092,.655,z+j*1.061),(x+i*.083,2.641,z+j*.081),.031)
                 box(s,'6c675b',x+i*1.968,.388,z,.062,.323,3.886)
+            s.disk('343734',x,2.652,z,.168,.097,n=12)
             for j in range(7):
                 box(s,'8e8b7c',x-1.749+.491*j,.387,z+1.945,.022,.42,.034)
     for i in range(9):
         z=-58.8+i*2.03
         tile(s,'797d78',-211.45,.221,z,5.512,.214)
+    wood=S()
     # Transverse flights run out from the central axis between the wells.
     for q in (-1,1):
         for i,(a,b) in enumerate(((0,2.89),(2.89,3.51),(3.51,4.13))):
@@ -405,12 +419,13 @@ def shore(S,put):
             x=-211.535+q*5.115
             box(s,'979384',x-q*1.915,.447,z,.198,.463,3.419)
             for j in range(5):
-                box(s,'693e2a',x-q*(1.801+j*.092),.711,z,.086,.074,3.397)
+                box(wood,'693e2a',x-q*(1.801+j*.092),.711,z,.086,.074,3.397)
     for j in range(40):
         for k in range(3):
             tile(s,('afa99e','b7b3a8','b3afa5')[(j*7+k)%3],-211.45+(k-1)*.914,
                  .066,-85.193+j*.618,.908,.612)
-    put('fw64North',s,-211,-65)
+    put('fw64North',s,-211,-65,28)
+    put('fw68Seats',wood,-211,-51,25)
     s=S()
     for i in range(50):
         x=-182.77+i*.616

@@ -170,8 +170,11 @@ def trail(S,side,begin,end,low):
         quad(s,rng.choice(PLANKS),q)
         if not low:
             t=(w+v)/2
-            for j in range(rng.randrange(2,7)):
-                h=rng.choice([rng.uniform(-.94,.94),rng.choice([-.858,.858])+rng.uniform(-.14,.14)])
+            h=rng.uniform(-.28,.05)
+            quad(s,'93745f',[at(t-.018,h,DECK+.001),at(t+.018,h,DECK+.001),
+                            at(t+.009,h+.488,DECK+.001),at(t-.015,h+.579,DECK+.001)])
+            for j in range(rng.randrange(1,5)):
+                h=rng.uniform(-.89,.89) if rng.random()<.081 else rng.choice([-.853,.853])+rng.uniform(-.119,.119)
                 leaf(s,rng,path(t,side)+h,DECK+.0025,rng.uniform(v,w))
     def guard(posts):
         for x,v in posts:
@@ -290,7 +293,6 @@ def install(S,objects,add,layout,data):
     add(pair('Verge',verge,27),*ORIGIN,1.,ANGLE)
     stone=pair('Rock',rock,24)
     leafage=pair('Roots',roots,27)
-    displaced=[]
     def zone(u,v):
         return -86<v<111 and (bank(v,-1)-1.8<u<bank(v,1)+1.8 or
             (-10.89<u<15.1 and abs(v)<2.34) or any(
@@ -301,39 +303,25 @@ def install(S,objects,add,layout,data):
             x,y,z,k,a=r
             u,v=local(x,z)
             if x< -285 and 7<z<217 and (zone(u,v) or (13.72<u<20.08 and -54<v<57)):
-                if label.startswith('canopy'):displaced.append((label,k,a))
                 continue
             kept.append(r)
         flat[label][:]=kept
-    # Put crowns on the bank, with stem clearances on both paths.
-    trunks=[(r[0],r[2]) for key,rows in flat.items() if key.startswith('canopy') for r in rows if r[0]<-278.]
-    def plant(key,u,v,k,a):
-        x,z=world(u,v)
-        if key=='canopy1' and z>=95.93:key='canopy3'
-        if zone(u,v) or any((X-x)**2+(Z-z)**2<10.14 for X,Z in trunks):return False
-        if u>11.51:return False
-        trunks.append((x,z))
-        add(key,x,z,k,a)
-        if rng.random()<.69:add('fwLime',x,z,min(k,1.),a)
-        return True
-    for i in range(125):
-        side=(-1,1)[i%2]
-        v=-72+3.31*(i//2)+rng.uniform(-1.62,1.62)
-        u=bank(v,side)+side*rng.uniform(3.04,6.3)
-        if displaced:
-            name,k,a=displaced[-1]
-            if plant(name,u,v,min(1.244,k),a):displaced.pop()
-        else:plant(rng.choice(['canopy0','canopy5','canopy6','canopy3']),u,v,rng.uniform(.89,1.32),rng.uniform(0,6.28))
+    # Keep the surveyed roots. Do not refill the cleared creek or put the
+    # displaced trees into random positions up and down the footpath.
     for side in (-1,1):
         for i in range(90):
             v=-78+i*1.983
             u=bank(v,side)
             if abs(v)<2.61:continue
             near=any(h==side and start<v<end for h,start,end in PATHS)
-            if rng.random()>(.325 if near else .101):
+            if rng.random()>(.84 if near else .436) and not (side>0 and 3.81<v<10.33):
                 t=u+side*rng.uniform(-.29,.098)
                 if near and abs(path(v,side)-u)<.94:t-=side*.547
-                add(stone,*world(t,v),rng.uniform(.75,1.224),ANGLE+rng.uniform(-.207,.207))
+                size,yaw=rng.uniform(.75,1.224),ANGLE+rng.uniform(-.207,.207)
+                # Full side landing including the reach of the end boulders.
+                if side>0 and 3.81<v<10.33:size=min(size,.38)
+                if side>0 and 3.81<v<10.33:t=1.897
+                add(stone,*world(t,v),size,yaw)
             if near or rng.random()<.431:
                 t=u+side*(1.909 if near else .287)
                 if not near or abs(t-path(v,side))>1.39:
@@ -344,21 +332,11 @@ def install(S,objects,add,layout,data):
         for u in (10.03,12.64):
             add('v38Hedge',*world(u,side*1.62),.816,ANGLE+(.014 if u<10 else 0.))
             add('v38Ground',*world(u,side*2.26),1.216,ANGLE)
-    for i in (-1,1):
-        add('fw42Light',*world(8.97*i,i*2.28),.675,ANGLE)
     for i in range(10):
         v=-48.+11.*i
         if abs(v)<3.:continue
         add('v38Hedge',*world(12.84,v),.948,ANGLE-pi*.5)
         add('v38Ground',*world(12.81,v+2.4),1.08,ANGLE-pi*.5)
-    # Thinner shade trees staggered behind the waterside ground cover.
-    for side in (-1,1):
-        for i in range(14):
-            v=rng.uniform(4.2,6.1)*i-36
-            u=path(v,side)+side*rng.uniform(2.61,3.82)
-            if abs(v)<4.35 or u>11.9:continue
-            if plant(rng.choice(['canopy5','canopy3','canopy0']),u,v,rng.uniform(.77,.99),rng.random()*6.28):
-                add('v38Ground',*world(u,v),1.18,ANGLE-pi*.5)
     clear_planting(flat,objects)
     data["lakeshore42"]["instances"]={key:len(v) for key,v in flat.items() if key.startswith("fw42")}
     data['vegetation38']['crownCounts']=[len(flat['canopy'+str(i)]) for i in range(7)]
