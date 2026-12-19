@@ -56,6 +56,40 @@ def heights(grid):
         for i in range(-797,-781):
             grid[i*8192+j]=min(530,max(111,111+(j+101)*55))
 
+def clear_forecourt(doc,raw):
+    # E11 and E20. This layer predates the four stone wells. Its
+    # integrated post, inset lights and raised planting lips are not
+    # instances in the furniture list. Trim their triangles on export.
+    removed=0
+    for name in ('Terrace','Lantern'):
+        node,=[n for n in doc['nodes'] if n['name']==name]
+        part,=doc['meshes'][node['mesh']]['primitives']
+        a=doc['accessors'][part['attributes']['POSITION']]
+        view=doc['bufferViews'][a['bufferView']]
+        assert a['componentType']==5126 and a['type']=='VEC3'
+        pts=np.ndarray((a['count'],3),'<f4',raw,
+            8+view.get('byteOffset',0)+a.get('byteOffset',0),strides=(view.get('byteStride',12),4))
+        idx=doc['accessors'][part['indices']]
+        iv=doc['bufferViews'][idx['bufferView']]
+        assert idx['componentType']==5123 and 'byteStride' not in iv
+        faces=np.ndarray((idx['count']//3,3),'<u2',raw,
+                         8+iv.get('byteOffset',0)+idx.get('byteOffset',0))
+        x,y,z=pts.T
+        if name=='Terrace':
+            lamp=(abs(x+214.2)<.16)&(abs(z+44.85)<.16)&(y>=.364)
+            old_lips=(x>-214.97)&(x<-207.88)&(z>-56.61)&(z<-44.13)&(y>.216)&(y<.368)
+            retire=lamp|old_lips
+        else:
+            retire=(x>-224)&(x<-198)&(z>-58)&(z<-42)
+        mask=retire[faces].all(axis=1)
+        if not mask.any():raise ValueError('missing E11 geometry: '+name)
+        keep=faces[~mask]
+        removed+=len(faces)-len(keep)
+        faces[:len(keep)]=keep
+        idx['count']=int(keep.size)
+    return removed
+
+
 def trim(doc,raw):
     """Shorten two returns on the generated glTF only, retaining the lintel.
     The archived source layer, indices, normals and other facades are intact.

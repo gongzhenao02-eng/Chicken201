@@ -13,14 +13,13 @@ def academic(S,put):
     put('fw67Academic',s,a.x,a.z)
     s=S()
     a=Plane(s,-74.16,75.36,0,1)
-    blades(a,-7.145,.62,3.261,3.882,.297,4965,.645)
-    hedge(s,(-82.84,73.09),(-79.92,73.09),.649,.951,4965)
-    racks(a,-11.21,3.628,6)
-    for h in (.56,.895):
-        a.line(STEEL,(-5.47,.64+h,-1.11),(-5.47,.64+h,.021),.024)
-        a.line(STEEL,(-5.47,.64+h,.021),(-5.47,.04+h,2.804),.024)
-    for v,y in [(-1,.64),(.02,.64),(1.42,.34),(2.81,.04)]:
-        a.line(STEEL,(-5.47,y,v),(-5.47,y+.895,v),.024)
+    blades(a,-8.19,.82,1.47,2.538,.279,4965,.645)
+    racks(a,-11.21,3.628,3)
+    # Narrow masonry courses at the planter end adjoining the ramp.
+    for j in range(4):
+        a(-8.19,.119+j*.137,2.188,1.744,.129,.034,'b9b2a4')
+        for q in (-1,1):
+            a(-8.19+q*.421+.163*(j%2),.119+j*.137,2.207,.009,.127,.012,'847f77')
     put('fw67SouthGarden',s,-81,76)
     s=S()
     a=Plane(s,-109.64,21.84355,-1,0)
@@ -56,18 +55,28 @@ def innovation(S,put):
         s=S()
         a=Plane(s,-149.547,z,0,normal)
         a(0,15.763,.539,15.667,.265,.127,'353938')
-        for h in (5.241,9.568):
-            a(0,h,.47,15.49,.164,.092,'c9cac6')
-        for x in (-6.36,-3.18,0,3.18,6.36):
-            a(x,10.192,.437,.057,11.144,.067,'465051')
-        for h in (5.467,9.758,13.607):
-            for j in range(3):
-                a(0,h+.11*j,.405,15.16-.718*j,.068,.022,'394746')
+        # The structural members and slab edges are behind the glass
+        # in frontage66. Keep the weather seal on the outside.
+        for q in (-1,1):
+            a(.37*normal+q*7.926,10.011,.437,.072,11.469,.075,'394447')
         if normal>0:
             for j in range(15):
                 for i in range(21):
                     if (i-10)**2+(j-7)**2<9:continue
-                    a(6.189+i*.084,1.525+j*.094,.396,.024,.024,.012,'dfdfd9')
+                    a(6.189+i*.084,1.525+j*.094,.491,.019,.019,.009,'d5d7cf')
+            a(0,3.697,.941,10.381,.052,.411,'614839')
+            # 0881. Silhouette on the fixed pane right of the sliding doors.
+            for line in (
+                [(-.77,.09),(-.49,.16),(-.39,.22),(-.3,.234),(-.18,.193),(-.097,.103),
+                 (.204,.034),(.589,-.12),(.662,-.165),(.272,-.14),(.17,-.23),
+                 (-.087,-.244),(-.265,-.152),(-.316,.031),(-.404,.102),(-.77,.09)],
+                [(-.181,.025),(.013,-.101),(.496,-.112)],
+                [(.037,-.214),(.018,-.323),(.103,-.451)],
+                [(.165,-.202),(.188,-.371),(.143,-.463)]):
+                for (u,y),(v,h) in zip(line,line[1:]):
+                    a.line('f4f2e6',(7.017+u,2.268+y,.518),(7.017+v,2.268+h,.518),.009,5)
+            text(a,7.016,2.985,.518,'Save',.546,.164,'ebebe6')
+            text(a,7.016,2.778,.518,'Birds',.582,.158,'ebebe6')
         put('fw67Atrium'+face,s,a.x,a.z,38)
     s=S()
     from studio53 import Study
@@ -98,6 +107,17 @@ def innovation(S,put):
 
 
 def library(S,put):
+    # D13. Re-glaze only the opaque intermediate spandrels on the
+    # north side. 44 modules, preserving the aluminium dividing posts.
+    s=S()
+    north=Plane(s,90.18,28.34,0,-1)
+    pitch=65.76/44
+    for j in range(44):
+        u=(j-21.5)*pitch
+        north(u,13.193,.032,pitch-.031,.876,.054,'587485')
+        north(u,13.193,.078,pitch-.019,.049,.063,'a8adae')
+        north(u+pitch*.5,13.193,.096,.055,.879,.061,'989e9f')
+    put('fw67ReadingLights',s,90,28,38)
     for i,(x,z,nx,nz,w) in enumerate(((40.47,52.86,-1,0,44),(121.1,51.88,1,0,45),
                                     (85,77.31,0,1,64),(83,28.31,0,-1,62))):
         s=S()

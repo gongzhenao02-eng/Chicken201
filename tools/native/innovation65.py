@@ -203,13 +203,16 @@ def back(S,put):
             box(s,'769291',(lo+hi)/2,TOP+1.059,z,hi-lo,.017,.022)
             for x in (lo+.17,hi-.17):box(s,METAL,x,TOP+.089,z,.079,.178,.089)
     box(s,'454848',-149.547,TOP+.009,115.03,9.64,.018,1.21)
-    for j in range(14):tile(s,'626461',-149.547,TOP+.02,114.48+j*.085,9.57,.024)
+    for j in range(14):tile(s,'525555',-149.547,TOP+.02,114.48+j*.085,9.57,.016)
     # Coping and vertical granite joints on the exposed pond-facing ends.
     for x0,x1 in ((LEFT.x,BRIDGE.x-2.8),(BRIDGE.x+2.8,RIGHT.x)):
         n=round((x1-x0)/1.05)
         for i in range(n):
             x=x0+(x1-x0)*(i+.5)/n
-            box(s,'a7a8a2',x,.31,BRIDGE.z,.99*(x1-x0)/n,.472,.067)
+            # 0916: slightly recessed plinth beneath a projecting bridge beam.
+            box(s,'4f5452',x,.122,BRIDGE.z+.093,(x1-x0)/n,.225,.17)
+            box(s,'959691',x,.364,BRIDGE.z,(x1-x0)/n-.012,.307,.105)
+            box(s,'656966',x,.218,BRIDGE.z+.018,(x1-x0)/n-.012,.041,.109)
             box(s,'c4c3bc',x,.543,BRIDGE.z,(x1-x0)/n-.009,.064,.152)
     put('fw65Bridge',s,-149,113,28)
     put('fw65Glass',panes,-149,111,38)
@@ -325,6 +328,10 @@ def east(S,put):
         for i in range(22):
             a(u,.108+i*.041,1.692,.206,.008,.014,'94928d')
             a(q*1.177,.108+i*.041,-.394,.012,.008,4.15,'94928d')
+        # End joints turn the grooved finish around the two cheeks.
+        for j in range(4):
+            a(q*1.177,.526,.996-j*1.071,.013,1.021,.016,'85857f')
+            a(u,1.098,1.156-j*1.071,.246,.005,.014,'8c8c83')
         rail(a,q*1.049,f.length,f.slope)
     for i in range(10):
         z=-2.5-i*.5

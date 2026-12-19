@@ -168,6 +168,7 @@ def adjust_shore(pack,rules):
     rest=bytearray(blob[n+20:])
     import waterfront45
     waterfront45.trim(doc,rest)
+    rules['shore']['triangles']-=waterfront45.clear_forecourt(doc,rest)
     meta=json.dumps(doc,separators=(",",":")).encode()
     meta+=b" "*(-len(meta)%4)
     raw=struct.pack('<4sIII4s',b'glTF',2,20+len(rest)+len(meta),len(meta),b'JSON')+meta+rest
@@ -504,11 +505,14 @@ def rear(S,far,service=False):
             base=2.939 if service and j in (1,2) else .19
             quad(s,'b3b9ba',[p(u,base),p(u,5.76),p(v,5.76),p(v,base)],.97 if u else .84,True)
             if not far:
-                s.reed('798282',p(u,base),p(v,5.76),.013,4)
+                s.reed('929691',p(u,base),p(u,5.76),.009,4)
                 s.reed('858988',p(u,2.94),p(v,2.94),.017,4)
             if base>2:
                 # Fold a sloped soffit under each lifted perforated panel.
                 quad(s,'858a8a',[p(u,base),p(v,base),(-.121,base,a+v),(-.121,base,a+u)],.77,True)
+                if not far:
+                    s.disk('414647',.584,base-.031,a+(u+v)/2,.108,.049,n=10)
+                    s.disk('ece6d2',.584,base-.059,a+(u+v)/2,.073,.012,n=10)
         if not far:
             s.reed('818889',p(0,.12),p(0,5.74),.032,5)
         if base<1:box(s,'555c61',.31,.14,a+2.125,.43,.28,4.246)

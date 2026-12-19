@@ -6,7 +6,7 @@ from campus55.form import Design
 def face(s,i,far):
     # Inner side of the walk opens onto the tier stairs. Never cap an aisle.
     box(s,'c1bfaf',-5.63,.955,0,3.08,1.91,14.91)
-    box(s,'d4d0c4',-5.63,1.915,0,3.14,.04,14.94)
+    box(s,'a6a59f',-5.63,1.915,0,3.14,.04,14.94)
     box(s,'d4d1cc',1.36,1.993,0,10.99,.154,16.99)
     box(s,'aaaba8',5.94,6.387,0,.34,1.19,16.98)
     box(s,'233666',5.757,6.437,0,.033,.93,16.985)
@@ -41,6 +41,12 @@ def face(s,i,far):
     from wayfinding67 import logo,text
     for j in (-4.7,4.7):logo(a,j,6.438,-12.914,.527,True)
     text(a,0,6.437,-12.912,'DUKE KUNSHAN',3.041,.364)
+    if i==0:
+        # A06: raised G and the side-on G01 share one corner.
+        text(a,-6.974,2.221,-3.038,'G',.207,.232,'292d31')
+        side=Plane(s,0,-7.491,0,-1)
+        side(3.62,2.231,0,.368,.17,.025,'ede9e0')
+        text(side,3.62,2.231,.019,'G01',.294,.121,'263947')
     if i==1:
         text(a,6.984,2.219,-3.044,'E',.186,.23,'343738')
         side=Plane(s,0,7.49,0,1)
@@ -60,7 +66,13 @@ def face(s,i,far):
                 box(s,'ebe5d2',x,top+.208,z,.132,.05,.159)
         s.reed('bdbcb2',(-4.107,3.091,z),(5.527,6.998,z),.09,6)
         s.reed('656c6a',(-4.062,2.866,z*1.026),(5.395,6.668,z*1.026),.038,6)
-    for j in range(12):tile(s,'959990',-5.424,1.942,(j-5.5)*1.24,2.22,.012)
+    for j in range(4):tile(s,'858781',-5.424,1.94,(j-1.5)*3.73,2.22,.008)
+    # 0007–0008. Staining follows the tie holes and coping joints.
+    for j in (-5,-3,1,4):
+        u=j*1.277+.31
+        a(u,1.43,.016,.016,.125,.004,'aaa79f')
+        a(u,1.51,.019,.027,.024,.005,'555753')
+        a(u-.31,1.812,.013,.031,.129,.006,'a8a89e')
 
 def portal(s):
     a=Design(s,(-5.53,0,-1,0),'event','','',None)
@@ -153,7 +165,7 @@ def install(S,put,flat):
     put('fw61Gate',s,365,-140)
     # Inset service doors, their lamps, the hedge at the rear of the stand.
     s=S()
-    for z0,z1 in ((-193,-189.53),(-181.74,-176)):
+    for z0,z1 in ((-193,-189.53),(-181.74,-176),(-175.96,-175.21),(-165.77,-161.91)):
         hedge(s,(379.22,z0),(379.22,z1),.64,.627,3643)
     for q in (-1,1):
         box(s,'535e62',379.09,.445,-160.24+q*1.27,4.84,.853,.139)

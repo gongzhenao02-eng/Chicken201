@@ -76,7 +76,7 @@ layout=d['iris']['campus']
 for name in d['relief36']:
     assert name in spec and name.removeprefix('far') in layout,name
     assert 0<iris['accessors'][spec[name]['attributes']['POSITION']]['count']<65536
-for prefix,expected in [('fwScreen',6),('fwScoot',77),('fwShelter',7),('fwCycleRoof',11),('fwFineReveal',2536),
+for prefix,expected in [('fwScreen',6),('fwScoot',80),('fwShelter',7),('fwCycleRoof',11),('fwFineReveal',2536),
                         ('fwFluted',4),('fwCrownSteps',1),('fwRedEntry',7),('fwStandStair',2)]:
     assert sum(len(v) for key,v in layout.items() if key.startswith(prefix))==expected,prefix
 print('PASS 52 survey anchors, 6 stepped aisles, 2 side flights, terrace, dome,',count,'path samples and',len(d['relief36']),'mesh slots')

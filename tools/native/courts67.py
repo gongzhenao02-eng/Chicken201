@@ -31,7 +31,25 @@ def media(a):
 def lounge(a,name,w):
     # One recessed curtain behind the folded red return. Four lites.
     span=w-.28
-    curtain(a,0,.829,span,4,[5.283,9.42,13.74,18.031,22.031],'969a99')
+    # B01, B04, B06. Model each pane once. The light grey spandrels
+    # stop at the three continuous vertical mullions, behind their caps.
+    levels=(5.283,9.42,13.74,18.031,22.031)
+    pitch=span/4
+    for j in range(5):
+        u=(j-2)*pitch
+        a(u,13.657,.845,.071,16.748,.143,'374853')
+        a(u,13.657,.924,.044,16.748,.032,'b3b9b9')
+        if j==4:break
+        u+=pitch*.5
+        for k,(lo,hi) in enumerate(zip(levels,levels[1:])):
+            a(u,(lo+hi)/2,.829,pitch-.057,hi-lo,.055,
+              ('627d8c','688392','718c99','7d959d')[k])
+            if k:
+                a(u,lo-.257,.864,pitch-.067,.472,.013,'91a7ad')
+                a(u,lo-.531,.864,pitch-.067,.037,.017,'4e676e')
+            # Narrow interior guard visible through the lower pane.
+            a(u,lo+.982,.866,pitch-.075,.029,.01,'9aaeb1')
+            for q in (-1,1):a(u+q*pitch*.392,lo+.491,.865,.017,.982,.01,'76919a')
     for q in (-1,1):
         u=q*(w/2+.061)
         a(u,13.517,-.868,.46,17.922,4.176,'99222d')
@@ -40,8 +58,8 @@ def lounge(a,name,w):
         a(u+q*.288,13.511,-2.937,.123,17.647,.186,'2f3c43')
     for i in range(3):
         y=9.285+4.307*i
-        a(0,y,.863,span,.091,.028,'89969a')
-        a(0,y-.055,.887,span,.026,.027,'484d51')
+        a(0,y,.886,span,.061,.028,'89969a')
+        a(0,y-.045,.887,span,.022,.027,'484d51')
         for j in range(4):
             x=span*(j-1.5)/4
             for k in range(3):
@@ -156,17 +174,20 @@ def landscape(S,put,flat):
             a=Plane(s,x,z,1,0)
             for j in range(11):
                 d=w*((j+.5)/11-.5)
-                paving(a,0,d-.316,l,w/11-.632,.074,1.42,.853,c='bebdb8')
-                paving(a,0,d+(w/11-.632)/2,l,.632,.074,1.42,.632,c='666668')
+                width=.904
+                paving(a,0,d-width/2,l,w/11-width,.074,1.42,.788,c='cbc9c3')
+                paving(a,0,d+(w/11-width)/2,l,width,.074,1.42,.452,c='49494b')
             # Keep continuous walking space under both cantilevers.
             for q in (-1,1):
                 a(q*(l*.5-.16),.081,0,.31,.014,w,'777775')
             put('fw67Stripes1',s,x,z,58)
             continue
         paving(a,0,0,w,l,.063,1.316,.674)
-        for j in range(6):
-            d=(j-2.5)*l/6
-            for m,v in ((-.35,.296),(.076,.054),(.183,.041)):tile(s,'525456',x,.07,z+d+m,w,v)
+        # B05 / B14: one broad dark strip with a narrow pair beside it.
+        for j in range(5):
+            d=(j-2)*l/5
+            for m,v in ((-.315,.583),(.211,.104),(.492,.117)):
+                tile(s,'414346',x,.071,z+d+m,w,v)
         for q in (-1,1):
             a(q*(w/2-.185),.073,0,.37,.011,l,'717273')
             a(q*(w/2+.31),.261,0,.535,.477,l*.521,'959489')
@@ -262,3 +283,12 @@ def install(S,put,flat,data):
     portals(S,put,flat,data)
     landscape(S,put,flat)
     community(S,put)
+    # B13: inset the vision glass behind the existing fw55EastLink
+    # aluminium caps. Its stone piers, deck and soffit stay opaque.
+    s=S()
+    a=Plane(s,-175.42,-117.46,-1,0)
+    for j in range(12):
+        u=(j-5.5)*1.376
+        for lo,hi in ((4.742,6.919),(6.967,7.971)):
+            a(u,(lo+hi)/2,1.928,1.334,hi-lo,.041,'536f80')
+    put('fw67LinkVision',s,-175.42,-117.46,38)

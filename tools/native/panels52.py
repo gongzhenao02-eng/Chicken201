@@ -92,6 +92,9 @@ def metadata():
 
 def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
     """A single recessed bank. Depth is outward from the wall datum."""
+    # IMG_4979. The manual and sliding leaves meet the same soffit.
+    # Keep the north entrance on its own survey.
+    if key=='ibS':h=top
     panes=list(BANKS[key].spans(width,centre))
     add(centre,(top+base)/2,depth-.091,width+.045,top-base,.073,SEAL)
     add(centre,base+.008,depth+.033,width+.054,.037,.248,STEEL)
@@ -125,6 +128,12 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
         if key in ('lake','west','red','dorm','corner','gym','court'):
             gap=.091 if fixed else .205
             add(u,base+1.14,d+.038,w-gap,.043,.013,FILM)
+        if key=='ibS':
+            add(u,base+1.159,d+.036,w-(.092 if fixed else .213),.061,.012,'919b99')
+            if k==7:
+                for j in range(4):
+                    add.line(CAP,(u+(j-1.5)*.131,base+1.482,d+.038),
+                             (u+(j-1.5)*.131,base+1.482,d+.049),.045,12)
         if k==len(panes)-1:
             add(x+w,(base+top)/2,depth+.031,.108,top-base,.167,SEAL)
             add(x+w,(base+top)/2,depth+.129,.093,top-base,.038,CAP)
@@ -156,6 +165,7 @@ def fittings(add,key,width,base,h,depth,centre=0.):
         # Long pulls occur only on the manual doors. Use two stand-offs
         # and a dark inner strip, without a second handle over the glass.
         lo,hi=(.315,2.181) if key in ('west','lake','pool','ibS','ibN','passage') else (.634,1.514)
+        if key=='ibS':lo,hi=.184,h-base-.172
         for y in (lo+.131,hi-.131):
             add(u,base+y,depth+.163,.054,.044,.136,STEEL)
         add(u,base+(lo+hi)/2,depth+.224,.046,hi-lo,.057,'eef0ea')

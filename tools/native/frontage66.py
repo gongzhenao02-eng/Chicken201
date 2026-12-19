@@ -111,10 +111,35 @@ def atrium(S,put):
             w=2.21+q*mid
             curtain(a,q*(5.76+w*.5),.339,w,2,[grade,head],'888c8b')
             a(q*5.81,grade+1.77,.456,.088,3.55,.224,REVEAL)
-        curtain(a,mid,.356,15.956,10,[head,5.31,8.62,9.61,12.53,13.49,16.22],'999e9d')
+        # C09 / C11. A recessed light well behind one transparent pane.
+        # Fit the reveals in the gap before the imported atrium shell.
+        glass=S()
+        levels=(head,5.31,8.62,9.61,12.53,13.49,15.79)
+        width=15.956
+        for level,(lo,hi) in enumerate(zip(levels,levels[1:])):
+            lit=level in (1,3)
+            a(mid,(lo+hi)/2,-.093,width,hi-lo,.064,'4a5255' if not lit else '677479')
+            if lit:
+                # Opposite light, jambs, and the exposed slab edge below.
+                opening=width*(.691 if level==1 else .773)
+                a(mid,(lo+hi)/2,-.041,opening,hi-lo-.65,.033,'c2cfcc')
+                for j in range(-6,7):
+                    a(mid+j*opening/12,(lo+hi)/2,.016,.082,hi-lo-.37,.061,'455358')
+                for q in (-1,1):
+                    a(mid+q*(opening/2+.246),(lo+hi)/2,.081,.489,hi-lo,.313,'404b51')
+                for j in range(-5,6):
+                    a(mid+j*1.016,hi-.383,.179,.103,.195,.449,'3c4548')
+                a(mid,hi-.172,.089,width,.271,.316,'303b3e')
+                a(mid,lo+.141,.164,width,.236,.361,'a9b2b1')
+                a(mid,lo+.298,.184,width,.057,.382,'3c484d')
+                a(mid,lo+.84,.244,width,.037,.039,'5a6366')
         for j in range(11):
-            a(mid+(j-5)*1.594,10.162,.506,.042,12.04,.153,'bfc1bc')
-        for h in (5.30,8.62,12.52,16.17):a(mid,h,.483,15.96,.069,.165,'b1b6b2')
+            a(mid+(j-5)*width/10,10.158,.506,.062,12.024,.153,'aeb6b7')
+        for h in levels:
+            a(mid,h,.484,width,.073,.127,'a2aaab')
+        quad(glass,'9badb6',[a.p(mid+u*width/2,h,.451)
+             for u,h in ((-1,head),(1,head),(1,15.79),(-1,15.79))])
+        put('fw67GuardAtrium'+tag,glass,a.x,a.z,38)
         for j in range(6):
             a(mid,15.875,1.1+j*.66,15.86,.036,.054,'474844')
         a(mid,16.495,1.97,16.32,.563,5.6,'d9d8cf')

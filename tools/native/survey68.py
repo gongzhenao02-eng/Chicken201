@@ -103,7 +103,10 @@ def setbacks(doc,raw,n):
         bank=name=='SC | East hall frame | projecting blade banks'
         side=name and name.startswith('VC | Limestone |')
         belt=name=='SC | Concourse | projecting architectural belt'
-        if not (name in cuts or bank or side or belt):continue
+        strip=name in ('SC | Concourse | ceiling lights behind glass',
+                       'SC | Upper halls | ceiling lights behind glass')
+        colonnade=name=='SC | West forecourt | slender colonnade'
+        if not (name in cuts or bank or side or belt or strip or colonnade):continue
         for prim in meshes[node['mesh']]['primitives']:
             idx=prim['attributes']['POSITION']
             if uses[idx]!=1:raise ValueError('shared geometry: '+name)
@@ -115,7 +118,17 @@ def setbacks(doc,raw,n):
             origin=np.array(node.get('translation',[0.]*3))
             w=p*scale+origin
             x,y,z=w.T
-            if name in cuts:
+            if colonnade:
+                # 0334-0336. Only the three end supports lie in the
+                # parking recess. Carry them behind its stone lining.
+                z[x>316.45]-=1.74
+            elif strip:
+                # 0254/0323. The rectangular loop was wider than both
+                # curtain walls, so the fixtures floated outside the corner.
+                limit=.94 if name.startswith('SC | Upper') else .92
+                x[:]=302.45+(x-302.45)*.982
+                z[:]=-28.15+(z+28.15)*limit
+            elif name in cuts:
                 # Do not leave folded caps from the two removed western bays.
                 if name=='Rounded perimeter arcade':
                     x[:]=np.maximum(x,cuts[name])

@@ -157,7 +157,11 @@ def cloud(s):
     domes=stone_shapes()
     xx,zz,rx,rr,hh=np.array(domes).T
     exponent=np.where(np.isin(np.arange(len(xx)),[4,5,6,8]),.514,.922)
+    # B09, 0531. The broad stone in front has a flatter crown
+    # and a steeper right shoulder. Preserve the existing foot ellipse.
+    exponent[6]=.316
     lean=.118*np.sin(1.82*np.arange(len(xx)))
+    lean[6]=.051
     for ix,(x,z,r,rz,h) in enumerate(domes):
         pts,colors,faces=[],[],[]
         n=38
@@ -166,9 +170,9 @@ def cloud(s):
             for j in range(n):
                 b=TAU*j/n
                 u,v,w=cos(a)*cos(b),sin(a),cos(a)*sin(b)
-                power=.514 if ix in (4,5,6,8) else .922
+                power=exponent[ix]
                 rho=max(.0000001,cos(a))**power
-                drift=.118*sin(1.82*ix)
+                drift=lean[ix]
                 pts.append((x+r*(rho*cos(b)+drift*v),h*v-.022,z+rz*rho*sin(b)))
                 normal=np.asarray([cos(b)*cos(a)/r,
                                    (power*sin(a)*rho-drift*cos(b)*cos(a)**2)/h,

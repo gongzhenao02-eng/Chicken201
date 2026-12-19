@@ -61,19 +61,26 @@ def shell(s,x,y,z,c,i,bench=False):
            (.116,.332,.267),(.193,.386,.262),(.242,.601,.257),
            (.289,.784,.248),(.287,.824,.192),(.317,.805,.189)]
     pts=[];cols=[];faces=[]
-    base=tone(c,.938+.027*sin(i*4.385))
+    base=tone(c,.968+.014*sin(i*4.385))
     for j,(lx,ly,w) in enumerate(rings):
         if bench:ly=min(ly,.45)+max(0,ly-.45)*.6
         for v in (-1.,-.71,0.,.71,1.):
             q=v*v
-            pts.append((x+lx-(.044*q if j>3 else 0),y+ly+(.053*q if j<5 else -.026*q*q)-(.009 if v==0 and j<5 else 0),z+w*v))
+            # A06/A07: a rolled lip, rounded shoulders and a shallow
+            # spine pressed into the back. The dugout has a shorter shell.
+            front=(.047,.038,.012)[j] if j<3 and not bench else 0.
+            spine=.013 if v==0 and 4<=j<=6 and not bench else 0.
+            corner=.036*q*q if j in (6,7) and not bench else 0.
+            pts.append((x+lx-front+spine-(.044*q if j>3 else 0),
+                        y+ly+(.053*q if j<5 else -.026*q*q)-corner-(.009 if v==0 and j<5 else 0),z+w*v))
             cols.append(base*((.774 if v==0 else .86)+.098*q+(.192 if j in (1,7) else 0.)+(.131 if j==6 else 0.)))
         if not j: continue
         for k in range(4):
             n=(j-1)*5+k
             faces.extend(((n,n+5,n+1),(n+1,n+5,n+6)))
     s.facet(pts,cols,faces)
-    s.disk('646b6c',x+.069,y+.347,z,.017,.017,n=5)
+    s.disk('263134',x+.069,y+.328,z,.021,.012,n=7)
+    s.disk('a4a8a0',x+.069,y+.335,z,.009,.004,n=6)
     if not bench:return
     y-=.129
     quad(s,'223445',[(x+.262,y+.743,z-.072),(x+.267,y+.762,z-.057),

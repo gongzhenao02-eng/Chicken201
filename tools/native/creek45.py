@@ -101,7 +101,7 @@ def surface(S,low):
         quad(s,'3d6f63',q)
     return s
 
-PLANKS=['835339','815444','795040','865942','8d5944','885d4a','794d3d','95664b']
+PLANKS=['754f3c','835c4e','775649','795949','907262','87685a','694b3e','987966']
 def spar(s,a,b,w,h,colour):
     x,y,z=a;X,Y,Z=b
     k=w*.5/hypot(X-x,Z-z)
@@ -166,8 +166,19 @@ def trail(S,side,begin,end,low):
         cuts=np.linspace(v,w,max(2,round(n*(w-v)/(end-begin))+1))
         pairs.extend(zip(cuts,cuts[1:]))
     for v,w in pairs:
-        q=[at(v+.003,-1.066,DECK),at(w-.003,-1.066,DECK),at(w-.003,1.066,DECK),at(v+.003,1.066,DECK)]
+        # F17. Boards stop at continuous side strips. A shallow cut in
+        # selected plank ends and a lighter face at the post shoe.
+        left,right=-.951,.951
+        if not low and int(v*6)%11==0:left+=.018
+        q=[at(v+.003,left,DECK),at(w-.003,left,DECK),at(w-.003,right,DECK),at(v+.003,right,DECK)]
         quad(s,rng.choice(PLANKS),q)
+        for sign in (-1,1):
+            a,b=sorted((.957*sign,1.066*sign))
+            quad(s,'604538' if sign==-side else '6a5042',
+                 [at(v,a,DECK),at(w,a,DECK),at(w,b,DECK),at(v,b,DECK)])
+        if not low and left>-.95:
+            quad(s,'a48872',[at(v+.012,left,DECK+.002),at(w-.009,left,DECK+.002),
+                              at(w-.023,left+.019,DECK+.002),at(v+.031,left+.046,DECK+.002)])
         if not low:
             t=(w+v)/2
             h=rng.uniform(-.28,.05)

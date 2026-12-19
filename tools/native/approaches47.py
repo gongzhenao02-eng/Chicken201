@@ -150,7 +150,18 @@ def sports(s):
     box(s,'262e33',x,2.757,-9.346,4.963,.047,.065)
     # Recessed dark lobby visible between the two opened leaves.
     box(s,'19262a',x+1.18,1.478,-9.513,2.283,2.53,.061)
-    s.reed('eaeadd',(x+2.34,1.626,-8.942),(x+2.426,1.626,-8.942),.083,12)
+    # F07. Two independent open leaves with metal perimeter frames,
+    # paired handles and white discs on the side glass.
+    for q in (-1,1):
+        u=x+(0. if q<0 else 2.383)
+        box(s,'8c9698',u,1.57,-8.489,.081,2.598,.064)
+        for h in (.258,2.822):
+            box(s,'a2a9ac',u,h,-8.972,.074,.074,1.051)
+        for side in (-1,1):
+            b=u+.076*side
+            s.reed('bec6c5',(b,1.01,-8.694),(b,1.576,-8.694),.019,7)
+            for h in (1.035,1.55):s.reed('929a9a',(u,h,-8.694),(b,h,-8.694),.013,6)
+        s.reed('eaeadd',(u-.071,1.626,-8.942),(u+.071,1.626,-8.942),.074,12)
     for u in (2.735,):
         s.disk('afb5b5',x+u,.711,-8.542,.065,.999,n=10)
         s.disk('4f5757',x+u,1.215,-8.542,.063,.038,n=10)

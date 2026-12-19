@@ -6,6 +6,16 @@ from detail67 import (Plane,box,quad,tile,curtain,rail,panel,paving,blades,
 from wayfinding67 import text,arrow
 
 def stands(S,put):
+    # 0038: low planting at the exit, both sides of the exposed path.
+    s=S()
+    a=Plane(s,379.84,-142,1,0)
+    for q in (-1,1):
+        v=q*2.145
+        blades(a,v,2.684,1.036,2.79,.301,184+q,.182)
+        for side in (-1,1):
+            a(v+side*.542,.105,2.684,.075,.194,2.951,STONE)
+            a(v,.105,2.684+side*1.435,1.036,.194,.078,STONE)
+    put('fw67ApronBeds',s,382,-142,28)
     for i,z in enumerate((-170.5,-154.3,-125.6,-107.3)):
         s=S();a=Plane(s,378.44,z,1,0)
         paving(a,0,1.693,15.68,2.301,.084,.684,.276,True,'a29284')
@@ -15,6 +25,19 @@ def stands(S,put):
             blades(a,u,.311,length,.782,.36,i+843)
             a(u,.111,.758,length,.193,.125,'b7b5ac')
             for sign in (-1,1):a(u+sign*length/2,.108,.333,.089,.187,.851,STONE)
+        if i==0:
+            # A09. A recess per door. Hardware and the thin soffit
+            # remain solid even where the screen uses a perforated shader.
+            for sign in (-1,1):
+                u=2.12*sign
+                a(u,1.246,-.362,3.99,2.487,.136,'bcb9ae')
+                a(u,1.158,-.251,1.34,2.314,.117,DARK)
+                a(u,1.134,-.179,1.232,2.213,.064,'e3e3dc')
+                a(u+.42*sign,1.008,-.118,.034,.378,.066,STEEL)
+                a(u-.235,2.078,-.137,.72,.061,.023,STEEL)
+                a(u,2.861,.04,3.83,.081,1.056,'a4a6a5')
+                s.disk(DARK,*a.p(u,2.798,.133),.107,.057,n=10)
+                s.disk('e7e4d9',*a.p(u,2.765,.133),.067,.018,n=10)
         put('fw67Apron'+str(i),s,a.x,z,28)
     # IMG_3619. Follow the measured polygon of North track pavilion. The
     # exposed short return stops before the separate side stair at -197.92.
@@ -159,7 +182,8 @@ def elevations(S,put):
         for j in range(count):
             u=u0+(j+.5)*pitch-w/2
             curtain(a,u,.922,pitch,2,[.21,4.474,6.553,12.927])
-            a(u,5.515,1.026,pitch-.04,2.061,.089,'666b70')
+            a(u,5.515,1.071,pitch-.04,2.061,.083,'666b70')
+            a(u,6.592,1.125,pitch-.036,.048,.131,STEEL)
             if i>1:panel(a,u-pitch/2,6.588,1.441,.677,13.011,1,14)
             else:
                 for k in range(13):a(u-1.465,1.04+.899*k,1.886,.056,.059,.048,'b2b1a8')
@@ -179,6 +203,21 @@ def elevations(S,put):
     curtain(a,0,.248,20.92,14,[.242,4.26,8.704])
     a(0,8.921,.306,20.94,.175,1.017,STONE)
     a(0,.16,.279,20.94,.242,.499,STONE)
+    # F03–F04: return the grey panel joints across the two glazed
+    # storeys. Keep the projecting lips in front of the glass.
+    panel(a,5.07,6.556,1.38,3.744,12.76,2,9,'c1c0b8')
+    a(5.07,.24,1.262,3.812,.46,.416,STONE)
+    a(6.238,.241,1.49,.462,.145,.05,DARK)
+    a(-1.532,4.36,.496,9.341,.855,.233,'73777a')
+    a(-1.532,8.794,.814,9.442,.257,1.363,WHITE)
+    shades(a,-1.532,5.192,1.263,9.386,5,.643,1.019)
+    for j in range(6):
+        a(-5.428+1.562*j,6.517,1.739,.04,3.014,.067,STEEL)
+    for h in (1.537,3.171):a(-1.532,h,.467,9.415,.067,.117,'adb2b0')
+    b=Plane(s,380.27,-13.48,1,0)
+    curtain(b,0,1.104,5.42,2,[.169,4.26,8.69])
+    b(0,4.381,1.244,5.38,.887,.152,'7d8185')
+    b(0,.249,1.291,5.511,.457,.226,STONE)
     put('fw67SportsCorner',s,374,-11,38)
     s=S();a=Plane(s,339.409,-9.67,0,1)
     for q in (-1,1):
@@ -186,15 +225,26 @@ def elevations(S,put):
         a(q*5.921,1.36,.471,6.832,.073,.013,'acbcbf')
         for k in range(5):
             for h in (5.046,6.11):
-                a(q*(3.14+1.33*k),h,.474,.431,.027,.011,'e3e2ce')
+                a(q*(3.14+1.33*k),h,.474,.302,.036,.019,'d8ddd8')
+                a(q*(3.14+1.33*k)+.383,h,.474,.302,.036,.019,'d8ddd8')
     curtain(a,0,3.166,35.328,25,[18.94,22.42])
     a(0,22.511,3.28,35.38,.203,.34,WHITE)
     a(6.47,14.052,3.353,7.894,.977,.203,'a6a6a0')
-    for q in (-1,1):panel(a,q*6.057,13.72,3.666,4.813,9.896,3,4,WHITE)
+    # 0306: one wide stone pier divides a short bay from a long bay.
+    # Keep the outer piers of the original frame.
+    panel(a,-6.057,13.72,3.666,4.813,9.896,3,6,WHITE)
+    a(8.52,13.802,3.193,24.233,1.131,.352,'b1b3ad')
+    for start in (10.114,14.777):
+        shades(a,8.52,start,3.267,24.231,5,.721,.677)
+    for j in range(10):
+        a(-3.312+j*2.619,14.033,3.602,.038,8.111,.068,'999e9e')
     put('fw67HallSouth',s,339,-8,38)
     s=S()
     for u,w in [(-6.13,6.967),(6.13,6.967),(-15.21,10.89)]:
-        for h in (3.587,7.519):Plane(s,339.409,-9.67,0,1)(u,h,.508,w,.45,.036,'4b555b')
+        for h in (3.587,7.519):Plane(s,339.409,-9.67,0,1)(u,h,.524,w,.45,.036,'4b555b')
+    # The strips sit behind the aluminium edges but in front of the window.
+    for h in (3.687,7.671):
+        Plane(s,322,-9.8,0,1)(0,h,.477,12.69,.511,.038,'4a5152')
     a=Plane(s,224.6,-29.45,-1,0)
     for h in (5.406,7.95):a(0,h,.732,3.921,.574,.084,'414749')
     put('fw67HallPerf',s,285,-20,29)
@@ -217,9 +267,12 @@ def elevations(S,put):
 
 def gallery(S,put):
     s=S();a=Plane(s,322,-9.8,0,1)
-    panel(a,0,1.773,.548,10.91,3.528,7,8,'a19e96')
-    racks(a,.733,1.719,6)
-    bins(a,5.22,1.601)
+    # Preserve the passage in front of the alcove. Set out the racks
+    # from the back wall with clearance for the bins on the right.
+    panel(a,0,1.803,.039,10.91,3.498,7,8,'aaa9a4')
+    a(0,3.608,1.082,10.91,.116,2.163,'656867')
+    racks(a,-2.41,1.147,6)
+    bins(a,3.913,1.101)
     paving(a,0,2.439,12.951,3.641)
     put('fw67CycleAlcove',s,322,-8,28)
     for k in range(3):

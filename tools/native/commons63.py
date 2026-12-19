@@ -50,12 +50,15 @@ def academic(S,put,flat):
     s=S()
     for x in (-76.2,-75.13,-74.08,-73.01):
         for j in range(4):box(s,'e5e6df',x,1.996+j*.045,72.356,.11,.016,.017)
-    for x in (-84.45,-83.37,-82.36):
-        flat['bicycle'].append([x,.055,78.97,.986,.188])
-    for j in range(7):
-        z=73.2+j*.834
-        box(s,'8e9187',-80.76,.072,z,.135,.138,.829)
-    hedge(s,(-91.1,74.95),(-82.05,74.95),.98,.771,4964)
+    # 4965. Keep the two parking slots west of the new ramp and
+    # the turning space clear. The former kerb ran across its centre.
+    from detail67 import paving
+    apron=Plane(s,-85.46,77.994,0,1)
+    paving(apron,0,0,4.54,4.817,.047,1.136,.602,c='bcbcb6')
+    for key,x,turn in (('fwScoot1',-87.05,.051),('fwScoot2',-85.941,-.18),
+                       ('fwScoot3',-84.13,.136)):
+        flat[key].append([x,.055,77.16,.927,turn])
+    hedge(s,(-91.1,74.95),(-83.34,74.95),.98,.771,4964)
     put('fw63South',s,-77,76,28)
     from frontage66 import masonry
     s=S()

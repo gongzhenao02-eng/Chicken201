@@ -59,6 +59,32 @@ for(const q of [-3.96,-4.51,-3.41])for(const run of [false,true]){
 }
 console.log('PASS G26 walking and running, 12 traversals');
 
+// V58 0812. The south entrance used to have handrails over a
+// solid planter. Walk up the new ramp, turn onto the landing and return.
+let maxDeviation=0;
+for(const x of [-80.77,-80.5,-80.23]){
+  for(let n=0;n<=62;n++){
+    const z=74.5+n*.1;
+    const deviation=Math.abs(ground(x,z)-(.64-.593*(z-74.5)/6.25));
+    assert(s.clear(...xy(x,z)), 'AB ramp blocked '+[x,z]);
+    maxDeviation=Math.max(maxDeviation,deviation);
+  }
+  for(const run of [false,true]){
+    [s.x,s.y]=xy(x,81.21);
+    for(const [a,b] of [[x,73.72],[-76.28,73.72],[x,73.72],[x,81.21]]){
+      const [tx,ty]=xy(a,b);
+      for(let j=0;j<400&&Math.hypot(tx-s.x,ty-s.y)>.15;j++){
+        const dx=tx-s.x,dy=ty-s.y,l=Math.hypot(dx,dy);
+        s.step(dx/l,dy/l,run);
+        assert.equal(s.scene,'campus');
+      }
+      assert(Math.hypot(tx-s.x,ty-s.y)<.16,JSON.stringify({x,a,b,run,pos:s.world(s.x,s.y)}));
+    }
+  }
+}
+console.log('AB ramp max deviation',maxDeviation);
+assert(maxDeviation<.015);
+
 // T6 and T7 have physically separate sections. Reset only between
 // sections, never between consecutive points of a single walk.
 const {execFileSync}=require('node:child_process');

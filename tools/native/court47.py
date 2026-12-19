@@ -65,6 +65,14 @@ def strips():
 def wet(x,z):
     return START<=z<=END and inner(z)<=x<=OUT
 
+# 0812–0815. Shared return from the left edge of the landing.
+RAMP_X=-80.50
+RAMP_START=74.5
+RAMP_END=80.75
+
+def ramp_level(z):
+    return DECK-(DECK-.047)*min(1,max(0,(z-RAMP_START)/(RAMP_END-RAMP_START)))
+
 def walkgrid(mask,x,z):
     # The old freestanding letters and two forward columns obstructed the
     # entrance axis. Reopen only their dry footprint, above the old plaza.
@@ -96,11 +104,20 @@ def walkgrid(mask,x,z):
                     (-105.02,17.54,1.32,.833),(-105.02,35.87,1.32,.833)]:
         mask[(abs(x-a)<w)&(abs(z-b)<d)]=0
     for a,b,w,d in [(-64.1,-14.51,.85,3.17),(-65.,-28.13,4.39,1.12),
-                    (-80.63,75.02,1.72,3.78),(-67.99,-32.66,1.09,.58),
+                    (-82.35,75.02,.98,3.14),(-67.99,-32.66,1.09,.58),
                     (-68.04,-9.14,1.13,.67),(-71.11,-14.8,1.48,3.22)]:
         mask[(abs(x-a)<w)&(abs(z-b)<d)]=0
 
+    # Cut only through the original planter, with a lateral exit at the head.
+    for x0 in (-87.05,-85.941,-84.13):
+        mask[(abs(x-x0)<.46)&(abs(z-77.16)<.82)]=0
+    mask[(abs(x-RAMP_X)<.74)&(z>73)&(z<81.43)]=1
+    mask[(x>RAMP_X-.64)&(x<-78.64)&(z>73)&(z<74.45)]=1
+    mask[(abs(abs(x-RAMP_X)-.91)<.244)&(z>74.56)&(z<80.98)]=0
+
 def level(x,z):
+    if abs(x-RAMP_X)<=1 and 72.75<=z<=81:return ramp_level(z)
+    if RAMP_X<x<-79.1 and 72.75<=z<=75.36:return DECK
     # D07 and 3691. Only the inset entry mats stand above the flush paving.
     if abs(x-179.28)<2.605 and -9.05<z< -7.38:return .017
     if abs(x+149.547)<=5.96 and 149.38<=z<=157.47:
@@ -116,7 +133,7 @@ def level(x,z):
     return None
 
 def heights(grid):
-    for i,j,k,l in [(-321,-212,-156,333),(-623,-574,597,631),(1328,1387,-42,-30),(702,733,-42,-21)]:
+    for i,j,k,l in [(-327,-212,-156,333),(-623,-574,597,631),(1328,1387,-42,-30),(702,733,-42,-21)]:
         for a in range(i,j):
             for b in range(k,l):
                 h=level(.25*a,.25*b)
@@ -327,18 +344,39 @@ def south(s):
     for j in range(21):box(s,'98978f',-81.98,.53+j*.523,72.601,5.65,.017,.015)
     box(s,'22343e',-81.28,5.82,72.635,.563,6.45,.036)
     for j in [4.95,7.05]:box(s,IRON,-81.28,j,72.66,.561,.071,.021)
-    box(s,'ada798',-81.39,.315,75.19,3.68,.61,5.92)
-    tile(s,'625d46',-81.39,.631,75.19,3.46,5.66)
-    for i in (-1,1):
-        x=-81.393+i*.795
-        z=75.099+1.479*i
-        s.disk('e5e5db',x,1.047,z,.129,.835,n=11)
-        s.reed('5b5448',(x,1.45,z),(x-.077,2.736,z+.18),.087,7)
-    for x in (-83.112,-79.667):
-        box(s,'ccc9b9',x,.641,75.19,.246,.106,5.935)
-    box(s,'cecaba',-81.39,.641,78.095,3.691,.105,.231)
-    for j in range(3):box(s,'847e70',-81.39,.155+j*.19,78.152,3.686,.015,.014)
-    for j in range(6):box(s,'79776f',-83.1+j*.671,.292,78.157,.014,.58,.014)
+    # The low wall ends before the return. The original planting block
+    # obstructed the entire slope; leave a narrow strip beside the handrail.
+    for z,length in [(73.59,2.14),(76.13,2.81)]:
+        box(s,'ada798',-82.35,.315,z,1.72,.607,length)
+        tile(s,'625d46',-82.35,.624,z,1.59,length-.134)
+        for q in (-1,1):
+            box(s,'ccc9b9',-82.35+q*.821,.641,z,.106,.103,length)
+            box(s,'ccc9b9',-82.35,.641,z+q*(length-.097)/2,1.61,.103,.097)
+    box(s,'bcb7aa',RAMP_X,.315,73.625,1.788,.623,1.75)
+    tile(s,'d3cdbb',RAMP_X,DECK,73.625,1.788,1.75)
+    x0,x1=RAMP_X-.894,RAMP_X+.894
+    for j in range(10):
+        z=RAMP_START+j*.625
+        e=z+.625
+        quad(s,'c7c4b9' if j%2 else 'c5c1b6',[(x,ramp_level(v),v)
+             for x,v in ((x0,z),(x0,e),(x1,e),(x1,z))],1.,True)
+        for x in (x0,x1):
+            quad(s,'989690',[(x,h,v) for v,h in
+                 ((z,.006),(e,.006),(e,ramp_level(e)),(z,ramp_level(z)))],1.,True)
+    for q in (-1,1):
+        x=RAMP_X+q*.832
+        for j in range(6):
+            z=RAMP_START+1.25*j
+            h=ramp_level(z)
+            s.disk(IRON,x,h+.021,z,.068,.042,n=10)
+            s.reed(SILVER,(x,h,z),(x,h+.87,z),.022,8)
+        for h in (.63,.87):
+            s.reed(SILVER,(x,DECK+h,RAMP_START),(x,.047+h,RAMP_END),.026,8)
+        for sign,z in ((-1,RAMP_START),(1,RAMP_END)):
+            y=ramp_level(z)
+            arc=[(x,y+.75+.12*math.cos(j*math.pi/8),z+sign*.12*math.sin(j*math.pi/8)) for j in range(9)]
+            for p,r in zip(arc,arc[1:]):s.reed(SILVER,p,r,.026,8)
+
 
 def spiders(s):
     # Cross fittings occupy the actual mullion/glass intersections.
@@ -391,8 +429,8 @@ def install(S,objects,add,layout,data):
     discard_sites(flat,lambda x,z: (-80<x<-69 and 71<z<78)
                   or (abs(x+74.8)<.45 and abs(z-84.7)<.45)
                   or (abs(x-182.138)<.01 and abs(z-17.736)<.01))
-    for i in range(4):
-        for x in (-82.19,-80.62):add('v38Hedge',x,73.09+1.369*i,.89,math.pi*.5,.59)
+    for z in (73.58,75.54,76.68):
+        add('v38Hedge',-82.35,z,.72,math.pi*.5,.59)
     add('v38Hedge',-62.55,-28.22,1.,math.pi*.5,.63)
     import approaches47
     approaches47.install(S,put,flat)

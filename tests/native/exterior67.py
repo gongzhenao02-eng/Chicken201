@@ -57,7 +57,10 @@ checks.extend((x,z,.085) for x,z in [(-353.61,-1.52),(-365.22,-1.09),(-273.1,-17
 for z in (-21,-39):
     x,_,b=road.pt(road.at(-333,z),4.073,0)
     checks.append((x,b,.092))
-assert len(data['paving67'])==68
+# Keep the 68 original paving footprints and the 4965 parking apron.
+parking=[-85.46,77.994,0.,1.,2.27,2.4085]
+assert data['paving67'].count(parking)==1
+assert sum(p!=parking for p in data['paving67'])==68
 # Cross-check the rendered atlas independently of the source polygons.
 water=Image.open(root/'app/pack/estuary.png').getchannel(2)
 for x,z in centres|poles:

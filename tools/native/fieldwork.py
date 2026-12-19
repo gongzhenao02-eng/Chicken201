@@ -17,7 +17,7 @@ SHELTERS=tuple(z for group in SHELTER_GROUPS for z in group)
 MASTS=((278,-205),(351,-211),(276,-75),(360,-74))
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
-PAINT=('104596','175c49','73a863','73a863','175c49','104596')
+PAINT=('11387d','185243','76a264','76a264','185243','11387d')
 # High-contrast white seats on the six coloured blocks. Top row first.
 MONO={
     'D':('11110','10001','10001','10001','10001','10001','11110'),
@@ -165,22 +165,29 @@ def grandstand(S,i,far):
         for sign in (-1,1):
             for h in range(2):
                 top=y-(1-h)*.1865
-                box(s,'bbb8ac',x+(h-.5)*.47,(top+2.04)/2,sign*7.975,.47,top-2.04,1.05)
+                # A08. Joined halves share their inner edge, with a single
+                # dark riser and light nosing continuous across the aisle.
+                box(s,'aaa79e',x+(h-.5)*.47,(top+2.04)/2,sign*7.975,.47,top-2.04,1.05)
                 if not far:
                     mid=x+(h-.5)*.47
-                    box(s,'898579',mid-.228,top-.043,sign*7.975,.012,.074,1.049)
-                    tile(s,'dfdac9',mid-.181,top+.003,sign*7.975,.044,1.045)
+                    box(s,'655f56',mid-.237,top-.087,sign*7.975,.01,.155,1.05)
+                    tile(s,'e3e1d6',mid-.203,top+.004,sign*7.975,.059,1.05)
                     if i==1 and sign>0 and j in (2,3,5,8):
                         tile(s,'d5d0c8',mid,top+.006,sign*(7.79+.064*(j%4)),.469,.147+h*.068)
         row=[]
         for q in range(24):
             white=(1<=j<=9 and 5<=q<19 and glyph[round((9-j)*.75)][(q-5)*5//14]=='1')
-            row.append('f4f4ec' if white else PAINT[i])
+            # A19, 0086–0093. Resolve the U once per seat for both LODs.
+            if i==5:
+                white=(j<=1 and 6<=q<=17 or
+                       j==2 and (5<=q<=8 or 15<=q<=18) or
+                       3<=j<=8 and (4<=q<=6 or 17<=q<=19))
+            row.append('e9e6dc' if white else PAINT[i])
         if far:
             start=0
             for end in range(1,25):
                 if end==24 or row[end]!=row[start]:
-                    box(s,row[start],x-.187,y+.32,(start+end-24)*.2964,.55,.53,(end-start)*.6-.008)
+                    box(s,row[start],x-.196,y+.321,(start+end-24)*.2964,.58,.548,(end-start)*.5928-.008)
                     start=end
             continue
         for q,c in enumerate(row):

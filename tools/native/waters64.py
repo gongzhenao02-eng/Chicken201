@@ -10,6 +10,9 @@ R=hypot(1,RIVER)
 TURN=(-281.1,-13.6)
 ISLANDS=(-264.9,-257.1)
 PAVING='bcb9ae'
+# E20, IMG_5082: only this east-facing return is in the reference.
+WELL_X,WELL_Z=-206.42,-46.65
+QUAY_EDGE=-198.41
 
 
 def local(x,z):
@@ -47,6 +50,7 @@ def heights(grid):
 def obstacles(mask,x,z):
     v,d=local(x,z)
     mask[(abs(x+211.45)<6.78)&(abs(z+50.88)<1.37)]=1
+    mask[(x>WELL_X+1.56)&(x<QUAY_EDGE+.19)&(abs(z-WELL_Z)<2.18)]=0
     mask[(abs(x+224.28)<1.012)&(z>50.75)&(z<53.79)]=1
     mask[(v>1.61)&(v<3.69)&(d>1.08)&(d<3.62)]=1
     mask[(v>3.09)&(v<14.5)&(d>2.31)&(d<3.62)]=1
@@ -335,6 +339,10 @@ def parking(S,put,flat):
 
 
 def install(S,put,flat):
+    # E20: a legacy free-standing bench cuts across the end of the
+    # steps. The timber facing belongs to the four planter walls only.
+    flat['bench'][:]=[p for p in flat['bench'] if
+                      not (abs(p[0]+204.413)<.04 and abs(p[2]+50.197)<.04)]
     ramp(S,put)
     gallery(S,put)
     forecourt(S,put,flat)
@@ -417,9 +425,20 @@ def shore(S,put):
             tile(s,'d1cec2',x+q*((b-a)*.5-.056),y+.004,-50.88,.069,3.936)
         for z in (-46.65,-55.1):
             x=-211.535+q*5.115
-            box(s,'979384',x-q*1.915,.447,z,.198,.463,3.419)
+            # E11. Recess the foot and flare the stone face below the
+            # timber edge. Stop the wood short of the grey stone ends.
+            for j in range(4):
+                a=z-1.709+j*.855
+                b=a+.843
+                quad(s,'908e85',[(x-q*u,h,k) for u,h,k in
+                    ((1.892,.216,a),(1.892,.216,b),(2.116,.654,b),(2.116,.654,a))],1.,True)
+            box(s,'646159',x-q*1.804,.419,z,.181,.439,3.419)
             for j in range(5):
-                box(wood,'693e2a',x-q*(1.801+j*.092),.711,z,.086,.074,3.397)
+                u=x-q*(1.801+j*.092)
+                c=('553b31','614334','5a3e31')[j%3]
+                box(wood,c,u,.706,z,.086,.074,3.397)
+                for sign in (-1,1):
+                    box(wood,c,u,.601,z+sign*1.669,.086,.139,.053)
     for j in range(40):
         for k in range(3):
             tile(s,('afa99e','b7b3a8','b3afa5')[(j*7+k)%3],-211.45+(k-1)*.914,

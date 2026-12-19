@@ -19,7 +19,14 @@ def waterside_bay(a,u,w,i):
         if q==-1:joints(a,x,.036,.399,width,.744,.395,'cbc8bc',1)
         curtain(a,x,.275,width,1 if q==-1 else 2,[sill,4.013,4.612,7.94,8.433,11.41,11.919,15.084],'8e928f')
         a(x+q*(width*.5-.046),7.683,.413,.064,14.817,.243,'464a49')
+        if q==1:
+            a(x,2.087,.596,.089,3.872,.539,'d9d7d0')
+            a(x,4.313,.361,width-.089,.432,.057,'3f494b')
         if q==-1:
+            # E04. A sill only on the single light, with a metal reveal.
+            a(x,.801,.47,width+.041,.053,.344,'b9bbb7')
+            for sign in (-1,1):
+                a(x+sign*(width*.5-.035),2.405,.394,.048,3.229,.186,'495153')
             a(x,4.303,.337,width-.069,.471,.043,'303c43')
             if i%3!=0:
                 for j in range(9):
@@ -28,7 +35,10 @@ def waterside_bay(a,u,w,i):
     a(x,7.769,1.014,.099,14.747,.151,'d1d3cf')
     for y in (4.704,8.251,11.756):
         a(x,y,.659,.097,.111,.687,'a2a6a3')
+        a(x,y-.071,.528,.211,.202,.134,'565e5e')
+        a(u,y-.073,.981,w-.011,.046,.209,'818689')
         a(x+.413,y,.569,.053,.089,.864,'a8acaa')
+    a(u,15.231,.644,w-.017,.067,.656,'45494a')
 
 
 def west_bay(a,u,w,j,wing):
@@ -120,44 +130,74 @@ def convention(S,put):
     put('fw67TrellisFloor',s,-302,-59,28)
 
 
+def east_return(s):
+    # Join the front of the first planter to the actual terrace edge.
+    # Keep the original roots, braces and the through-stair on the north.
+    from waters64 import WELL_X,WELL_Z,QUAY_EDGE
+    start=WELL_X+1.836
+    span=QUAY_EDGE-start
+    centre=start+span/2
+    box(s,'6d7854',centre,.433,WELL_Z,span,.483,3.861)
+    for q in (-1,1):
+        for i in range(6):
+            x=start+span*(i+.5)/6
+            box(s,'b5b1a3',x,.418,WELL_Z+q*1.97,span/6-.009,.539,.144)
+            box(s,'d1cec2',x,.692,WELL_Z+q*1.97,span/6-.008,.056,.169)
+        for j in range(7):
+            box(s,'74695a',QUAY_EDGE-.19,.041+.037*j,WELL_Z+q*2.045,.417,.034,.014)
+    from random import Random
+    rng=Random(5082)
+    for j in range(280):
+        x=start+rng.uniform(.09,span-.17)
+        z=WELL_Z+rng.uniform(-1.76,1.76)
+        for k in range(4):
+            s.leaf(('54693c','627744','718047')[(j+k)%3],(x,.668,z),
+                   j+k*1.58,rng.uniform(.139,.232),rng.uniform(.058,.129),.024,.017)
+
+
 def wells(S,put):
     for q in (-1,1):
         s=S()
         x=-211.535+q*5.115
+        from waters64 import QUAY_EDGE,WELL_Z
         for z in (-46.65,-55.1):
             a=Plane(s,x,z,q,0)
+            water=q==1 and z==WELL_Z
+            if water:
+                east_return(s)
+                a=Plane(s,QUAY_EDGE-2.16,z,1,0)
             # Outer face is wet. Leave the stair returns flat.
             for j in range(5):
                 u=(j-2)*.776
                 a(u,.04,2.049,.772,1.262,.244,'8c8b81')
                 for i in range(13):
                     a(u,.594-i*.069,2.189,.761,.047,.044,'928f83' if i<8 else '5e584c')
-                h=.244+.101*cos(j*3.1+q)
+                h=(.394 if water else .244)+.101*cos(j*3.1+q)
                 a(u,h*.5-.267,2.221,.76,h,.024,'504737')
+                for m in range(6):
+                    rise=.071+.04*sin(m*3.78+j*.92)
+                    a(u+(m-2.5)*.121,h-.278+rise/2,2.235,.119,rise,.009,'645948')
+                a(u,.625,2.181,.766,.032,.113,'615e58')
                 a(u,.681,2.074,.768,.065,.398,'c6c3ba')
+            a=Plane(s,x,z,q,0)
             for v in (-1,1):
                 a(v*1.972,.417,.014,.092,.561,3.988,'aeaba1')
                 a(v*1.978,.696,.016,.101,.041,3.989,'c7c3ba')
             for j in range(4):
                 box(s,'8c8981',x-q*1.664,.454,z-1.254+j*.837,.096,.417,.828)
             for v in (-1,1):
-                for j in range(5):
-                    box(s,'674535',x-q*(1.799+j*.092),.634,z+v*1.688,.086,.163,.064)
-                tile(s,'777672',x-q*3.681,.228,z+v*.897,2.998,.158)
+                # Plain, jointed returns towards the flights; grooved
+                # blocks only on the waterside. Keep the end slabs dry.
+                if (z+51)*v<0:
+                    for j in range(4):
+                        a(-q*v*2.069,.352,-1.503+j*.991,.119,.356,.981,'b0ada4')
+                tile(s,'656667',x-q*3.681,.228,z+v*.897,2.998,.218)
             for j in range(54):
                 t=2.409*j
-                s.leaf('657339' if j%3 else '798245',a.p(1.461*sin(t),.707,1.434*cos(t)),t,.426,.203,.035,.25)
+                s.leaf('657339' if j%3 else '798245',a.p(1.461*sin(t),.707,1.434*cos(t)),t,.426,.159,.035,.039)
         put('fw67Wells'+str(q),s,x,-51,28)
     s=S()
-    a=Plane(s,-209.061,-52.914,0,1)
-    a(0,.993,0,.217,1.16,.048,'e5e5de')
-    for y in (.81,1.09,1.37):
-        for j in range(16):
-            def p(i):return (.078*sin(i*pi/8),y+.078*cos(i*pi/8),.03)
-            a.line('a23631',p(j),p(j+1),.01,4)
-        a.line('a23631',p(2),p(10),.009,4)
-    put('fw67Caution',s,a.x,a.z)
-    s=S()
+    # E11: keep the photo's open corner at the head of the steps.
     a=Plane(s,-189.497,-15.78,1,0)
     a(1.413,2.271,-.436,2.642,2.288,.023,'bdc3bf')
     put('fw67GuardShade',s,a.x,a.z)

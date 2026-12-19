@@ -13,6 +13,20 @@ for key,material in dict(fw68G26=28,fw68Steel=24,fw63Service=28,fw64Ramp=28,
         if name==key or name in data['relief36']:
             assert data['relief36'][name]==material,name
 
+# Three parked vehicles in photo 4965. Keep the ramp clear.
+parked=[(x,z) for k,v in layout.items() if k.startswith('fwScoot')
+        for x,_,z,*_ in v if -89<x<-79 and 76<z<81]
+assert len(parked)==3 and all(x<-83.5 for x,z in parked)
+# Only the confirmed E20 face reaches the east bank. Verify both
+# submerged joints and a projecting cap, leaving the central steps free.
+well=mesh('fw67Wells1')
+face=well[(well[:,0]>-198.53)&(abs(well[:,2]+46.65)<2.1)]
+assert face[:,1].min()<-.25 and face[:,1].max()>.68
+assert len(np.unique(face[face[:,1]>.3,2].round(2)))>10
+# The integrated stone and wood edging is independent of the street furniture.
+assert not layout.get('fw67Caution')
+assert not any(abs(x+204.413)<.04 and abs(z+50.197)<.04
+               for x,_,z,*_ in layout.get('bench',[]))
 for name,rows in layout.items():
     if not name.startswith(('canopy','fw50Wash','fwLime','fwFineTree','grass')):continue
     for x,y,z,*_ in rows:
