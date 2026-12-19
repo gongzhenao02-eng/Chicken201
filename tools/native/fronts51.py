@@ -35,7 +35,9 @@ CANTILEVERS={
     **LOGGIAS,
     '15A':(213.25,-94.26,-2.76,7.5),
     '15E':(81.53,-88.93,2.68,8.4),
-    '15F':(71.09,-109.81,.44,6.2),
+    '15C':(225.0995,-176.8035,-2.736738,7.04),
+    '15F':(71.83,-110.1305,0.436588,7.74),
+    '15G':(81.5595,-167.598,2.729203,8.21),
 }
 
 def realign(path):
@@ -47,6 +49,13 @@ def realign(path):
     raw=bytearray(path.read_bytes())
     n=struct.unpack_from('<I',raw,12)[0]
     doc=json.loads(raw[20:20+n])
+    # The browser decodes the original compressed GLB. Export only the
+    # corrected transforms and the sixteen changed vertex streams, indexed
+    # by authored node, before either renderer builds culling bounds.
+    web={}
+    def record(node,**changes):
+        index=doc['nodes'].index(node)
+        web[index]=dict(name=node['name'],**changes)
     extra=bytearray()
     # The compressed source shares coordinates across courtyards. Copy
     # just the changed position streams so the remaining ones stay intact.
@@ -56,7 +65,7 @@ def realign(path):
         c,s=math.cos(angle),math.sin(angle)
         for foot in (False,True):
             name=('FD2 | '+unit+' | Support foot connection collars' if foot
-                  else 'Inclined courtyard bay supports'+{'15A':'','15B':'.001','15D':'.003','15E':'.004','15F':'.005','15H':'.007'}[unit])
+                  else 'Inclined courtyard bay supports'+{'15A':'','15B':'.001','15C':'.002','15D':'.003','15E':'.004','15F':'.005','15G':'.006','15H':'.007'}[unit])
             node,=[v for v in doc['nodes'] if v.get('name')==name]
             origin=np.array(node['translation'])
             size=np.array(node['scale'])
@@ -84,6 +93,7 @@ def realign(path):
                 local[:,1]=(local[:,1]+origin[1])*(4.786/4.3)-origin[1]
             node['translation']=[x,float(origin[1]),z]
             pts=(local/size).astype('<f4')
+            record(node,translation=node['translation'],positions=pts.ravel().tolist())
             prim['attributes']['POSITION']=len(doc['accessors'])
             a=dict(a,bufferView=len(doc['bufferViews']),byteOffset=0)
             doc['accessors'].append(a)
@@ -98,6 +108,7 @@ def realign(path):
     assert len(links)==3
     for node in links:
         node['translation'][1]+=3.98
+        record(node,translation=node['translation'])
     # Pull the luminous strips behind the glazing on all four sides.
     # In the legacy mesh 0.79–0.93 m of the lights projected into open air.
     lights=[n for n in doc['nodes'] if n.get('name','').startswith('CC | ') and
@@ -106,11 +117,13 @@ def realign(path):
     for node in lights:
         node['scale'][0]*=.963
         node['scale'][2]*=.905
+        record(node,scale=node['scale'])
     doc['buffers'][0]['byteLength']=original+len(extra)
     header=json.dumps(doc,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
     header+=b' '*(-len(header)%4)
     body=struct.pack('<I4s',original+len(extra),b'BIN\0')+raw[28+n:28+n+original]+extra
     path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,20+len(header)+len(body),len(header),b'JSON')+header+body)
+    return web
 
 
 def canopy(a,span,top):

@@ -1146,6 +1146,8 @@ async function start(){
   const held=(a:string,b:string)=>Number(keys.has(a)||keys.has(b));
   let stamps=j.stamps.length;
   let prev=performance.now(),acc=0,lastSave=0;
+  // Keep only the last two collision-resolved positions for local rendering.
+  let fromX=s.x,fromY=s.y,fromScene='';
   function frame(now:number){
     const dt=Math.max(0,Math.min(.12,(now-prev)/1000));prev=now;
     if(album.active()){acc=0;requestAnimationFrame(frame);return;}
@@ -1166,13 +1168,14 @@ async function start(){
     moving=active&&!!(x||y||s.travel.moving);
     if(moving||s.travel.queued)sitting=false;
     if(moving&&s.closeup){s.pair29=false;s.mood29=0;s.closeup=false;s.portraitZoom=1;s.portraitYaw=0;s.demo='';}
-    let advanced=0;
+
     const online=link.update(dt,active?x:0,active?y:0,running,!active);
-    if(online){acc=0;advanced=dt;}
+    if(online){acc=0;fromScene='';}
     else if(active){
       acc+=dt;
       while(acc>=1/60){
-        acc-=1/60;advanced+=1/60;
+        acc-=1/60;
+        fromX=s.x;fromY=s.y;fromScene=s.scene;
         if(pilot.route){
           const result=pilot.tick();
           if(result)toast(result==='arrived'?L.text('Arrived · explore freely'):L.text('Path interrupted · stopped'));
@@ -1181,7 +1184,7 @@ async function start(){
         const event=s.travel.step(s,x,y,running,s.travel.take(),s.stroll);
         if(event){acc=0;progress(data,j,'enter:'+s.scene);save();if(event.startsWith('point:'))show('community');else sound();break;}
       }
-    }else acc=0;
+    }else{acc=0;fromScene='';}
     moving=active&&!!(x||y||s.travel.moving);
     if(now-lastSave>5000){save();lastSave=now;}
     if(j.stamps.length>stamps){
@@ -1216,7 +1219,14 @@ async function start(){
     if(head.textContent!==info)head.textContent=info;
     s.focus=dialog.open&&page===near?page:'';
     s.npcContext={show:!disabled,near:npcNear,active:talking?npcDirector?.active():null,language:j.lang,voice:npcVoice};
-    if(camera&&!paused&&!document.hidden&&(!moving||advanced>0))camera.draw(moving?advanced:dialog.open&&!s.focus&&!s.npcContext.active?0:dt,moving,sitting);
+    if(camera&&!paused&&!document.hidden){
+      // The orbit follows every display frame, even between 60 Hz movement ticks.
+      // Never interpolate a teleport, a doorway or a network correction.
+      const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
+        ?1-acc*60:0;
+      const freeze=dialog.open&&!s.focus&&!s.npcContext.active;
+      camera.draw(freeze?0:dt,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);
+    }
     requestAnimationFrame(frame);
   }
   const switcher=document.querySelector<HTMLButtonElement>('#language')!;

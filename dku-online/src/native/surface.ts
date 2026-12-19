@@ -88,6 +88,34 @@ const fragmentShader=`
   }
 `;
 
+// Apply the surveyed cantilevers, raised cross-links and recessed lights
+// before the scene is frozen. GLTFLoader can share geometry across nodes.
+export function alignExterior(asset,changes){
+  if(!changes)return;
+  const nodes=asset.parser.json.nodes;
+  let applied=0;
+  for(const node of asset.scene.children){
+    const index=asset.parser.associations.get(node)?.nodes;
+    const change=changes[index];
+    if(!change)continue;
+    if(nodes[index]?.name!==change.name)throw Error('Unexpected exterior node '+index);
+    if(change.translation)node.position.fromArray(change.translation);
+    if(change.scale)node.scale.fromArray(change.scale);
+    if(change.positions){
+      if(!node.isMesh||change.positions.length!==3*node.geometry.attributes.position.count)
+        throw Error('Exterior geometry mismatch '+change.name);
+      const g=node.geometry=node.geometry.clone();
+      g.setAttribute('position',new T.Float32BufferAttribute(change.positions,3));
+      g.computeVertexNormals();
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+    }
+    node.updateMatrix();
+    applied++;
+  }
+  if(applied!==Object.keys(changes).length)throw Error('Incomplete exterior alignment');
+}
+
 // Read the two per-pane streams without expanding the campus mesh twice.
 // The loader retains the original source mesh and primitive on each child.
 export function addressPanes46(asset,bytes,expected){

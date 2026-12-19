@@ -36,7 +36,7 @@ rules['modelHash'] = sha(model)
 with open(root/'model.json','w') as report:
     subprocess.run(['node','tools/native/convert.mjs',str(app/'campus.bin'),str(root/'lib.json')],stdout=report,check=True)
 from fronts51 import realign
-realign(app/'campus.bin')
+rules['webAlignment']=realign(app/'campus.bin')
 from facades46 import register
 rules['facades46']=register(app/'campus.bin',root/'facades46.csv',pack/'panes46.bin')
 data=read(geo/'index.json')

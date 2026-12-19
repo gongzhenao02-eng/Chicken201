@@ -27,7 +27,9 @@ manager.onError=()=>failed++;
 const loader=new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
 const pack=JSON.parse(fs.readFileSync('build/native/public/campus.json'));
 const report=JSON.parse(fs.readFileSync('build/native/model.json'));
-const {addressPanes46}=await import('../../dku-online/native/surface.mjs');
+const {webAlignment}=JSON.parse(fs.readFileSync('dku-online/native/pack/campus.json'));
+const alignedBounds=new Map();
+const {addressPanes46,alignExterior}=await import('../../dku-online/native/surface.mjs');
 const reference=new Map();
 function paneParity(asset,source){
   if(source){
@@ -61,6 +63,20 @@ async function inspect(path,source){
   const b=fs.readFileSync(path);
   const asset=await loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
   const {scene}=asset;
+  assert.equal(Object.keys(webAlignment).length,21);
+  if(source)alignExterior(asset,webAlignment);
+  for(const node of scene.children){
+    const id=asset.parser.associations.get(node)?.nodes;
+    if(!webAlignment[id])continue;
+    const box=new T.Box3().setFromObject(node,true);
+    if(source)alignedBounds.set(id,box);
+    else{
+      const ref=alignedBounds.get(id);
+      assert(ref.min.distanceTo(box.min)<.001&&ref.max.distanceTo(box.max)<.001,node.name);
+      alignedBounds.delete(id);
+    }
+  }
+  if(!source)assert.equal(alignedBounds.size,0);
   const pivot=new T.Vector3(...pack.library.pivot);
   let meshes=0,triangles=0;
   scene.traverse(o=>{

@@ -16,7 +16,7 @@ let corrupt=false;
 const network=[];
 const fetch=async url=>{
   network.push(url);
-  const name=new URL(url).pathname.slice('/demo/'.length);
+  const name=decodeURIComponent(new URL(url).pathname.slice('/demo/'.length));
   return new Response(corrupt&&name.endsWith('.glb')?'bad':fs.readFileSync('dku-online/'+name));
 };
 const code=fs.readFileSync(root+'sw.js','utf8');

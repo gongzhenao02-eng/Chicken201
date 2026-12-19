@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import struct
+import math
 
 
 data=json.loads(Path('build/native/public/campus.json').read_text())
@@ -41,3 +42,31 @@ assert len(flora['fwLime'])>=400
 assert meta['newBracedTrees']>=350
 assert len(meta['evidence'])==4 and 'authored estimates' in meta['inference']
 print('PASS V38 vegetation zoning',counts,'with',meta['newBracedTrees'],'new photographed-row braces')
+
+# Use the actual exported poses. A trunk must retain its accessories,
+# and its centre must be outside the rendered paving and all crossings.
+crowns=[row for i in range(7) for row in flora['canopy'+str(i)]]
+roots={(row[0],row[2]):row for row in crowns}
+assert len(roots)==len(crowns)
+treated=set()
+for kind in ('fwLime','fwFineTree','fw50Wash'):
+    for row in flora[kind]:
+        key=(row[0],row[2])
+        assert roots[key]==row and key not in treated,(kind,row)
+        treated.add(key)
+
+strips=0
+for kind,items in flora.items():
+    if kind=='fwZebra':
+        half=(4.75,2.10)
+    elif kind.startswith('fwPath'):
+        half=(1.5,int(kind[6:])/200)
+    else:
+        continue
+    for x,_,z,k,angle in items:
+        c,s=math.cos(angle),math.sin(angle)
+        for a,b in roots:
+            dx,dz=a-x,b-z
+            assert abs(dx*c-dz*s)>=k*half[0] or abs(dx*s+dz*c)>=k*half[1],(kind,x,z,a,b)
+        strips+=1
+print('PASS',len(roots),'tree centres,',len(treated),'trunk fittings and',strips,'paving sections')
