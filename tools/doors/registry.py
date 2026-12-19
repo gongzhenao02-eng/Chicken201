@@ -51,6 +51,8 @@ def compile_registry(d,model):
             x=(X-a[2])*k+a[0]
             y=(Z-a[3])*k+a[1]
             t['arrivalAxis']={'x':X,'z':Z,'scope':'photo-aligned-game-axis'}
+        if i==68:
+            y=(-20.064-a[3])*k+a[1]
         if i==51:
             # North-facing CCTW entrance. Right, seen from the path, is west.
             x=(74.9-a[2])*k+a[0]

@@ -12,7 +12,7 @@ from checklist53 import inventory
 groups=[]
 seen=set()
 def inspect(name,s,x,z,slot):
-    if name=='fw53Rill':
+    if name in ('fw53Rill','fw53Team'):
         # The old pool is retained only for reproducible historical reports.
         assert name not in layout and name not in data['relief36']
         return

@@ -81,9 +81,9 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     p=vec2(p.x+.017*p.y,p.y-.017*p.x)*.999711;
     vec2 a=abs(p);
     float r=length(vec2(p.x,max(0.,a.y-39.)));
-    // Stand-side sprint starts 22 m before the south tangent. The
+    // Stand-side sprint starts 11 m before the south tangent. The
     // straight and oval share six lines for the central 78 m.
-    float sprint=max(max(34.55-p.x,p.x-44.07),abs(p.y-12.)-51.);
+    float sprint=max(max(34.55-p.x,p.x-44.07),abs(p.y)-53.);
     if(r>46.9 && sprint>1.)return source;
     float aa=clamp(px,.003,.177);
     float stripe=smoothstep(-.15,.15,cos(.415*p.y+.027*fibres.g));
@@ -121,9 +121,9 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     rubber+=grain;
     float arcLine=abs(r-clamp(floor((r-34.55)/1.19+.5),0.,6.)*1.19-34.55);
     float straightLine=abs(p.x-clamp(floor((p.x-34.55)/1.19+.5),0.,8.)*1.19-34.55);
-    float marking=traceJade(min(arcLine,max(straightLine,sprint)),.042,aa);
+    float marking=traceJade(min(arcLine,max(straightLine,sprint)),.031,aa);
     if(sprint<.05){
-        float line=min(abs(p.y-61.),abs(p.y+38.93));
+        float line=min(abs(p.y-50.),abs(p.y+50.));
         float relay=max(abs(mod(p.y+39.,10.)-5.)-.031,straightLine-.18);
         marking=max(marking,max(traceJade(line,.068,aa),1.-smoothstep(-aa,aa,relay)));
     }
@@ -135,7 +135,12 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
         rubber=mix(rubber,mix(vec3(.084,.322,.314),vec3(1.,.865,.58),checkers),traceJade(p.y-.31,.25,aa));
         marking=max(marking,max(tick,start));
     }
-    rubber=mix(rubber,vec3(1.,.934,.794),marking*(1.-smoothstep(.09,.35,px)));
+    if(sprint<0.){
+        float yellow=max(abs(p.y-24.)-.043,.273-straightLine);
+        if(p.y>24.)yellow=min(yellow,max(abs(p.x-35.145)-.045,abs(fract(p.y)-.5)-.144));
+        rubber=mix(rubber,vec3(.996,.758,.218),1.-smoothstep(-aa,aa,yellow));
+    }
+    rubber=mix(rubber,vec3(.93,.917,.871)+grain*.45,marking*(1.-smoothstep(.09,.35,px)));
     // 3562–69, 3614–33. End the ochre running surface at the galvanised
     // drain. The small cover slots disappear before they become subpixel.
     rubber=mix(rubber,rubber*vec3(.813,.804,.843),1.-marking);
@@ -144,6 +149,11 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     slot43=mix(.54,slot43,1.-smoothstep(.014,.063,px));
     vec3 apron=vec3(.73,.742,.669)+grain*.26;
     vec3 result=mix(grass,apron,smoothstep(34.55-aa,34.55+aa,r));
+    // A continuous red field edge under the benches and behind each net.
+    if((point.x>358. && point.x<363.86 && abs(point.y+140.)<56.) ||
+       (r<35. && (point.y> -82.46 || point.y< -194.51))){
+        result=vec3(.526,.242,.221)+grain;
+    }
     result=mix(rubber,result,smoothstep(-aa,aa,track-.065));
     result=mix(result,vec3(.267,.301,.307)+.184*slot43,channel43);
     return mix(result,source,smoothstep(.3,1.,min(r-45.9,sprint)));

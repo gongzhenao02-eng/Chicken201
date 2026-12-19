@@ -12,7 +12,8 @@ ROOT=Path(__file__).resolve().parents[2]
 GEOMETRY=ROOT/'server/src/main/resources/geometry'
 BANKS=(-187.5,-170.5,-153.5,-126.5,-109.5,-92.5)
 # Three connected bays on each side of the players' tunnel (IMG_3626).
-SHELTERS=(-167.,-160.78,-154.56,-128.44,-122.22,-116.)
+SHELTER_GROUPS=((-185.,),(-169.,),(-156.,),(-124.,),(-114.,),(-97.,-90.86))
+SHELTERS=tuple(z for group in SHELTER_GROUPS for z in group)
 MASTS=((278,-205),(351,-211),(276,-75),(360,-74))
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
@@ -43,6 +44,8 @@ def bake():
     dead=(x>=363.6)&(x<=378.8)&(abs(z+140)>=4.7)&(abs(z+140)<56.4)
     for a,c in MASTS:
         dead|=(x-a)**2+(z-c)**2<.84
+    # Reset the narrow verge occupied by the earlier dugout modules.
+    mask[(abs(x-362.81)<1.09)&(abs(z+140)<53)]=1
     for t in SHELTERS:
         dead|=(abs(x-362.81)<1.09)&(abs(z-t)<3.32)
     for t in (26,39,49):
@@ -94,24 +97,11 @@ def grandstand(S,i,far):
     s=S()
     box(s,'b7b8af',-6,.05,0,2.35,.09,16.99)
     box(s,'ada998',1.36,.958,0,10.99,1.916,16.99)
-    # Seven lower steps and twenty half-steps between banks. Keep these
-    # in phase with survey37.stair_height for both clients.
-    for t in range(7):
-        x=-6.99+.415*t
-        h=.2735*(t+1)
-        box(s,'b9b29f' if t%2 else 'c8c1ae',x,h*.5,0,.42,h,16.97)
-        box(s,'756f65',x-.215,h-.096,0,.018,.129,16.96)
-        box(s,'dbd6c7',x-.218,h-.017,0,.019,.036,16.976)
-    box(s,'bcb4a4',1.36,1.993,0,10.99,.154,16.99)
-    box(s,'d0c6ae',-4.06,2.12,0,.245,.18,16.98)
+    # A continuous cast face under the walk, split only at the aisles.
+    from athletics61 import face
+    face(s,i,far)
     box(s,'b1aa9d',6.02,2.91,0,1.1,5.82,16.99)
     glyph=MONO['DKUDKU'[i]]
-    if not far:
-        guard(s,5.64,5.8,0,16.98)
-        for z in (-7.19,7.19):
-            s.reed('bdbcb0',(-6.96,1.21,z),(-4.14,2.93,z),.042,7)
-            for j in (0,3,6):
-                box(s,'888d8c',-6.96+j*.415,.71+.269*j,z,.061,.962,.061)
     for j in range(10):
         x=-3.63+j*.94
         y=2.38+j*.373
@@ -171,7 +161,8 @@ def tunnel(S):
         box(s,'625f5a',i*1.32-4.75,3.39,0,.13,.21,9.92)
         for a in (-1,1):
             box(s,'fff0c5',i*1.32-4.75,3.265,a*3,.11,.05,.78)
-    guard(s,-4.93,4.7,0,10.)
+    from athletics61 import portal
+    portal(s)
     return s
 
 def shelter(S):
@@ -185,6 +176,11 @@ def shelter(S):
         quad(s,('206373','246878','367b85')[j//4],
              [point(u,-3),point(u,3),point(v,3),point(v,-3)],1.,True)
         for z in (-3,-1.5,0,1.5,3):s.reed('ccd4cf',point(u,z),point(v,z),.039,5)
+    box(s,'165664',.872,.866,0,.036,1.081,5.989)
+    box(s,'1b4850',.865,.485,0,.037,.247,5.99)
+    for z in (-3.,3.):
+        box(s,'d3d8cf',.215,1.217,z,1.324,.044,.045)
+        box(s,'315360',-.431,2.209,z,.082,.098,.087)
     for z in (-3,-1.5,0,1.5,3):
         box(s,'cad3cf',.87,.7,z,.08,1.4,.08)
     return s
@@ -193,9 +189,10 @@ def mast(S,far):
     s=S()
     s.disk('d6d8d1',0,11,0,.255,22,.129,n=10)
     s.disk('8d9493',0,.44,0,.4,.88,n=8)
-    box(s,'727d7e',0,20.51,0,4.18,.18,1.34)
+    from athletics61 import floodlight
+    floodlight(s,far)
     for j in range(3):
-        box(s,'465557',0,21+j*.69,0,4.18,.56,.2)
+        box(s,'465557',0,21+j*.69,0,4.18,.074,.094)
         if not far:
             for i in range(6):
                 x=(i-2.5)*.675
@@ -368,7 +365,7 @@ def install(S,objects,add,layout,data,g,raw):
     objects['fwShelter']=shelter(S)
     from revisions60 import meet
     objects['fwMeet']=meet(S)
-    add('fwMeet',363.71,-187.5)
+    add('fwMeet',363.71,-174.8)
     for z in SHELTERS:add('fwShelter',362.81,z)
     for low in (False,True):
         prefix='farfw' if low else 'fw'
@@ -425,7 +422,7 @@ def install(S,objects,add,layout,data,g,raw):
 # Descriptive in-game rendezvous, not official university room names.
 STOPS=(
     ('stand-passage',371,-142.5,'东看台通道','East stand passage','看台下方的通道连接场边与东侧步道。','Walk under the seats from the track to the east path.'),
-    ('team-shelter',361.5,-116,'替补席','Team shelter','从蓝色弧顶旁看向球场。','Face the field alongside the curved blue shelter.'),
+    ('team-shelter',361.5,-114,'替补席','Team shelter','从蓝色弧顶旁看向球场。','Face the field alongside the curved blue shelter.'),
     ('north-bend',317,-218,'北弯道','North bend','沿白色跑道线向东看是北侧看台。','Follow the lane markings east towards the northern seats.'),
     ('south-bend',321,-65,'南弯道','South bend','沿着弯道走向东侧直道。','Follow the curve towards the east straight.'),
     ('west-straight',268,-140,'西直道','West straight','在跑道西侧望向彩色看台。','Look across the field at the coloured seats.'),

@@ -190,6 +190,7 @@ export async function court(world,data,outdoor){
   const palettes=[['ffd5c9','f9ada6','efbec0','fff6e6'],['9db852','e1e99b','b3cf7d','f5edaa'],['f4c339','bf5e28','e49333','f7ca65'],['ffffff','d6ecff','fffafa','f2faff']];
   // Static tile bounds include the largest instance's culling margin.
   // Reject an entire tile before testing individual plants and the sightline.
+  const options=new URLSearchParams(globalThis.location?.search);
   const patches=new Map();
   for(const [scene,room] of Object.entries(data.iris)){
     const sets=[];
@@ -199,6 +200,7 @@ export async function court(world,data,outdoor){
       for(const [x,,z,k] of points)crowns.set(x+','+z,k);
     }
     for(const [kind,points] of Object.entries(room)){
+      if(kind==='fw60Jump'&&options.get('jumps')==='off')continue;
       const tree=kind.startsWith('canopy'),bound=volumes[kind];
       const shore=kind.startsWith('waterRose')||kind==='shoreIris';
       const small=kind.startsWith('v41Meadow57')||['grass','butterfly','petals','ginkgo','v41GrassEdge'].includes(kind);
@@ -388,7 +390,9 @@ export async function court(world,data,outdoor){
             }`,
           fragmentShader:`varying vec2 meshXY;
             void main(){
-              vec2 uv=vec2(meshXY.x+meshXY.y*.78,meshXY.x-meshXY.y*.78)/.21;
+              vec2 uv=${options.get('net')==='diamond'
+                ?'vec2(meshXY.x+meshXY.y*.78,meshXY.x-meshXY.y*.78)/.21'
+                :'meshXY/.154'};
               vec2 span=max(fwidth(uv),vec2(.001));
               vec2 d=abs(fract(uv+.5)-.5);
               vec2 w=1.-smoothstep(.032-span*.5,.032+span*.5,d);

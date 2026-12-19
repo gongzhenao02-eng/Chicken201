@@ -45,10 +45,12 @@ def streets(lawn, street, uv):
     plane(-334.7,-152.41,-282.9,-149.72)
 
 
-def shell(s,x,y,z,c,i):
+def shell(s,x,y,z,c,i,bench=False):
     # One drawn bucket in section. Each end curls up towards the raised side
     # lip. Connecting the seat and back eliminates the gap in a two-box seat.
-    box(s,'485863',x+.05,y+.146,z,.215,.292,.234)
+    if not bench:
+        y-=.206
+        box(s,'5b6464',x+.04,y+.235,z,.301,.071,.308)
     box(s,'35434f',x+.03,y+.281,z,.272,.042,.419)
     rings=[(-.273,.307,.203),(-.248,.359,.261),(-.129,.341,.269),
            (.116,.332,.267),(.193,.386,.262),(.242,.601,.257),
@@ -56,6 +58,7 @@ def shell(s,x,y,z,c,i):
     pts=[];cols=[];faces=[]
     base=tone(c,.90+.079*sin(i*4.385))
     for j,(lx,ly,w) in enumerate(rings):
+        if bench:ly=min(ly,.45)+max(0,ly-.45)*.6
         for v in (-1.,-.71,0.,.71,1.):
             q=v*v
             pts.append((x+lx-(.044*q if j>3 else 0),y+ly+(.044*q if j<5 else -.009*q),z+w*v))
@@ -65,7 +68,9 @@ def shell(s,x,y,z,c,i):
             n=(j-1)*5+k
             faces.extend(((n,n+5,n+1),(n+1,n+5,n+6)))
     s.facet(pts,cols,faces)
-    # Hand hole and two seat anchors. Surface profiles are double-sided.
+    s.disk('354049',x-.033,y+.352,z,.025,.018,n=6)
+    if not bench:return
+    y-=.129
     quad(s,'223445',[(x+.262,y+.743,z-.072),(x+.267,y+.762,z-.057),
                      (x+.267,y+.762,z+.057),(x+.262,y+.743,z+.072)])
     for sign in (-1,1):

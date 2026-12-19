@@ -70,7 +70,7 @@ def compile_lanes(data):
             assert walkable[round(b),round(a)],(radius,step)
             samples.append([round(a,4),round(b,4)])
         return samples,perimeter
-    line,_=lap(40.21)
+    line,_=lap(38.715)
     data['startLine']=dict(id='track',scene='campus',kind='VIEW',x=line[0][0],y=line[0][1],path=line)
     spawn=data['spawn']
     for dx,dz,_,_,_ in data['travel']['platforms']:exclude(spawn['x']+scale*dx,spawn['y']+scale*dz,3)
@@ -90,7 +90,7 @@ def compile_lanes(data):
     for zone,cx,cy,roles in zones:
         for index,role in enumerate(roles):
             if zone=='track' and role=='r':
-                loop,metres=lap([37.77,40.21,41.43][index])
+                loop,metres=lap([37.77,38.715,41.095][index])
                 lanes.append(dict(zone=zone,look=['club:badminton','npc:field_1','npc:sports_1'][index],
                                   role=role,loop=loop,length=round(metres*scale,3),speed=[3.54,3.26,3.7][index],
                                   modes=['mist','gold','neutral','noon']+(['night'] if index==0 else []),

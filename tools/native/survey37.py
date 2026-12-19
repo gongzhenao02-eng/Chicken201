@@ -129,6 +129,9 @@ def stair_height(x,z):
         t=(z-cz)*cos(angle)+1.914
         if abs(x-cx)<1.39 and 0<=t<3.84:
             return .19*min(12,1+int(t/.319))
+    if 364.11<x<365.65 and 5.<abs(z+140)<9.12:
+        return .161*min(12,1+int((abs(z+140)-5.)/.34))
+    if 364.11<x<366.86 and 9.12<=abs(z+140)<10.7:return 1.932
     if not 363.80<=x<376.55:return 0.
     if min(abs(z-a) for a in AISLES)>.98 and min(abs(z-a) for a in ENDS)>.62:return 0.
     if 366.715<=x<366.90:return 2.07
@@ -142,6 +145,8 @@ def aisles(mask,u,v,e,b,k):
         z=(row-v)/k+b
         for col in range(round(u+(363-e)*k),round(u+(377-e)*k)):
             x=(col-u)/k+e
+            if 364.27<x<365.51 and 4.38<abs(z+140)<10.11:mask[row,col]=1
+            if 364.33<x<366.7 and 9.36<abs(z+140)<10.48:mask[row,col]=1
             if min(abs(z-a) for a in AISLES)<.61 and 363.57<x<376.05:
                 mask[row,col]=1
             if min(abs(z-a) for a in ENDS)<.31 and 365.85<x<376.05:

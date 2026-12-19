@@ -86,18 +86,18 @@ def shelter(s):
     # The rounded slung bucket used on the grandstand is mounted here
     # over individual aluminium supports, with a separate end wheel.
     from precincts43 import shell
-    for j in range(9):
-        z=(j-4)*.619
-        shell(s,-.087,.172,z,'2361a3' if j%2 else '195596',j)
+    for j in range(8):
+        z=(j-3.5)*.704
+        shell(s,-.087,.17,z,'2072cb' if j%2 else '216bbb',j,True)
         box(s,'c4c6bf',-.193,.391,z,.297,.058,.454)
     box(s,'afb4b0',.125,.351,0,.134,.173,5.849)
     box(s,'d8d7cd',-.327,.312,0,.088,.084,5.868)
     for z in (-2.817,-1.367,1.367,2.817):
         box(s,'9ea5a2',.129,.245,z,1.302,.089,.108)
         for x in (-.403,.611):
-            s.reed('313941',(x,.143,z-.059),(x,.143,z+.051),.093,9)
-            box(s,'838d8f',x,.217,z,.122,.101,.082)
-    for z in (-3.027,-1.499,0.,1.499,3.027):
+            s.reed('454849',(x,.11,z-.059),(x,.11,z+.051),.105,9)
+            box(s,'914c37',x,.217,z,.122,.101,.082)
+    for z in (-3.027,3.027):
         s.reed('f1eee2',(-.433,2.231,z),(-.433,.304,z),.032,7)
         s.reed('ddddcf',(-.438,.29,z),(.867,.29,z),.033,6)
         s.reed('b3bdc2',(-.405,2.198,z),(-.307,1.963,z),.026,6)

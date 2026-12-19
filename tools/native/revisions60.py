@@ -35,11 +35,24 @@ def goal_screen(S,put,end,z):
         posts.disk('9ca7a0',u,.075,z,.206,.15,n=8)
         posts.disk('196044',u,5,z,.099,10,.069,n=9)
         posts.disk('327b55',u,10,z,.087,.075,n=8)
-        for y in (.17,5,9.94):
+        posts.disk('1d3863',u,1.005,z,.128,1.993,n=8)
+        if i<4:
+            for j in (1,2):
+                posts.disk('16583f',u+5*j/3,3.65,z,.043,7.28,n=6)
+            for j in range(6):
+                def node(t):return (u+5*t,9.94-1.12*t*(1-t),z)
+                a,b=node(j/6),node((j+1)/6)
+                posts.reed('1c5838',a,b,.022,5)
+                quad(net,'226746',[(a[0],.184,z),(b[0],.184,z),b,a])
+        for y in (.17,7.26,9.94):
             posts.disk('468565',u,y,z,.112,.081,n=8)
-    for y in (.17,5.,9.94):
+    for y in (.17,7.26):
         posts.reed('25573f',(x-20,y,z),(x+20,y,z),.021,5)
-    quad(net,'246747',[(x-20,.17,z),(x+20,.17,z),(x+20,9.94,z),(x-20,9.94,z)])
+    box(posts,'1a3655',x,.102,z,40,.201,.125)
+    box(posts,'187249',x+20,2.637,z,.58,.739,.28)
+    for q in (-1,1):
+        box(posts,'e3e6d8',x+20,2.404,z+.147*q,.414,.051,.018)
+        posts.reed('eee9cf',(x+20,2.65,z+.15*q),(x+20,2.841,z+.15*q),.068,7)
     put('fw60Posts'+end,posts,x,z)
     put('fw60Net'+end,net,x,z)
 
@@ -53,12 +66,12 @@ def jumps(s):
     tile(s,'a75040',310,.018,z,37,1.56)
     for side in (-1,1):
         tile(s,'eeeadd',310,.023,z+side*.654,37,.053)
-        tile(s,'c8bdb2',333,.021,z+side*1.68,9.16,.185)
+        box(s,'c8bdb2',333,.034,z+side*1.68,9.16,.068,.185)
         tile(s,'665e54',333,.026,z+side*1.58,9,.039)
         for i in range(9):
-            tile(s,'fffee8',328.75+i,.031,z+side*1.68,.034,.169)
+            tile(s,'fffee8',328.75+i,.071,z+side*1.68,.034,.169)
     for x in (328.5,337.5):
-        tile(s,'d9d3c4',x,.022,z,.154,3.54)
+        box(s,'d9d3c4',x,.034,z,.154,.068,3.54)
     tile(s,'f9f4e1',326.51,.029,z,.212,1.31)
     tile(s,'ce692e',326.69,.028,z,.103,1.31)
     tile(s,'dabe8c',333,.018,z,9,3.18)

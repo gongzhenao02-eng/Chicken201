@@ -343,6 +343,12 @@ def routed(a,i,group):
     elif group.startswith('07') or group in ('04','05','14'):kind,w,h='home',2.47,3.249
     elif i in (11,13,14,51,54,56,59,67,68):kind,w,h='stone',4.272,3.252
     else:kind,w,h='alloy',2.47,3.243
+    if i==68:
+        fronts51.glass(a,'pair',2.27,.249,2.833,3.529,.224)
+        for j in range(3):
+            a(0,.041*(3-j),.501+.42*j,3.21,.082*(3-j),.449,'ccc8bc')
+        a(0,.029,3.681,3.21,.057,4.28,'bfbeb5')
+        return
     if i==67:
         fronts51.gym(a,False)
         return
@@ -556,7 +562,7 @@ def install(S,put,flat,data):
     import alignment52
     alignment52.install(S,put,flat,data)
     import studio53
-    studio53.install(S,put,flat,data,retired={"Rill"})
+    studio53.install(S,put,flat,data,retired={"Rill","Team"})
     import return54
     return54.build(S,put)
     import campus55

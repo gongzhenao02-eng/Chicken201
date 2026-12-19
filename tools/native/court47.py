@@ -83,6 +83,7 @@ def walkgrid(mask,x,z):
     # The south flight and approach stop at the IB glass line. Preserve
     # both door triggers as well as the clear through-path in front.
     mask[(abs(x+149.547)<4.69)&(z>150.47)&(z<160.97)]=1
+    mask[(abs(z+20.064)<1.58)&(x>381.39)&(x<387.51)]=1
     mask[(abs(x-336.869)<1.81)&(z> -8.9)&(z< -4.3)]=1
     for a,b,w,d in [(-157.89,157.38,1.29,.51),(-155.74,154.53,.57,3.76),
                     (-143.32,154.55,.41,1.83),(-145.65,153.,1.66,.57),
@@ -403,6 +404,10 @@ def install(S,objects,add,layout,data):
     exterior59.install(S,put,flat,data)
     import revisions60
     revisions60.install(S,put)
+    import athletics61
+    athletics61.install(S,put,flat)
+    data["site50"]["verges"]["wash"]=len(flat["fw50Wash"])
+    data["vegetation38"]["crownCounts"]=[len(flat["canopy"+str(i)]) for i in range(7)]
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)
     s=S();spiders(s);put('fw47Clamps',s,-72,8)
     s=S();display(s);put('fw47Board',s,-63,77)
