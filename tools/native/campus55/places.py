@@ -1018,11 +1018,21 @@ def edge(a):
         b(G,x,.678,-.023,.262,.371,.207)
         for j in range(3):b(A,x,.591+j*.09,.082,.251,.027,.028)
     m('花池观赏草向下游逐渐降低')
-    for i in range(27):
-        x=-4.152+.319*i
-        a.tuft(x,.422,.251,2.384-.044*i,n=11)
-        a.beam('817645',.009,(x,.455,.232),(x+.089,1.456-i*.022,.29))
-        a.oval('b8a467',x+.092,1.481-i*.022,.299,.049,.174,.041,6)
+    from .nursery import plume
+    rng=Random(57641)
+    # Set the soil just below the original sill. Leave breaks at mullions
+    # and keep the fall in height towards the drain.
+    b('594931',0,.486,.267,8.54,.025,.336)
+    b('9b9284',0,.507,.457,8.77,.064,.043)
+    for bay in range(4):
+        for j in range(15):
+            x=-4.19+bay*2.168+.132*j+rng.uniform(-.053,.053)
+            h=.611-.043*x+.119*sin(x*3.48)+rng.uniform(-.09,.138)
+            plume(a,x,.495,.25+rng.uniform(-.11,.114),h,rng)
+            if j%2==1:
+                a.vine(x,.487,.397,.745,bay*64+j)
+            if j in (1,4,11,12):
+                a.bloom(x,.683,.423,('faf1bf','c6a4d6','eab397')[(j+bay)%3],.044)
     m('深口窗楣用折面铝材扣住上方遮阳格')
     for i in range(4):
         x=-3.257+2.17*i

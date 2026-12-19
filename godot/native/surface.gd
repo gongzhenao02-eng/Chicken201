@@ -9,44 +9,30 @@ const PALETTE={
     "gold":Vector4(1.065,.822,.626,0.),
     "night":Vector4(.394,.519,.732,1.)
 }
-var vapour
-var terrain
-var reflection
-var grain
-var shade
-var substrate
 var templates={}
-var current=""
+var site57
+var relief57
 
-func texture_field(data):
+func field57(bytes):
     var img=Image.new()
-    if img.load_png_from_buffer(data)!=OK:return null
+    if img.load_png_from_buffer(bytes)!=OK:return null
     img.generate_mipmaps()
     return ImageTexture.create_from_image(img)
+var current=""
 
 func material(kind,albedo,normals,fields):
     var mat=ShaderMaterial.new()
     mat.shader=FACET
+    mat.set_shader_parameter("site57",site57)
+    mat.set_shader_parameter("relief57",relief57)
     mat.set_shader_parameter("profile26",Vector4(kind,fields[1],fields[2],fields[3]))
     mat.set_shader_parameter("pigment26",Vector3(fields[4],fields[5],fields[6]))
-    mat.set_shader_parameter("weave26",grain)
-    mat.set_shader_parameter("sun26",shade)
-    mat.set_shader_parameter("substrate41",substrate)
-    mat.set_shader_parameter("terrain28",terrain)
-    mat.set_shader_parameter("reflect46",reflection)
-    mat.set_shader_parameter("vapour28",vapour)
-    if albedo:mat.set_shader_parameter("painted26",albedo)
-    if normals:mat.set_shader_parameter("aggregate26",normals)
     return mat
 
 func init(data,read,state):
-    reflection=texture_field(read.call("reflect46.png"))
-    grain=texture_field(read.call("weave.png"))
-    shade=texture_field(read.call("sunprint.png"))
-    substrate=texture_field(read.call("substrate41.png"))
-    terrain=texture_field(read.call("estuary.png"))
-    vapour=texture_field(read.call("vapour.png"))
-    if not reflection or not grain or not shade or not terrain or not vapour or not substrate:return false
+    site57=field57(read.call("site57.png"))
+    relief57=field57(read.call("relief57.png"))
+    if not site57 or not relief57:return false
     var sources=state.get_materials()
     if data.finishes.size()!=sources.size():return false
     for i in range(sources.size()):

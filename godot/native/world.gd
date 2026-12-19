@@ -188,7 +188,6 @@ func setup(sim,journal):
     env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
     add_child(atmosphere)
     daylight.shader=preload("res://horizon.gdshader")
-    daylight.set_shader_parameter("vapour28",finishes.vapour)
     dome=MeshInstance3D.new()
     dome.mesh=SphereMesh.new()
     dome.mesh.radius=336.
@@ -228,7 +227,7 @@ func setup(sim,journal):
     if not actor.load_cast(s.data.cast,asset):return false
     add_child(actor)
     add_child(flowers)
-    if not flowers.init(s.data,asset("iris.bin"),finishes.grain,finishes.texture_field(asset("branches.png")),finishes):return false
+    if not flowers.init(s.data,asset("iris.bin"),finishes):return false
     if not courtyard.setup(self,s.data.court47):return false
     # The adaptive resolution controller supersamples the whole 3D surface
     # on fast hardware. Avoid also multisampling its depth and colour buffers.

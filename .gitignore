@@ -13,3 +13,4 @@ __pycache__/
 /tools/migration/node_modules/
 /tools/migration/node_modules
 /dku-online/native/
+/dku-online/assets/dku-campus-geometry.glb

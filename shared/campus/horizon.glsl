@@ -46,7 +46,7 @@ vec3 daylight(vec3 rayIn,vec3 highColor,vec3 lowColor,vec3 lightDirection){
             vec3 n=vec3(moon,sqrt(max(.0,1.-dot(moon,moon))));
             float phi=sun28.w*6.283185;
             float lit=smoothstep(-.085,.09,dot(n,vec3(sin(phi),0.,-cos(phi))));
-            float craters=texture(vapour28,moon*.226).g;
+            float craters=proceduralTexture56(moon*.226).g;
             sky=mix(sky,mix(vec3(.201,.291,.46),vec3(.884,.904,.867)+.25*(craters-.52),lit),mask);
             sky+=vec3(.19,.216,.28)*exp(-d*29.);
         }
@@ -55,25 +55,27 @@ vec3 daylight(vec3 rayIn,vec3 highColor,vec3 lowColor,vec3 lightDirection){
         sky+=vec3(1.,.74,.28)*(.72*exp(-14.*d)*step(.7,mu)+1.4*disk);
     }
     float time=era28.x;
-    vec2 uv=v.xz/(height+.115)*vec2(.119,.167);
-    vec2 uv1=uv+vec2(-time*.0026,time*.00083);
-    vec3 vapor=texture(vapour28,uv1).rgb;
-    float erode=texture(vapour28,uv*2.87-vec2(.0042,.002)*time).g;
-    float value=vapor.r-.172*(erode-.5)-.174*(vapor.g-.5);
-    float level=.587-.337*cloud;
+    // The old sky used repeating image UVs. Metre-independent cloud cells
+    // need a wider range and a nonzero offset to avoid a vacant blue disc.
+    vec2 uv=v.xz/(height+.151)*vec2(1.67,1.99);
+    vec2 uv1=uv+vec2(6.31,-9.27)+vec2(-time*.0098,time*.0031);
+    float vapor=fbm56(uv1);
+    float erode=fbm56(uv*3.23-vec2(.018,.009)*time);
+    float value=vapor-.204*(erode-.5)-.124*(noise56(uv1*.747)-.5);
+    float level=.571-.312*cloud;
     float depth=smoothstep(level-.093,level+.099,value);
-    vec2 towards=normalize(axis.xz)*.021;
-    float rim=smoothstep(.0,.24,vapor.r-texture(vapour28,uv1+towards).r);
+    vec2 towards=normalize(axis.xz)*.158;
+    float rim=smoothstep(.0,.223,vapor-fbm56(uv1+towards));
     vec3 base=mix(vec3(.579,.692,.797),vec3(.626,.453,.531),dusk);
     vec3 crown=mix(vec3(1.,.994,.95),vec3(1.,.807,.583),dusk);
     vec3 cotton=mix(base,crown,clamp(.57+rim*.67-(value-level)*1.14,.0,1.));
-    cotton=mix(cotton,mix(vec3(.327,.427,.554),vec3(.799,.857,.909),.6+rim*.29-vapor.r*.67),smoothstep(.45,1.13,cloud));
-    cotton=mix(cotton,vec3(.117,.178,.302)*(.68+vapor.r*.41+rim*.57+pow(mu,12.)),night);
+    cotton=mix(cotton,mix(vec3(.327,.427,.554),vec3(.799,.857,.909),.6+rim*.29-vapor*.67),smoothstep(.45,1.13,cloud));
+    cotton=mix(cotton,vec3(.117,.178,.302)*(.68+vapor*.41+rim*.57+pow(mu,12.)),night);
     float edge=smoothstep(.004,.098,height);
     float lipSun=smoothstep(.11,.38,rim)*(1.-smoothstep(.54,.91,depth));
     cotton+=mix(vec3(.15,.19,.19),vec3(.47,.29,.104),dusk)*lipSun*(1.-night)*(1.-cloud);
     sky+=vec3(.123,.067,.041)*gold33*(1.-smoothstep(.0,.38,height));
-    float cirrus=smoothstep(.51,.81,texture(vapour28,uv*vec2(.71,2.)-time*.0015).r);
+    float cirrus=smoothstep(.51,.81,fbm56(uv*vec2(.79,3.27)-time*.006));
     sky=mix(sky,crown,.22*cirrus*edge*(1.-night));
     sky=mix(sky,cotton,depth*edge*(.91-.49*night));
     sky+=vec3(.081,.123,.204)*night*pow(1.-height,3.);

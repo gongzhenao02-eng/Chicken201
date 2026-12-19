@@ -55,11 +55,18 @@ def clipped_tree(S, low=False):
     colors=('244a39','315d42','487448','648c4f','8ca45a')
     rings=3 if low else 6
     for j in range(rings):
-        y=1.46+j*.18
-        radius=1.02-.115*abs(j-(rings-1)*.5)
+        f=j/(rings-1)
+        y=1.46+.9*f
+        radius=1.02-.283*abs(f*2.-1.)
         for i in range(5 if low else 9):
             a=TAU*i/(5 if low else 9)+j*.47
-            s.blob(colors[(i+j)%5],(.34*radius*cos(a),y,.34*radius*sin(a)),(.72*radius,.39,.72*radius),8,4,p=.42)
+            x,z=.55*radius*cos(a),.55*radius*sin(a)
+            k=min(2,round(2*f))
+            s.bough((x,y+.047*sin(4*a),z),.58*radius,.337,colors[k],colors[k+1],colors[k+2],a,True)
+            if not low:
+                for l in range(5):
+                    u=a+l*.83-1.66
+                    s.leaf(colors[k+1+l%2],(x+.416*radius*cos(u),y+.112,z+.416*radius*sin(u)),u,.213,.114*cos(u*7),.064)
     return s
 
 
@@ -73,8 +80,15 @@ def ornamental_grass(S, low=False):
         x,z=r*cos(a),r*sin(a)
         h=.62+.52*(.5+.5*sin(i*1.71))
         s.reed(('73814f','8c8f58','a29a67')[i%3],(x,0,z),(x+.11*cos(a),h,z+.11*sin(a)),.012,3)
-        if not low and i%3==0:
-            s.reed('d8cda5',(x+.11*cos(a),h,z+.11*sin(a)),(x+.17*cos(a),h+.2,z+.17*sin(a)),.025,4)
+        for j in range(1 if low else 3):
+            s.leaf(('536c41','7e9149','a1a450')[j],(x,.004,z),a+j*2.4,.271+.103*sin(a),h*(.479+.124*j),.022,.009)
+        if i%3==0:
+            dx,dz=cos(a),sin(a)
+            s.reed('cfb778',(x+.11*dx,h,z+.11*dz),(x+.17*dx,h+.2,z+.17*dz),.011,3)
+            if not low:
+                for j in range(7):
+                    r1=.11+j*.008
+                    s.leaf(('d7bf85','f1dcaa')[j%2],(x+r1*dx,h+.026*j,z+r1*dz),a+j*2.4,.063-.006*j,.089,.014)
     return s
 
 
@@ -88,7 +102,11 @@ def azalea(S, low=False):
         x=-1.12+2.24*(i%8)/7
         z=.24*sin(a)
         h=.25+.14*(.5+.5*cos(i*1.73))
-        s.blob(colors[i%6],(x,h,z),(.34,.24,.31),7 if low else 9,4,p=.5)
+        s.bough((x,h,z),.385,h+.02,colors[0],colors[1+i%3],colors[2+i%4],a,True)
+        if not low:
+            for j in range(7):
+                u=a+j*.898
+                s.leaf(colors[(i+j)%6],(x+.223*cos(u),h+.11,z+.201*sin(u)),u,.167,.117+.062*sin(2*u),.056)
         if not low and i%4==0:
             s.spray((x,h+.19,z),('e8b58e','d98c78','f1d0a4')[i%3],.055,a)
     return s
@@ -104,7 +122,12 @@ def wetland(S, low=False):
         x,z=r*cos(a),.62*r*sin(a)
         h=.48+.58*(.5+.5*sin(i*1.31))
         s.reed(('476b48','5f7d4b','819055','9da064')[i%4],(x,0,z),(x+.12*cos(a),h,z+.08*sin(a)),.01,3)
-        if not low and i%7==0:s.blob('79613c',(x+.12*cos(a),h+.1,z+.08*sin(a)),(.026,.14,.026),6,3)
+        for j in range(1 if low else 3):
+            s.leaf(('346243','4f8049','8e9f52')[j],(x,-.049,z),a+j*2.177,.269+.096*j,h*(.86-.125*j),.022,.017)
+        if not low and i%7==0:
+            u,v=x+.12*cos(a),z+.08*sin(a)
+            s.reed('80623d',(u,h-.046,v),(u+.022,h+.182,v+.015),.028,6)
+            s.reed('b29a5d',(u+.022,h+.181,v+.015),(u+.028,h+.249,v+.019),.006,3)
     return s
 
 

@@ -1,4 +1,4 @@
-import {art,mapTexture} from './public-assets.mjs';
+import {art} from './public-assets.mjs';
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 
@@ -64,17 +64,15 @@ export function architecture(model,bands=[]){
   };
 }
 
-export async function court(world,data,botanicalGrain,outdoor){
+export async function court(world,data,outdoor){
   const response=await art('pack/iris.bin');
   if(!response.ok)throw Error('iris.bin');
   const lib=(await new GLTFLoader().parseAsync(await response.arrayBuffer(),'')).scene;
   const season={value:new T.Color(0xffffff)},breeze={value:new T.Vector2()};
-  const branchField=typeof document==="undefined"?new T.Texture():await mapTexture(new T.TextureLoader(),'pack/branches.png');
-  branchField.flipY=false;
   function lacquer(leaves,lantern=false,species=0,family41=0){
     return new T.ShaderMaterial({
       vertexColors:true,toneMapped:false,
-      uniforms:{...outdoor,family41:{value:family41},branchField:{value:branchField},species:{value:species},season,botanicalGrain,botanical:{value:leaves?1:0},bulb:{value:lantern?1:0},breeze:leaves?breeze:{value:new T.Vector2()}},
+      uniforms:{...outdoor,family41:{value:family41},species:{value:species},season,botanical:{value:leaves?1:0},bulb:{value:lantern?1:0},breeze:leaves?breeze:{value:new T.Vector2()}},
       vertexShader:`uniform vec3 season;
         uniform vec4 era28,cloud28,cap28,rim28,sun28;
         varying vec2 branchUV;
@@ -94,8 +92,7 @@ export async function court(world,data,botanicalGrain,outdoor){
           else fibres.xy*=.093;
           vec4 pos=modelMatrix*instanceMatrix*vec4(local,1.);
           if(breeze.y>.5){
-            float t=breeze.x*1.42+dot(pos.xz,vec2(.63,.31));
-            local.x+=min(4.,max(0.,local.y-.12))*breeze.y*(.012*sin(t)+.005*sin(t*2.4+local.y));
+            local+=sway57(local,pos.xyz,origin28,uv,breeze,family41,color.rgb);
             pos=modelMatrix*instanceMatrix*vec4(local,1.);
           }
           vec4 eye=viewMatrix*pos;
@@ -107,19 +104,19 @@ export async function court(world,data,botanicalGrain,outdoor){
           gl_Position=projectionMatrix*eye;
         }`,
       fragmentShader:`varying vec3 albedo;
+        uniform float family41;
         varying vec3 fibres;
-        uniform sampler2D botanicalGrain,branchField;
         varying vec2 branchUV;
+        // DKU_SHARED_PROCEDURAL
         void main(){
           vec3 dye=albedo;
           if(branchUV.x>.004){
-            vec3 blade=texture2D(branchField,branchUV).rgb;
-            if(blade.r<.38)discard;
-            dye*=.53+1.02*blade.g+.25*blade.b;
+            float shape=spray57(branchUV,family41);
+            if(shape<.0)discard;
+            dye*=shape;
           }
           if(fibres.z>.5){
-            vec3 fleck=texture2D(botanicalGrain,fibres.xy).rgb-.5;
-            dye*=1.+dot(fleck,vec3(.094,.32,.41));
+            dye*=1.+.29*(noise56(fibres.xy*21.3)-.5);
           }
           gl_FragColor=vec4(dye,1.);
           #include <colorspace_fragment>
@@ -204,7 +201,7 @@ export async function court(world,data,botanicalGrain,outdoor){
     for(const [kind,points] of Object.entries(room)){
       const tree=kind.startsWith('canopy'),bound=volumes[kind];
       const shore=kind.startsWith('waterRose')||kind==='shoreIris';
-      const small=['grass','butterfly','petals','ginkgo','v41GrassEdge'].includes(kind);
+      const small=kind.startsWith('v41Meadow57')||['grass','butterfly','petals','ginkgo','v41GrassEdge'].includes(kind);
       const shade=!shore&&!kind.startsWith('fw')&&!kind.startsWith('v41')&&!['teaHall','atriumTrim','seal','cord','grass','bird','butterfly','duck','rushes','petals','ginkgo'].includes(kind);
       const strip=kind.startsWith('fwPath');
       const grid=new Map();

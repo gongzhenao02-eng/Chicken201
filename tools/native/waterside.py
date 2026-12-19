@@ -56,17 +56,27 @@ def outline(mesh,x,y,z,r,h,angle,colors,band,seed,idx,ridge=False):
     # Use the same cluster centres as the full-detail crown. At long range
     # only the outline, upper light and dark underside span enough pixels.
     if ridge:r,h=r*1.12,h*1.12
-    outer=[(x,y-.7*h,z),(x,y+h*.76,z)]
+    outer=[(x-.12*r,y-.72*h,z),(x+.11*r*cos(angle),y+h*.83,z+.16*r*sin(angle))]
     shades=[pigment(colors[0]),pigment(colors[band+2])]
     faces=[]
-    for k in range(4):
-        a=angle+k*TAU/4
-        outer.append((x+.8*r*cos(a),y+.15*h*sin(3*a),z+.76*r*sin(a)))
-        shades.append(pigment(colors[band+1])*(.91+.14*sin(a)-.19*cos(a)))
-        j,n=k+2,(k+1)%4+2
-        faces.extend([(0,j,n),(1,n,j)])
+    sides=5
+    for k in range(sides):
+        a=angle+k*TAU/sides
+        radius=r*(.84+.109*sin(a*3+idx))
+        rim=.204*sin(3*a+idx)
+        light=.9+.14*sin(a)-.17*cos(a)
+        outer.append((x+radius*cos(a),y+h*rim,z+.918*radius*sin(a)))
+        if ridge:
+            shades.append(pigment(colors[band+1])*light)
+            j,n=k+2,(k+1)%sides+2
+            faces.extend([(0,j,n),(1,n,j)])
+        else:
+            outer.append((x+.67*radius*cos(a+.2),y+h*(.58+.37*rim),z+.69*radius*sin(a+.2)))
+            shades.extend([pigment(colors[band])*light,pigment(colors[band+1])*light])
+            j,n=2*k+2,2*((k+1)%sides)+2
+            faces.extend([(0,j,n),(j,j+1,n),(n,j+1,n+1),(1,n+1,j+1)])
     mesh.facet(outer,shades,faces)
-    # All 13 clumps remain at the same heights. At the skyline the cutout
+    # All clumps remain at the same heights. At the skyline the cutout
     # fans are narrower than a pixel. Widen their solid core a little instead.
     if not ridge:fronds(mesh,x,y,z,r,h,angle,colors,band,True,seed,idx,True)
 
@@ -74,7 +84,10 @@ def fronds(mesh,x,y,z,r,h,angle,colors,band,low,seed,idx,skyline=False):
     """Cutout branch fans on a solid inner canopy. Identical outer rim at both LODs."""
     if not hasattr(mesh,'fans'):mesh.fans=[]
     rnd=random.Random(711*seed+idx)
-    for i in ((0,3,6) if skyline else range(8 if low else 18)):
+    # Offset the second twig across alternate lobes. The rest of the rim is
+    # already described by the shoulders, at under half the prior LOD budget.
+    angles=((0,6) if idx%2 else (0,)) if skyline else range(8 if low else 18)
+    for i in angles:
         a=angle+TAU*i/5+.56*sin(i*4.01)
         dx,dz=cos(a),sin(a)
         rise=(.53+.39*rnd.random()) if i%2==0 else (-.76+.52*rnd.random())
@@ -110,12 +123,11 @@ def inject_fans(mesh,xyz,col,faces):
     fans=mesh.fans
     # Coordinates for cut-outs are positive. Opaque cores, bark and roots use zero.
     uv=np.zeros((len(xyz)+4*len(fans),2),'f')
-    field=(0,1,0,2,3,0,1)[mesh.tree_family]
-    origin=np.array([field%2,field//2])*.5
-    corner=np.asarray([[.012,.498],[.498,.498],[.498,.002],[.012,.002]])+origin
+    corner=np.asarray([[.012,.0],[.988,.0],[.988,1.],[.012,1.]])
     uv[len(xyz):]=np.tile(corner,(len(fans),1))
+    uv[len(xyz):,0]+=np.repeat((np.arange(len(fans))*13+mesh.tree_family)%23,4)
     extra=np.asarray([q for q,tone in fans]).reshape(-1,3)
-    tint=np.vstack([np.array([tone*.58,tone*.74,tone*1.41,tone*1.24]) for q,tone in fans])
+    tint=np.vstack([np.array([tone*.57,tone*.67,tone*1.22,tone*1.09]) for q,tone in fans])
     first=np.arange(len(fans))[:,None]*4+len(xyz)
     tris=first+np.array([0,1,2,0,2,3,2,1,0,3,2,0])
     return np.vstack([xyz,extra]),np.clip(np.vstack([col,tint]),0,1),np.vstack([faces,tris.reshape(-1,3)]),uv

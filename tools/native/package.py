@@ -27,8 +27,15 @@ else:
     resources=(web/name for name in names)
 for path in resources:
     key=path.relative_to(web)
+    if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
+if Path('viewer.js') in webpaths:
+    # The auxiliary standalone viewer in the release shares the native model.
+    viewer=r/'viewer.js'
+    original=webpaths[Path('viewer.js')].read_bytes()
+    viewer.write_bytes(original.replace(b'./assets/dku-campus.glb',b'./assets/dku-campus-geometry.glb'))
+    webpaths[Path('viewer.js')]=viewer
 for key in [*files,'sw.js']:
     path=(web/'native'/key).resolve().relative_to(web.resolve())
     webpaths[path]=web/path

@@ -32,7 +32,8 @@ props = dict(l.split('=',1) for l in Path('data/campus-model/library-paving.prop
 rules['library']['factor'] = float(props['library.scale'])
 write(root/'lib.json', rules['library'])
 model = Path('dku-online/assets/dku-campus.glb')
-rules['modelHash'] = sha(model)
+source_model_hash = sha(model)
+rules['modelHash'] = source_model_hash
 with open(root/'model.json','w') as report:
     subprocess.run(['node','tools/native/convert.mjs',str(app/'campus.bin'),str(root/'lib.json')],stdout=report,check=True)
 from fronts51 import realign
@@ -42,7 +43,7 @@ rules['facades46']=register(app/'campus.bin',root/'facades46.csv',pack/'panes46.
 data=read(geo/'index.json')
 rules.update({k:data[k] for k in ('scenes','spawn','doors','gates')})
 rules['geometryRevision']=data['sourceCommit']
-require(data['modelHash']==rules['modelHash'],'wrong campus model')
+require(data['modelHash']==source_model_hash,'wrong campus model')
 for sc,info in rules['scenes'].items():
     path=geo/(sc+'.stand')
     require(sha(path)==info['sha256'] and path.stat().st_size==(info['w']*info['h']+7)//8,sc)
@@ -216,6 +217,8 @@ from waterside import garden
 garden(pack,rules)
 import waterfront45
 waterfront45.aquatic(rules["iris"]["campus"])
+from landscape57 import compile_site
+compile_site(pack,rules)
 from waterside import destinations
 destinations(pack,rules)
 from fieldwork import destinations as field_destinations
@@ -234,9 +237,23 @@ from travel import compile_travel
 compile_travel(rules)
 compile_lanes(rules)
 shutil.copy('shared/cast/magnolia.png',pack)
-shutil.copy('shared/campus/reflect46.png',pack)
 for p in Path('shared/cast/portraits').glob('*.png'):
     shutil.copy(p,pack)
+# Remove image chunks only after all survey compilers have read the authored
+# source. The resulting GLB is shared byte-for-byte by Web and Godot.
+stripped=root/'campus-geometry.glb'
+subprocess.run([sys.executable,'tools/native/strip_glb.py',str(app/'campus.bin'),str(stripped)],check=True)
+shutil.copyfile(stripped,app/'campus.bin')
+geometry_model=Path('dku-online/assets/dku-campus-geometry.glb')
+shutil.copyfile(stripped,geometry_model)
+rules['modelHash'] = sha(geometry_model)
+# Only classification, height and light data reach the landscape shaders.
+# No original surface imagery, cutout atlas or painted colour map is shipped.
+material_maps=['weave.png','sunprint.png','estuary.png','vapour.png','substrate41.png','branches.png','reflect46.png']
+for name in material_maps:
+    (pack/name).unlink(missing_ok=True)
+rules['textureless56']={'worldBitmaps':['site57.png','relief57.png'], 'colourMaps':[], 'procedural':'shared/campus/procedural56.glsl',
+                        'strippedModelImages':True, 'realtimeBuffers':['mirror47']}
 rules['assets']={p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(pack.iterdir()) if p.suffix in ('.stand','.wav','.png','.bin')}
 for name,a in rules['assets'].items():
     if name.endswith('.png'):
@@ -291,7 +308,7 @@ inputs += [web/'pack'/'npc-defaults.json']
 inputs += [web/'pack'/n for n in [*rules['assets'],'campus.json']]
 inputs += [web/'design'/p.name for p in Path('dku-online/design').iterdir() if p.suffix in ('.css','.svg','.js')]
 inputs += [web/'design'/name for name in ('CampusUI.otf','OFL.txt')]
-inputs += [model]+[Path('dku-online/vendor')/n for n in ['three.module.js','three.core.min.js','GLTFLoader.js','BufferGeometryUtils.js','meshopt_decoder.module.js']]
+inputs += [geometry_model]+[Path('dku-online/vendor')/n for n in ['three.module.js','three.core.min.js','GLTFLoader.js','BufferGeometryUtils.js','meshopt_decoder.module.js']]
 files={Path(os.path.relpath(p,web)).as_posix():sha(p) for p in sorted(inputs)}
 worker=Path('tools/native/worker.js').read_text()
 revision=hashlib.sha256((json.dumps(files)+worker).encode()).hexdigest()

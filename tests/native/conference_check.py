@@ -76,9 +76,9 @@ for heights,rise,count in [(profile(LAGOON+RIVER*LOBBY,LOBBY,1/r,-RIVER/r,3.),11
     assert max(abs(s-t) for s,t in zip(heights,heights[1:]))<=rise,heights
 if '--local' not in sys.argv:
     with ZipFile(build/'release/DKU-Web-26.zip') as web, ZipFile(build/'release/DKU-Godot-26-project.zip') as game:
-        for file in ('iris.bin','campus.json','campus.stand','substrate41.png'):
+        for file in ('iris.bin','campus.json','campus.stand','site57.png'):
             content=web.read('native/pack/'+file)
-            assert content==game.read('pack/'+file+('.bytes' if file in ('iris.bin','substrate41.png') else ''))
+            assert content==game.read('pack/'+file+('.bytes' if file in ('iris.bin','site57.png') else ''))
             assert content==(public/file).read_bytes()
         for marker in (b'lightFilm48',b'cutoff48',b'ground48'):
             assert marker in game.read('surface.gdshader') and marker in web.read('native/surface.mjs'),marker

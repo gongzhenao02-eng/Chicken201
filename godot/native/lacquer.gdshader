@@ -3,7 +3,6 @@ render_mode unshaded, cull_back;
 uniform vec3 season : source_color = vec3(1.0);
 global uniform vec4 era28;
 global uniform vec4 sun28;
-uniform sampler2D branch_field : filter_linear_mipmap,repeat_disable;
 global uniform vec4 cloud28;
 global uniform vec4 cap28;
 global uniform vec4 rim28;
@@ -13,10 +12,10 @@ uniform vec2 breeze;
 uniform float bulb;
 uniform float evening;
 uniform bool botanical;
-uniform sampler2D botanical_grain : filter_linear_mipmap_anisotropic,repeat_enable;
 varying vec2 fibres;
 varying float radiance;
 // DKU_SHARED_GROVE
+// DKU_SHARED_BOTANY
 void vertex(){
     vec3 base28=MODEL_MATRIX[3].xyz;
     if(species>.5)VERTEX=fauna28(VERTEX,base28,species);
@@ -25,8 +24,8 @@ void vertex(){
     else fibres*=.093;
     vec3 pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     if(breeze.y>.5){
-        float t=breeze.x*1.42+dot(pos.xz,vec2(.63,.31));
-        VERTEX.x+=min(4.,max(0.,VERTEX.y-.12))*breeze.y*(.012*sin(t)+.005*sin(t*2.4+VERTEX.y));
+        VERTEX+=sway57(VERTEX,pos,base28,UV,breeze,family41,COLOR.rgb);
+        pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     }
     // The palette is constant across instances. Convert linear light at
     // the vertices so that dense flower beds do not repeat it per pixel.
@@ -43,11 +42,11 @@ void fragment(){
     ALBEDO=mix(COLOR.rgb*season,OUTPUT_IS_SRGB?vec3(1.,.854,.603):vec3(1.,.709,.331),radiance);
     if(botanical){
         if(UV.x>.004){
-            vec3 blade=texture(branch_field,UV).rgb;
-            if(blade.r<.38)discard;
-            ALBEDO*=.728+.462*blade.g+.125*blade.b;
+            float shape=spray57(UV,family41);
+            if(shape<.0)discard;
+            ALBEDO*=OUTPUT_IS_SRGB?sqrt(shape):shape;
         }
-        vec3 fleck=texture(botanical_grain,fibres).rgb-.5;
-        ALBEDO*=1.+dot(fleck,vec3(.046,.153,.197));
+        float fleck=noise56(fibres*21.3)-.5;
+        ALBEDO*=1.+fleck*(OUTPUT_IS_SRGB?.146:.29);
     }
 }

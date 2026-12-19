@@ -70,8 +70,8 @@ for z,rise in [(21.84355,129),(49.1,130)]:
     assert {x for x in runs if x>0}=={rise*q for q in range(1,5)},(z,runs)
 if '--local' not in sys.argv:
     with ZipFile(build/'release/DKU-Web-26.zip')as web,ZipFile(build/'release/DKU-Godot-26-project.zip')as app:
-        for key in ('iris.bin','campus.json','campus.stand','substrate41.png'):
-            assert web.read('native/pack/'+key)==app.read('pack/'+key+('.bytes' if key in ('iris.bin','substrate41.png') else ''))==(out/key).read_bytes()
+        for key in ('iris.bin','campus.json','campus.stand','site57.png'):
+            assert web.read('native/pack/'+key)==app.read('pack/'+key+('.bytes' if key in ('iris.bin','site57.png') else ''))==(out/key).read_bytes()
         for s in (app.read('surface.gdshader'),web.read('native/surface.mjs')):
             assert all(a in s for a in (b'westAb49',b'edge49',b'chip49',b'apron49'))
 print('PASS V49',len(custom),'detail batches, west lobby and two stair profiles,',

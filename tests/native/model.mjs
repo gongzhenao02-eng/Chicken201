@@ -99,7 +99,7 @@ const a=await inspect('dku-online/assets/dku-campus.glb',true);
 const b=await inspect('build/native/app/campus.bin',false);
 console.log('Bounds delta (m)',a.min.distanceTo(b.min),a.max.distanceTo(b.max));
 assert(a.min.distanceTo(b.min)<.05&&a.max.distanceTo(b.max)<.05);
-assert.equal(decoded,report.images*2);
+assert.equal(decoded,report.images); // Only the offline survey source has images.
 
 // Exercise the live Three.js group switch in both directions, including the
 // dead band where a camera moving back and forth must retain its current LOD.

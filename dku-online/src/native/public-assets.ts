@@ -11,7 +11,7 @@ function canStage(){
   catch{return false;}
 }
 export async function art(path:string){
-  if(!/^(?:pack\/[a-zA-Z0-9_.-]+\.(?:json|bin|png|stand)|\.\.\/assets\/dku-campus\.glb)$/.test(path))throw Error('Unknown public file');
+  if(!/^(?:pack\/[a-zA-Z0-9_.-]+\.(?:json|bin|png|stand)|\.\.\/assets\/dku-campus-geometry\.glb)$/.test(path))throw Error('Unknown public file');
   const response=await fetch(path);
   if(response.ok&&canStage()&&!response.redirected&&response.url===new URL(path,base).href){
     const copy=response.clone();

@@ -79,7 +79,7 @@ for label,sculpt in [('fw45Roots',q.roots),('v38Ground',groundcover),('v38Hedge'
         for side,start,end in q.PATHS:
             inside=(c>=start-.03)&(c<=end+.03)&(abs(a-q.path(c,side))<1.106)
             assert not inside.any(),(label,x,z,'trail')
-water=np.array(Image.open(pack/'estuary.png'))[:,:,2]
+water=np.array(Image.open(pack/'relief57.png'))[:,:,2]
 assert len(flora['fw45Raft'])==4
 for x,z,yaw,size in r['waterfront45']['floats']:
     for a in (-1,1):

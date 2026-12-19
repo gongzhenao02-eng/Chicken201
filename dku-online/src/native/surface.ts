@@ -1,4 +1,4 @@
-import {art,mapTexture} from './public-assets.mjs';
+import {art} from './public-assets.mjs';
 import * as T from 'three';
 
 // Built from the same source as the Godot material. Both clients use campus
@@ -52,9 +52,8 @@ const vertexShader=`
 const fragmentShader=`
   varying vec3 swatch36;
   uniform vec4 touch33;
+  uniform sampler2D site57,relief57;
   uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28;
-  uniform sampler2D terrain28,vapour28,reflect46;
-  uniform sampler2D weave26,sun26,painted26,aggregate26,substrate41;
   uniform vec4 profile26,campus_eye26,campus_light26;
   uniform vec3 pigment26;
   varying vec2 base26,detail26;
@@ -65,10 +64,7 @@ const fragmentShader=`
     if(cameraPosition.y<.607 && coord26.y<.606 && abs(coord26.x+66.)<23. && abs(coord26.z-30.)<68.)discard;
     vec3 dye=pigment26;
     vec2 uv0=profile26.z>.5?detail26:base26;
-    if(profile26.y>.5){
-      vec3 paint=texture(painted26,uv0).rgb;
-      dye*=sqrt(max(paint,vec3(0.)));
-    }
+    if(profile26.y>.5)dye*=.91+.18*field56(uv0*2.7).r;
     vec2 detailUV=(profile26.x==1.0 && profile26.w>.5)||(profile26.x==15.0||profile26.x==18.0||profile26.x==20.0||profile26.x==23.)?detail26:uv0;
     vec3 sight=coord26.y<campus_eye26.y-.774?vec3(0.,0.,-1.):sight26;
     vec4 profile36=profile26;
@@ -120,26 +116,25 @@ export function addressPanes46(asset,bytes,expected){
 }
 
 export async function surfaces(world,asset,data,renderer,outdoor){
-  const loader=new T.TextureLoader();
-  const [weave,sun,terrain,vapour,substrate,reflection,panes]=await Promise.all([
-    ...['weave','sunprint','estuary','vapour','substrate41','reflect46'].map(name=>mapTexture(loader,'pack/'+name+'.png')),
-    art('pack/panes46.bin').then(r=>r.arrayBuffer())
-  ]);
-  addressPanes46(asset,panes,data.facades46.parts);
-  const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  for(const map of [weave,sun,terrain,vapour,substrate,reflection]){
+  async function field57(name){
+    const file=await art('pack/'+name+'.png');
+    if(!file.ok)throw Error(name);
+    const pixels=await createImageBitmap(await file.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    const map=new T.Texture(pixels);
     map.flipY=false;
-    map.minFilter=T.LinearMipmapLinearFilter;
+    map.colorSpace=T.NoColorSpace;
+    map.needsUpdate=true;
+    return map;
   }
-  vapour.wrapS=vapour.wrapT=T.RepeatWrapping;
-  weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.anisotropy=anisotropy;
+  const [panes,site,relief]=await Promise.all([art('pack/panes46.bin').then(r=>r.arrayBuffer()),field57('site57'),field57('relief57')]);
+  addressPanes46(asset,panes,data.facades46.parts);
   const eye={value:new T.Vector4()},light={value:new T.Vector4(1,1,1,0)};
-  const materials=new Map(),textures=new Set([weave,sun,terrain,vapour,substrate,reflection]);
-  function material(row,paint=null,normal=null){
+  const materials=new Map();
+  function material(row){
     const mat=new T.ShaderMaterial({name:row[0],side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader,
       uniforms:{
-        ...outdoor,reflect46:{value:reflection},terrain28:{value:terrain},vapour28:{value:vapour},
-        weave26:{value:weave},sun26:{value:sun},painted26:{value:paint},aggregate26:{value:normal},substrate41:{value:substrate},
+        ...outdoor,
+        site57:{value:site},relief57:{value:relief},
         campus_eye26:eye,campus_light26:light,
         profile26:{value:new T.Vector4().fromArray(row,1)},pigment26:{value:new T.Vector3().fromArray(row,5)}
       }
@@ -158,11 +153,7 @@ export async function surfaces(world,asset,data,renderer,outdoor){
       materials.set(src,next);
       return next;
     }
-    for(const tex of [src.map,src.normalMap])if(tex){
-      textures.add(tex);
-      tex.anisotropy=anisotropy;
-    }
-    const next=material(row,src.map,src.normalMap);
+    const next=material(row);
     materials.set(src,next);
     return next;
   }
@@ -207,8 +198,8 @@ export async function surfaces(world,asset,data,renderer,outdoor){
     }
   }
   function dispose(){
-    for(const tex of textures)tex.dispose();
+    for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
-  return {update,furnishing,dispose,weave,vapour,relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
+  return {update,furnishing,dispose,relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
 }

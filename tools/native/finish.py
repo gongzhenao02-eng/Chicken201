@@ -174,21 +174,29 @@ def build(app,pack,rules):
     rules['finishes']=recipes
     from distance36 import compile_far
     compile_far(gltf,memoryview(raw)[28+n:],pack/'horizon36.bin',rules)
-    detail(pack/'weave.png')
     penumbra(pack/'sunprint.png',gltf,memoryview(raw)[28+n:],rules['iris']['campus'])
     from ground41 import substrate
     substrate(pack/'substrate41.png',gltf,memoryview(raw)[28+n:],rules)
     landings(rules)
-    print('Surface profiles',len(recipes),'materials, 2048 detail and 3072 x 2048 baked light')
+    print('Surface profiles',len(recipes),'materials, projected geometry and procedural grain')
 
 def shaders(app,web):
+    procedural=Path('shared/campus/procedural56.glsl').read_text()
     for key,name in [('grove','lacquer'),('rain','rain')]:
-        common=Path('shared/campus/'+key+'.glsl').read_text()
+        common=procedural+'\n'+Path('shared/campus/'+key+'.glsl').read_text()
         tag='// DKU_SHARED_'+key.upper()
         for target in (app/(name+'.gdshader'),web/'iris.mjs'):
             template=target.read_text()
             assert template.count(tag)==1
             target.write_text(template.replace(tag,common))
+    iris=web/'iris.mjs'
+    template=iris.read_text()
+    assert template.count('// DKU_SHARED_PROCEDURAL')==1
+    leaves=Path('shared/campus/botany57.glsl').read_text()
+    iris.write_text(template.replace('// DKU_SHARED_PROCEDURAL',procedural+'\n'+leaves))
+    lacquer=app/'lacquer.gdshader'
+    assert lacquer.read_text().count('// DKU_SHARED_BOTANY')==1
+    lacquer.write_text(lacquer.read_text().replace('// DKU_SHARED_BOTANY',leaves))
     for key in ('glass','jet','eave'):
         include=Path('shared/campus/'+key+'.glsl').read_text()
         tag='// DKU_SHARED_'+key.upper()
@@ -196,7 +204,7 @@ def shaders(app,web):
             template=target.read_text()
             assert template.count(tag)==1
             target.write_text(template.replace(tag,include))
-    sky=Path('shared/campus/horizon.glsl').read_text()
+    sky=procedural+'\n'+Path('shared/campus/horizon.glsl').read_text()
     for target in (app/'court47.gdshader',web/'view.mjs'):
         text=target.read_text()
         assert text.count('// DKU_SHARED_COURT')==1
@@ -205,7 +213,7 @@ def shaders(app,web):
         template=target.read_text()
         assert template.count('// DKU_SHARED_HORIZON')==1
         target.write_text(template.replace('// DKU_SHARED_HORIZON',sky))
-    common=Path('shared/campus/elements.glsl').read_text()+'\n'+Path('shared/campus/finish36.glsl').read_text()+'\n'+Path('shared/campus/surface.glsl').read_text()
+    common=procedural+'\n'+Path('shared/campus/elements.glsl').read_text()+'\n'+Path('shared/campus/finish36.glsl').read_text()+'\n'+Path('shared/campus/surface.glsl').read_text()
     for target in (app/'surface.gdshader',web/'surface.mjs'):
         template=target.read_text()
         assert template.count('// DKU_SHARED_SURFACE')==1

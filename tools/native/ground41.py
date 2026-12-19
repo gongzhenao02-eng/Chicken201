@@ -175,6 +175,8 @@ def substrate(path,g,buf,rules):
         length=1.85 if door['no'] in (1,4,5,12,15,53,66) else .924
         imprint(x+.416*length*nx,z+.416*length*nz,2.107,.58*length,
                 1.5707963 if nx else 0,149,1.26)
+    from landscape57 import contacts
+    contacts(imprint)
     occlusion=Image.blend(contact.filter(ImageFilter.GaussianBlur(.86)),
                           contact.filter(ImageFilter.GaussianBlur(3.27)),.36)
     # Field edges use a controlled transition at the fragment footprint.

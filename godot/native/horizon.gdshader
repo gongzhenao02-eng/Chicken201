@@ -7,7 +7,6 @@ global uniform vec4 walk28;
 global uniform vec4 eye28;
 global uniform vec4 cap28;
 global uniform vec4 rim28;
-uniform sampler2D vapour28 : filter_linear_mipmap,repeat_enable;
 uniform vec3 zenith;
 uniform vec3 horizon;
 uniform vec3 sun_axis;

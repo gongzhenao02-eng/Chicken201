@@ -19,7 +19,7 @@ trees = {(x,z) for i in range(7) for x,_,z,*_ in layout['canopy'+str(i)]}
 assert not any(31.8 < x < 276.1 and -237.5 < z < -229.17 for x,z in trees)
 assert all((x,z) in trees for x,_,z,*_ in layout['fw43Grille'])
 assert min(y for _,y,*_ in layout['fw43Down']) > 4.4
-with Image.open(out/'substrate41.png') as im:
+with Image.open(out/'site57.png') as im:
     def mask(x,z):
         return im.getpixel((round(1024+2.5*x), round(768+2.5*z)))
     for x in (45,75,148,168,230,260):

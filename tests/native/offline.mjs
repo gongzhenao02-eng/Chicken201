@@ -16,7 +16,7 @@ let corrupt=false;
 const network=[];
 const fetch=async url=>{
   network.push(url);
-  const name=new URL(url).pathname.slice('/demo/'.length);
+  const name=decodeURIComponent(new URL(url).pathname.slice('/demo/'.length));
   return new Response(corrupt&&name.endsWith('.glb')?'bad':fs.readFileSync('dku-online/'+name));
 };
 const code=fs.readFileSync(root+'sw.js','utf8');
@@ -27,9 +27,9 @@ function dispatch(k,data={}){
 run(code);
 const stageName='dku-entry:'+scope;
 const stage=await caches.open(stageName);
-const shared=new URL('../assets/dku-campus.glb',scope).href;
+const shared=new URL('../assets/dku-campus-geometry.glb',scope).href;
 const stale=new URL('pack/horizon36.bin',scope).href;
-await stage.put(shared,new Response(fs.readFileSync('dku-online/assets/dku-campus.glb')));
+await stage.put(shared,new Response(fs.readFileSync('dku-online/assets/dku-campus-geometry.glb')));
 await stage.put(stale,new Response('stale'));
 await dispatch('install');await dispatch('activate');
 assert(!registry.has(stageName));

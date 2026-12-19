@@ -19,7 +19,7 @@ with zipfile.ZipFile(release/f'DKU-Web-{edition}.zip') as web, zipfile.ZipFile(r
 
     if edition=='26':
         import hashlib
-        for file, size in [('weave.png',[2048,2048]),('sunprint.png',[3072,2048])]:
+        for file, size in [('site57.png',[2048,1536]),('relief57.png',[2560,1920])]:
             image=web.read('native/pack/'+file)
             assert image==app.read('pack/'+file+'.bytes')
             assert hashlib.sha256(image).hexdigest()==data['assets'][file]['sha256']

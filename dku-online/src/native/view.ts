@@ -20,14 +20,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
   const world=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
   const outdoor=elements(T);
-  const air={...outdoor.fields,vapour28:{value:null},zenith:{value:new T.Vector3()},horizon:{value:new T.Vector3()},sunAxis:{value:new T.Vector3()}};
+  const air={...outdoor.fields,zenith:{value:new T.Vector3()},horizon:{value:new T.Vector3()},sunAxis:{value:new T.Vector3()}};
   const dome=new T.Mesh(new T.SphereGeometry(336,24,12),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:air,
     vertexShader:`varying vec3 direction;
     void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 direction;
     uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28;
-    uniform sampler2D vapour28;
     uniform vec3 zenith,horizon,sunAxis;
     // DKU_SHARED_HORIZON
     void main(){gl_FragColor=vec4(daylight(direction,zenith,horizon,sunAxis),1.);}`
@@ -61,26 +60,18 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   await MeshoptDecoder.ready;
   MeshoptDecoder.useWorkers(2);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const bytes=await art('../assets/dku-campus.glb').then(res=>res.arrayBuffer());
+  const bytes=await art('../assets/dku-campus-geometry.glb').then(res=>res.arrayBuffer());
   if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
   const asset=await loader.parseAsync(bytes,''),model=asset.scene;
   MeshoptDecoder.useWorkers(0);
-  const {factor,pivot,group}=s.data.library;
-  const origin=new T.Vector3(...pivot);
-  model.traverse(o=>{
-    if(o.userData['Campus group']===group){
-      o.position.sub(origin).multiplyScalar(factor).add(origin);
-      o.scale.multiplyScalar(factor);
-      o.updateMatrix();
-    }
-  });
+  // Both clients load the same decoded geometry. convert.mjs applies the
+  // library pivot and scale once, before addressPanes46 and the path survey.
   world.add(model);
   const climate=environment(T,model,s,j);let scale=0;
   const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
-  const botanicalGrain={value:null};
-  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,botanicalGrain,outdoor.fields),surfaces(world,asset,s.data,r,outdoor.fields)]);
+  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields),surfaces(world,asset,s.data,r,outdoor.fields)]);
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
@@ -172,7 +163,6 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   });
   if(shore.pool)shore.pool.material=finishes.basin();
   for(const [mesh,kind] of shore.finish41||[])mesh.material=finishes.relief(kind);
-  botanicalGrain.value=finishes.weave;air.vapour28.value=finishes.vapour;
   const doors=thresholds(world,s,cast);
   // Render the original skinned mesh against a single still illustration.
   // Keep the illustrated paving at the bottom even on ultrawide screens.

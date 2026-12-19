@@ -1,6 +1,17 @@
 // family41 == 0 for low perennial beds, 1..7 for the surveyed crown
 // families in bloom.py, 8 for the magnolia flower mesh. p is the rotated
 // offset in world metres so the sun-facing side stays fixed across instances.
+vec3 sway57(vec3 v,vec3 p,vec3 origin,vec2 coords,vec2 wind,float family,vec3 pigment){
+    // One gust travels across the avenue. Fast flutter is limited to blade tips.
+    float gust=wind.x*1.28+dot(origin.xz,vec2(.241,.139));
+    float wave=sin(gust)+.28*sin(gust*2.03+v.y*.41);
+    float amount=family==2.?1.32:(family==7.?.65:1.);
+    float anchored=family>.5?smoothstep(1.41,5.7,v.y):smoothstep(.034,.59,v.y)*.39;
+    float tip=coords.x>.004?coords.y:0.;
+    float flutter=sin(wind.x*3.62+dot(p,vec3(1.41,.69,.77)));
+    return wind.y*amount*vec3(.044*anchored*wave+.023*tip*flutter,
+        .018*tip*flutter,.018*anchored*sin(gust*.76)+.014*tip*flutter);
+}
 vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
     vec3 c=pigment;
     float sunlit=(1.-cap28.w)*(1.-cloud28.x*.81);
@@ -28,7 +39,12 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
             summer*=1.+.064*speck44+.053*shoot43-.046;
             summer+=vec3(.065,.054,.009)*rim44;
             if(family41==1.||family41==6.)summer*=vec3(.907,.954,.981);
-            c=summer;
+            // Limit fluorescent yellow on the upper planes. Differentiate
+            // waxy evergreen shoots and the cooler, drooping willow skirt.
+            summer=mix(summer,vec3(.47,.83,.51)*v,.14*(1.-lift));
+            if(family41==2.)summer*=vec3(.88,1.015,.93);
+            if(family41==6.)summer*=vec3(.85,.947,.909);
+            c=summer*(.84+.14*seed);
             if(era28.y==0.)c=mix(c,vec3(.825,1.226,.534)*v,.26+.31*lift);
             if(era28.y==2.){
                 float turn=clamp(.49*seed+.35*lift+.16*sin(1.47*p.z+1.3*p.y),0.,1.);
@@ -42,7 +58,8 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
             }
             if(era28.y==3.)c=mix(c*vec3(.71,.757,.813),vec3(.86,.773,.415)*v,family41<.5?.52:.091);
             c*=mix(vec3(.49,.651,.767),vec3(1.163,1.097,.937),.41*lift+.59*sunFace);
-            c+=vec3(.039,.038,.006)*sunFace*sunlit*(.55+seed)*(1.+rim28.w);
+            c+=vec3(.031,.032,.005)*sunFace*sunlit*(.55+seed)*(1.+rim28.w);
+            c+=vec3(.038,.026,.002)*sunlit*lift*edge43*shoot43;
         }else if(family41==8. && c.r>c.g && c.b>c.g*.77){
             c=mix(c,vec3(.981,.751,.715),.23*lift);
             c*=.78+.236*sunFace;

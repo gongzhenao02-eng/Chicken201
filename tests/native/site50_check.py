@@ -77,22 +77,19 @@ for start,end,side,h in RUNS:
         x,_,z=local(road,t,side,.839,.0)
         assert not open_at(x,z),(t,x,z)
         samples+=1
-atlas=np.asarray(Image.open(pack/'reflect46.png'))
-probes=json.loads(Path('shared/campus/probes46.json').read_text())
-assert atlas.shape==(2048,4096,3) and len(probes)==64
-assert atlas[:106,:576,0].max()==64
-for j in range(64):
-    x,y=j%8*512,128+j//8*240
-    image=atlas[y:y+240,x:x+512]
-    assert image.std()>16 and image[:80,:,2].mean()>64,j
-for x,z in [(-110,22),(-111,49),(-272,-6),(-245,-15)]:
-    page=3 if x in (-110,-111,-272) else 2
-    value=atlas[(z+318)//6,page*144+(x+432)//6,0]
-    assert value>48,(x,z,value)
+# Reprojection now uses world-space roof, crown and water samples.
+assert not (pack/'reflect46.png').exists()
+field=np.asarray(Image.open(pack/'relief57.png'))
+assert field.shape==(1920,2560,4)
+for channel in range(3):
+    assert field[:,:,channel].max()>48 and np.count_nonzero(field[:,:,channel])>10000
+elements=Path('shared/campus/elements.glsl').read_text()
+assert 'map46=bank28(' in elements and 'canopy=smoothstep(' in elements
+assert 'textureLod(relief57' in elements or 'texture(relief57' in elements
 if '--local' not in sys.argv:
     with ZipFile(build/'release/DKU-Web-26.zip')as web,ZipFile(build/'release/DKU-Godot-26-project.zip')as app:
-        for file in ('iris.bin','reflect46.png','campus.stand','campus.json','sunprint.png'):
+        for file in ('iris.bin','relief57.png','campus.stand','campus.json','site57.png'):
             key=file+('.bytes' if file.endswith(('.bin','.png')) else '')
             assert web.read('native/pack/'+file)==app.read('pack/'+key)==(pack/file).read_bytes(),file
 print('PASS V50',len(batches),'new batches,',vertices,'vertices,',samples,'planted edge samples,',
-      'clear east jamb at %.3f m, 64 outdoor captures'%north.min())
+      'clear east jamb at %.3f m, spatial window reflections'%north.min())

@@ -166,10 +166,31 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
         u=i*2.4+seed*.83+form.uniform(-.14,.14)
         habit=(.94+.16*sin(u*2.+seed)+.093*cos(u*3.-seed))
         reach=(1.47-.984*h+(form.random()-.5)*.32)*broad*habit if i<lobes-1 else .18
-        x,z=reach*cos(u),reach*sin(u)
         y=2.68+1.97*h+.33*form.random()+(.59*h if seed==3 else (1.16*h if seed==6 else 0.))
         r=form.uniform(.97,1.243)*broad*(.82+.18*(1-h) if seed==6 else 1.)
         depth=r*(.693 if seed!=1 else .735)*(.959+.081*cos(u*1.71))
+        # Keep the same scaffold at all distances. Height, branching angle
+        # and mass distribution distinguish the avenues even in silhouette.
+        if seed==3:  # upright ginkgo, high shoulders
+            reach*=.55+1.14*h
+            y+=.30*h
+            depth*=1.26
+        elif seed==6:  # taper from a wide skirt to one spire
+            reach*=1.12-.89*h
+            r*=1.14-.64*h
+            depth*=1.05-.38*h
+            y+=.81*h
+        elif seed==1:  # water-facing willow, low outer branches
+            reach*=1.07
+            y+=.14-.27*(1.-h)*abs(sin(u))
+            depth*=1.04+.16*(1.-h)
+        elif seed==4:  # the plane-tree alleys need headroom
+            y+=.29*(1-h)
+            reach*=.91+.21*sin(u+1.56)
+        elif seed==0:
+            y+=.16*cos(3*u)+.12
+            reach*=.96+.13*cos(u-.38)
+        x,z=reach*cos(u),reach*sin(u)
         if not ridge and (i<(4 if skyline else 7) or not low):
             s.skin('a',wood,[(1.47+h*1.29,.106,.115,lean*.76,.02),
                     (y-.42,.067,.063,x*.53-.08*sin(u),z*.56+.08*cos(u)),
@@ -619,6 +640,10 @@ def make(path,source,data):
         objects['farwaterRose'+str(i)]=waterside.lotus(Sculpture,i,True)
     import fieldwork
     fieldwork.install(Sculpture,objects,add,layout,data,g,raw)
+    from campus55.nursery import attach
+    from landscape57 import meadow_models
+    attach(Sculpture,objects,layout['campus'])
+    meadow_models(Sculpture,objects)
     # GLB palettes. No image uploads, no per-frame tessellation.
     doc=dict(asset={'version':'2.0'},scene=0,scenes=[dict(nodes=[])],meshes=[],nodes=[],accessors=[],bufferViews=[])
     blob=bytearray()

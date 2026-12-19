@@ -1,7 +1,7 @@
 // Estuary field, stored north to south. One pixel represents 1/3 metre.
 // R roofs, G trees, B water coverage with a shallow shelf at the bank.
 vec3 bank28(vec2 xz,float lod){
-    return textureLod(terrain28,xz*vec2(3./2560.,3./1920.)+.5,lod).rgb;
+    return textureLod(relief57,xz*vec2(3./2560.,3./1920.)+.5,lod).rgb;
 }
 vec3 mist28(vec3 c,float d){
     float humidity=cloud28.w;
@@ -54,7 +54,7 @@ float shade28(vec3 pos,vec3 light){
         if(t>7.6 && (height>32. || occ>.99))break;
     }
     if(green>.015){
-        float ref=texture(vapour28,pos.xz*.056+vec2(.0017,.0009)*era28.x*min(era28.w,1.)).g;
+        float ref=proceduralTexture56(pos.xz*.056+vec2(.0017,.0009)*era28.x*min(era28.w,1.)).g;
         green*=mix(.44,.98,smoothstep(.269,.791,ref));
         green*=era28.y==3.?.43:.92;
     }
@@ -318,8 +318,8 @@ vec3 water28(vec3 p,float depth,float px){
     vec3 eyeRay=normalize(p-eye28.xyz);
     if(eye28.w<.5)eyeRay=vec3(0.,-.94,-.34);
     float fade=1.-smoothstep(.037,.222,px);
-    vec3 a=texture(vapour28,q*vec2(.032,.097)+vec2(.011,-.012)*t).rgb-.5;
-    vec3 b=texture(vapour28,q.yx*vec2(.057,.018)+vec2(.008,.006)*t).rgb-.5;
+    vec3 a=proceduralTexture56(q*vec2(.032,.097)+vec2(.011,-.012)*t).rgb-.5;
+    vec3 b=proceduralTexture56(q.yx*vec2(.057,.018)+vec2(.008,.006)*t).rgb-.5;
     float swell=sin(3.6*q.y+1.41*q.x+5.9*a.r+1.31*t);
     float rain=0.;
     if(cloud28.y>.04 && era28.z==0. && fade>.025)rain=cloud28.y*fade*ripple28(q*1.85);
@@ -497,7 +497,7 @@ vec3 water28(vec3 p,float depth,float px){
     return mist28(c*vec3(.948,.974,.98),depthJade);
 }
 vec3 damp28(vec3 c,vec3 p,float px,float wet){
-    vec3 n=texture(vapour28,p.xz*.114).rgb;
+    vec3 n=proceduralTexture56(p.xz*.114).rgb;
     float pool=wet*smoothstep(.42,.629,n.r+.193*(n.g-.5));
     c*=1.-wet*.18;
     if(pool>.005){
@@ -518,38 +518,9 @@ float trim28(float q,float halfWidth){
 // camera-relative ray intersects a virtual plane 32 m from each capture.
 // Keep the analytical sky beyond the cone and during the night transition.
 vec3 projected46(vec3 p,vec3 n,vec3 ray,vec3 base,float quality){
-    if(quality<.01 || abs(n.y)>.44)return base;
-    vec2 face=n.xz*sign(dot(n,ray));
-    bool east=abs(face.x)>abs(face.y);
-    float slot=east?(face.x>0.?2.:3.):(face.y>0.?1.:0.);
-    vec2 axis=east?vec2(sign(face.x),0.):vec2(0.,sign(face.y));
-    float forward=dot(ray.xz,axis);
-    if(forward<=.26)return base;
-    vec2 cell=clamp(floor(p.xz/6.)+vec2(72.,53.),vec2(0.),vec2(143.,105.));
-    vec3 code=floor(texelFetch(reflect46,ivec2(cell+vec2(slot*144.,0.)),0).rgb*255.+.5);
-    float number=code.r-1.;
-    if(number<0.)return base;
-    vec2 centre=(cell-vec2(71.5,52.5))*6.+code.gb-128.;
-    vec2 delta=p.xz-centre;
-    // In the enclosed courts the closest foliage is much nearer than
-    // the lake horizon. Parallax follows that local depth at street level.
-    float focus50=number>=48. && number<56.?19.5:32.;
-    float shift=(focus50-dot(delta,axis))/forward;
-    vec2 screen=vec2(dot(delta+ray.xz*shift,vec2(-axis.y,axis.x)),2.65-p.y-ray.y*shift);
-    vec2 pos=screen/(focus50*vec2(2.88128,1.80081));
-    float border=max(abs(pos.x),abs(pos.y));
-    float weight=(1.-smoothstep(.352,.493,border))*(1.-smoothstep(12.,36.,abs(dot(delta,axis))));
-    if(weight<.001)return base;
-    vec2 tile=vec2(mod(number,8.),floor(number/8.));
-    vec2 tc=((tile+pos+.5)*vec2(512.,240.)+vec2(0.,128.))/vec2(4096.,2048.);
-    vec3 capture=textureLod(reflect46,tc,mix(1.54,.16,quality)).rgb;
-    float luma=dot(capture,vec3(.23,.68,.09));
-    capture=mix(vec3(luma),capture,.61);
-    capture=(capture-.51)*1.157+.421;
-    capture=mix(capture,capture*vec3(1.12,.836,.664),rim28.w);
-    capture=mix(capture,vec3(.61,.70,.738),cloud28.w*.71+cloud28.x*.17);
-    capture=mix(capture,vec3(.032,.062,.104)+capture*vec3(.068,.122,.222),cap28.w);
-    return mix(base,max(capture,vec3(.013)),.92*quality*weight);
+    // Local probe photographs are gone. The continuous analytical reflection
+    // below supplies sky, weather and night response without a facade atlas.
+    return base;
 }
 
 // The sky and the campus silhouette are continuous across adjacent panes.
@@ -563,8 +534,8 @@ vec3 reflected46(vec3 p,vec3 ray,float weight){
     vec3 ground=mix(vec3(.27,.34,.355),vec3(.43,.49,.49),smoothstep(-.31,-.01,altitude));
     ground=mix(ground,vec3(.082,.122,.178),night);
     if(weight>.01 && era28.z==0.){
-        float cloud=textureLod(vapour28,ray.xz*(.242/(.46+max(0.,altitude)))+
-            vec2(.00051,.00027)*era28.x*min(era28.w,1.),1.35).r;
+        float cloud=proceduralTexture56(ray.xz*(.242/(.46+max(0.,altitude)))+
+            vec2(.00051,.00027)*era28.x*min(era28.w,1.)).r;
         clear=mix(clear,vec3(.934,.934,.899),(.33+.34*cloud28.x)*weight*
                   smoothstep(.42,.78,cloud)*(1.-night));
     }

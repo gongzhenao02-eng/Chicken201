@@ -57,12 +57,12 @@ for name,(rx,rz,h) in dict(OCCLUSION,Rail=(1.35,.04,.9)).items():
         distance=np.hypot(np.maximum(0,np.abs(dx*c-dz*s)-rx*k),np.maximum(0,np.abs(dx*s+dz*c)-rz*k))
         nearest=min(nearest,distance.min())
         assert distance.min()>radius,(name,x,z,points[distance.argmin()],distance.min(),radius)
-layer=np.array(Image.open(out/'substrate41.png'))
+layer=np.array(Image.open(out/'site57.png'))
 for x,z in [(-237,1),(-226,49),(-182,69),(-205,128),(-155,155),(-51.5,129),(-14,76)]:
     assert max(layer[round(768+2.5*z),round(1024+2.5*x),:2])<120,(x,z)
 if '--local' not in sys.argv:
     with ZipFile(directory/'release/DKU-Web-26.zip') as web,ZipFile(directory/'release/DKU-Godot-26-project.zip') as game:
-        for name,suffix in [('iris.bin','.bytes'),('substrate41.png','.bytes'),('campus.json','')]:
+        for name,suffix in [('iris.bin','.bytes'),('site57.png','.bytes'),('campus.json','')]:
             assert web.read('native/pack/'+name)==game.read('pack/'+name+suffix)==(out/name).read_bytes()
         assert b'granite42' in game.read('surface.gdshader') and b'granite42' in web.read('native/surface.mjs')
         assert b'fw42' in game.read('iris.gd') and b'fw42' in web.read('native/iris.mjs')

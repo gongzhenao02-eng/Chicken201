@@ -66,6 +66,7 @@ assert len(d['infill46'])>300
 for i in (6,9,10,12,15,50,53,66):
     x,_,z=doors[i]['localAnchor']
     assert all((x-u)**2+(z-v)**2>3.05**2 for u,_,v,*_ in d['iris']['campus']['planter'])
-assert d['assets']['reflect46.png']['pixels']==[4096,2048]
+assert 'reflect46.png' not in d['assets']
+assert d['assets']['relief57.png']['pixels']==[2560,1920]
 assert d['shore']['finish41']['IBTrim']==44
 print('PASS 26 facade groups, 73 Blender slots, 20 residential portals,',len(d['infill46']),'supplementary lights and 8 planter checks')

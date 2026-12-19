@@ -103,7 +103,7 @@ assets/avenue-mobile.jpg
 assets/campus-home.jpg
 assets/campus-map.jpg
 assets/campus-wide.jpg
-assets/dku-campus.glb
+assets/dku-campus-geometry.glb
 assets/orbit-surfaces.jpg
 assets/posts/gym.jpg
 assets/posts/library.jpg

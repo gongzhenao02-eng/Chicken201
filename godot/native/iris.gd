@@ -91,7 +91,7 @@ func batch(key,mesh,capacity):
     written[key]=[]
     written[key].resize(capacity)
 
-func init(data,bytes,grain,branches,finishes):
+func init(data,bytes,finishes):
     var doc=GLTFDocument.new()
     var state=GLTFState.new()
     if doc.append_from_buffer(bytes,"",state)!=OK:return false
@@ -107,9 +107,7 @@ func init(data,bytes,grain,branches,finishes):
     capacity.bare=capacity.get("canopy1",0)+capacity.get("canopy2",0)+capacity.get("canopy3",0)+capacity.get("canopy4",0)+capacity.get("canopy6",0)
     dye.shader=preload("res://lacquer.gdshader")
     blades.shader=dye.shader
-    blades.set_shader_parameter("branch_field",branches)
     blades.set_shader_parameter("botanical",true)
-    blades.set_shader_parameter("botanical_grain",grain)
     trees41=[blades]
     for family in range(1,9):
         var leaf_mat=blades.duplicate()
@@ -262,7 +260,7 @@ func scan(s,aim,rx,ry,angle,dt,mode,quiet,yaw=0.,player=null,reach=0.,air=null,l
         var alternate=groups.has(alt)
         var sky=kind.replace("canopy","horizon") if tree else ""
         var distant=kind.replace("canopy","ridge") if tree else ""
-        var small=kind in ["grass","butterfly","petals","ginkgo","v41GrassEdge"]
+        var small=kind.begins_with("v41Meadow57") or kind in ["grass","butterfly","petals","ginkgo","v41GrassEdge"]
         var narrow=WIDTHS.has(kind)
         if small and (eco or ry>21):continue
         if shore and ry>44:continue

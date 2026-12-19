@@ -8,6 +8,9 @@ vec3 facet36(vec3 p,vec3 fallback36){
     return dot(f,eye28.xyz-p)<0.?-f:f;
 }
 float prop36(vec3 c,float k){
+    // Avoid metallic highlights on leaves embedded in the architectural
+    // batches. Exclude teal signs and the chromatic green locker enamel.
+    if((k==24.||k==40.) && c.g>c.r*1.09 && c.g>c.b*1.42 && c.r>.28*c.g)return 10.;
     if(k>=51. && k<=54.)return k;
     if(k==23. || (k>=31. && k<=34.) || k==42. || k==43. || k==49. || k==50.)return k;
     // The exterior batch has both vision units and structural returns.
@@ -65,12 +68,17 @@ vec3 material36(vec3 rgb,vec3 p,vec3 n,vec2 uv,float kind,float span,float wet,f
         vec2 grainUV=uv*.254;
         if(wood)grainUV=uv*vec2(.078,1.32);
         if(metal)grainUV=uv*vec2(.026,1.84);
-        vec3 g=texture(weave26,grainUV).rgb-.5;
+        vec3 g=proceduralTexture56(grainUV).rgb-.5;
+        if(kind==1.||kind==2.){
+            vec2 stoneUV=p.xz*31.7;
+            float damp=1.-smoothstep(.015,.051,span);
+            g+=damp*.48*(vec3(noise56(stoneUV),noise56(stoneUV+3.24),noise56(stoneUV*.46))-.5);
+        }
         local36=(g.r*.64+g.g*.35)*near36;
         micro36=(g.rg+g.gb*.217)*near36;
         if(stone){
             vec2 veinUV=uv*vec2(.074,.257);
-            vec2 marble=texture(weave26,veinUV+g.rg*.013).gb-.5;
+            vec2 marble=proceduralTexture56(veinUV+g.rg*.013).gb-.5;
             float vein=smoothstep(.164,.28,marble.x+.46*marble.y);
             rgb*=1.+(.16*marble.x-.066*vein+.087*g.r)*near36;
             rgb+=.012*vec3(1.,.77,.53)*vein*near36;

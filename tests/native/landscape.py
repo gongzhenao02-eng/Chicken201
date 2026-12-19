@@ -56,11 +56,11 @@ for key in ['c5c1af','526e6a','cca568','d4cebc']:
 assert len(floor['966648'])==len(d['travel']['platforms'])
 for cap,(dx,dz,w,l,y) in zip(floor['966648'],d['travel']['platforms'],strict=True):
     assert np.allclose(cap,[x+dx,y-.026,z+dz,w,.052,l])
-shadow=np.asarray(Image.open(pack/'sunprint.png'))
-assert shadow.shape==(2048,3072,4) and shadow[:,:,3].min()>=128
+shadow=np.asarray(Image.open(pack/'site57.png'))
+assert shadow.shape==(1536,2048,4) and shadow[:,:,3].min()>=128
 for a,_,b,k,_ in flora['lantern']:
-    u,v=round(a*3.5+1536),round(b*3.5+1024)
-    if 0<=u<3072 and 0<=v<2048:assert shadow[v,u,3]>230
+    u,v=round(a*2.5+1024),round(b*2.5+768)
+    assert 0<=u<2048 and 0<=v<1536 and shadow[v,u,3]>230
 raw=(pack/'iris.bin').read_bytes()
 size=struct.unpack_from('<I',raw,12)[0]
 g=json.loads(raw[20:20+size])
@@ -80,9 +80,10 @@ for name in ('shoreIris','waterRose0','waterRose1','waterRose2'):
 print('PASS clear main path, aligned steps, near/far silhouettes and baked lamp range across',len(trees),'trees')
 
 # Sample the full swim path, not just the nominal placement point.
-field=np.asarray(Image.open(pack/'estuary.png'))
-assert field.shape==(1920,2560,3) and np.max(field[:,:,0])>90
-assert Image.open(pack/'vapour.png').size==(512,512)
+field=np.asarray(Image.open(pack/'relief57.png'))
+assert field.shape==(1920,2560,4) and np.max(field[:,:,0])>90
+assert not (pack/'vapour.png').exists()
+assert field[:,:,3].min()>=128 and field[:,:,3].max()>222
 for k in ('duck','bird','butterfly','rack','posters','vending','bins','parcel','bicycle','grass','rushes','petals','ginkgo'):
     assert k in meshes and flora[k],k
 for k in ['blossom','bare','farbare','farblossom']:assert k in meshes

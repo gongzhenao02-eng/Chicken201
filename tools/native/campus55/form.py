@@ -80,11 +80,8 @@ class Design(Study):
         for _ in range(12):
             self.leaf(rng.choice(('68894c','507340','a6b45e','759a62')),x,y,z,rng.random()*tau,sz*rng.uniform(.109,.265),sz*rng.uniform(.11,.38),.035*sz)
     def hedge(self,x,z,w,d,h=.53,seed=86):
-        rng=Random(seed)
-        self.b('4d6638',x,h*.41,z,w,h*.78,d)
-        cnt=max(2,int(w*d*3))
-        for _ in range(cnt):
-            self.oval(rng.choice(('587732','547b41','718b3d','789148','426033')),x+rng.uniform(-w*.46,w*.46),h*.76,z+rng.uniform(-d*.4,d*.4),.35,h*rng.uniform(.19,.43),min(.36,d*.37),5)
+        from .nursery import hedge
+        hedge(self,x,z,w,d,h,seed)
     def planks(self,x,y,z,w,d,axis=0,c=OAK,n=6):
         for i in range(n):
             if axis:self.b(c,x+((i+.5)/n-.5)*w,y,z,w/n-.009,.07,d)
@@ -99,18 +96,5 @@ def make(S,put,zones,rows=None):
         put(key,obj,*site[:2],slot)
 
 def grove(a,x,y,z,r,h,n,autumn=False):
-    rng=Random(round(x*934+z*121))
-    palette=('8d9a49','77904a','ada847','b7ab61','c5ae4c') if autumn else ('3c6937','4d7536','588648','739c55','92af5b')
-    a.oval(palette[0],x,y,z,.636*r,.726*h,.676*r,8)
-    for j in range(n):
-        theta=j*2.397
-        t=(j+.36)/n*1.91-.941
-        dist=r*sqrt(1-t*t)*rng.uniform(.692,.911)
-        u=x+dist*cos(theta);d=z+dist*sin(theta);v=y+h*t
-        c=palette[min(4,max(0,int(t*2+rng.uniform(1.1,3.1))))]
-        radius=r*rng.uniform(.209,.37)
-        a.oval(c,u,v,d,radius,radius*rng.uniform(.591,.911),radius*.92,5)
-        if j%6==1:a.line('665335',(x,y-h*.753,z),(u,v,d),.029,5)
-        for k in range(6):
-            tt=k*2.4
-            a.leaf(c,u+.61*radius*cos(tt),v,d+.704*radius*sin(tt),tt,.825*radius,rng.uniform(-.48,.511)*radius,.246*radius)
+    from .nursery import grove as shape
+    shape(a,x,y,z,r,h,n,autumn)
