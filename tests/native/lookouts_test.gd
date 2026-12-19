@@ -9,7 +9,10 @@ func run():
     await process_frame
     if g.chooser:g.select_language("zh",false)
     await process_frame
-    assert(g.world.retired==4 and g.world.shore_nodes.size()==50)
+    # The old dome and meridian must stay out of the distance culler.
+    assert(g.world.retired==4 and g.world.shore_nodes.size()==48)
+    assert(g.s.sites.installed and g.s.sites.details.size()==12)
+    for row in g.world.shore_nodes:assert(str(row[0].name) not in ["Meridian","Observatory"])
     # The new granite panels stand 215 mm above the previous ground.
     var landing=g.s.world(490,572)
     var height=g.world.actor.ground(landing.x,landing.z)

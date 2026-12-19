@@ -406,6 +406,7 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
     float soak=0.;
     float openness36=1.;
     float lip=0.;
+    float waterDepth=0.;
     bool walk41=kind==23.;
     bool quay41=kind==31. || kind==32.;
     vec4 land41=vec4(0.);
@@ -417,8 +418,17 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         if(point.z< -79.11 && point.z> -85.91 && point.y<.035 &&
             ((point.x> -267.45 && point.x< -237.65) || (point.x> -183.10 && point.x< -152.1)))
             bank=max(bank,.72);
-        if(bank>.59 || kind==21.)return water28(point,max(kind==21.?.61:0.,bank),span);
-        lip=smoothstep(.163,.59,bank);
+        if(bank>.59 || kind==21.)waterDepth=max(kind==21.?.61:0.,bank);
+        else lip=smoothstep(.163,.59,bank);
+    }
+    if(kind==42. && point.x>142.49 && point.x<172.25 && point.z< -2.78 && point.z> -10.25 && dye.b>dye.r+.105)
+        waterDepth=.706;
+    // Keep one call site for the whole water shader. Some drivers inline a
+    // separate copy for the lake, fountain and wet shoreline otherwise.
+    vec3 shoreWater=vec3(0.);
+    if(waterDepth>0. || lip>.001){
+        shoreWater=water28(point,waterDepth>0.?waterDepth:.55,span);
+        if(waterDepth>0.)return shoreWater;
     }
     // At map scale the mortar would be sub-pixel. Skip both micro-normal
     // samples and the paving pattern once its band limit is reached.
@@ -430,6 +440,17 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         // The field resolves whole paths. Give the joint at lawn level a
         // narrow bevel. Use an analytic edge along the surveyed avenues.
         float hem=(1.-smoothstep(.047,.138,abs(land41.r-.5)))*fade;
+        // Suppress the coarse driveway stencil beneath the fitted lanes.
+        // Keep the original cross street, the lawns and the full fallback.
+        if(entryLanes && point.z>161.53 && point.z<217.7){
+            float flank=abs(point.x-166.1);
+            if(point.z>192.06)road*=smoothstep(60.,77.,flank);
+            else if(flank<43.8)road=0.;
+            if(flank<42.6 && point.z>193.9 && point.z<212.3){
+                lawn=smoothstep(42.4,42.6,flank)*lawn;
+                hem=0.;
+            }
+        }
         if(abs(point.x+237.)<7.95 && point.z>112.3 && point.z<154.12){
             lawn=smoothstep(1.405,1.461,abs(point.x+237.));
             road=0.;
@@ -573,8 +594,6 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             // Distinct joint spacing per survey zone. Entry granite is
             // already cut into oblique blocks and only needs stone grain.
             vec2 p44=point.xz;
-            if(point.x>142.49 && point.x<172.25 && point.z< -2.78 && point.z> -10.25 && dye.b>dye.r+.105)
-                return water28(point,.706,span);
             if(level && dye.r>.48 && point.x<33.){
                 bool north44=point.z<0.;
                 vec2 m44=p44-(north44?vec2(13.71,-16.98):vec2(13.38,64.77));
@@ -968,7 +987,7 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         float silhouette=runner28(point,sun)*(1.-cloud28.x*.89);
         result=mix(result,result*vec3(.374,.488,.647),.8*silhouette);
     }
-    if(lip>.001)result=mix(result,water28(point,.55,span),lip);
+    if(lip>.001)result=mix(result,shoreWater,lip);
     // Real dimensions of the covered walks. The same joint origin
     // spans the older ground meshes, the new deck and the landing seams.
     if(exterior && level && point.x< -155. && point.y<.139 && point.z< -7.8){

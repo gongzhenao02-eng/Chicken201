@@ -361,6 +361,14 @@ export async function court(world,data,outdoor){
       batches[key].material=materials.get(id);
     }
   };
+  draw.retire=(keys,omit)=>{
+    const sets=patches.get('campus').filter(p=>!keys.includes(p.kind));
+    for(const set of sets){
+      if(!omit.has(set.kind))continue;
+      for(const tile of set.tiles)tile.items=tile.items.filter(({a,b})=>!omit.get(set.kind)(a,b));
+    }
+    patches.set('campus',sets);
+  };
   draw.courtBatches=batches;
   draw.props=Object.fromEntries(['bicycle','parasol','saffron'].map(k=>[k,batches[k].geometry]));
   return draw;

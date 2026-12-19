@@ -62,3 +62,16 @@ with ZipFile(build/'release/DKU-Web-26.zip') as web, ZipFile(build/'release/DKU-
         assert name in web.read('native/surface.mjs') and name in app.read('surface.gdshader')
     assert b'spray57(' in web.read('native/iris.mjs') and b'spray57(' in app.read('lacquer.gdshader')
 print('PASS V57 two-client geometry, ground controls, entrance buffers and',len(seen),'understory placements')
+
+with ZipFile(build/'release/DKU-Web-26.zip') as web, ZipFile(build/'release/DKU-Godot-26-project.zip') as app:
+    meta=json.loads(app.read('pack/sites58.json'))
+    landmark=web.read('native/pack/landmarks.bin')
+    assert landmark==app.read('pack/landmarks.bin.bytes')
+    assert sha256(landmark).hexdigest()==meta['modelHash']
+    assert sha256(app.read('pack/elevations58.bytes')).hexdigest()==meta['heightHash']
+    assert meta['revision']==data['contentRevision']
+    for shader in [web.read('native/landmarks.mjs'),app.read('landmarks58.gdshader')]:
+        assert b'landmark58(' in shader and b'relief57' in shader
+        assert b'tower-sky.jpg' not in shader
+    assert not any('tower-sky.jpg' in p for p in web.namelist()+app.namelist())
+print('PASS V58 identical landmark geometry, height checksum and shared shaders in both archives')

@@ -113,11 +113,32 @@ console.log('PASS',entries,'rotated door entries');
 const {travelDeck}=await import('../../dku-online/native/deck.mjs');
 const items={},fired=[];
 let flips=0;
-document.createElement=()=>({...node(),dataset:{},lastChild:{},append(el){items[el.id]=el;}});
+let dashOffset;
+const circle={setAttribute(key,value){
+  assert.equal(key,'stroke-dashoffset');
+  dashOffset=Number(value);
+}};
+document.createElementNS=(namespace,name)=>{
+  assert.equal(namespace,'http://www.w3.org/2000/svg');
+  assert.equal(name,'svg');
+  return {...node(),querySelector(selector){
+    assert.equal(selector,'circle:last-child');return circle;
+  }};
+};
+document.createElement=()=>({...node(),dataset:{},lastChild:{},append(el){items[el.id]=el;},
+  insertBefore(el,before){assert.equal(before,this.lastChild);}
+});
 document.body={append(){}};
 state.travel={request:bit=>fired.push(bit),vertical:0,cooldown:0,config:{cooldown:72}};
 const sync=travelDeck(state,j,()=>flips++);
 sync(true);
+assert.equal(dashOffset,0);
+state.travel.cooldown=36;
+sync(true);
+assert.equal(dashOffset,50);
+state.travel.cooldown=0;
+sync(true);
+assert.equal(dashOffset,0);
 for(const key of ['jump','dash','lens']){
   items[key].onpointerdown?.(pointer(5,0,0));
   items[key].onclick({pointerType:'touch',detail:0});

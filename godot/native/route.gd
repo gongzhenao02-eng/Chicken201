@@ -27,8 +27,11 @@ func index_tiles():
     for scene in data.scenes:
         var span=data.scenes[scene].slice
         var grid={}
-        for i in range(int(span[0]),int(span[1])):
+        var indices=range(int(span[0]),int(span[1]))
+        if scene=="campus":indices.append_array(data.nav.get("extra",[]))
+        for i in indices:
             var r=data.nav.tiles[i]
+            if not r:continue
             var key=Vector2i(floori(r[0]/CELL),floori(r[1]/CELL))
             if not grid.has(key):grid[key]=[]
             grid[key].append(i)

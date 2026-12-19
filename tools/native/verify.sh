@@ -37,7 +37,7 @@ function engine_test() {
   local log="$root/$name.log"
   env -u JAVA_HOME -u JDK_HOME PATH="$tmp/empty" HOME="$tmp" XDG_DATA_HOME="$tmp" XDG_CONFIG_HOME="$tmp" "$engine" --headless "$@" >"$log" 2>&1 || { tail -30 "$log";return 1; }
   if grep -E '(^ERROR:|SCRIPT ERROR:|FAIL )' "$log"; then return 1; fi
-  grep -E 'LANGUAGE GATE|READY|replays|recovery OK|mesh nodes|skeleton routes|Godot directional|Godot outbound|Godot Top1|same door|PASS 12 Godot|PASS Godot 42 club positions|PASS Godot V57' "$log"
+  grep -E 'LANGUAGE GATE|READY|replays|recovery OK|mesh nodes|skeleton routes|Godot directional|Godot outbound|Godot Top1|same door|PASS 12 Godot|PASS Godot 42 club positions|PASS Godot V57|PASS Godot V58' "$log"
 }
 engine_test probes --path "$root/app" -s probes.gd
 engine_test navigation --path "$root/app" -s check-route.gd
@@ -90,6 +90,10 @@ python3 tests/native/polish53_check.py
 python3 tests/native/polish54_check.py
 python3 tests/native/campus55_check.py
 node tests/native/campus55.mjs
+node tests/native/landmarks.cjs
+node tests/native/npc-director.mjs
+engine_test landmarks58 --path "$root/app" -s "$PWD/tests/native/landmarks58.gd"
+grep -q "PASS Godot V58" "$root/landmarks58.log"
 engine_test campus55-godot --path "$root/app" -s "$PWD/tests/native/campus55.gd"
 grep -q "PASS Godot 42 club positions" "$root/campus55-godot.log"
 python3 tests/native/export52_test.py

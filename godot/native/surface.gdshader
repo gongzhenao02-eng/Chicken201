@@ -36,6 +36,9 @@ void vertex(){
 
 }
 
+// Native and Web use the same counts. The old driveway remains for legacy packs.
+const ivec4 probeCounts28=ivec4(13,16,5,6);
+uniform bool entryLanes=false;
 // DKU_SHARED_SURFACE
 
 void fragment(){

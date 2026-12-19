@@ -42,6 +42,7 @@ var bank=0.0
 var layers
 var last_contact=""
 var heights={}
+var sites=null
 signal footstep(side)
 
 func load_cast(data,reader):
@@ -193,6 +194,9 @@ func play(name):
 
 func ground(x,z):
     if last_scene!="campus":return 0.0
+    if sites:
+        var y=sites.ground(x,z)
+        if y!=null:return y
     var a=floori(x*4)
     var b=floori(z*4)
     var i=a*8192+b

@@ -40,6 +40,8 @@ export async function company(world,s,j){
   for(const [base,len,y] of spec.ground)for(let i=0;i<len;i++)heights.set(base+i,y*.001);
   function ground(x,z){
     if(s.scene!=='campus')return 0;
+    const surveyed=s.terrain?.ground(x,z);
+    if(surveyed!==undefined)return surveyed;
     const a=Math.floor(4*x),b=Math.floor(4*z),f=4*x-a,g=4*z-b,i=a*8192+b;
     const row=n=>(heights.get(n)??.004)*(1-f)+(heights.get(n+8192)??.004)*f;
     return row(i)*(1-g)+row(i+1)*g;
@@ -382,7 +384,10 @@ export async function company(world,s,j){
     promenade(keep,dt,pixels,weather,props,cam);
     for(const k of people.keys())if(!keep.has(k))retire(k);
   }
-  return {update,stride,people,ground,fill,dispose(){
+  // Bicycles and umbrellas share the fabric shader, without skinning.
+  // They are attached lazily as a walker comes into view.
+  function accessoryPreview(geometry){return new T.Mesh(geometry,dye);}
+  return {update,stride,people,ground,fill,accessoryPreview,dispose(){
     clearParked();
     for(const k of people.keys())drop(k);
     for(const node of Object.values(lib)){node.geometry.dispose();node.material.dispose();}

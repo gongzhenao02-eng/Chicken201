@@ -66,6 +66,7 @@ func recover_doors(s,value):
             for i in range(v[k].size()):
                 var id=v[k][i]
                 if id is String:v[k][i]=aliases.get(id,id)
+    if s.sites:s.sites.relocate(s,v)
     if not valid(s,v):return v
     if v.last and s.doors[v.last].replacement:
         v.last=s.doors[v.last].replacement

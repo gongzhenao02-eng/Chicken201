@@ -32,6 +32,7 @@ func leave(notify=false):
     elapsed=0.0
     if game.s:
         game.s.peers.clear()
+        if game.s.sites:game.s.sites.relocate(game.s,game.s)
         game.s.travel.reset()
     if notify:game.notice=t("lost")
 

@@ -12,6 +12,7 @@ import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/meshopt_decoder.module.js';
 import {shoreline} from './shore.mjs';
+import {install,survey} from './landmarks.mjs';
 import type {Motion} from './motion.mjs';
 import type {Journal} from './save.mjs';
 export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[]){
@@ -68,6 +69,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // library pivot and scale once, before addressPanes46 and the path survey.
   world.add(model);
   const climate=environment(T,model,s,j);let scale=0;
+  const surveyPack=survey(loader).catch(e=>{console.warn('Retaining original landmarks',e);return null;});
   const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
@@ -75,6 +77,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
+  let sites=null;
+  try{sites=install(await surveyPack,world,model,s,j,shore,flowers,finishes,outdoor.fields,r);}
+  catch(e){console.warn('Could not install landmarks',e);}
   // A multi-material node may contain a child mesh whose generated name
   // collides with the name of a different tier. Select authored nodes only.
   const retired=new Set(s.data.fieldReplace);
@@ -129,14 +134,25 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       gl_FragColor=vec4(court47(p47,cameraPosition,uv,night47),1.);
     }`});
   const forward47=new T.Vector3(),buffer47=new T.Vector2(),last47=new T.Matrix4();
-  let then47=-1,lastFov47=0;
+  const poolBounds=new T.Box3();
+  let then47=-1,lastFov47=0,poolVersion=-1;
+  function poolInView(){
+    // The broad-phase plant/prop culler uses a sphere. This pool is long
+    // and narrow, so its sphere can still intersect well behind the camera.
+    if(poolVersion!==sheet47.instanceMatrix.version){
+      sheet47.computeBoundingBox();
+      poolVersion=sheet47.instanceMatrix.version;
+    }
+    poolBounds.copy(sheet47.boundingBox).applyMatrix4(sheet47.matrixWorld).expandByScalar(.1);
+    return frustum.intersectsBox(poolBounds);
+  }
   function reflect47(cam,daylight,clock){
     const eye=cam.position;
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
     const live=fields47.live47.value=!!(model.visible&&sheet47.visible&&cam.isPerspectiveCamera&&
-      eye.y>profile47.level+.02&&eye.y<52&&Math.abs(eye.x+66)<95&&Math.abs(eye.z-30)<125);
+      eye.y>profile47.level+.02&&eye.y<52&&Math.abs(eye.x+66)<95&&Math.abs(eye.z-30)<125&&poolInView());
     if(!live){then47=-1;return;}
     r.getDrawingBufferSize(buffer47);
     const cap=s.prefs.quality==='high'?1120:s.prefs.quality==='low'?480:768;
@@ -194,6 +210,31 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const furniture=new T.Group();
   world.add(ring,aura,motes,furniture);
   const cube=new T.BoxGeometry(), m=new T.Matrix4();
+  // Queue the outdoor programs together before movement is enabled. The
+  // reflection target needs a separate sky program, but uses the exact same
+  // surface program as the main camera. Restore the target before yielding.
+  // The first cyclist used to compile the unskinned fabric in mid-stride.
+  // This temporary mesh borrows the actual geometry and material.
+  const accessory=flowers.props?.bicycle&&cast.accessoryPreview(flowers.props.bicycle);
+  if(accessory){
+    // Prime the driver's draw path off-screen on the first ordinary frame.
+    accessory.position.y=-1e5;accessory.frustumCulled=false;
+    world.add(accessory);
+  }
+  await r.compileAsync(world,chase);
+  const previousTarget=r.getRenderTarget();
+  let skyReady;
+  try{
+    r.setRenderTarget(offscreen47);
+    skyReady=r.compileAsync(dome,mirror47,world);
+  }finally{r.setRenderTarget(previousTarget);}
+  await skyReady;
+  // On Direct3D the first use can still block after a successful link.
+  // Draw only the sky into the initial 16 x 10 target, never onto the canvas.
+  try{
+    r.setRenderTarget(offscreen47);
+    r.render(dome,mirror47);
+  }finally{r.setRenderTarget(previousTarget);}
   function release(){
     for(const part of furniture.children){part.material.dispose();part.dispose();}
     furniture.clear();
@@ -227,7 +268,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       scene=s.scene;
       model.visible=scene==='campus';
       release();
-      for(const [color,boxes] of Object.entries(s.data.scenes[scene].boxes)){
+      const layout=scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes;
+      for(const [color,boxes] of Object.entries(layout)){
         const mat=finishes.furnishing(color,scene!=='campus');
         const mesh=new T.InstancedMesh(cube,mat,boxes.length);
         boxes.forEach(([a,b,c,u,v,t],i)=>mesh.setMatrixAt(i,m.makeScale(u,v,t).setPosition(a,b,c)));
@@ -303,13 +345,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
       // Sweep the boom across the same stand grid as the player. Contract
       // immediately, then ease out after a corner to avoid camera pumping.
-      const limit=orbit.boom(s,wanted,angle);
+      const boom=orbit.boom(s,wanted,angle);
+      const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
       distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
       reach=distance;
       // Reserve room for the dock when a wall draws the lens in. Keep
       // this correction out of the smoothed world-space follow target.
       aim.y-=.36*T.MathUtils.clamp((5.2-distance)/1.72,0,1);
-      chase.aspect=w/h;chase.fov=48+pull*3.4;
+      // Match the native 3.08 m minimum frame height at close obstacles.
+      const lensFloor=360/Math.PI*Math.atan(1.54/distance);
+      chase.aspect=w/h;chase.fov=Math.max(48+pull*3.4,lensFloor);
       half=distance*Math.tan(chase.fov*Math.PI/360);
     }else{
       aim.add(offset);
@@ -318,6 +363,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     cam.position.set(sin*Math.cos(angle),Math.sin(angle),cos*Math.cos(angle)).multiplyScalar(reach).add(aim);
     cam.lookAt(aim);
     shore(third?cam.position:aim,model.visible,scale<.8,daylight.season===3);
+    sites?.update(third?cam.position:aim,model.visible,scale<.8);
     if(s.dress29&&s.closeup){
       cam.translateX(half*s.dress29.x/h);
       cam.translateY(-half*s.dress29.y/h);
@@ -366,7 +412,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     const portal=s.data.targets['point:south-gate-space'];
     const [mx,mz]=s.world(portal.x,portal.y,'campus');
-    ring.visible=model.visible&&!sight;ring.position.set(mx,.21,mz);
+    ring.visible=model.visible&&!sight;ring.position.set(mx,.21+(s.terrain?.ground(mx,mz)||0),mz);
     ring.scale.setScalar(j.quiet?1:1+.07*Math.sin(time*2));
     doors(dt);trace();trail.visible=!sight;
     dome.visible=third&&model.visible;
@@ -374,6 +420,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     outdoor.update(daylight,cam,cast,t,moving);
     reflect47(cam,daylight,time);
     r.render(world,cam);
+    if(accessory?.parent)accessory.removeFromParent();
     if(s.bubble29&&!s.bubble29.hidden){
       const o=cast.people.get(j.avatar),b=s.bubble29;
       const v=o.pivot.position.clone();v.y+=1.86*o.pivot.scale.y;v.project(cam);
@@ -404,7 +451,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }
   function dispose(){
     disposed=true;if(!garden.material.map)painting?.dispose();
-    offscreen47.dispose();
+    offscreen47.dispose();sites?.dispose();
     cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
       o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
@@ -419,7 +466,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2(2*(x-bounds.left)/bounds.width-1,1-2*(y-bounds.top)/bounds.height),cam);
-    return address(s.data,ray.ray.origin,ray.ray.direction);
+    return address(s.data,ray.ray.origin,ray.ray.direction,sites?.pick(ray));
   }
   // Re-render from the same 3D camera. No resampling of the gameplay bitmap.
   function print(){

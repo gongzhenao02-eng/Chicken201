@@ -1,5 +1,12 @@
-DKU Online  ·  校园漫步 57  /  Campus Walk
+DKU Online  ·  校园漫步 58  /  Campus Walk
 独立网页体验  /  Local Web edition
+V58  南门新增石刻校名墙、塔下通道和旗台，天文台新增穹顶与台基。
+     按 O 进入取景，用方向键切到 06、07 或 08。按 M 查看步行路线。
+     Walk beneath the tower or around the carved name wall. Visit the observatory dome.
+     Press O and use the arrow keys for views 06–08. M opens the walking map.
+     塔下新通道在单机开放。联机沿用服务器的原有通行范围。
+     The tower crossing is available offline. Online walks use the existing server map.
+
 V57  学生公寓的桂花与银杏、社区中心取餐巷的花境和学术楼前的草地适合步行近看。
      画质选「高清」可见林下花草。远景和节能模式会隐藏小型地被。保留主分支的 26 个室外 NPC。
      Walk past the residence gardens, the pickup lane and the club lawn on High to see

@@ -26,6 +26,12 @@ def photo(file):
 if sys.argv[1:] == ['ci']:
     captures,ratios=inspect('ci')
     assert {r[0] for r in captures}=={'ab','ib','ib-low','ab-west','dorm','ab-wide','lake'}
+    # Anchor the occlusion probe to the current public entrance. V49 moved
+    # the vestibule west of the original point, which is now behind a wall.
+    campus=json.loads(Path('build/native/public/campus.json').read_bytes())
+    west,=[d['outside'] for d in campus['doors'] if d['active'] and d['id'].startswith('door:academic-building-west-')]
+    shot=next(r for r in captures if r[0]=='ab-west')
+    assert np.hypot(shot[2]-west['x'],shot[3]-west['y'])<.05, 'Check AB west entrance survey point'
     assert ratios.min()>.97
     for r in captures:photo(p/f'{r[0]}-ci.png')
 else:

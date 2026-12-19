@@ -40,11 +40,12 @@ float runner28(vec3 pos,vec3 sun){
     }
     return h/(1.+.62*walk28.w);
 }
+// End of weather and stride helpers
 float shade28(vec3 pos,vec3 light){
     // Sample a widening cone along the sun vector. No shadow render pass.
     float occ=0.;
     float green=0.;
-    for(int j=0;j<13;j++){
+    for(int j=0;j<probeCounts28.x;j++){
         float k=float(j);
         float t=.52+.542*k+.109*k*k+.020*k*k*k;
         vec2 ht=bank28(pos.xz+light.xz*t,min(3.8,t*.134)).rg*32.;
@@ -80,7 +81,7 @@ vec3 mirror28(vec3 pos,vec3 ray,vec3 sun,float wave){
         // resolution. Snapping the hit to a coarse march step made each
         // window turn into an oversized stripe when walking by the lake.
         float last45=0.;
-        for(int j=0;j<16;j++){
+        for(int j=0;j<probeCounts28.y;j++){
             float k=float(j);
             float t=1.07+k*.652+k*k*.29;
             vec3 v=pos+ray*t;
@@ -123,7 +124,7 @@ vec3 mirror28(vec3 pos,vec3 ray,vec3 sun,float wave){
     // Dynamic resolution should never erase the entire skyline. On a slow
     // device use five coarse probes and the same analytical bridge / eaves.
     if(era28.z>0. && ray.y<.79){
-        for(int sample45=0;sample45<5;sample45++){
+        for(int sample45=0;sample45<probeCounts28.z;sample45++){
             float k45=float(sample45);
             float reach45=2.75+k45*(2.85+2.4*k45);
             vec3 hit45=pos+ray*reach45;
@@ -543,7 +544,7 @@ vec3 reflected46(vec3 p,vec3 ray,float weight){
     if(weight>.01 && era28.z==0. && altitude<.93){
         float covered=0.;
         vec3 cover=vec3(.0);
-        for(int j46=0;j46<6;j46++){
+        for(int j46=0;j46<probeCounts28.w;j46++){
             float j=float(j46);
             float d=3.7+j*(2.17+2.36*j);
             vec3 q=p+d*ray;

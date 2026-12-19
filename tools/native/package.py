@@ -60,7 +60,7 @@ for key in [*json.loads((app/'pack/campus.json').read_text())['assets'],'campus.
     paths[Path('pack')/dest]=app/'pack'/key
 for name in ['npc-defaults.json','npc-cast.json','npc-gestures.json',*['npc-'+n['id']+'.bytes' for n in json.loads((app/'pack/npc-cast.json').read_text())]]:
     paths[Path('pack')/name]=app/'pack'/name
-for name in ('CampusUI.otf.bytes','OFL.txt'):
+for name in ('CampusUI.otf.bytes','OFL.txt','landmarks.bin.bytes','sites58.json','elevations58.bytes'):
     paths[Path('pack')/name]=app/'pack'/name
 for k,p in paths.items():
     (clean/k).parent.mkdir(exist_ok=True,parents=True)

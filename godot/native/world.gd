@@ -149,6 +149,7 @@ func setup(sim,journal):
     if not stage:
         return false
     add_child(stage)
+    finishes.entry_lanes=s.sites!=null
     if not finishes.init(s.data,asset,state):return false
     paving_overrides(state)
     landscape(state)
@@ -228,6 +229,9 @@ func setup(sim,journal):
     add_child(actor)
     add_child(flowers)
     if not flowers.init(s.data,asset("iris.bin"),finishes):return false
+    if s.sites:
+        if not s.sites.install(self):return false
+        actor.sites=s.sites
     if not courtyard.setup(self,s.data.court47):return false
     # The adaptive resolution controller supersamples the whole 3D surface
     # on fast hardware. Avoid also multisampling its depth and colour buffers.
@@ -238,7 +242,7 @@ func setup(sim,journal):
 func furnish():
     for node in furniture.get_children():
         node.queue_free()
-    var boxes=s.data.scenes[s.scene].boxes
+    var boxes=s.sites.campus_boxes if s.sites and s.scene=="campus" else s.data.scenes[s.scene].boxes
     for hex in boxes:
         var cube=BoxMesh.new()
         cube.material=finishes.furnishing(hex,active!="campus")
@@ -351,10 +355,14 @@ func draw_world(dt,moving):
     elif third:
         var wanted=clampf((5.35+pull*1.26)/pow(j.zoom,.72),3.55,10.)
         var limit=orbit.boom(s,wanted,angle)
+        if s.sites and stage.visible:limit=s.sites.camera_limit(aim,yaw,angle,limit)
         distance=limit if snap else minf(limit,lerpf(distance,limit,1.-exp(-dt*6.)))
         reach=distance
         aim.y-=.36*clampf((5.2-distance)/1.72,0.,1.)
-        camera.set_perspective(48.+pull*3.4,.09,360.)
+        # Keep at least 3.08 m in frame when a tower foot or dome pushes
+        # the camera in. At the ordinary 3.48 m limit the normal lens wins.
+        var lens_floor=rad_to_deg(2.*atan(1.54/distance))
+        camera.set_perspective(maxf(lens_floor,48.+pull*3.4),.09,360.)
         span=2.*distance*tan(deg_to_rad(camera.fov)*.5)
     else:
         if swapped or camera.size>100.:camera.set_orthogonal(11.8,.05,1500)
@@ -370,6 +378,7 @@ func draw_world(dt,moving):
     camera.position=aim+Vector3(sin(yaw)*cos(angle),sin(angle),cos(yaw)*cos(angle))*reach
     camera.look_at(aim)
     districts.adjust(camera.position,(86. if quality=="low" else 134.) if third and not sight and quality!="high" and stage.visible else 0.)
+    if stage.visible and s.sites:s.sites.adjust(camera.position if third else aim,quality=="low")
     if stage.visible:shore_cull(camera.position if third else aim,air.season==3)
     actor.update(s,j,pos,dt,moving,sitting,visible_size.y*1.92*maxf(.4,cos(angle))/span,air,mode,flowers.groups,camera,closeup)
     if sight and actor.people.has(j.avatar):actor.people[j.avatar].pivot.visible=false

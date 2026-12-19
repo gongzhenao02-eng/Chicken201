@@ -10,6 +10,7 @@ const PALETTE={
     "night":Vector4(.394,.519,.732,1.)
 }
 var templates={}
+var entry_lanes=false
 var site57
 var relief57
 
@@ -23,6 +24,7 @@ var current=""
 func material(kind,albedo,normals,fields):
     var mat=ShaderMaterial.new()
     mat.shader=FACET
+    mat.set_shader_parameter("entryLanes",entry_lanes)
     mat.set_shader_parameter("site57",site57)
     mat.set_shader_parameter("relief57",relief57)
     mat.set_shader_parameter("profile26",Vector4(kind,fields[1],fields[2],fields[3]))

@@ -94,7 +94,13 @@ func select_language(choice,remember=true):
         grids[id]=FileAccess.get_file_as_bytes(path)
     s=Motion.new(data,grids)
     # Build the graph during scene setup, before the first tap-to-walk.
-    graph=preload("res://route.gd").new(data)
+    var map_data=data
+    var overlay=preload("res://sites58.gd").new()
+    if overlay.load_pack(s):
+        s.sites=overlay
+        map_data=data.duplicate()
+        map_data.nav=overlay.navigation
+    graph=preload("res://route.gd").new(map_data)
     s.stroll=true
     j=store.restore(s)
     j.lang=language.lang

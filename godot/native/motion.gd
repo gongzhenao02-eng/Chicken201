@@ -4,6 +4,7 @@ var data: Dictionary
 var interactables={}
 var views=[]
 var grids: Dictionary
+var sites=null
 var travel
 var doors := {}
 var scene := "campus"
@@ -41,7 +42,7 @@ func world(px: float, py: float, area := scene) -> Vector3:
         return Vector3((px-a[0])/k+a[2],0,(py-a[1])/k+a[3])
     return Vector3(px/k,0,py/k)
 
-func clear(px: float, py: float, area := scene) -> bool:
+func clear(px: float, py: float, area := scene, network := false) -> bool:
     if not data.scenes.has(area) or not is_finite(px+py):
         return false
     var m = data.scenes[area]
@@ -50,7 +51,8 @@ func clear(px: float, py: float, area := scene) -> bool:
     if area=="campus" and (px>data.bounds[0] or py>data.bounds[1]):
         return false
     var i := int(floor(py+0.5))*int(m.w)+int(floor(px+0.5))
-    return bool(grids[area][i>>3] & (1<<(i&7)))
+    var mask=sites.original if network and sites and area=="campus" else grids[area]
+    return bool(mask[i>>3] & (1<<(i&7)))
 
 func nearest() -> String:
     var best := ""
@@ -135,12 +137,12 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             var f=(-c.plane-a)/b
             var cx=u+dx*f
             var cy=v+dy*f
-            if absf(cx*door.dy-cy*door.dx)>door.width/2 or not clear(p.x+cx,p.y+cy):
+            if absf(cx*door.dy-cy*door.dx)>door.width/2 or not clear(p.x+cx,p.y+cy,scene,network):
                 continue
             var dest=door.inside if outside else door.outside
             if not network and not outside and return_via.get("id")==id:dest=return_via.point
             var to=door.scene if outside else "campus"
-            if not clear(dest.x,dest.y,to):
+            if not clear(dest.x,dest.y,to,network):
                 continue
             if assist:return ""
             return_via={}
@@ -150,9 +152,9 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             lock=id
             last=id
             return id
-        if clear(x+dx,y) and (not rate or travel.can_step(x+dx,y,scene)):
+        if clear(x+dx,y,scene,network) and (not rate or travel.can_step(x+dx,y,scene)):
             x+=dx
-        if clear(x,y+dy) and (not rate or travel.can_step(x,y+dy,scene)):
+        if clear(x,y+dy,scene,network) and (not rate or travel.can_step(x,y+dy,scene)):
             y+=dy
         if outside and not network:
             var p=data.targets["point:south-gate-space"]

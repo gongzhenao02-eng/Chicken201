@@ -78,6 +78,7 @@ export async function shoreline(T,loader,world,model,data,outdoor){
       o.visible=!(winter&&o.name.startsWith('Marigold'))&&point.distanceToSquared(center)<(radius+limit*(eco?.64:1))**2;
     }
   };
+  update.legacyDome=zones.filter(({o})=>o.name==='Observatory'||o.name==='Meridian').map(({o})=>o);
   update.pool=pool;
   update.finish41=zones.filter(({o})=>data.shore.finish41[o.name]).map(({o})=>[o,data.shore.finish41[o.name]]);
   return update;
