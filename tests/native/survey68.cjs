@@ -143,8 +143,10 @@ for(const [id,pts] of Object.entries(trips)){
   else attempt(id,pts);
 }
 
+// The direct manual traverse must also work as a sequence of tap targets.
+attempt('T6-guided',trips.T6A);
 for(const [key,row] of Object.entries(res)){
   assert.deepEqual(row.stops,[],key);
-  assert.equal(row.legs,roundTrip(trips[key]).length,key);
+  assert.equal(row.legs,roundTrip(key==='T6-guided'?trips.T6A:trips[key]).length,key);
 }
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(res));

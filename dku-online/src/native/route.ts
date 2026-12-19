@@ -175,6 +175,15 @@ export function router(data,graph=data.nav){
       short.push(p);
     }
     const line=s.scene==='campus'&&graph.local?localPath(s,short,graph.local):short;
+    // A rectangle centre can lie on the edge of a blocked cell. On short
+    // outdoor walks, prefer the exact clear segment over a detour through
+    // those centres. Never shortcut a door, transfer or indoor route.
+    if(graph.local&&typeof s.clear==='function'&&s.scene==='campus'&&to==='campus'&&end&&!via&&line.length>2){
+      const first=line[0],last=line.at(-1),length=dist(first,last);
+      if(length<=25*data.meterScale&&locallyVisible(s,first,last)){
+        return {points:[first,last],via,cost:length,all,goal,transfers};
+      }
+    }
     return {points:line,via,cost:cost[from.at],all,goal,transfers};
   }
   return {plan};
