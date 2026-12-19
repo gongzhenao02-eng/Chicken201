@@ -20,12 +20,22 @@ def rise(v):
     return .045+.51*min(1,max(0,(13.9-v)/8.2))
 
 
+def pond_step(offset):
+    # Clear the 367 mm bed edging and the original 215 mm terrace.
+    return 425 if offset<2.89 else 388 if offset<3.51 else 309 if offset<4.13 else 215
+
+
 def heights(grid):
     for i in range(-988,-945):
         for j in range(-73,-3):
             v,d=local(i*.25,j*.25)
             if (2.36<v<13.9 and 2.02<d<3.96) or (2.36<v<3.72 and 1.02<d<=2.02):
                 grid[i*8192+j]=round(1000*rise(v))
+    for i in range(-872,-820):
+        offset=abs(i*.25+211.45)
+        if offset>4.78:continue
+        for j in range(-211,-196):
+            grid[i*8192+j]=pond_step(offset)
     for i in range(-903,-890):
         for j in range(207,217):
             grid[i*8192+j]=117*min(4,max(1,j-206))
@@ -33,8 +43,9 @@ def heights(grid):
 
 def obstacles(mask,x,z):
     v,d=local(x,z)
-    mask[(abs(x+224.28)<1.012)&(z>50.75)&(z<53.6)]=1
-    mask[(v>2.43)&(v<3.64)&(d>1.31)&(d<3.62)]=1
+    mask[(abs(x+211.45)<6.78)&(abs(z+50.88)<1.37)]=1
+    mask[(abs(x+224.28)<1.012)&(z>50.75)&(z<53.79)]=1
+    mask[(v>1.61)&(v<3.69)&(d>1.08)&(d<3.62)]=1
     mask[(v>3.09)&(v<14.5)&(d>2.31)&(d<3.62)]=1
     mask[(v>4.5)&(v<13.94)&(abs(d-2.015)<.344)]=0
     mask[(v>3.46)&(v<13.94)&(abs(d-3.965)<.344)]=0
@@ -380,9 +391,25 @@ def shore(S,put):
     for i in range(9):
         z=-58.8+i*2.03
         tile(s,'797d78',-211.45,.221,z,5.512,.214)
-    for j in range(4):
-        for x in (-216.72,-206.44):
-            box(s,'969487',x,.197-.04*j,-51.78+.526*j,3.244,.044,.493)
+    # Transverse flights run out from the central axis between the wells.
+    for q in (-1,1):
+        for i,(a,b) in enumerate(((0,2.89),(2.89,3.51),(3.51,4.13))):
+            offset=(a+b)*.5
+            x=-211.45+q*offset
+            y=pond_step(offset)/1000
+            box(s,'b5b4ac',x,y-.122,-50.88,b-a,.244,3.944)
+            for j in range(3):
+                tile(s,'7c7f7c',x,y+.004,-52.21+j*1.247+.297*(i%2),b-a,.017)
+            tile(s,'d1cec2',x+q*((b-a)*.5-.056),y+.004,-50.88,.069,3.936)
+        for z in (-46.65,-55.1):
+            x=-211.535+q*5.115
+            box(s,'979384',x-q*1.915,.447,z,.198,.463,3.419)
+            for j in range(5):
+                box(s,'693e2a',x-q*(1.801+j*.092),.711,z,.086,.074,3.397)
+    for j in range(40):
+        for k in range(3):
+            tile(s,('afa99e','b7b3a8','b3afa5')[(j*7+k)%3],-211.45+(k-1)*.914,
+                 .066,-85.193+j*.618,.908,.612)
     put('fw64North',s,-211,-65)
     s=S()
     for i in range(50):

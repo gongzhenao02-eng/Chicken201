@@ -122,3 +122,23 @@ for a,c in combinations(r['lookouts'],2):
 assert len(r['lookouts'])==20
 print('PASS waterfront',count,'positions, arched deck, threshold, water,',
       len(trees),'tree centres,',len(r['lanes']),'ambient lanes, 20 atlas pins')
+
+# Volume 04. Walk the sloped quay all the way through its return, rather
+# than just checking the stairs on the entry's centreline.
+from waters64 import X,Z,RIVER,R,ISLANDS,TURN
+def ramp(s,d):
+    return X+(s*RIVER+d)/R,Z+(s-d*RIVER)/R
+
+line('quay ramp',[ramp(14.48,2.94),ramp(3,2.94),ramp(3,1.36),ramp(0,1.36)])
+levels=[altitude(*ramp(t,2.94)) for t in np.arange(14.48,2.99,-.03)]
+assert levels[0]<=45 and levels[-1]==555
+assert min(np.diff(levels))>=0 and max(np.diff(levels))<=55
+line('gallery side stair',[(-224.28,50.),(-224.28,53.4)])
+line('west gate',[(-370,-6.22),(-330,-6.22)])
+line('parking',[(-247,-153),(-247,-167),(-274,-167)])
+for p in [TURN,(-359,-1),(-353,-10.95),*[(x,-161.84) for x in ISLANDS]]:
+    assert not stand(*p),p
+print('PASS west gate, islands, parking aisle, stair and ramp turn')
+for side in (-1,1):
+    line('pond steps',[(-211.45,-50.88),(-211.45+side*6.39,-50.88)])
+    assert [altitude(-211.45+side*d,-50.88) for d in (0,3.2,3.8,4.45)]==[425,388,309,215]

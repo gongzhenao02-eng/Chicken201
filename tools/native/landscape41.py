@@ -136,7 +136,7 @@ def install(S,objects,add,layout,data):
     flat['fwBorder2'][:]=[row for row in flat['fwBorder2']
                            if not (abs(row[2]+58.)<.01 and abs(row[0]+211.4)<3.2)]
     for x in (-214.,-208.85):
-        for i,z in enumerate((-45.10,-49.60,-54.90,-60.50)):
+        for i,z in enumerate((-45.10,-46.92,-54.90,-60.50)):
             add('v41Bed' if i in (1,3) else 'v41Skirt',x,z,1.,pi*(i%2),.367)
     for x,y,z,k,turn in flat['fwFluted']:
         for j in range(8):

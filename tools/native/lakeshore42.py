@@ -210,7 +210,7 @@ def plate(S,label,low=False):
         box(s,'969b97',x,.36,0,.014,.686,.544)
         quad(s,'a5acab',[(x,.698,-.28),(x,.889,-.28),(x,.741,.244),(x,.692,.244)],1.,True)
     def point(x,t):
-        return (x,.914-.162*t,-.253+.475*t)
+        return (x,.921-.162*t,-.253+.475*t)
     def band(x,z,w,h,col):
         quad(s,col,[point(x,z),point(x+w,z),point(x+w,z+h),point(x,z+h)],1.,True)
     band(-.443,.009,.886,.095,'31598e')
@@ -220,13 +220,17 @@ def plate(S,label,low=False):
         band(-.378,.426+i*.048+.047*(i>=4),.716 if i not in (3,9) else .534,.012,'575d60')
     if label=='LAKESHORE':
         # Small vector strokes on the sloped sign face, independent of host fonts.
-        for j,glyph in enumerate(('0102 0314 0516 1623 2030 2125 1232 2333 2535 3335 3555 5355 5156 4145 4142 3141 3040 4050',
-                '0102 0314 0516 1623 2050 2231 2252 2353 3435 4445 2656 4143 3040',
-                '0102 0314 0516 1623 2050 2333 3252 2555 3146 4045 2454',
-                '1141 2023 2353 3236 1656 0454 1123 3534 4052')):
-            for segment in glyph.split():
-                def pt(c):return point(-.371+j*.073+int(c[0])*.011,.163+int(c[1])*.033)
-                s.reed('192e40',pt(segment[0]+segment[1]),pt(segment[2:]),.0031,4)
+        glyphs=(  # 湖 滨 步 道. Each hex pair is one x,y point.
+            '0123 0526 0c29 3474 5157 38787c3c38 8e9992d2debe 96d6 9ada',
+            '0123 0526 0d29 8192 3543d3d5 b5575a 57c7 a7aa 3aea 7b4e bbec',
+            '16e6 3136 717a6b 73c3 492b 9aaccd cb9d3e',
+            '1133 16363c 3c1e 3c6ede 6173 b193 44e4 9476 56d6dc5c56 58d8 5ada')
+        for j,glyph in enumerate(glyphs):
+            def pt(c):
+                return point(-.379+j*.077+int(c[0],16)*.00492,.127+int(c[1],16)*.0176)
+            for stroke in glyph.split():
+                for k in range(0,len(stroke)-2,2):
+                    s.reed('192e40',pt(stroke[k:k+2]),pt(stroke[k+2:k+4]),.00254,5)
     for k,char in enumerate(label):
         if char==' ':continue
         def pos(c):
