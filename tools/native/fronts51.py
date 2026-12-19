@@ -93,11 +93,24 @@ def realign(path):
             extra.extend(pts.tobytes())
             a['min']=pts.min(axis=0).tolist()
             a['max']=pts.max(axis=0).tolist()
-    # IMG_3690–91. Move the complete south bank by one pair of doors.
-    # measure.survey reads the translated pulls for the door registry.
+    # Both community entrance banks share a node. Shift only the west
+    # vertices, including the threshold, canopy, glazing and pull bars.
+    moved=set()
     for node in doc['nodes']:
-        if node.get('name','').startswith('SC | Main entry | '):
-            node['translation'][0]-=2.54
+        if not node.get('name','').startswith('CC | Entry | '):continue
+        for prim in doc['meshes'][node['mesh']]['primitives']:
+            idx=prim['attributes']['POSITION']
+            if idx in moved:continue
+            moved.add(idx)
+            attr=doc['accessors'][idx]
+            view=doc['bufferViews'][attr['bufferView']]
+            off=28+n+view.get('byteOffset',0)+attr.get('byteOffset',0)
+            pts=np.ndarray((attr['count'],3),'<f4',raw,off,(view.get('byteStride',12),4))
+            scale=node.get('scale',[1]*3)[0]
+            left=pts[:,0]*scale+node.get('translation',[0]*3)[0]<120
+            pts[left,0]-=8.168/scale
+            attr['min']=pts.min(axis=0).tolist()
+            attr['max']=pts.max(axis=0).tolist()
     # Photos 30,32: both cross-links sit above the path. Move the
     # two concrete shells and their shared glazing before extracting panes.
     links=[a for a in doc['nodes'] if a.get('name') in (

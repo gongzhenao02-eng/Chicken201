@@ -84,7 +84,7 @@ def walkgrid(mask,x,z):
     # both door triggers as well as the clear through-path in front.
     mask[(abs(x+149.547)<4.69)&(z>150.47)&(z<160.97)]=1
     mask[(abs(z+20.064)<1.58)&(x>381.39)&(x<387.51)]=1
-    mask[(abs(x-336.869)<1.81)&(z> -8.9)&(z< -4.3)]=1
+    mask[(abs(x-339.409)<1.81)&(z> -8.9)&(z< -4.3)]=1
     for a,b,w,d in [(-157.89,157.38,1.29,.51),(-155.74,154.53,.57,3.76),
                     (-143.32,154.55,.41,1.83),(-145.65,153.,1.66,.57),
                     (-116.1,15.7,1.31,1.31),(-116.1,27.72,1.31,1.31),
@@ -101,7 +101,7 @@ def level(x,z):
     if abs(x-179.28)<3.61 and -10.36<z< -5.56:return .177
     if abs(x+149.547)<=5.96 and 149.38<=z<=157.47:
         return .68 if z<154.77 else max(.045,.68-.106*(1+int((z-154.77)/.45)))
-    if abs(x-336.869)<7 and -10.41<z< -7.68:return .217
+    if abs(x-339.409)<7 and -10.41<z< -7.68:return .217
     if -73.47<=x<=OUT and -33.2<=z<=SIDE:return DECK
     if OUT<x<=OUT+5.6 and -31.66<z<START:
         if z<-26.61:return DECK-.60*(x-OUT)/5.6
@@ -406,6 +406,8 @@ def install(S,objects,add,layout,data):
     revisions60.install(S,put)
     import athletics61
     athletics61.install(S,put,flat)
+    import residence62
+    residence62.install(S,put,flat)
     data["site50"]["verges"]["wash"]=len(flat["fw50Wash"])
     data["vegetation38"]["crownCounts"]=[len(flat["canopy"+str(i)]) for i in range(7)]
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)

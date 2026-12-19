@@ -23,7 +23,7 @@ def install(S,put,flat,data):
             if -253<x<-147 and -119.55<z<-114.64:return False
             if -191<x<-180 and -114.9<z<-108:return False
             if -33.66<x<-16.4 and -50<z<-17.4:return False
-            if 72.7<x<77.1 and -49<z<-35:return False
+            if 56.61<x<63.39 and -49<z<-35:return False
             if 103<x<119.5 and -45<z<-35:return False
             if -288.4<x<-274.5 and -76.5<z<-65.4:return False
             return True
@@ -44,7 +44,7 @@ def surfaces(lawn,street,uv):
     def rect(x,z,u,v,g=0):
         lawn.rectangle([uv(x,z),uv(u,v)],g)
         street.rectangle([uv(x,z),uv(u,v)],0)
-    rect(72.75,-48.91,77.05,-35.45)
+    rect(56.83,-50.21,63.17,-35.45)
     rect(101.4,-45.21,122.28,-35.24)
     rect(118.88,-46.07,130.5,-10.09)
     rect(-278,-126,-149,-108.33,255)
@@ -72,7 +72,10 @@ def obstacles(mask,x,z):
     # eroding the planted bed, scooter rails and relocated jambs.
     mask[(x>90.87)&(x<102.12)&(z>-39.27)&(z<-36.64)]=1
     mask[(x>120.18)&(x<122)&(z>-26)&(z<-21.8)]=1
-    mask[(abs(x-74.9)<1.98)&(z>-49)&(z<-36.68)]=1
+    mask[(abs(x-60)<3.17)&(z>-51)&(z<-36.68)]=1
+    mask[(abs(x-69.6)<2.81)&(z>-12.08)&(z<-3.71)]=1
+    for lo,hi in ((50.74,57.42),(64,89.96)):
+        mask[(x>lo)&(x<hi)&(z<-36.04)&(z>-39.221)]=0
     # Ground-level passage is open under the two raised links.
     for u,v in [(-175.42,-117),(-249.87,-117)]:
         mask[(abs(x-u)<4.4)&(abs(z-v)<2.34)]=1

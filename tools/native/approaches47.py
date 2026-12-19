@@ -120,26 +120,29 @@ def west(s):
 def sports(s):
     # IMG_3690. Black entrance runner with a steel divider between paired
     # leaves and an open bay. The central opening is free to the trigger.
-    x=336.869
+    x=339.409
     mat(s,x,-8.78,5.41,2.103,.238)
     for dx in (-2.389,-1.199,0.,1.191,2.383):
         box(s,'30383c',x+dx,1.512,-9.571,.117,2.653,.121)
         box(s,'a4aaad',x+dx,1.513,-9.503,.083,2.612,.037)
-    for dx in (-1.79,-.599,1.796):
+    for dx in (-1.79,-.599):
         box(s,'415663',x+dx,1.512,-9.575,1.083,2.553,.051)
         box(s,IRON,x+dx,1.317,-9.54,1.073,.048,.022)
         box(s,'82878a',x+dx,.319,-9.534,1.081,.164,.041)
     for dx in (-1.367,-1.024,1.366):
         box(s,SILVER,x+dx,1.356,-9.417,.039,.848,.042)
         for y in (.952,1.76):box(s,'929c9a',x+dx,y,-9.471,.035,.03,.131)
-    for dx in (0.,1.178):
+    for dx in (0.,2.383):
         box(s,'3d5564',x+dx,1.534,-9.056,.067,2.501,.942)
         box(s,SILVER,x+dx,1.534,-8.59,.099,2.61,.115)
         for h in (.262,2.802,1.323):
             box(s,SILVER,x+dx,h,-9.061,.087,.066,.969)
     box(s,'535f64',x,2.892,-9.587,5.037,.211,.399)
     box(s,'262e33',x,2.757,-9.346,4.963,.047,.065)
-    for u in (-2.672,2.672):
+    # Recessed dark lobby visible between the two opened leaves.
+    box(s,'19262a',x+1.18,1.478,-9.848,2.283,2.53,.061)
+    s.reed('eaeadd',(x+2.34,1.626,-8.942),(x+2.426,1.626,-8.942),.083,12)
+    for u in (2.735,):
         s.disk('afb5b5',x+u,.711,-8.542,.065,.999,n=10)
         s.disk('4f5757',x+u,1.215,-8.542,.063,.038,n=10)
 
@@ -237,7 +240,7 @@ def install(S,put,flat):
     for name,func,x,z,material in [
         ('Community',community,186,-8.76,44),
         ('IB',innovation,-149.547,154,26),('West',west,-110,22,24),
-        ('SC',sports,336.87,-9.38,38),('WDR',wdr,-11.69,153,38),
+        ('SC',sports,339.41,-9.38,38),('WDR',wdr,-11.69,153,38),
         ('Library',library,122,52,24),('Residence',red,205.5,-152,24)]:
         s=S()
         func(s)

@@ -40,9 +40,9 @@ def compile_registry(d,model):
         if hardware:
             mx,my=hardware['center']
             # Wall-normal projection keeps the old exterior outline for recessed bays.
-            if i in [53,58,66]:x=mx
+            if i in [50,53,58,66]:x=mx
             if i in (6,57):y=my
-            # CCTW is on the western half of its bank, already within the hardware span.
+
         # V49. Use the west arrival court (4139) and the quay opposite
         # the water pavilion (4042, 5045). Old links retain their door IDs.
         if i in (1,4,5):
@@ -55,7 +55,7 @@ def compile_registry(d,model):
             y=(-20.064-a[3])*k+a[1]
         if i==51:
             # North-facing CCTW entrance. Right, seen from the path, is west.
-            x=(74.9-a[2])*k+a[0]
+            x=(60.-a[2])*k+a[0]
         # The IB entrance aligns with the recessed exterior bank.
         if i==9:
             x=(-149.547-a[2])*k+a[0]

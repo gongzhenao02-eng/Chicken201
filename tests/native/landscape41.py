@@ -34,10 +34,11 @@ assert sample(148,-232)[1]>230
 assert sample(-216.65,-46.65)[2]>122
 assert layer[:,:,3].min()>=128 and layer[:,:,3].max()>196
 layout=world['iris']['campus']
-assert len(layout['fwRedEntry'])==3 and len(layout['fwRedEntryCanopy'])==2
+assert len(layout['fwRedEntry'])==2 and len(layout['fwRedEntryCanopy'])==2
 assert sorted(round(row[2],1) for row in layout['fwRedEntryDrain'])==[-226.5,-151.6,-140.4]
 assert len({(row[0],row[2]) for key,rows in layout.items()
-            if key.startswith('fwRedEntry') for row in rows})==8
+            if key.startswith('fwRedEntry') for row in rows})==7
+assert not any(z < -210 for x,_,z,*_ in layout['fwRedEntry'])
 assert len(layout['fwRedApron'])==8 and len(layout['v41Bed'])==4
 assert len(layout['v41Skirt'])==36
 for key in ('fwBorder2','v41Skirt','v41Bed'):

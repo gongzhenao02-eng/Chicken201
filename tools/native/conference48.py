@@ -338,6 +338,8 @@ def service_detail(a):
 
 
 def routed(a,i,group):
+    from residence62 import entry
+    if entry(a,i):return
     if group in ('06','16'):kind,w,h='yard',2.036,2.431
     elif group.startswith('15'):kind,w,h='red',2.47,3.245
     elif group.startswith('07') or group in ('04','05','14'):kind,w,h='home',2.47,3.249
