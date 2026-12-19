@@ -1,0 +1,10 @@
+{
+  "place:library": {
+    "cast": "cardigan-and-tote",
+    "name": {"en": "Lin, Library Guide", "zh": "小林 · 图书馆向导"},
+    "greet": {"en": "Hey! Looking for somewhere to settle in and read?", "zh": "你好！想找个地方坐下来看看书吗？"},
+    "info": {"en": "Start with the library floor plan so you know which level you need.", "zh": "先看看图书馆的楼层平面图，确认要去哪一层。"},
+    "reminder": {"en": "If you’re meeting a friend here, send them the floor and a landmark.", "zh": "如果约了同伴，记得发一下楼层和附近的地标。"},
+    "remindOnArrival": true
+  }
+}

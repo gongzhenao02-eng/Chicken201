@@ -1,0 +1,21 @@
+# Chicken201 native web bridge
+
+Pinned source: [Chicken201 main, V55](https://github.com/gongzhenao02-eng/Chicken201/commit/c9d9fad58ae34b0e4bf272b0ecd267f3999baf02), checked December 19, 2026. The version in README can lag behind the source commit. This module is outside the game. Do not install it in the repository until integration is requested.
+
+Catalogue: all 26 named PLACE targets from `server/src/main/resources/landmarks.json`, including complexes/outdoor landmarks. Individual rooms and wings without independent PLACE IDs use the same catalogue extensibility, not invented addresses. `navigation.mapPoint` is the V55 native map coordinate; `mapPin` is its projection to world XZ. Neither is a mesh placement. Door identities are from landmark geometry. Optional source links come from the upstream landmark records; dialogue should not assert hours, prices, or access from this data.
+
+Native web handoff: inspect `dku-online/src/native/main.ts`. In its private `start()` scope, after `Motion` and live catalog load, create the host via `createChicken201Host({motion:s,mark,open:show,locale:()=>j.lang})`. Call `host.guide(id)` from a deliberate action to invoke the existing `mark` function. Use `host.playerPosition()` for outside proximity. Call placement while the player is in campus scene and supply its result to the chosen NPC record. Do not spawn on `mapPin`, set coordinates from chat, or add an NPC to the existing game's save. Before shipping, verify egress clearance, body radius, ground height, actor visibility and route from both keyboard and touch on a copy of V55. Cases with no clear door candidate require authored points and remain unplaced. Native Godot glue is not included.
+
+Verify the stand-alone bridge with `node --test integration/chicken201.test.mjs`. This exercises V55-shaped fixtures, not the live game.
+
+## Runtime wrapper
+
+`bindCampusNpc({ motion, mark, showDialogue, hideDialogue, setMovementEnabled, locale, cast, overrides })` from `bind-npc.mjs` wires the runtime to those hooks. Pass the parsed cast array from `assets/cast.json` and any reviewed overrides. In the render/update loop use `placements()` on scene/placement changes rather than every frame, or use `getNearby(radius)` for a simple prototype. Draw the interaction prompt only when a real guide placement is in range. Click/Tap or the chosen key calls `talk(id, intent)` with `greet`, `guide`, `info` or `reminder`; `mark(id)` delegates to the existing campus map, and `close()` restores movement. Connect `arrivalReminder(id)` only after entering a verified near-guide radius; it returns null by default or after the first showing. That method returns text only, so the production host can present it unobtrusively.
+
+By default the runtime does not capture keyboard or touch globally and does not spawn scene objects. The future host owns mesh placement, view, input, game movement and cleanup. Explicit overrides are trusted content reviewed by the host; do not import unreviewed coordinates as authoritative. Handle rejected dialogue UI promises and explicitly close on scene changes.
+
+For a future world-space prompt, use `npcTalkHint(locale)` from `src/npc-system.mjs` above the closest eligible guide; show only one prompt and do not replace the existing interaction arbiter's winner. During a conversation the returned `hint` is the short speech bubble, while `text` is the full accessible caption (and the source for any spoken line). Suppress other nearby guide bubbles while dialogue is open.
+
+## Character Edition assets
+
+The manifest's `id` is the saved cast identifier, and `file` is relative to the standalone `assets/` directory. Model and motion GLBs are separate. Reuse `src/motions.mjs` with Three.js or bake/retarget imported clips in the host's content pipeline; the bridge deliberately does not own the renderer. The Motion GLB is a donor skeleton and clips, not a skin to spawn alongside the chosen model. Use `exactBind` only for the corrected Cozy Knitwear variant in the manifest. The other humanoids use their own bind transforms, not copied local rotations, and mascots are static. Verify floor contact, seating and outfit deformation in the actual game before rollout.

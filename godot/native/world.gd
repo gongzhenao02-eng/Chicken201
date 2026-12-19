@@ -1,4 +1,6 @@
 extends Node3D
+var dialogue_point: Variant = null
+var dialogue_shift := Vector3.ZERO
 const Elements=preload("res://elements.gd")
 var s
 var j
@@ -326,6 +328,13 @@ func draw_world(dt,moving):
     var yaw=0. if closeup else orbit.yaw
     var heights=[11.8 if s.stroll else 42.,84.0,38.0,11.6] if stage.visible else [11.6 if s.stroll else 32.,52.0,26.0,11.0]
     var aim=focus
+    var dialogue_goal:=Vector3.ZERO
+    if dialogue_point is Vector3 and not closeup:
+        var speaker_position: Vector3 = dialogue_point
+        dialogue_goal=Vector3(speaker_position.x-aim.x,0.0,speaker_position.z-aim.z)*.44
+        dialogue_goal=dialogue_goal.limit_length(1.05)
+    dialogue_shift=dialogue_shift.lerp(dialogue_goal,1.0 if dt<=0.0 or j.quiet else 1.0-exp(-dt*9.0))
+    aim+=dialogue_shift
     var reach=500.
     var span=0.
     var snap=j.quiet or dt==0 or changed or closeup or swapped

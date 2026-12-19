@@ -1,3 +1,4 @@
+import {npcActors} from './npc-director/actors.mjs';
 import {districts} from './distance36.mjs';
 import {art,mapTexture} from './public-assets.mjs';
 import {address} from './passage.mjs';
@@ -13,7 +14,7 @@ import {MeshoptDecoder} from '../vendor/meshopt_decoder.module.js';
 import {shoreline} from './shore.mjs';
 import type {Motion} from './motion.mjs';
 import type {Journal} from './save.mjs';
-export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit){
+export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[]){
   const r=new T.WebGLRenderer({canvas,antialias:false,alpha:false});
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
@@ -80,6 +81,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit){
   });
   const botanicalGrain={value:null};
   const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,botanicalGrain,outdoor.fields),surfaces(world,asset,s.data,r,outdoor.fields)]);
+  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
   // A multi-material node may contain a child mesh whose generated name
@@ -210,6 +212,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit){
   let scene='',time=0,light=-1,w=0,h=0,dpr=0;
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let frozen=false,prior='';
+  const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
   function draw(dt:number,moving:boolean,sitting=false){
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
@@ -288,6 +291,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit){
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     let reach=500;
     aim.copy(focus);
+    const speaker=s.npcContext?.active?.frame.position;
+    dialogueTarget.set(0,0,0);
+    if(speaker&&!sight&&!s.closeup){
+      dialogueTarget.set((speaker[0]-x)*.44,0,(speaker[2]-z)*.44);
+      dialogueTarget.clampLength(0,1.05);
+    }
+    dialogueOffset.lerp(dialogueTarget,dynamic&&dt>0?1-Math.exp(-dt*9):1);
+    aim.add(dialogueOffset);
     if(sight){
       aim.fromArray(sight.aim);
       reach=sight.reach;
@@ -337,6 +348,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit){
       flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0);
     }
     cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam);
+    guides?.update(cam,dt,{...s.npcContext,show:!s.closeup&&!sight&&s.npcContext?.show});
     const floor=cast.ground(x,z);
     if(sight&&cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=false;
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
@@ -412,7 +424,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit){
       }
     });
 
-    r.dispose();
+    guides?.dispose();r.dispose();
   }
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();

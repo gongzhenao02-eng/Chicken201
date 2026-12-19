@@ -1,3 +1,5 @@
+import {createWorldDirector,npcWords} from './npc-director/world-runtime.mjs';
+import {worldNpcUi} from './npc-director/world-ui.mjs';
 import {art,prepareOffline} from './public-assets.mjs';
 import {prints} from './prints.mjs';
 import {Passage,compass} from './passage.mjs';
@@ -46,6 +48,14 @@ async function start(){
   })));
   const s=new Motion(data,grids);
   s.stroll=true;
+  let npcDirector=null,npcUi=null,npcNear=null,npcVoice=false,npcCast=[];
+  if(new URLSearchParams(location.search).get('album')!=='1'){
+    try{
+      const [defaults,cast]=await Promise.all([read('npc-defaults.json').then(r=>r.json()),fetch('npc-director/assets/cast.json').then(r=>r.json())]);
+      let local=null;try{local=localStorage}catch{}
+      npcCast=cast;npcDirector=createWorldDirector({motion:s,defaults:defaults.npcs,cast,storage:local});
+    }catch(error){console.warn('Campus guides unavailable',error.message);}
+  }
   let recovered;
   try{recovered=restore(s,localStorage);}catch{recovered={j:blank(s),blocked:true};}
   const {j}=recovered;
@@ -84,6 +94,7 @@ async function start(){
   const targets=Object.values(data.targets);
   let camera,near='',sitting=false,hidden=false,loading=true,paused=false,moving=false,ready=false,warning='',page='',timer=0;
   const keys=new Set<string>(),stack:string[]=[];
+  const heldDuringTalk=new Set<string>();
   const pilot=new Passage(s);
   let steering;
   function clear(){pilot.cancel();keys.clear();s.travel.stop();moving=false;steering?.clear();}
@@ -99,8 +110,14 @@ async function start(){
     if(recovered.blocked)return;
     try{persist(s,j,account.storage());}catch{warning='error';recovered.blocked=true;}
   }
-  function stop(){account.hide();s.focus='';snapshot.delete("import");stack.length=0;dialog.close();hosts();clear();canvas.focus();save();}
+  function stop(){npcUi?.close();account.hide();s.focus='';snapshot.delete("import");stack.length=0;dialog.close();hosts();clear();canvas.focus();save();}
   function back(){capture();stack.pop();if(stack.length)show(stack.pop()!);else stop();}
+  if(npcDirector)npcUi=worldNpcUi({director:npcDirector,language:()=>j.lang,hud:document.getElementById('npcDialogueHud')!,
+    begin:()=>{for(const key of keys)heldDuringTalk.add(key);clear();sitting=false;},
+    resume:()=>{clear();canvas.focus({preventScroll:true});},
+    mark:id=>mark(id),title,toast,voice:v=>{npcVoice=v;}});
+  window.addEventListener('storage',e=>{if(e.key==='dku-npc-authoring-v1')npcChanged=true;});
+  let npcChanged=false;
   const studio=atelier(s,j,L,stop,()=>camera?.cast?.stride,toast,account.id);
   const album=prints(data.lookouts,j,{
     language:()=>L.toggle(),detail:id=>{scenes.leave();show(id);},
@@ -148,7 +165,7 @@ async function start(){
   pace.onclick=switchPace;
   let overview=0;
   function toggleLens(){
-    if(s.closeup||dialog.open)return;
+    if(s.closeup||dialog.open||npcUi?.isOpen())return;
     if(j.view===4)j.view=overview;
     else{overview=j.view;j.view=4;}
     j.zoom=1;steering.orbit.tilt=steering.orbit.pitch=0;
@@ -215,7 +232,7 @@ async function start(){
     sitting=false;
   }
   function pick(x,y,double=false){
-    if(!camera||paused||s.scene!=='campus'||s.closeup||studio.active()||dialog.open||lap.active||link.active())return;
+    if(!camera||paused||s.scene!=='campus'||s.closeup||studio.active()||dialog.open||npcUi?.isOpen()||lap.active||link.active())return;
     const hit=camera.pick(x,y);
     if(!hit)return;
     if(hit.place){
@@ -504,6 +521,7 @@ async function start(){
     add(tr('community'),feed?(j.lang==='zh'?'活动服务在线':'Live events available'):(j.lang==='zh'?'浏览社团与本机内容':'Browse clubs and local content'),'community','violet');
     const views=Object.keys(data.moments).filter(id=>j.progress.includes('moment/'+id)).length;
     add(tr('moments'),L.text('Collected')+' '+views+' / 12','moments','sun');
+    if(npcUi)add(j.lang==='zh'?'校园 NPC':'Campus NPCs',j.lang==='zh'?'导入角色与对话':'Import guides and conversations','npc-settings','violet');
     add(tr('picture'),j.lang==='zh'?'保存当前校园画面':'Save the current campus view','picture','coral');
     const tools=document.createElement('div');tools.className='dashboard-tools';body.append(tools);
     for(const key of ['sky','scene','diary','studio','settings'])tools.append(button(tr(key),()=>action(key)));
@@ -917,9 +935,10 @@ async function start(){
   // Long-form pages share a single edition for the title, body and controls.
   const bilingualPages=new Set([
     'map','resources','study','clubs','saved','moments','track','pond',
-    'passport','events','daily','group','studio','news'
+    'passport','events','daily','group','studio','news','npc-settings'
   ]);
   function show(k:string,replace=false,repaint=false){
+    if(npcUi?.isOpen())npcUi.close();
     if(dialog.open&&!replace&&page!==k)returns.set(page,[...body.querySelectorAll('button,input,a')].indexOf(document.activeElement));
     if(page==='mine')account.hide();
     if(!replace&&page!==k)capture();clear();page=k;if(!replace)stack.push(k);
@@ -945,7 +964,8 @@ async function start(){
     const pageTitle=document.querySelector('h1')!;
     pageTitle.lang=body.lang;
     pageTitle.dir=body.dir;
-    if(target||moment)pageTitle.textContent=title(k);
+    if(k==='npc-settings')pageTitle.textContent=j.lang==='zh'?'校园 NPC':'Campus NPCs';
+    else if(target||moment)pageTitle.textContent=title(k);
     else if(mail)pageTitle.textContent=L.t('letters.title');
     else if(k==='group'||k==='daily')pageTitle.textContent=L.t(k==='group'?'talk.group':'talk.today');
     else pageTitle.textContent=labelFor(k==='me'?'settings':k);
@@ -956,6 +976,7 @@ async function start(){
     else if(target)detail(target,repaint);
     else if(moment)momentDetail(moment);
     else switch(k){
+      case 'npc-settings':npcUi?.settings(body);break;
       case 'mine':account.render();break;
       case 'climate':preferences();break;
       case 'pond':link.menu();break;
@@ -1060,6 +1081,7 @@ async function start(){
     if(['today','community'].includes(k))button(L.t('pond.play'),()=>show('pond')).dataset.semantic='pond';
   }
   function action(k:string){
+    if(npcUi?.isOpen())return;
     if(k==='events'){show(k);refreshEvents();return;}
     if(Object.hasOwn(data.services,k)){save();window.open(feed?'/#'+k:data.services[k],'_blank','noopener,noreferrer');return;}
     if(Object.hasOwn(data.links,k)){openLink(k);return;}
@@ -1067,7 +1089,7 @@ async function start(){
       case 'lookouts':if(paused)album.open();else scenes.enter();break;
       case 'language':L.toggle();break;
       case 'start':case 'go':stop();sound();break;
-      case 'interact':if(near)show(near);break;
+      case 'interact':if(npcNear)npcUi?.open(npcNear.n.id);else if(near)show(near);break;
       case 'sky':s.prefs.mode='legacy';season.apply();j.sky=(j.sky+1)%4;stop();break;
       case 'scene':steering.orbit.tilt=steering.orbit.pitch=0;j.view=(j.view+1)%5;stop();break;
       case 'quiet':j.quiet=!j.quiet;stop();break;
@@ -1085,6 +1107,12 @@ async function start(){
   window.addEventListener('keydown',e=>{
     if(scenes.active()){if(scenes.key(e))e.preventDefault();return;}
     if(studio.active()||e.isComposing||e.keyCode===229||dialog.open||e.metaKey||e.altKey||e.ctrlKey)return;
+    if(npcUi?.isOpen()){
+      if(npcUi.key(e)){e.preventDefault();return;}
+      if(e.code==='Tab'||e.code==='Enter'||e.code==='Space'&&e.target?.tagName==='BUTTON')return;
+      heldDuringTalk.add(e.code);e.preventDefault();return;
+    }
+    if(heldDuringTalk.has(e.code)){e.preventDefault();return;}
     if(e.target?.matches?.('input,textarea,select,[contenteditable]')||e.code==='Tab'&&(e.target!==canvas||e.shiftKey))return;
     if(pilot.route){pilot.cancel();if(e.code==='Escape')return;}
     if(e.code==='Key'+s.prefs.bind){if(!e.repeat)action('interact');return;}
@@ -1106,11 +1134,11 @@ async function start(){
     if(e.code==='Escape')show('today');
     keys.add(e.code);
   });
-  window.addEventListener('keyup',e=>keys.delete(e.code));
-  window.addEventListener('blur',clear);
+  window.addEventListener('keyup',e=>{keys.delete(e.code);heldDuringTalk.delete(e.code);});
+  window.addEventListener('blur',()=>{heldDuringTalk.clear();clear();});
   document.addEventListener('visibilitychange',()=>{clear();prev=performance.now();if(document.hidden)save();});
   window.addEventListener('pagehide',e=>{save();if(!e.persisted)camera?.dispose();});
-  steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!scenes.active()&&!studio.active()&&!dialog.open&&!document.hidden,
+  steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
     (k,x,y)=>camera.zoom(k,x,y),()=>camera?.center());
   window.addEventListener('resize',clear);
   canvas.onwebglcontextlost=e=>{e.preventDefault();scenes.leave();clear();save();paused=true;show('resources');};
@@ -1126,12 +1154,13 @@ async function start(){
       if(!document.hidden){scenes.update(dt);season.tick();camera?.draw(dt,false,sitting);}
       requestAnimationFrame(frame);return;
     }
-    studio.tick(dt,hidden||dialog.open);
-    const stick=steering.update(dt,!studio.active()&&!hidden&&!dialog.open);
+    const talking=Boolean(npcUi?.isOpen());
+    studio.tick(dt,hidden||dialog.open||talking);
+    const stick=steering.update(dt,!studio.active()&&!hidden&&!dialog.open&&!talking);
     const keyX=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),keyY=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
     let [x,y]=keyX||keyY?steering.orbit.intent(keyX,keyY):steering.orbit.intent(stick.x,stick.y);
     const running=!!held('ShiftLeft','ShiftRight')||(!keyX&&!keyY&&stick.run);
-    const active=!studio.active()&&!dialog.open&&!paused&&!document.hidden&&!!camera;
+    const active=!studio.active()&&!dialog.open&&!talking&&!paused&&!document.hidden&&!!camera;
     if(!active||x||y||s.travel.queued||lap.active||link.active())pilot.cancel();
     if(!x&&!y&&(s.travel.queued&DASH)&&!s.travel.cooldown)[x,y]=steering.orbit.intent(0,-1);
     moving=active&&!!(x||y||s.travel.moving);
@@ -1166,20 +1195,28 @@ async function start(){
       if(lap.result)save();
     }
     near=s.nearest()||(!lap.active&&lap.near(s)?'track':'');
+    if(npcChanged&&!dialog.open&&!talking){
+      npcChanged=false;try{npcDirector?.restoreFromStorage();}catch(error){toast(error.message);}
+    }
+    const disabled=!!(online||link.active()||lap.active||s.closeup||studio.active()||hidden);
+    npcDirector?.tick(dt,{paused:dialog.open||talking||document.hidden,disabled});
+    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&near!=='track'?npcDirector?.nearby():null;
+    if(npcNear)near='';
     season.tick();
     insignia();
     deck(active&&!hidden&&!s.closeup);
-    hud.update((hidden||studio.active()||dialog.open?0:1)|(j.sky===2?2:0)|(near?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
+    hud.update((hidden||studio.active()||dialog.open||talking?0:1)|(j.sky===2?2:0)|(near||npcNear?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
     updateTrip();guide();context();
     dial(active&&!hidden&&!s.closeup&&s.scene==='campus',pilot.route?.points||s.path,
       !!pilot.route,steering.orbit.yaw,now,pilot.route?pilot.cursor:0);
     const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',recovered.blocked?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'?'':tr('indoor'),
-      near?(s.prefs.bind+' · '+title(near)):'',lap.status(s,tr,now),ready&&!moving&&!near&&!lap.active?tr('offline'):''].filter(Boolean).join('\n');
-    const hideInfo=hidden||studio.active()||!info;
+      npcNear?(s.prefs.bind+' · '+npcWords(npcNear.n.name,j.lang)):near?(s.prefs.bind+' · '+title(near)):'',lap.status(s,tr,now),ready&&!moving&&!near&&!npcNear&&!lap.active?tr('offline'):''].filter(Boolean).join('\n');
+    const hideInfo=hidden||studio.active()||talking||!info;
     if(head.hidden!==hideInfo)head.hidden=hideInfo;
     if(head.textContent!==info)head.textContent=info;
     s.focus=dialog.open&&page===near?page:'';
-    if(camera&&!paused&&!document.hidden&&(!moving||advanced>0))camera.draw(moving?advanced:dialog.open&&!s.focus?0:dt,moving,sitting);
+    s.npcContext={show:!disabled,near:npcNear,active:talking?npcDirector?.active():null,language:j.lang,voice:npcVoice};
+    if(camera&&!paused&&!document.hidden&&(!moving||advanced>0))camera.draw(moving?advanced:dialog.open&&!s.focus&&!s.npcContext.active?0:dt,moving,sitting);
     requestAnimationFrame(frame);
   }
   const switcher=document.querySelector<HTMLButtonElement>('#language')!;
@@ -1187,6 +1224,7 @@ async function start(){
   L.on(lang=>{
     j.lang=contentLanguage();document.title=L.t('ui.title');if(scenes.active())scenes.render();
     if(album.active())album.draw();
+    if(npcUi?.isOpen())npcUi.refresh();
     switcher.textContent=L.name()+' ▾';
     switcher.title=tr('language');
     if(dialog.open){
@@ -1203,7 +1241,7 @@ async function start(){
   contextMission.onclick=()=>show('tasks');
   show(id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'boot'));requestAnimationFrame(frame);
   if(lite){loading=false;paused=true;album.open();refreshEvents();return;}
-  try{camera=await (await import('./view.mjs')).view(canvas,s,j,steering.orbit);}
+  try{camera=await (await import('./view.mjs')).view(canvas,s,j,steering.orbit,npcDirector,npcCast);}
   catch(err){console.error(err);paused=true;line(tr('gpu'));button(L.text('Seasonal gallery'),()=>album.open());menu('map','resources');}
   loading=false;refreshEvents();
   prepareOffline().then(ok=>{ready=ok;}).catch(()=>{});

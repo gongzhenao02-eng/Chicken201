@@ -1,0 +1,269 @@
+{
+  "version": 2,
+  "npcs": [
+    {
+      "id": "mei-library-guide",
+      "place": "place:academic-building",
+      "cast": "cozy-knitwear",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "role": {
+        "en": "Student guide",
+        "zh": "学生向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          0,
+          0,
+          0
+        ]
+      },
+      "conversations": [
+        {
+          "id": "library",
+          "title": {
+            "en": "Ask about the library",
+            "zh": "问问图书馆"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for the library, or just somewhere quiet to work?",
+                "zh": "嗨！你想找图书馆，还是想找个安静的地方学习？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Where’s the library?",
+                    "zh": "图书馆在哪？"
+                  },
+                  "next": "library"
+                },
+                {
+                  "label": {
+                    "en": "I need a quiet spot.",
+                    "zh": "我想找个安静的地方。"
+                  },
+                  "next": "quiet"
+                },
+                {
+                  "label": {
+                    "en": "Maybe later.",
+                    "zh": "晚点再聊。"
+                  },
+                  "next": null
+                }
+              ],
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              }
+            },
+            {
+              "id": "library",
+              "say": {
+                "en": "Open the campus map and pick Library. That’ll give you the right building to head for.",
+                "zh": "打开校园地图，选一下「图书馆」，就能看到该往哪栋楼走了。"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What about quiet study?",
+                    "zh": "那安静的自习区呢？"
+                  },
+                  "next": "quiet"
+                },
+                {
+                  "label": {
+                    "en": "Thanks!",
+                    "zh": "谢谢！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "quiet",
+              "say": {
+                "en": "I’d start at the library and check the signs for quiet study areas.",
+                "zh": "我会先去图书馆，看一下安静自习区的指示牌。"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to directions",
+                    "zh": "返回指路"
+                  },
+                  "next": "library"
+                },
+                {
+                  "label": {
+                    "en": "Got it.",
+                    "zh": "明白了。"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rui-club-host",
+      "place": "place:academic-building",
+      "cast": "hoodie-and-jeans",
+      "name": {
+        "en": "Rui",
+        "zh": "小睿"
+      },
+      "role": {
+        "en": "Club host",
+        "zh": "社团引导员"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "waypoints": [
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            -1,
+            0,
+            2
+          ]
+        ],
+        "speed": 1.1,
+        "pause": 0.6,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "events",
+          "title": {
+            "en": "Ask about clubs",
+            "zh": "咨询社团"
+          },
+          "start": "start",
+          "nodes": [
+            {
+              "id": "start",
+              "say": {
+                "en": "Hey! Are you looking for a club to join, or a place to post your own event?",
+                "zh": "嗨！你想找个社团加入，还是想发布自己的活动？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Find a club",
+                    "zh": "找社团"
+                  },
+                  "next": "club"
+                },
+                {
+                  "label": {
+                    "en": "Post an event",
+                    "zh": "发布活动"
+                  },
+                  "next": "post"
+                }
+              ]
+            },
+            {
+              "id": "club",
+              "say": {
+                "en": "Try the Clubs filter in Campus News. See if anyone’s posted an activity you’d like to join.",
+                "zh": "试试校园动态里的「社团」筛选，看看有没有你想参加的活动。"
+              },
+              "gesture": "info",
+              "choices": []
+            },
+            {
+              "id": "post",
+              "say": {
+                "en": "Open Campus News and look for the new-post button. Include the date, place and how to join.",
+                "zh": "打开校园动态，找到发帖按钮。记得写上日期、地点和报名方式。"
+              },
+              "gesture": "info",
+              "choices": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lin-peer-guide",
+      "place": "place:academic-building",
+      "cast": "gpt-6-2-astra",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "role": {
+        "en": "Peer guide",
+        "zh": "学生伙伴"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "radius": 2.2,
+        "speed": 1.1,
+        "pause": 0.8
+      },
+      "conversations": [
+        {
+          "id": "map-tip",
+          "title": {
+            "en": "Get a campus map tip",
+            "zh": "问问校园地图"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "If you’re not sure where you are, pick a building you recognize on the campus map first.",
+                "zh": "如果不确定自己在哪，可以先在校园地图上找一栋你认得的楼。"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Got it.",
+                    "zh": "明白了。"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

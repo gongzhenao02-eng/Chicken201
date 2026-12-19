@@ -1,4 +1,6 @@
 extends Node3D
+const Director = preload("res://npc_director.gd")
+var npc_director
 
 const Tasks=preload("res://tasks.gd")
 const Motion=preload("res://motion.gd")
@@ -103,6 +105,9 @@ func select_language(choice,remember=true):
     if not world.setup(s,j):
         fail(language.message("ui.state.packError"))
         return
+    npc_director=Director.new()
+    world.add_child(npc_director)
+    npc_director.setup(self)
     add_child(audio)
     climate.init(self)
     audio.finished.connect(func(): audio.play())
@@ -183,6 +188,7 @@ func text(k):
     return language.message(("ui.copy." if data.copy.has(k) else "ui.action.")+k)
 
 func title(id):
+    if npc_director and npc_director.actors.has(id):return npc_director.words(npc_director.actors[id].cfg.name)
     if id=="track":return text("track")
     if data.get("moments",{}).has(id):
         return data.moments[id].title[0 if j.lang=="zh" else 1]
@@ -957,6 +963,10 @@ func letter_action(id):
         show_page(id)
 
 func show_page(k,replace=false):
+    if npc_director and npc_director.actors.has(k):
+        npc_director.engage(k)
+        return
+    if npc_director:npc_director.close()
     passage.cancel()
     if present=="mine":identity.leave()
     retain()
@@ -974,6 +984,10 @@ func show_page(k,replace=false):
         list.remove_child(c)
         c.queue_free()
     list.get_parent().scroll_vertical=0
+    if npc_director and k=="npc-settings":
+        paper_panel(false)
+        npc_director.settings()
+        return
     var t=data.targets.get(k)
     var moment=data.get("moments",{}).get(k)
     var mail=k=="news" or k.begins_with("guide.")
@@ -1018,6 +1032,7 @@ func show_page(k,replace=false):
             button(pond.t("play"),show_page.bind("pond"))
             listing(k)
         "today":
+            if npc_director:button("校园 NPC" if j.lang=="zh" else "Campus NPCs",show_page.bind("npc-settings"))
             var task=data.tasks.filter(func(q):return q.reward not in j.stamps)[0] if data.tasks.any(func(q):return q.reward not in j.stamps) else null
             if task:
                 var done=task_done(task)
@@ -1242,6 +1257,7 @@ func select_avatar(id):
     resume()
 
 func resume():
+    if npc_director:npc_director.close()
     passage.cancel()
     if present=="mine":identity.leave()
     retain()
@@ -1274,6 +1290,7 @@ func sound():
         audio.play()
 
 func action(k):
+    if npc_director and not npc_director.opened.is_empty():return
     match k:
         "lookouts":lookout.open()
         "events":
@@ -1357,6 +1374,7 @@ func toggle_lens():
     save()
 
 func travel_action(index):
+    if npc_director and not npc_director.opened.is_empty():return
     if not active or panel.visible or world.closeup or hide_hud:return
     if index==2:toggle_lens()
     else:s.travel.request(1 if index==0 else 2)
@@ -1368,6 +1386,9 @@ func reset_camera():
     world.orbit.compass.release_focus()
 
 func _input(e):
+    if npc_director and not npc_director.opened.is_empty():
+        if e is InputEventKey and npc_director.key(e):get_viewport().set_input_as_handled()
+        return
     if lookout.showing:
         if e is InputEventKey:
             if e.pressed and not e.echo:lookout.key(e.keycode)
@@ -1388,6 +1409,9 @@ func _input(e):
         keys.erase(e.keycode)
 
 func _unhandled_input(e):
+    if npc_director and not npc_director.opened.is_empty():
+        get_viewport().set_input_as_handled()
+        return
     if atelier.showing or lookout.showing:return
     if e is InputEventKey and e.pressed and not e.echo:
         var k=e.keycode
@@ -1421,7 +1445,7 @@ func _unhandled_input(e):
 func _physics_process(_dt):
     moving=false
     if lookout.showing:return
-    var can_move=active and not panel.visible and not atelier.showing
+    var can_move=(not npc_director or npc_director.opened.is_empty()) and active and not panel.visible and not atelier.showing
     var x=int(KEY_D in keys or KEY_RIGHT in keys)-int(KEY_A in keys or KEY_LEFT in keys)
     var y=int(KEY_S in keys or KEY_DOWN in keys)-int(KEY_W in keys or KEY_UP in keys)
     var orbit=world.orbit
@@ -1482,10 +1506,11 @@ func _process(dt):
     follow_route()
     guide()
     world.actor.focus_id=present if panel.visible and present==near else ""
-    var frozen=not active or (panel.visible and world.actor.focus_id=="")
+    var frozen=not active or (panel.visible and world.actor.focus_id=="" and (not npc_director or npc_director.opened==""))
     visual_delta=0 if frozen else minf(.12,visual_delta+dt)
     if not frozen and moving and Engine.get_physics_frames()==last_step:return
     last_step=Engine.get_physics_frames()
+    world.dialogue_point=npc_director.actors[npc_director.opened].pos if npc_director and npc_director.actors.has(npc_director.opened) else null
     if not frozen:world.draw_world(visual_delta,moving)
     visual_delta=0.0
     var lap_event=lap.tick(s,j,Time.get_ticks_msec(),pond.room!="")
@@ -1496,8 +1521,15 @@ func _process(dt):
             save()
     near=s.nearest()
     if not near and not lap.active and lap.near(s):near="track"
+    if npc_director:
+        var disabled=lap.active or pond.room!="" or atelier.showing or hide_hud
+        npc_director.tick(minf(dt,.12),panel.visible,disabled)
+        if not disabled and not panel.visible:
+            var guide_id=npc_director.nearby(near)
+            if guide_id:near=guide_id
     atelier.tick(dt)
-    var flags=(0 if panel.visible or hide_hud or atelier.showing else 1)|(2 if j.sky==2 else 0)|(4 if near else 0)|(8 if j.lang=="en" else 0)|(16 if moving else 0)|(32 if j.quiet else 0)
+    var npc_talking=bool(npc_director and not npc_director.opened.is_empty())
+    var flags=(0 if panel.visible or hide_hud or atelier.showing or npc_talking else 1)|(2 if j.sky==2 else 0)|(4 if near else 0)|(8 if j.lang=="en" else 0)|(16 if moving else 0)|(32 if j.quiet else 0)
     hud.badge(world.avatars[j.avatar],s.stroll,j.lang)
     hud.sync(flags)
     world.orbit.sync(world,j,climate.p.left)
@@ -1509,5 +1541,5 @@ func _process(dt):
     if notice:lines.append(notice)
     if s.scene!="campus":lines.append(text("indoor"))
     if near:lines.append(climate.p.bind+" · "+title(near))
-    caption.visible=not atelier.showing and not lines.is_empty() and not panel.visible and not hide_hud
+    caption.visible=not npc_talking and not atelier.showing and not lines.is_empty() and not panel.visible and not hide_hud
     caption.text="\n".join(lines)

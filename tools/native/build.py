@@ -246,8 +246,22 @@ rules['contentRevision']='campus-26-'+rules['sourceHash'][:16]
 from pond import publish
 publish(rules)
 write(pack/'campus.json',rules)
+subprocess.run(['node','tools/native/npc-defaults.mjs',str(pack),str(pack/'npc-defaults.json')],check=True)
 for out in (app,web):
     shutil.copytree(pack,out/'pack',dirs_exist_ok=True)
+npc_assets = Path('dku-online/src/native/npc-director/assets')
+decoded_npcs, baked_npcs = root/'npc-decoded', root/'npc-models'
+npc_source_hash = hashlib.sha256(''.join(sha(p) for p in sorted(npc_assets.rglob('*')) if p.is_file()).encode()+Path('tools/native/npc-assets/bake.mjs').read_bytes()+Path('tools/native/npc-assets/decode.mjs').read_bytes()+Path('dku-online/src/native/npc-director/src/motions.mjs').read_bytes()).hexdigest()
+stamp = baked_npcs/'source.sha256'
+if not stamp.is_file() or stamp.read_text()!=npc_source_hash:
+    subprocess.run(['node','tools/native/npc-assets/decode.mjs',str(npc_assets),str(decoded_npcs)],check=True)
+    subprocess.run(['node','tools/native/npc-assets/bake.mjs',str(decoded_npcs),str(baked_npcs)],check=True)
+    stamp.write_text(npc_source_hash)
+for item in read(npc_assets/'cast.json'):
+    f = 'npc-'+item['id']+'.bytes'
+    shutil.copyfile(baked_npcs/f,app/'pack'/f)
+for name in ('cast','gestures'):
+    shutil.copyfile(npc_assets/(name+'.json'),app/'pack'/('npc-'+name+'.json'))
 for file in ('fieldbook.gd','journal_data.gd','journal.tres'):
     shutil.copy(Path('godot')/file,app)
 shutil.copytree('godot/native',app,dirs_exist_ok=True)
@@ -272,6 +286,8 @@ print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rul
 # intercepts authentication, API responses, profile or community requests.
 inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','surface.mjs']]
 inputs += sorted((web/'gallery').glob('*.webp'))
+inputs += sorted(p for p in (web/'npc-director').rglob('*') if p.is_file() and p.suffix in ('.html','.css','.mjs','.glb','.json'))
+inputs += [web/'pack'/'npc-defaults.json']
 inputs += [web/'pack'/n for n in [*rules['assets'],'campus.json']]
 inputs += [web/'design'/p.name for p in Path('dku-online/design').iterdir() if p.suffix in ('.css','.svg','.js')]
 inputs += [web/'design'/name for name in ('CampusUI.otf','OFL.txt')]
