@@ -47,6 +47,11 @@ def plant(rules,grass,road,ao,roof,water):
         # Use the full root footprint instead of just the plant centre. Never
         # place a seedling in a doorway, under a roof, on a bank or in water.
         if abs(x)>386 or abs(z)>287 or (265<x<369 and -231<z<-48):return
+        # The terrain pack replaces this entire circular apron. The new
+        # west drive and parking area cover grass in the original atlas.
+        if (x+237)**2+(z-170.8)**2<14.36**2:return
+        if -376<x<-333 and -10.45<z<-1.86:return
+        if -278<x<-243 and -176.68<z<-145.31:return
         if any((x-u)**2+(z-v)**2<10.24 for u,v in doors):return
         cell=(round(2.6*x),round(2.6*z))
         if cell in cells:return

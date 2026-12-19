@@ -48,7 +48,7 @@ def path(v,side):
     return side*7.385+(outside-side*7.385)*ease
 
 def flight(u):
-    return DECK+RISE*np.clip(np.ceil((BRIDGE-np.abs(u))/TREAD),0,STEPS)
+    return DECK+(TOP-DECK)*np.maximum(0,1-(u/BRIDGE)**2)
 
 def walkgrid(mask,x,z):
     rows=(z.ravel()>6)&(z.ravel()<215)
@@ -70,6 +70,7 @@ def walkgrid(mask,x,z):
         patch[(np.abs(v)<1.92)&(np.abs(u-side*7.385)<.67)]=1
     patch[(u>8.76)&(u<14.25)&(abs(abs(v)-1.62)<.744)]=0
     patch[(u>14.15)&(u<20.)&(v> -53)&(v<56)]=1
+    patch[(v>5.5)&(v<8.65)&(u>2.86)&(u<path(v,1)+.26)]=1
     mask[ix]=patch
 
 def heights(grid):
@@ -78,6 +79,7 @@ def heights(grid):
     h=np.zeros(x.shape)
     for side,begin,end in PATHS:
         h[(v>=begin-.11)&(v<=end+.11)&(np.abs(u-path(v,side))<1.1)]=DECK
+    h[(v>5.12)&(v<9.02)&(u>2.42)&(u<path(v,1))]=DECK
     crossing=(u>-9.91)&(u<14.16)&(abs(v)<=1.126)
     h[crossing]=flight(u[crossing])
     for i,j,k in zip(x[h>0],z[h>0],h[h>0]):grid[int(i*8192+j)]=round(1000*k)
@@ -121,59 +123,35 @@ def leaf(s,rng,u,y,v):
 def bridge(S,low):
     s=S()
     rng=random.Random(5127)
-    # The top landing is shared by the two short flights. Each stair has
-    # a recessed riser and a narrow projecting lip with a dark underside.
-    apex=BRIDGE-(STEPS-1)*TREAD
-    for i in (-1,1):
-        for k in range(STEPS-1):
-            u=i*(BRIDGE-(k+.5)*TREAD)
-            y=DECK+RISE*(k+1)
-            box(s,'513428',u,y-.122,0,TREAD,.174,2.033)
-            box(s,'925543',u,y-.036,0,TREAD+.012,.071,2.14)
+    # The centreline, joists and guard rails all sample the same arch.
+    # End bearings land on the original boardwalk at either bank.
+    cuts=np.linspace(-BRIDGE,BRIDGE,41 if low else 83)
+    for u,w in zip(cuts,cuts[1:]):
+        y,h=flight(u),flight(w)
+        def edge(t,z,level):return (t,flight(t)+level,z)
+        quad(s,rng.choice(PLANKS),[edge(u,-1.072,0),edge(u,1.072,0),
+             edge(w-.005,1.072,0),edge(w-.005,-1.072,0)],1.,True)
+        for q in (-1,1):
+            for dy,width,height,c in ((-.148,.218,.274,'50352b'),(.59,.062,.077,'694033'),(1.01,.115,.081,'895443')):
+                spar(s,(u,y+dy,q*1.012),(w,h+dy,q*1.012),width,height,c)
             if not low:
-                box(s,'ac7156',u+i*.15,y+.002,0,.041,.006,2.096)
-                box(s,'54362c',u,y+.001,0,.006,.004,2.092)
-                for v in (-.8,.8):s.disk('433d32',u,y+.004,v,.014,.005,n=6)
-                for j in range(4):leaf(s,rng,u+.13*rng.uniform(-1,1),y+.008,rng.uniform(-.87,.87))
-    for x0,x1,y in [(-9.91,-BRIDGE,DECK),(-apex,apex,TOP),(BRIDGE,14.16,DECK)]:
-        box(s,'3e3128',(x0+x1)*.5,y-.138,0,x1-x0,.18,2.09)
-        n=round((x1-x0)/(.365 if low else .155))
-        t=(x1-x0)/n
+                s.disk('473126',u+.012,y+.006,.83*q,.009,.009,n=5)
+    for i in range(-4,5):
+        u=BRIDGE*i/4
+        y=flight(u)
+        for q in (-1,1):
+            v=q*1.012
+            box(s,'603b2e',u,y+.497,v,.144,1.313,.144)
+            box(s,'7d4a39',u,y+1.155,v,.183,.044,.183)
+            if abs(i)>=3:box(s,'45332a',u,y*.5-.141,v*.913,.196,y+.25,.196)
+            if not i%2:
+                for r,dy in ((.087,1.225),(.055,1.334)):
+                    s.blob('6e4032',(u,y+dy,v),(r,r*1.06,r),7 if low else 10,5)
+    for u,w in ((-9.91,-BRIDGE),(BRIDGE,14.16)):
+        box(s,'3e3128',(u+w)*.5,DECK-.138,0,w-u,.18,2.09)
+        n=round((w-u)/(.365 if low else .155))
         for i in range(n):
-            x=x0+(i+.5)*t
-            box(s,rng.choice(PLANKS),x,y-.034,0,t-.006,.068,2.152)
-            if not low:
-                for v in (-.7,.7):s.disk('554d3d',x,y+.001,v,.009,.004,n=5)
-                for j in range(3):
-                    v=rng.choice([-.86,.86])*.97+rng.uniform(-.14,.14)
-                    leaf(s,rng,x+rng.uniform(-.06,.06),y+.003,v)
-    for sign in (-1,1):
-        v=sign*1.012
-        # Newel posts with the two rounded finials visible on the crossing.
-        posts=[(-BRIDGE,DECK),(-apex,TOP),(-apex*.53,TOP),(0,TOP),
-               (apex*.53,TOP),(apex,TOP),(BRIDGE,DECK)]
-        for x,y in posts:
-            main=abs(x) in (apex,BRIDGE)
-            w=.163 if main else .118
-            box(s,'623c31',x,y+.478,v,w,1.304,w)
-            box(s,'784835',x,y+1.13,v,w+.03,.051,w+.03)
-            if main:
-                # Recessed tread lights on the inward face of the newel.
-                box(s,'463527',x,y+.37,v-sign*.091,.117,.087,.032)
-                box(s,'ffe7ab',x,y+.364,v-sign*.112,.085,.041,.015)
-                for r,dy in ((.093,1.235),(.061,1.365)):
-                    s.blob('724533',(x,y+dy,v),(r,r*1.06,r),7 if low else 11,5)
-                if not low:s.disk('794531',x,y+1.435,v,.024,.043,.001,n=7)
-            if y==TOP:box(s,'4a3e31',x,.503,v*.84,.17,1.191,.17)
-        for (x,y),(X,Y) in zip(posts,posts[1:]):
-            for h,w,d,c in [(.967,.115,.074,'895443'),(.573,.055,.086,'64392c'),(.196,.06,.091,'63382e'),(-.135,.164,.238,'503328')]:
-                spar(s,(x,y+h,v),(X,Y+h,v),w,d,c)
-            if not low:
-                spar(s,(x,y+1.009,v),(X,Y+1.009,v),.072,.01,'996856')
-                if y==Y:
-                    for j in range(1,6):
-                        u=x+(X-x)*j/6
-                        box(s,'643b2d',u,y+.561,v,.043,.746,.045)
+            box(s,rng.choice(PLANKS),u+(w-u)*(i+.5)/n,DECK-.034,0,(w-u)/n-.006,.068,2.152)
     return s
 
 def trail(S,side,begin,end,low):
@@ -195,7 +173,26 @@ def trail(S,side,begin,end,low):
             for j in range(rng.randrange(2,7)):
                 h=rng.choice([rng.uniform(-.94,.94),rng.choice([-.858,.858])+rng.uniform(-.14,.14)])
                 leaf(s,rng,path(t,side)+h,DECK+.0025,rng.uniform(v,w))
+    def guard(posts):
+        for x,v in posts:
+            box(s,'5f382c',x,.665,v,.128,1.121,.128)
+            box(s,'402c26',x,1.194,v,.158,.031,.158)
+            box(s,'915b43',x,1.228,v,.171,.047,.171)
+        for (x,v),(X,w) in zip(posts,posts[1:]):
+            for y in (.417,.79,1.136):
+                spar(s,(x,y,v),(X,y,w),.072,.074,'764332')
+    if side>0:
+        cuts=np.linspace(5.12,9.02,25)
+        for a,b in zip(cuts,cuts[1:]):
+            quad(s,rng.choice(PLANKS),[(2.42,DECK,a), (2.42,DECK,b-.005),
+                at(b-.005,-1.06,DECK),at(a,-1.06,DECK)],1.,True)
+        guard([(path(5.12,1)-.993,5.12),(2.48,5.12),(2.48,7.07),(2.48,9.02),(path(9.02,1)-.993,9.02)])
+        for i in range(24):
+            def loop(j):return (2.588,.821+.317*sin(pi*j/12),8.361+.317*cos(pi*j/12))
+            s.reed('b36441' if i%6==0 else 'e1d6ba',loop(i),loop(i+1),.063,7)
     for a,b in ((begin,-1.081),(1.081,end)):
+        guard([at(v,side*.994,0)[::2] for v in np.linspace(a,b,round((b-a)/1.94)+1)])
+    for a,b in [(begin,-1.081)]+([(1.081,5.12),(9.02,end)] if side>0 else [(1.081,end)]):
         n=round((b-a)/1.876)
         nodes=np.linspace(a,b,n+1)
         for v in nodes:

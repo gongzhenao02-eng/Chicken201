@@ -211,6 +211,8 @@ def heights(table):
     west49.heights(grid)
     import alignment52
     alignment52.heights(grid)
+    import waters64
+    waters64.heights(grid)
     rows=[]
     for i,h in sorted(grid.items()):
         if rows and sum(rows[-1][:2])==i and rows[-1][2]==h:rows[-1][1]+=1

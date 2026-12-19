@@ -28,6 +28,11 @@ export async function shoreline(T,loader,world,model,data,outdoor){
     if(!o.isMesh)return;
     if(o.name.startsWith('Lotus_')){o.visible=false;return;}
     if(o.name==='Pool')pool=o;
+    if(o.name==='Zinc'||o.name==='Seams'){
+      o.material=o.material.clone();
+      o.material.vertexColors=false;
+      o.material.color.setHex(o.name==='Zinc'?0x515958:0x737878);
+    }
     if(o.name==='Canopy')o.material=new T.ShaderMaterial({
       uniforms:outdoor,vertexColors:true,side:T.DoubleSide,toneMapped:false,
       vertexShader:`varying vec3 stain,beam33,face33;

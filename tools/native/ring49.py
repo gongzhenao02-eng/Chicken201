@@ -161,7 +161,7 @@ def cone(s,r,j,u):
 def sections(r):
     # Metered stops without painted strokes across branching intersections.
     return [(r.at(x,z),b)for x,z,b in [
-        (-330,3,7.83),(-332,-21,4.7),(-344,-59,3.46),(-247,-154,3.46),
+        (-330,3,7.83),(-331,-6,4.74),(-332,-21,4.7),(-344,-59,3.46),(-247,-154,3.46),
         (-126,-156,4.63),(-51,-158,5.48),(-49,-189,4.1),(32,-233,3.94),
         (148,-233,5.48),(267,-233,4.38),(363,-229,5.98),(390,-54,4.39),
         (390,0,6.61),(390,88,3.86),(256,168,4.76),(200,158,5.25),
@@ -185,6 +185,7 @@ def road_mesh(S,put,r):
             branch=any(abs(m-x)<h for x,h in cuts)
             if branch:continue
             for sign in (-1,1):
+                if sign==1 and -276.3<r.pt(m,0,0)[0]<-245.7 and r.pt(m,0,0)[2]<-150:continue
                 def hem(col,inner,outer,y,Y=None,e=0.):
                     ribbon(s,r,col,t+e,T-e,sign*(w+inner),sign*(w+outer),sign*(W+inner),sign*(W+outer),y,Y)
                 hem('88877d',-.171,.003,.065)

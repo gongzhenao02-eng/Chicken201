@@ -58,8 +58,15 @@ def altitude(x,z):
 for sign in (-1,1):
     samples=[altitude(*q.world(sign*t,0)) for t in np.arange(0.,7.5,.024)]
     assert samples[0]==1226 and samples[-1]==148
-    assert set(np.diff(samples))=={-154,0},sorted(set(np.diff(samples)))
-    assert len(set(samples))==8
+    # The continuous arched profile replaces the old seven discrete risers.
+    assert np.all(np.diff(samples)<=0) and min(np.diff(samples))>=-105
+    assert len(set(samples))>20
+    for t,mm in zip(np.arange(0.,7.5,.024),samples):
+        x,z=q.world(sign*t,0)
+        u0,_=q.local(round(4*x)/4,round(4*z)/4)
+        assert mm==round(1000*q.flight(u0))
+line('side deck',[q.world(q.path(7,1),7),q.world(3.1,7)])
+assert altitude(*q.world(3.1,7))==148
 for x,z,mm in [(-211.45,-45,215),(-211.45,-72,42),(-187,-15,116),(-204,-27,111),(-165,-81,86)]:
     assert altitude(x,z)==mm,(x,z,altitude(x,z))
 
@@ -113,5 +120,5 @@ for a,c in combinations(r['lookouts'],2):
     distance=(np.array(a['pin'])-c['pin'])*[850,560]
     assert np.linalg.norm(distance)>52,(a['to'],c['to'])
 assert len(r['lookouts'])==20
-print('PASS waterfront',count,'positions, bridge steps, threshold, water,',
+print('PASS waterfront',count,'positions, arched deck, threshold, water,',
       len(trees),'tree centres,',len(r['lanes']),'ambient lanes, 20 atlas pins')

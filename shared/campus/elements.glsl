@@ -333,9 +333,11 @@ vec3 water28(vec3 p,float depth,float px){
     grad*=mix(.009,.021,horizon45)+.047*cloud28.y;
     grad+=vec2(.0016*rip45,.0035*rip45+rain*.042)*wind45*fade;
     if(q.x< -280. && q.y>8.){
-        grad*=1.54;
+        grad*=1.19;
         grad+=vec2(.006,.004)*sin(q.x*9.12+q.y*7.03+t*1.962+a.r*3.8)*fade;
     }
+    float lee64=1.-smoothstep(17.,43.,length(q+vec2(200.09,15.78)));
+    grad*=1.-.44*lee64*(1.-cloud28.y);
     vec2 delta=q-touch33.xy;
     float ring=length(delta)-touch33.z*2.61;
     float touch=(1.-smoothstep(1.84,3.5,touch33.z))*exp(-abs(ring+.223)*3.3)*sin(ring*21.);
@@ -473,7 +475,8 @@ vec3 water28(vec3 p,float depth,float px){
     // Broken points of light sit on the wave normals rather than in screen space.
     float sparks33=smoothstep(.81,.964,sin(q.y*19.+a.b*15.+1.69*t)*cos(q.x*6.+b.g*17.-t));
     float beam=pow(max(0.,dot(normalize(ray.xz+vec2(.0001)),normalize(sun.xz))),37.);
-    c+=flash*sparks33*(.032+beam*.29)*fade*(1.-.69*cloud28.x);
+    c=mix(c,vec3(dot(c,vec3(.26,.65,.09))),.217*lee64);
+    c+=flash*(1.-.42*lee64)*sparks33*(.032+beam*.29)*fade*(1.-.69*cloud28.x);
     c+=flash*.32*abs(touch);
     c+=flash*pow(beam,1.5)*(.016+.32*rim28.w)*(.36+max(.0,swell)*.64);
     if(era28.y==3.)c=mix(c,vec3(.61,.761,.907),.17*(1.-night));

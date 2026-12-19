@@ -81,24 +81,17 @@ def seat(S,low=False):
     # Wide stained hardwood planks sit proud of the pale frame. Local +Z
     # faces the lake, with a small backwards rake to the backrest.
     s=S()
-    for xx in [-.924,.924]:
-        box(s,'a19d90',xx,.191,.014,.18,.367,.706)
-        box(s,'575247',xx,.031,.014,.23,.062,.706)
-        s.reed('4c504b',(xx,.283,-.25),(xx,.92,-.411),.035,6)
-    box(s,'44352c',0,.371,0,2.45,.091,.668)
-    palette=['8e4d33','914831','a56240','955638','86472d','a36344']
-    for i in range(1 if low else 6):
-        z=0 if low else -.295+.118*i
-        box(s,palette[i],0,.433,z,2.528,.058,.71 if low else .112)
-        if not low:
-            for x in (-.924,.924):s.disk('645448',x,.464,z,.009,.005,n=5)
-    for i in range(1 if low else 4):
-        y=.721 if low else .553+.112*i
-        box(s,palette[3-i],0,y,-.277-.25*(y-.45),2.435,.436 if low else .105,.071)
+    box(s,'999789',0,.205,0,2.437,.382,.678)
     if not low:
-        for x in (-1.122,1.122):
-            s.reed('695d4d',(x,.443,.213),(x,.642,.197),.023,7)
-            box(s,'854e32',x,.646,-.051,.071,.051,.537)
+        for y in (.09,.319):box(s,'615e56',0,y,.34,2.436,.011,.008)
+    box(s,'5c362c',0,.407,0,2.512,.067,.708)
+    for i in range(1 if low else 6):
+        box(s,('68392f','783f2f','734235')[i%3],0,.45,0 if low else -.295+.118*i,
+            2.528,.042,.71 if low else .114)
+    for x in (.012,1.12):s.reed('464745',(x,.426,-.28),(x,.898,-.365),.027,6)
+    for i in range(1 if low else 4):
+        y=.721 if low else .55+.112*i
+        box(s,'723c2e',.561,y,-.247-.19*(y-.45),1.33,.436 if low else .108,.066)
     return s
 
 def lip(S,low=False):
@@ -222,13 +215,23 @@ def plate(S,label,low=False):
         quad(s,col,[point(x,z),point(x+w,z),point(x+w,z+h),point(x,z+h)],1.,True)
     band(-.443,.009,.886,.095,'31598e')
     if low:return s
-    for i in range(7):
-        band(-.378,.42+i*.06,.716 if i%3 else .534,.012,'747c7d')
+    band(-.388,.034,.035,.043,'eff4fa')
+    for i in range(10):
+        band(-.378,.426+i*.048+.047*(i>=4),.716 if i not in (3,9) else .534,.012,'575d60')
+    if label=='LAKESHORE':
+        # Small vector strokes on the sloped sign face, independent of host fonts.
+        for j,glyph in enumerate(('0102 0314 0516 1623 2030 2125 1232 2333 2535 3335 3555 5355 5156 4145 4142 3141 3040 4050',
+                '0102 0314 0516 1623 2050 2231 2252 2353 3435 4445 2656 4143 3040',
+                '0102 0314 0516 1623 2050 2333 3252 2555 3146 4045 2454',
+                '1141 2023 2353 3236 1656 0454 1123 3534 4052')):
+            for segment in glyph.split():
+                def pt(c):return point(-.371+j*.073+int(c[0])*.011,.163+int(c[1])*.033)
+                s.reed('192e40',pt(segment[0]+segment[1]),pt(segment[2:]),.0031,4)
     for k,char in enumerate(label):
         if char==' ':continue
         def pos(c):
             i=int(c,36)
-            return point(-.373+k*.05+(i%5)*.0095,.173+(i//5)*.033)
+            return point((-.066 if label=="LAKESHORE" else -.373)+k*.05+(i%5)*.0095,.173+(i//5)*.033)
         for stroke in ALPHA[char].split(':'):
             for a,b in zip(stroke,stroke[1:]):s.reed('192e40',pos(a),pos(b),.0033,4)
     return s
@@ -509,13 +512,13 @@ def install(S,objects,add,layout,data):
     # 4042-4061. Open up a turning space at every change of level.
     for z in [-17.1,-13.2,-3.3,1.5,12.45,16.7,20.3,25.3,30.45,38.2,42.5]:
         trees(4,side(z,1.242),z,rng.uniform(.586,.712))
-    for z in [-15.3,-4.78,2.93,14.12,27.95,40.24]:
+    for z in [-15.3,6.68,2.93,14.12,27.95,40.24]:
         place('Sofa',side(z,2.118),z,a)
     for z in (-17.88,-15.24,-12.60,-5.61,-2.97,-.33,2.31,11.91,14.55,17.19,19.83,24.15,26.79,29.43,32.07,37.32,39.96,42.6):
         place('Hedge',side(z,.684),z,a,1.072)
     for z in (-18.2,-9.45,-3.3,5.6,11.34,18.,24.1,31.98,38.3,44.1):
         place('Portal',side(z,.295),z,a)
-    for z in (-11.28,-1.37,18.94,32.11,43.18):
+    for z in (-11.28,.14,18.94,32.11,43.18):
         place('Light',side(z,2.044),z,a)
     for z in (-11.4,-.6,10.2,21.,31.8,42.6):
         place('Drain',side(z,8.93),z,a)
@@ -528,6 +531,7 @@ def install(S,objects,add,layout,data):
     for left,n in [(-228.28,4),(-207.1,4)]:
         for j in range(n):
             x=left+j*4
+            if left==-228.28 and j==1:continue  # separate stair at the corner
             place('Planter',x,52.43,pi)
             place('Green',x-.921,52.631,pi,.84,.422)
             place('Green',x+.921,52.631,pi,.84,.422)

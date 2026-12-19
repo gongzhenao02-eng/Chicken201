@@ -16,7 +16,7 @@ WAY=.068
 DOME=dict(center=CENTER,radius=R,base=RIDGE,axis=AXIS,curb=TOE,lane=LANE,
           crest=CREST,bank=BANK,edge=EDGE_R,drain=DRAIN_R,outer=PARK_R,walk=WAY)
 WHITE=(236,235,231)
-SEAL=(52,53,55)
+SEAL=(85,86,86)
 LEAD=(133,133,130)
 WARM=(188,187,182)
 COPING=(177,175,165)
@@ -28,8 +28,8 @@ def shelter():
     skin=Batch("Observatory.Shutters","dome","body",CENTER)
     hardware=Batch("Observatory.Hardware","dome","detail",CENTER)
     skin.part("Drum")
-    skin.lathe((0,0,0),UP,[(R+.018,RIDGE-.052,None,None),
-        (R+.018,RIDGE+.034,FIXTURE,(144,141,135)),(R,RIDGE+.048,GASKET,LEAD),
+    skin.lathe((0,0,0),UP,[(R+.018,RIDGE-.083,None,None),
+        (R+.018,RIDGE+.042,FIXTURE,(144,141,135)),(R,RIDGE+.048,GASKET,LEAD),
         (R,AXIS,CERAMIC,WHITE)],96)
     # Meridian is the horizontal axis passing through both mechanical pivots.
     half=pi/2
@@ -67,7 +67,7 @@ def shelter():
             lower=r-.059 if index else R
             start=(first,lower,None,None,.62)
             stop=last if index<2 else (89.62 if sign==-1 else 90.38)
-            bands=[start,(first,r-.011,GASKET,SEAL,.83),
+            bands=[start,(first,r-.022,GASKET,SEAL,.83),
                    (first+.23,r,SPINDLE,LEAD,.87),(first+.69,r,CERAMIC,WHITE,.925)]
             for j in range(1,7):
                 t=lerp(first+.69,stop,j/6)
@@ -78,8 +78,8 @@ def shelter():
             hardware.part(name+" expansion seal")
             for k in range(7):
                 t0,t1=[lerp(first+.28,stop,k2/7)*pi/180 for k2 in (k,k+1)]
-                hardware.face([point(u,t,r+.004,sign) for u,t in [(-.0019,t0),(.0019,t0),
-                      (.0019,t1),(-.0019,t1)]],SPINDLE,(158,157,151),normal(0,t0,sign))
+                hardware.face([point(u,t,r+.004,sign) for u,t in [(-.0013,t0),(.0013,t0),
+                      (.0013,t1),(-.0013,t1)]],SPINDLE,(184,184,181),normal(0,t0,sign))
     skin.part("Crown cover flashing")
     belt(skin,-1,[(88.69,2.609,None,None,.63),(88.76,2.63,GASKET,SEAL,.86),
                   (89.18,2.658,SPINDLE,(101,101,97),.95),(90.82,2.658,SPINDLE,(202,200,195),1.),
@@ -115,7 +115,8 @@ def shelter():
     for i in range(16):
         a=(i+.5)*tau/16
         r=R+.004
-        point1=polar(r,a-.00135,RIDGE+.046);point2=polar(r,a+.00135,RIDGE+.046)
+        low=AXIS+.362 if .22 < -r*cos(a) < .85 and sin(a)<0 else RIDGE+.046
+        point1=polar(r,a-.00135,low);point2=polar(r,a+.00135,low)
         high=AXIS+.535*abs(sin(a))-.004
         hardware.face([point1,point2,(point2[0],high,point2[2]),(point1[0],high,point1[2])],
                       SPINDLE,(179,177,171),polar(r,a,0))
@@ -123,8 +124,8 @@ def shelter():
     for k in range(8):
         l=.23+.077*k
         plate(l,l+.077,RIDGE+.065,AXIS+.355,.008,CERAMIC,(230,230,227))
-        for y in [RIDGE+.064,AXIS+.354]:plate(l,l+.077,y,y+.006,.013,GASKET,LEAD)
-    for x in [.23,.84]:plate(x,x+.006,RIDGE+.070,AXIS+.354,.013,GASKET,LEAD)
+        for y in [RIDGE+.064,AXIS+.354]:plate(l,l+.077,y,y+.005,.013,SPINDLE,(181,182,179))
+    for x in [.23,.84]:plate(x,x+.006,RIDGE+.070,AXIS+.354,.013,SPINDLE,(181,182,179))
     for y in [RIDGE+.17,AXIS+.243]:plate(.832,.863,y,y+.049,.022,SPINDLE,LEAD)
     plate(.637,.774,RIDGE+.642,RIDGE+.717,.015,SPINDLE,(119,120,113))
     plate(.648,.765,RIDGE+.652,RIDGE+.706,.018,FIXTURE,(93,93,88))
@@ -133,10 +134,10 @@ def shelter():
     plate(.276,.356,RIDGE+.516,RIDGE+.531,.032,SPINDLE,(140,139,135))
     hardware.part('Adjustable floodlights')
     for nx,nz in [(.01,-1),(.06,1)]:
-        x=nx*2.89;z=nz*2.89
+        x=nx*2.655;z=nz*2.655
         hardware.box(x,RIDGE+.021,z,.298,.036,.224,SPINDLE,(120,121,117),('bottom',),.009)
         for s in (-1,1):
-            hardware.box(x+s*.108,RIDGE+.127,z,.023,.193,.045,GRILLE,(79,80,76))
+            hardware.box(x+s*.108,RIDGE+.127,z,.017,.193,.037,GRILLE,(79,80,76))
         axis=unit((0,.79,-nz*.61))
         hardware.lathe((x,RIDGE+.213,z),axis,[(0,-.097,None,None),(.077,-.088,FIXTURE,REVEAL),
                    (.105,-.043,FIXTURE,(75,76,70)),(.119,.088,FIXTURE,(68,68,66)),

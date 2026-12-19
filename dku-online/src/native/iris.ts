@@ -291,7 +291,7 @@ export async function court(world,data,outdoor){
     breeze.value.set(air.clock,ry<35?weather.wind:0);
     // A generous guard band lets a camera drift within a cell at no upload cost.
     const full=s.prefs?.quality==='high';
-    const key=[full,!!frustum,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
+    const key=[full,s.fair,!!frustum,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
     if(last===key)return;
     last=key;
     glow.set(-angle,yaw,0,'YXZ');
@@ -301,6 +301,7 @@ export async function court(world,data,outdoor){
     for(const {kind,tiles,tree,shore,small,bound,alternate,horizon,ridge} of patches.get(s.scene)||[]){
       if(s.fair===false&&(kind.startsWith('fw55Club')&&kind!=='fw55ClubGarden'||
           kind.startsWith('fw55Pennon')||kind==='fw55Welcome'))continue;
+      if((kind==='fw45Raft'&&currentLeaves===3)||(kind==='fw64Shelf'&&currentLeaves!==3))continue;
       if(small&&(eco||ry>21)||shore&&(currentLeaves===3||ry>44))continue;
       if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
       if(kind==='butterfly'&&(weather.mode==='night'||currentLeaves===3||rainfall>.24))continue;
@@ -327,7 +328,7 @@ export async function court(world,data,outdoor){
           // A scenic camera can look down an entire avenue. Keep its two
           // rows, hiding only stems crossing the centre of the shot.
           const clearance=s.sight ? .65*cover+.32 : 2.46*cover+.48;
-          if(cover>0&&!(s.sight&&h>.46)&&side<clearance&&forward>0&&sa*forward<ca*(5.75*cover-player.y)+1.9*cover)continue;
+          if(cover>0&&!(s.sight&&(h>.46||Math.hypot(a+281.1,b+13.6)<.1))&&side<clearance&&forward>0&&sa*forward<ca*(5.75*cover-player.y)+1.9*cover)continue;
           // Reserve the player's projected head and shoulders even in the
           // portrait lens. A catenary can cross the face several metres away.
           if(forward>-.38&&side<(widths[kind]||0)*k+.85&&widths[kind]&&
@@ -404,7 +405,7 @@ export async function court(world,data,outdoor){
         });
         net.forceSinglePass=true;
         batches[key].material=net;
-      }else if(key==='fw59Glass'){
+      }else if(key==='fw59Glass'||key==='fw64Glass'){
         const pane=new T.ShaderMaterial({
           transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
           vertexShader:`varying vec3 ray;
