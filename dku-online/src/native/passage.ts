@@ -1,10 +1,12 @@
 // A ray through the existing campus footprints. An inner courtyard is an opening,
 // even on a roof. Points are converted exactly once from east/north to east/south.
-export function address(data,o,v){
+export function address(data,o,v,exact){
   let limit=v.y<-.00001?(0.14-o.y)/v.y:Infinity;
+  if(exact?.distance>.01)limit=exact.distance;
   const floor=limit;
-  let place='';
+  let place=exact?.place||'';
   for(const p of data.plans){
+    if(exact&&(p.place==='point:tower'||p.place==='place:duke-kunshan-observatory'))continue;
     const [cx,cz,k]=p.transform, x=(o.x-cx)/k, y=(cz-o.z)/k, u=v.x/k, w=-v.z/k;
     const roof=(p.height-o.y)/v.y;
     const rx=x+u*roof,ry=y+w*roof;

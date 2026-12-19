@@ -6,6 +6,10 @@ V55  从学术楼门前的绿地找 CLUB FAIR 门架。两排各七个社团，�
      Find the CLUB FAIR arch on the Academic Building lawn. Walk up to each of the fourteen clubs.
      Look for the side door under the Community Center passage, the shallow water court north of
      the Conference Center and the sheltered entrance in the residence courtyard.
+     南门新增石刻校名墙、塔下通道和旗台，天文台新增穹顶与台基。
+     按 O 进入取景，用方向键切到 06、07 或 08。按 M 查看步行路线。
+     Walk beneath the tower or around the carved name wall. Visit the observatory dome.
+     Press O and use the arrow keys for views 06–08. M opens the walking map.
 
 V50  从学术楼西台阶往南走，沿两段窄水池到侧门。会议中心西门有菱格景墙，北侧是廊架和种植带。
      也可以去创新楼水廊、田径场替补席或天文台阶前，观察近景和玻璃反射。

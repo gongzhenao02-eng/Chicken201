@@ -1,0 +1,286 @@
+"""The small rolling-shell observatory, grass mound and circular walk."""
+from geometry import *
+
+CENTER=(-237.,0.,170.8)
+RIDGE=1.568
+TOE=.303
+R=2.438
+AXIS=RIDGE+.552
+LANE=1.015
+CREST=2.91
+BANK=10.95
+EDGE_R=11.47
+DRAIN_R=11.72
+PARK_R=13.72
+WAY=.068
+DOME=dict(center=CENTER,radius=R,base=RIDGE,axis=AXIS,curb=TOE,lane=LANE,
+          crest=CREST,bank=BANK,edge=EDGE_R,drain=DRAIN_R,outer=PARK_R,walk=WAY)
+WHITE=(236,235,231)
+SEAL=(52,53,55)
+LEAD=(133,133,130)
+WARM=(188,187,182)
+COPING=(177,175,165)
+REVEAL=(60,60,55)
+LINE=(119,118,112)
+SHINGLE=(126,124,116)
+
+def shelter():
+    skin=Batch("Observatory.Shutters","dome","body",CENTER)
+    hardware=Batch("Observatory.Hardware","dome","detail",CENTER)
+    skin.part("Drum")
+    skin.lathe((0,0,0),UP,[(R+.018,RIDGE-.052,None,None),
+        (R+.018,RIDGE+.034,FIXTURE,(144,141,135)),(R,RIDGE+.048,GASKET,LEAD),
+        (R,AXIS,CERAMIC,WHITE)],96)
+    # Meridian is the horizontal axis passing through both mechanical pivots.
+    half=pi/2
+    def point(a,t,r,sign,y=0):
+        return (r*sin(a),AXIS+y+r*cos(a)*sin(t),sign*r*cos(a)*cos(t))
+    def normal(a,t,sign):
+        return (sin(a),cos(a)*sin(t),sign*cos(a)*cos(t))
+    def belt(target,sig,ts,trim=0,span=44):
+        """Shell tracks use stepped radii so the upper sheet can lap the lower one."""
+        old=None
+        for deg,r,kind,color,ao in ts:
+            theta=deg*pi/180
+            ring=[]
+            for i in range(span+1):
+                a=(half-trim)*(2*i/span-1)
+                ring.append((point(a,theta,r,sig),normal(a,theta,sig)))
+            if old:
+                for i in range(span):
+                    p0,p1=old[i:i+2];p3,p2=ring[i:i+2]
+                    n=tuple(x[1] for x in [p0,p1,p2,p3])
+                    orientation=n[0]
+                    if kind==GASKET and r>last:
+                        orientation=(0,-cos(theta),sig*sin(theta))
+                    target.face((p0[0],p1[0],p2[0],p3[0]),kind,color,orientation,
+                                n if kind==CERAMIC else None,ao=(shade,shade,ao,ao))
+            old=ring;last=r;shade=ao
+    for sign,name in [(-1,"Approach"),(1,"Garden")]:
+        # A short fixed cheek above the drum, then three overlapping leaves
+        # on each side of the central track. All seals terminate in the hubs.
+        skin.part(name+" swept sill")
+        belt(skin,sign,[(0,R,None,None,1.),(5,R,CERAMIC,WHITE,1.),
+                        (10,R,CERAMIC,WHITE,.94),(13,R,CERAMIC,WHITE,.65)],.055)
+        for index,(first,last,r) in enumerate([(13,36,2.496),(36,61,2.555),(61,90,2.616)]):
+            skin.part(name+" leaf "+str(index+1))
+            lower=r-.059 if index else R
+            start=(first,lower,None,None,.62)
+            stop=last if index<2 else (89.62 if sign==-1 else 90.38)
+            bands=[start,(first,r-.011,GASKET,SEAL,.83),
+                   (first+.23,r,SPINDLE,LEAD,.87),(first+.69,r,CERAMIC,WHITE,.925)]
+            for j in range(1,7):
+                t=lerp(first+.69,stop,j/6)
+                shade=1 if j<6 or index==2 else .67
+                bands.append((t,r,CERAMIC,tint(WHITE,1-index*.003),shade))
+            belt(skin,sign,bands,.055)
+            # Hairline longitudinal joint down the middle of the front elevation.
+            hardware.part(name+" expansion seal")
+            for k in range(7):
+                t0,t1=[lerp(first+.28,stop,k2/7)*pi/180 for k2 in (k,k+1)]
+                hardware.face([point(u,t,r+.004,sign) for u,t in [(-.0019,t0),(.0019,t0),
+                      (.0019,t1),(-.0019,t1)]],SPINDLE,(158,157,151),normal(0,t0,sign))
+    skin.part("Crown cover flashing")
+    belt(skin,-1,[(88.69,2.609,None,None,.63),(88.76,2.63,GASKET,SEAL,.86),
+                  (89.18,2.658,SPINDLE,(101,101,97),.95),(90.82,2.658,SPINDLE,(202,200,195),1.),
+                  (91.24,2.63,SPINDLE,LEAD,.94),(91.31,2.609,GASKET,SEAL,.74)],.046)
+    for sign in [-1,1]:
+        skin.part(("East" if sign>0 else "West")+" hinge")
+        c=(sign*(R-.016),AXIS,0)
+        # End cheeks close the thin slot underneath the centre track.
+        skin.lathe(c,(sign,0,0),[(.154,-.02,None,None),(.169,.1,GASKET,SEAL),
+                    (.168,.185,SPINDLE,(156,155,149)),(.15,.207,SPINDLE,(178,176,168)),
+                    (.13,.21,SPINDLE,(151,149,145)),(0,.21,SPINDLE,(159,156,152))],8,pi*.125)
+        hardware.part("Lock pins")
+        hardware.lathe(c,(sign,0,0),[(.067,.21,None,None),(.067,.22,GASKET,SEAL),(.056,.235,SPINDLE,LEAD),
+                          (0,.238,SPINDLE,(148,148,147))],12)
+        for i in range(6):
+            a=tau*i/6
+            hardware.lathe(vadd(c,(0,.102*sin(a),.102*cos(a))),(sign,0,0),
+                      [(.009,.206,None,None),(.009,.218,SPINDLE,(91,90,84)),(0,.218,SPINDLE,LEAD)],6)
+    # Low access panels, latch, two draw clips and a small ID plate on the front drum.
+    hardware.part('Drum seals')
+    def plate(l,r,low,high,out,k,color,sign=-1):
+        def pos(x,y,dist):return (-x,y,sign*(sqrt(max(0,R**2-x*x-max(0,y-AXIS)**2))+dist))
+        # Follow the roll of the shell above the shoulder. Thin flanges seat
+        # each plate into the drum rather than laying decals in front of it.
+        ys=[low]+[a for a in [AXIS,AXIS+.12,AXIS+.24] if low<a<high]+[high]
+        for a,b in zip(ys,ys[1:]):
+            ps=[pos(l,a,out),pos(r,a,out),pos(r,b,out),pos(l,b,out)]
+            hardware.face(ps,k,color,(0,0,sign))
+        inset=-.005 if out<=.013 or k==SPINDLE and out==.022 else min(.009,out-.005)
+        for a,b,height,direction in [(l,r,low,-1),(r,l,high,1)]:
+            hardware.face([pos(a,height,out),pos(b,height,out),pos(b,height,inset),pos(a,height,inset)],
+                          k,tint(color,.8),(0,direction,0))
+    for i in range(16):
+        a=(i+.5)*tau/16
+        r=R+.004
+        point1=polar(r,a-.00135,RIDGE+.046);point2=polar(r,a+.00135,RIDGE+.046)
+        high=AXIS+.535*abs(sin(a))-.004
+        hardware.face([point1,point2,(point2[0],high,point2[2]),(point1[0],high,point1[2])],
+                      SPINDLE,(179,177,171),polar(r,a,0))
+    hardware.part('Latch and inspection hatch')
+    for k in range(8):
+        l=.23+.077*k
+        plate(l,l+.077,RIDGE+.065,AXIS+.355,.008,CERAMIC,(230,230,227))
+        for y in [RIDGE+.064,AXIS+.354]:plate(l,l+.077,y,y+.006,.013,GASKET,LEAD)
+    for x in [.23,.84]:plate(x,x+.006,RIDGE+.070,AXIS+.354,.013,GASKET,LEAD)
+    for y in [RIDGE+.17,AXIS+.243]:plate(.832,.863,y,y+.049,.022,SPINDLE,LEAD)
+    plate(.637,.774,RIDGE+.642,RIDGE+.717,.015,SPINDLE,(119,120,113))
+    plate(.648,.765,RIDGE+.652,RIDGE+.706,.018,FIXTURE,(93,93,88))
+    for j in range(3):plate(.657,.733+.012*(j%2),RIDGE+.662+.012*j,RIDGE+.667+.012*j,.021,CERAMIC,WHITE)
+    plate(.27,.296,RIDGE+.489,RIDGE+.546,.016,GASKET,SEAL)
+    plate(.276,.356,RIDGE+.516,RIDGE+.531,.032,SPINDLE,(140,139,135))
+    hardware.part('Adjustable floodlights')
+    for nx,nz in [(.01,-1),(.06,1)]:
+        x=nx*2.89;z=nz*2.89
+        hardware.box(x,RIDGE+.021,z,.298,.036,.224,SPINDLE,(120,121,117),('bottom',),.009)
+        for s in (-1,1):
+            hardware.box(x+s*.108,RIDGE+.127,z,.023,.193,.045,GRILLE,(79,80,76))
+        axis=unit((0,.79,-nz*.61))
+        hardware.lathe((x,RIDGE+.213,z),axis,[(0,-.097,None,None),(.077,-.088,FIXTURE,REVEAL),
+                   (.105,-.043,FIXTURE,(75,76,70)),(.119,.088,FIXTURE,(68,68,66)),
+                   (.109,.102,FIXTURE,(90,91,86)),(.09,.102,GRILLE,REVEAL),(0,.099,GLOW,(193,188,172))],16)
+
+def lawn_height(r):
+    # Curvature fitted to the height bands of the grass in the walkaround.
+    t=clamp((r-CREST)/(BANK-CREST))
+    return RIDGE-(RIDGE-TOE)*(.44*t+.56*t*t)
+def surface(r):
+    dr=(lawn_height(r+.005)-lawn_height(r-.005))/.01
+    return -dr
+def walk():
+    garden=Batch("Observatory.Garden","dome","body",CENTER)
+    garden.part("Meadow")
+    # The two approaches are cut out of the turf. Their straight edges meet
+    # the bank at the same elevation, leaving no coplanar layers underneath.
+    radii=[2.392,2.58,CREST,3.15]+[lerp(3.15,BANK,i/19.) for i in range(1,20)]
+    for sign in [-1,1]:
+        def ring(r,y):
+            arc=atan2(sqrt(r*r-LANE*LANE),LANE)
+            pts=[]
+            for k in range(53):
+                a=arc*(2*k/52-1)
+                v=(cos(a)*sign,0,sin(a))
+                pos=vadd(scale(v,r),(0,y,0))
+                n=unit(vadd(scale(v,surface(r)),UP))
+                pts.append((pos,n))
+            return pts
+        prev=None
+        for r in radii:
+            cur=ring(r,lawn_height(r))
+            if prev:
+                for i in range(52):
+                    band=[prev[i],prev[i+1],cur[i+1],cur[i]]
+                    garden.face([a[0] for a in band],GRASS,(138,148,86),UP,[a[1] for a in band])
+            prev=cur
+        # Cap stone, rough grooved riser, small gap with dark gravel and
+        # a level line of ashlar at the inside of the fan-paved outer path.
+        garden.part("Circular edging")
+        profile=[(BANK,TOE,None,None),(BANK,TOE+.021,JOINT,LINE),
+            (BANK+.015,TOE+.036,EDGE,COPING),(11.255,TOE+.036,EDGE,COPING),
+            (11.26,TOE+.032,GRILLE,LINE),(11.43,TOE+.032,EDGE,(129,124,115)),
+            (EDGE_R,TOE+.035,EDGE,COPING),(EDGE_R+.006,TOE+.028,EDGE,WARM),
+            (EDGE_R+.006,TOE+.004,STONE,WARM),(EDGE_R-.004,TOE+.002,JOINT,REVEAL),
+            (EDGE_R-.004,.047,GRILLE,(157,157,144)),(DRAIN_R,.047,AGGREGATE,(92,86,80)),
+            (DRAIN_R,WAY-.01,STONE,COPING),(DRAIN_R+.009,WAY,EDGE,WARM),
+            (DRAIN_R+.17,WAY,EDGE,COPING),(DRAIN_R+.174,WAY-.005,GRILLE,LINE),
+            (PARK_R-.148,WAY-.007,PAVER,(171,168,157)),(PARK_R-.143,WAY-.005,GRILLE,LINE),
+            (PARK_R-.13,WAY,EDGE,WARM),(PARK_R,WAY,EDGE,COPING),(PARK_R,-.012,STONE,LINE)]
+        prev=None
+        for r,y,kind,color in profile:
+            current=[a[0] for a in ring(r,y)]
+            if prev is not None:
+                for j in range(52):
+                    mid=unit((prev[j][0],0,prev[j][2]))
+                    hint=vadd(scale(mid,oldY-y),scale(UP,r-oldR))
+                    garden.face([prev[j],prev[j+1],current[j+1],current[j]],
+                                 kind,color,hint,ao=(.82,.82,1,1) if kind==AGGREGATE else 1)
+            oldR,oldY=r,y;prev=current
+        garden.part("Meadow")
+    garden.part("Granite and exposed aggregate")
+    for sign in [-1,1]:
+        def edge(r):
+            return sqrt(max(0,r*r-LANE*LANE))
+        def band(z0,h0,z1,h1,kind,color,div=1,ends=False):
+            for j in range(div):
+                left=(2*j/div-1)*LANE
+                right=(2*(j+1)/div-1)*LANE
+                A=(left,h0,sign*z0);B=(right,h0,sign*z0)
+                C=(right,h1,sign*z1);D=(left,h1,sign*z1)
+                hint=(0,z1-z0,sign*(h0-h1))
+                garden.face([A,B,C,D],kind,tint(color,.985 if j%2 else 1.),hint)
+                if ends and z1>z0:
+                    if j==0:garden.face([A,D,(left,-.01,D[2]),(left,-.01,A[2])],STONE,LINE,(-1,0,0))
+                    if j==div-1:garden.face([B,C,(right,-.01,C[2]),(right,-.01,B[2])],STONE,LINE,(1,0,0))
+        band(edge(2.39),RIDGE,edge(CREST),RIDGE,STONE if sign<0 else GRASS,WARM,3)
+        # The even stripes in the reference view are granite courses in a graded ramp.
+        # A real curb remains at the foot, below the line of turf.
+        for i in range(14):
+            a=lerp(CREST,BANK,i/14)
+            b=lerp(CREST,BANK,(i+1)/14)
+            mid=lerp(a,b,.374)
+            if sign<0:
+                band(edge(a),lawn_height(a),edge(mid),lawn_height(mid),RAMP,(189,185,174),2,True)
+                band(edge(mid),lawn_height(mid),edge(b),lawn_height(b),AGGREGATE,(149,147,139),1,True)
+            else:
+                # The back approach is turf in the reverse-angle walkaround.
+                band(edge(a),lawn_height(a),edge(b),lawn_height(b),GRASS,(138,148,86),1,True)
+        band(edge(BANK),TOE,edge(EDGE_R)-.011,TOE,STONE,COPING,3,True)
+        band(edge(EDGE_R)-.011,TOE,edge(EDGE_R),TOE-.011,EDGE,WARM)
+        band(edge(EDGE_R),TOE-.011,edge(EDGE_R),.047,STONE,COPING,3)
+        band(edge(EDGE_R),.047,edge(DRAIN_R),.047,AGGREGATE,(86,79,71))
+        band(edge(DRAIN_R),.047,edge(DRAIN_R),WAY,STONE,COPING)
+        band(edge(DRAIN_R),WAY,edge(DRAIN_R+.17),WAY,EDGE,COPING)
+        band(edge(DRAIN_R+.17),WAY,edge(PARK_R-.143),WAY-.005,PAVER,(171,168,157))
+        band(edge(PARK_R-.143),WAY-.005,edge(PARK_R),WAY,EDGE,COPING)
+        band(edge(PARK_R),WAY,edge(PARK_R),-.012,STONE,LINE)
+    debris=Batch('Observatory.GroundCover','dome','detail',CENTER)
+    debris.part('Channel stones')
+    rng=random.Random(1957)
+    def leaf(r,a,y,s,k,rgb,lean):
+        c=polar(r,a,y)
+        rad=rng.uniform(-pi,pi)
+        first=polar(s,rad,lean)
+        side=polar(s*rng.uniform(.35,.62),rad+pi/2,0)
+        left=sub(c,first);right=vadd(c,first)
+        top=vadd(c,(0,.009,0))
+        # Four sloping facets meet at a single spine. The low end enters
+        # either the bed of the drain or the actual sloped turf.
+        def seat(p,offset):
+            x,_,z=p
+            ground=.047 if k==AGGREGATE else lawn_height(sqrt(x*x+z*z))
+            return (x,ground+offset,z)
+        left=seat(left,-.0035);right=seat(right,.0045)
+        for d in (side,scale(side,-1)):
+            edge=seat(vadd(c,d),-.001)
+            color=tint(rgb,rng.uniform(.88,1.05))
+            for a,b in ((left,edge),(edge,right)):
+                debris.face([a,top,b],k,color,UP)
+    for i in range(435):
+        r=rng.uniform(EDGE_R+.019,DRAIN_R-.023)
+        a=rng.random()*tau
+        rgb=rng.choice([(138,119,93),(94,84,78),(125,118,104),(160,152,137),(77,73,66)])
+        leaf(r,a,.057,rng.uniform(.027,.072),AGGREGATE,rgb,.004)
+    debris.part('Loose leaves')
+    for i in range(208):
+        a=rng.random()*tau;r=rng.uniform(4.,10.88)
+        if abs(r*cos(a))<LANE+.11: continue
+        leaf(r,a,lawn_height(r)+.01,rng.uniform(.019,.046),INSET,
+             rng.choice([(148,112,68),(176,126,71),(140,114,75)]),.004)
+    debris.part('Fine fescue')
+    for i in range(1130):
+        a=rng.random()*tau;r=rng.uniform(3.,10.91)
+        if abs(r*cos(a))<LANE+.04:continue
+        h=lawn_height(r)-.012
+        c=polar(r,a,h)
+        angle=rng.random()*tau
+        for j in range(2):
+            u=polar(rng.uniform(.011,.023),angle+j*1.46,0)
+            top=polar(rng.uniform(.024,.044),a+j*.82,rng.uniform(.035,.072))
+            debris.face([sub(c,u),vadd(c,u),vadd(c,top)],GRASS,(147,151,91),
+                        (0,.1,0),ao=(.73,.73,1.15))
+def build():
+    shelter()
+    walk()
+    return DOME

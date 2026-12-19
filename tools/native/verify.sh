@@ -85,6 +85,7 @@ python3 tests/native/polish53_check.py
 python3 tests/native/polish54_check.py
 python3 tests/native/campus55_check.py
 node tests/native/campus55.mjs
+node tests/native/landmarks.cjs
 engine_test campus55-godot --path "$root/app" -s "$PWD/tests/native/campus55.gd"
 grep -q "PASS Godot 42 club positions" "$root/campus55-godot.log"
 python3 tests/native/export52_test.py

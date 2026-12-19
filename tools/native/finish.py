@@ -182,34 +182,31 @@ def build(app,pack,rules):
     print('Surface profiles',len(recipes),'materials, 2048 detail and 3072 x 2048 baked light')
 
 def shaders(app,web):
+    # Preserve the original shader bytes across platforms and multiple includes.
+    # Our release checks compare shared GLSL directly in both archives.
+    def insert(target,tag,source):
+        template=target.read_bytes()
+        token=tag.encode('ascii')
+        assert template.count(token)==1, (target,tag)
+        target.write_bytes(template.replace(token,source))
+
+    def shader(name):
+        return Path('shared/campus',name+'.glsl').read_bytes()
+
     for key,name in [('grove','lacquer'),('rain','rain')]:
-        common=Path('shared/campus/'+key+'.glsl').read_text()
-        tag='// DKU_SHARED_'+key.upper()
         for target in (app/(name+'.gdshader'),web/'iris.mjs'):
-            template=target.read_text()
-            assert template.count(tag)==1
-            target.write_text(template.replace(tag,common))
+            insert(target,'// DKU_SHARED_'+key.upper(),shader(key))
     for key in ('glass','jet','eave'):
-        include=Path('shared/campus/'+key+'.glsl').read_text()
-        tag='// DKU_SHARED_'+key.upper()
         for target in (app/(key+'.gdshader'),web/'shore.mjs'):
-            template=target.read_text()
-            assert template.count(tag)==1
-            target.write_text(template.replace(tag,include))
-    sky=Path('shared/campus/horizon.glsl').read_text()
+            insert(target,'// DKU_SHARED_'+key.upper(),shader(key))
     for target in (app/'court47.gdshader',web/'view.mjs'):
-        text=target.read_text()
-        assert text.count('// DKU_SHARED_COURT')==1
-        target.write_text(text.replace('// DKU_SHARED_COURT',Path('shared/campus/court47.glsl').read_text()))
+        insert(target,'// DKU_SHARED_COURT',shader('court47'))
     for target in (app/'horizon.gdshader',web/'view.mjs'):
-        template=target.read_text()
-        assert template.count('// DKU_SHARED_HORIZON')==1
-        target.write_text(template.replace('// DKU_SHARED_HORIZON',sky))
-    common=Path('shared/campus/elements.glsl').read_text()+'\n'+Path('shared/campus/finish36.glsl').read_text()+'\n'+Path('shared/campus/surface.glsl').read_text()
+        insert(target,'// DKU_SHARED_HORIZON',shader('horizon'))
+    common=b'\n'.join(shader(name) for name in ('elements','finish36','surface'))
+    assert common.count(b'// End of weather and stride helpers')==1
     for target in (app/'surface.gdshader',web/'surface.mjs'):
-        template=target.read_text()
-        assert template.count('// DKU_SHARED_SURFACE')==1
-        target.write_text(template.replace('// DKU_SHARED_SURFACE',common))
+        insert(target,'// DKU_SHARED_SURFACE',common)
 
 if __name__=='__main__':
     path=Path('build/native')

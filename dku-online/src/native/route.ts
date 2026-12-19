@@ -1,6 +1,38 @@
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-export function router(data){
-  const {tiles,coords,arcs,ports}=data.nav;
+// Remove redundant detours only near the two re-cut campus footprints.
+// Walk the grid exactly, including both side cells of a diagonal corner.
+// This runs when a route is planned, never during an animation frame.
+function locallyVisible(s,[ax,ay],[bx,by]){
+  const u=bx-ax,v=by-ay,sx=Math.sign(u),sy=Math.sign(v);
+  let x=Math.round(ax),y=Math.round(ay);
+  const ex=Math.round(bx),ey=Math.round(by);
+  if(!s.clear(x,y)||!s.clear(ex,ey))return false;
+  const dx=sx?Math.abs(1/u):Infinity,dy=sy?Math.abs(1/v):Infinity;
+  let ix=sx?(x+.5*sx-ax)/u:Infinity,iy=sy?(y+.5*sy-ay)/v:Infinity;
+  const span=Math.max(Math.abs(u),Math.abs(v));
+  while(x!==ex||y!==ey){
+    if(x!==ex&&y!==ey&&Math.abs(ix-iy)*span<.146&&(!s.clear(x+sx,y)||!s.clear(x,y+sy)))return false;
+    if(y===ey||x!==ex&&ix<iy){x+=sx;ix+=dx;}
+    else{y+=sy;iy+=dy;}
+    if(!s.clear(x,y))return false;
+  }
+  return true;
+}
+function localPath(s,path,local){
+  const out=[];
+  for(let i=0;i<path.length;){
+    const a=path[i];
+    out.push(a);
+    if(!local(...a)){i++;continue;}
+    let end=i;
+    while(end+1<path.length&&local(...path[end+1]))end++;
+    while(end>i+1&&!locallyVisible(s,a,path[end]))end--;
+    i=Math.max(i+1,end);
+  }
+  return out;
+}
+export function router(data,graph=data.nav){
+  const {tiles,coords,arcs,ports}=graph;
   const doors=Object.fromEntries(data.doors.map(d=>[d.id,d])),gate=new Map();
   // Store contiguous adjacency lists. A signed 1-based port denotes a
   // transition in one direction, zero denotes an ordinary walking edge.
@@ -28,11 +60,14 @@ export function router(data){
   for(const [scene,info] of Object.entries(data.scenes)){
     const rows=new Map(),[a,b]=info.slice;
     grid.set(scene,rows);
-    for(let i=a;i<b;i++){
+    function index(i){
+      if(!tiles[i])return;
       const [x,y]=tiles[i],key=Math.floor(x/cell)+65536*Math.floor(y/cell);
       if(!rows.has(key))rows.set(key,[]);
       rows.get(key).push(i);
     }
+    for(let i=a;i<b;i++)index(i);
+    if(scene==='campus'&&graph.extra)for(const i of graph.extra)index(i);
   }
   function tile(scene,x,y){
     const rows=grid.get(scene),center=Math.floor(x/cell)+65536*Math.floor(y/cell);
@@ -139,7 +174,8 @@ export function router(data){
       while(short.length>1&&dist(short.at(-2),short.at(-1))+dist(short.at(-1),p)-dist(short.at(-2),p)<.00001)short.pop();
       short.push(p);
     }
-    return {points:short,via,cost:cost[from.at],all,goal,transfers};
+    const line=s.scene==='campus'&&graph.local?localPath(s,short,graph.local):short;
+    return {points:line,via,cost:cost[from.at],all,goal,transfers};
   }
   return {plan};
 }

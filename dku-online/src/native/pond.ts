@@ -5,6 +5,7 @@ export function pond(s,j,ctx){
  s.peers=peers;
  const panel=()=>ctx.show('pond',true);
  function leave(notify=false){
+   if(session&&s.terrain)s.terrain.relocate(s);
    round++;session='';room='';pending=[];elapsed=0;sequence=0;wave=false;point='';peers.clear();s.travel.reset();
    const old=socket;socket=null;old?.close();
    if(notify)ctx.toast(L('lost'));

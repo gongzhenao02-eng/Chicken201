@@ -4,41 +4,45 @@ import * as T from 'three';
 // Built from the same source as the Godot material. Both clients use campus
 // metres, unencoded data fields and display-referred sRGB finish colours.
 const shared=`// DKU_SHARED_SURFACE`;
+// Reuse only the weather and walking shadows in the smaller site shader.
+export const weatherAndStride=shared.slice(0,shared.indexOf('// End of weather and stride helpers'));
 const palette={
   neutral:[1,1,1,0], noon:[1.04,1.026,1,0], mist:[.82,.919,.965,0],
   gold:[1.065,.822,.626,0], night:[.394,.519,.732,1]
 };
+// These surfaces already compute their final display colours. Explicit GLSL
+// inputs let the main and reflection cameras share the same WebGL program
+// regardless of the renderer's output colour space, lights or mesh type.
 const vertexShader=`
+  precision highp float;
+  precision highp int;
+  uniform mat4 modelMatrix,viewMatrix,projectionMatrix;
+  uniform bool instanced26;
   uniform vec4 campus_eye26;
   uniform vec4 profile26;
-  attribute vec2 detailUv26;
-  varying vec3 swatch36;
-  varying vec2 base26,detail26;
-  varying vec3 coord26,face26,sight26;
-  varying float depthJade;
+  in vec3 position,normal,color;
+  in mat4 instanceMatrix;
+  in vec2 uv,detailUv26;
+  out vec3 swatch36;
+  out vec2 base26,detail26;
+  out vec3 coord26,face26,sight26;
+  out float depthJade;
   void main(){
-    swatch36=vec3(1.);
-    #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
-      swatch36=color.rgb;
-    #endif
+    swatch36=color;
     base26=uv;
     detail26=detailUv26;
-    #ifdef USE_INSTANCING
+    vec4 p=vec4(position,1.);
+    vec3 n=normal;
+    if(instanced26){
       detail26=(profile26.x==20.?position.xy:position.xz)*2.;
-    #endif
-    #ifdef USE_INSTANCING
       if(profile26.y<-.5){
         bool side=abs(normal.x)>.5;
         base26=vec2(side?position.z:position.x,position.y)+.5;
         detail26=vec2(side?length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
       }
-    #endif
-    vec4 p=vec4(position,1.);
-    vec3 n=normal;
-    #ifdef USE_INSTANCING
       p=instanceMatrix*p;
       n=mat3(instanceMatrix)*n;
-    #endif
+    }
     coord26=(modelMatrix*p).xyz;
     vec3 wn=mat3(modelMatrix)*n;
     face26=dot(wn,wn)>1e-15?normalize(wn):vec3(0.,1.,0.);
@@ -50,16 +54,23 @@ const vertexShader=`
   }
 `;
 const fragmentShader=`
-  varying vec3 swatch36;
+  precision highp float;
+  precision highp int;
+  precision highp sampler2D;
+  uniform vec3 cameraPosition;
+  uniform ivec4 probeCounts28;
+  in vec3 swatch36;
   uniform vec4 touch33;
   uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28;
   uniform sampler2D terrain28,vapour28,reflect46;
   uniform sampler2D weave26,sun26,painted26,aggregate26,substrate41;
+  uniform bool entryLanes;
   uniform vec4 profile26,campus_eye26,campus_light26;
   uniform vec3 pigment26;
-  varying vec2 base26,detail26;
-  varying vec3 coord26,face26,sight26;
-  varying float depthJade;
+  in vec2 base26,detail26;
+  in vec3 coord26,face26,sight26;
+  in float depthJade;
+  layout(location=0) out vec4 surfaceColor;
   ${shared}
   void main(){
     if(cameraPosition.y<.607 && coord26.y<.606 && abs(coord26.x+66.)<23. && abs(coord26.z-30.)<68.)discard;
@@ -84,7 +95,7 @@ const fragmentShader=`
       face36=facet36(coord26,face36);
       profile36.x=prop36(dye,profile26.x);
     }
-    gl_FragColor=vec4(finish26(dye,coord26,face36,sight,profile36,campus_light26,campus_eye26.w,detailUV),1.);
+    surfaceColor=vec4(finish26(dye,coord26,face36,sight,profile36,campus_light26,campus_eye26.w,detailUV),1.);
   }
 `;
 
@@ -135,15 +146,27 @@ export async function surfaces(world,asset,data,renderer,outdoor){
   weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.anisotropy=anisotropy;
   const eye={value:new T.Vector4()},light={value:new T.Vector4(1,1,1,0)};
   const materials=new Map(),textures=new Set([weave,sun,terrain,vapour,substrate,reflection]);
+  // Preserve the authored sample counts, but keep the driver from expanding
+  // the nested reflection searches into hundreds of copies at link time.
+  const probes={value:new Int32Array([13,16,5,6])},entryLanes={value:false};
+  function selectInstances(renderer,scene,camera,geometry,object){
+    const flag=this.uniforms.instanced26, instanced=!!object.isInstancedMesh;
+    if(flag.value!==instanced){
+      flag.value=instanced;
+      this.uniformsNeedUpdate=true;
+    }
+  }
   function material(row,paint=null,normal=null){
-    const mat=new T.ShaderMaterial({name:row[0],side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader,
+    const mat=new T.RawShaderMaterial({name:row[0],glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader,
       uniforms:{
+        instanced26:{value:false},probeCounts28:probes,entryLanes,
         ...outdoor,reflect46:{value:reflection},terrain28:{value:terrain},vapour28:{value:vapour},
         weave26:{value:weave},sun26:{value:sun},painted26:{value:paint},aggregate26:{value:normal},substrate41:{value:substrate},
         campus_eye26:eye,campus_light26:light,
         profile26:{value:new T.Vector4().fromArray(row,1)},pigment26:{value:new T.Vector3().fromArray(row,5)}
       }
     });
+    mat.onBeforeRender=selectInstances;
     mat.vertexColors=row[1]>=22;
     mat.defaultAttributeValues.detailUv26=[0,0];
     return mat;
@@ -210,5 +233,5 @@ export async function surfaces(world,asset,data,renderer,outdoor){
     for(const tex of textures)tex.dispose();
     for(const src of materials.keys())src.dispose();
   }
-  return {update,furnishing,dispose,weave,vapour,relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
+  return {update,furnishing,dispose,weave,vapour,eye,light,sun,terrain,entryLanes,relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
 }

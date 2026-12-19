@@ -33,6 +33,15 @@ export function travelDeck(s,j,toggle,locale=globalThis.CampusLocale) {
   }
   const jump=make('jump','Space','M6 16L16 6L26 16 M10 20L16 14L22 20 M4 24Q16 29 28 24',()=>s.travel.request(JUMP));
   const dash=make('dash','C','M4 11H13M2 16H10M5 21H13 M17 6L28 16L17 26L21 16Z M13 13L16 16L13 19',()=>s.travel.request(DASH));
+  // A single stroked SVG replaces an animated conic gradient and its full
+  // circular mask. Keep the label last for the locale update below.
+  const meter=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  meter.setAttribute('viewBox','0 0 70 70');
+  meter.setAttribute('aria-hidden','true');
+  meter.setAttribute('class','meter');
+  meter.innerHTML='<g fill="none" stroke-width="3.4" transform="rotate(-90 35 35)"><circle cx="35" cy="35" r="33" stroke="#10364180"/><circle cx="35" cy="35" r="33" pathLength="100" stroke="#9bffe1" stroke-dasharray="100 100"/></g>';
+  const arc=meter.querySelector('circle:last-child');
+  dash.insertBefore(meter,dash.lastChild);
   const lens=make('lens','T','M2 16Q16 -3 30 16Q16 35 2 16Z M21 16A5 5 0 1 1 11 16A5 5 0 1 1 21 16',toggle);
   document.body.append(deck);
   let previous='',time=-1,flight=false;
@@ -58,7 +67,7 @@ export function travelDeck(s,j,toggle,locale=globalThis.CampusLocale) {
     if(t.cooldown!==time){
       time=t.cooldown;
       dash.setAttribute('aria-disabled',String(time>0));
-      dash.style.setProperty('--charge',(1-time/t.config.cooldown)+'turn');
+      arc.setAttribute('stroke-dashoffset',String(100*time/t.config.cooldown));
     }
     if(flight!==!!t.vertical){
       flight=!!t.vertical;

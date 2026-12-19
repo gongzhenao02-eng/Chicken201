@@ -14,7 +14,7 @@ import {find,fold} from './design/finder.js';
 import {identity,notebook} from './identity.mjs';
 import {progress} from './tasks.mjs';
 import {Motion} from './motion.mjs';
-import {recoverDoors,blank,restore,persist,valid} from './save.mjs';
+import {recoverDoors,blank,restore,persist,valid,settleJournal} from './save.mjs';
 const L=window.CampusLocale;
 const contentLanguage=()=>L.contentLocale()==='en'?'en':'zh';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
@@ -45,6 +45,7 @@ async function start(){
     return [id,new Uint8Array(bytes)];
   })));
   const s=new Motion(data,grids);
+  s.pendingSites=true;
   s.stroll=true;
   let recovered;
   try{recovered=restore(s,localStorage);}catch{recovered={j:blank(s),blocked:true};}
@@ -202,7 +203,8 @@ async function start(){
     const journal=feed&&({channels:'channels',profile:'profile',world:'map'})[id];
     window.open(journal?'/#'+journal:'../'+data.links[id],'_blank','noopener,noreferrer');
   }
-  const navigation=router(data),F=k=>L.t('find.'+k);
+  let navigation=router(data);
+  const F=k=>L.t('find.'+k);
   const ribbon=document.createElement('div');ribbon.setAttribute('role','navigation');ribbon.id='wayfinder';ribbon.hidden=true;document.body.append(ribbon);
   let trip=null,tag='',origin=[0,0],recheck=0,collapsed=false,source=null,changed=null;
   const dial=compass(s,j,()=>show('map'),pilot);
@@ -286,8 +288,8 @@ async function start(){
     }
   }
   let metaKey='';
-  function context(){
-    if(sceneMeta.hidden!==(hidden||dialog.open))sceneMeta.hidden=hidden||dialog.open;
+  function context(visible){
+    if(sceneMeta.hidden===visible)sceneMeta.hidden=!visible;
     if(sceneMeta.hidden)return;
     const task=currentTask(),done=task?taskDone(task):0;
     const meters=trip?Math.ceil(trip.cost/data.meterScale):0;
@@ -1168,9 +1170,13 @@ async function start(){
     near=s.nearest()||(!lap.active&&lap.near(s)?'track':'');
     season.tick();
     insignia();
-    deck(active&&!hidden&&!s.closeup);
-    hud.update((hidden||studio.active()||dialog.open?0:1)|(j.sky===2?2:0)|(near?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
-    updateTrip();guide();context();
+    // Lay out the real controls under the opaque home screen. showModal()
+    // keeps them inert. Input, camera and simulation still require active.
+    const covered=dialog.open&&page==='boot'&&!paused&&!studio.active();
+    const showOverlay=!hidden&&(!dialog.open||covered);
+    deck((active||covered)&&!hidden&&!s.closeup);
+    hud.update((showOverlay&&!studio.active()?1:0)|(j.sky===2?2:0)|(near?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
+    updateTrip();guide();context(showOverlay);
     dial(active&&!hidden&&!s.closeup&&s.scene==='campus',pilot.route?.points||s.path,
       !!pilot.route,steering.orbit.yaw,now,pilot.route?pilot.cursor:0);
     const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',recovered.blocked?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'?'':tr('indoor'),
@@ -1179,7 +1185,11 @@ async function start(){
     if(head.hidden!==hideInfo)head.hidden=hideInfo;
     if(head.textContent!==info)head.textContent=info;
     s.focus=dialog.open&&page===near?page:'';
-    if(camera&&!paused&&!document.hidden&&(!moving||advanced>0))camera.draw(moving?advanced:dialog.open&&!s.focus?0:dt,moving,sitting);
+    // Share the simulation clock on both sides of a stop or start. A
+    // high-refresh display otherwise flips between uncapped idle rendering
+    // and 60 updates/s on the very first step. Leave menus and photo tools alone.
+    const synced=moving||(active&&!online&&s.scene==='campus'&&!s.closeup&&!s.sight);
+    if(camera&&!paused&&!document.hidden&&(!synced||advanced>0))camera.draw(synced?advanced:dialog.open&&!s.focus?0:dt,moving,sitting);
     requestAnimationFrame(frame);
   }
   const switcher=document.querySelector<HTMLButtonElement>('#language')!;
@@ -1205,6 +1215,8 @@ async function start(){
   if(lite){loading=false;paused=true;album.open();refreshEvents();return;}
   try{camera=await (await import('./view.mjs')).view(canvas,s,j,steering.orbit);}
   catch(err){console.error(err);paused=true;line(tr('gpu'));button(L.text('Seasonal gallery'),()=>album.open());menu('map','resources');}
+  settleJournal(s,j);
+  if(s.terrain)navigation=router(data,s.terrain.graph);
   loading=false;refreshEvents();
   prepareOffline().then(ok=>{ready=ok;}).catch(()=>{});
 }

@@ -1,4 +1,5 @@
-// Offline illustrations are direct WebP frame exports of the shipped Godot scene.
+// Local WebP frames. Views 06-09 use the updated WebGL landmarks.
+// The other views retain their original Godot captures.
 // This viewer imports neither Three.js nor the GLB models. It can remain usable
 // if the WebGL context was lost, and keeps the live camera untouched on close.
 export function prints(shots,j,ui){

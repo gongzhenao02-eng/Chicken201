@@ -267,10 +267,19 @@ for path in Path('dku-online/src/native').glob('*.ts'):
         'import {stripTypeScriptTypes as strip} from "node:module";import fs from "node:fs";fs.writeFileSync(process.argv[2],strip(fs.readFileSync(process.argv[1],"utf8")));',
         path,web/(path.stem+'.mjs')],check=True)
 finish.shaders(app,web)
+# The additional web geometry must not change the shared world revision.
+for script in ('build.py','signal_fields.py'):
+    subprocess.run([sys.executable,'tools/native/landmarks/'+script],check=True)
+landmarks=web/'landmarks.mjs'
+source=landmarks.read_text()
+require(source.count('__LANDMARKS_SHA256__')==1,'landmark digest')
+landmarks.write_text(source.replace('__LANDMARKS_SHA256__',sha(web/'pack/landmarks.bin')))
+subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
 print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rules['scenes']),'scenes')
 # Only declared public inputs are part of the installation. Offline never
 # intercepts authentication, API responses, profile or community requests.
 inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','surface.mjs']]
+inputs += [web/name for name in ('site.mjs','landmarks.mjs','pack/landmarks.bin','pack/mineral.bin','pack/tower-sky.jpg')]
 inputs += sorted((web/'gallery').glob('*.webp'))
 inputs += [web/'pack'/n for n in [*rules['assets'],'campus.json']]
 inputs += [web/'design'/p.name for p in Path('dku-online/design').iterdir() if p.suffix in ('.css','.svg','.js')]

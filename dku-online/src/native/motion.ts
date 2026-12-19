@@ -5,6 +5,8 @@ type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
 type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
 export class Motion {
   private returnVia:SideExit|null=null;
+  pendingSites=false;
+  terrain?:ReturnType<typeof import('./site.mjs').terrain>;
   sight=null;
   travel:Travel;
   private nearby=new Map<string,any[]>();
@@ -28,12 +30,14 @@ export class Motion {
     const [u,v,e,s]=this.data.anchor,k=this.data.meterScale;
     return scene==='campus'?[(x-u)/k+e,(y-v)/k+s]:[x/k,y/k];
   }
-  clear(x:number,y:number,scene=this.scene){
+  clear(x:number,y:number,scene=this.scene,network=false){
     const m=this.data.scenes[scene];
     if(!m||!Number.isFinite(x+y)||x<0||y<0||x>m.w-1||y>m.h-1)return false;
     if(scene==='campus'&&(x>this.data.bounds[0]||y>this.data.bounds[1]))return false;
     const i=Math.round(y)*m.w+Math.round(x);
-    return !!(this.grids[scene][i>>3]&(1<<(i&7)));
+    // Online prediction must use the same grid as the authoritative server.
+    const grid=network&&scene==='campus'&&this.terrain?this.terrain.original:this.grids[scene];
+    return !!(grid[i>>3]&(1<<(i&7)));
   }
   nearest(){
     let best='',distance=Infinity;
@@ -67,7 +71,8 @@ export class Motion {
     this.running=run;
     const speed=(rate||(this.stroll?this.data.meterScale*this.data.cast.gaits[run?"run":"walk"]:(run?c.run:c.walk)))/c.hz, n=Math.ceil(speed/c.substep);
     const dx=ax*speed/Math.max(1,length)/n,dy=ay*speed/Math.max(1,length)/n;
-    const outside=this.scene==='campus';
+    // Guided walks also suppress portals but use the local landmark paths.
+    const outside=this.scene==='campus',online=network&&!assist;
     for(let i=0;i<n;i++){
       // Two additional local entrances reuse the existing interior and
       // exit at the same jamb. Authoritative multiplayer retains its portals.
@@ -92,15 +97,15 @@ export class Motion {
         if(a<=-c.plane||a+b> -c.plane||b>=0)continue;
         const f=(-c.plane-a)/b;
         const cx=u+dx*f,cy=v+dy*f;
-        if(Math.abs(cx*door.dy-cy*door.dx)>door.width/2||!this.clear(p.x+cx,p.y+cy))continue;
+        if(Math.abs(cx*door.dy-cy*door.dx)>door.width/2||!this.clear(p.x+cx,p.y+cy,this.scene,online))continue;
         const dest=outside?door.inside:(!network&&this.returnVia?.id===id?this.returnVia.point:door.outside),to=outside?door.scene:'campus';
-        if(!this.clear(dest.x,dest.y,to))continue;
+        if(!this.clear(dest.x,dest.y,to,online))continue;
         if(assist)return '';
         this.returnVia=null;this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=id;this.last=id;
         return id;
       }
-      if(this.clear(this.x+dx,this.y)&&(!rate||this.travel.canStep(this.x+dx,this.y,this.scene)))this.x+=dx;
-      if(this.clear(this.x,this.y+dy)&&(!rate||this.travel.canStep(this.x,this.y+dy,this.scene)))this.y+=dy;
+      if(this.clear(this.x+dx,this.y,this.scene,online)&&(!rate||this.travel.canStep(this.x+dx,this.y,this.scene)))this.x+=dx;
+      if(this.clear(this.x,this.y+dy,this.scene,online)&&(!rate||this.travel.canStep(this.x,this.y+dy,this.scene)))this.y+=dy;
       if(outside&&!network){
         const p=this.data.targets['point:south-gate-space'],[a,b,extra]=this.data.portal;
         const margin=c.radius+(this.portal?extra:0);

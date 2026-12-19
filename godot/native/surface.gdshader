@@ -42,6 +42,9 @@ void vertex(){
 
 }
 
+// Native keeps full sampling and its original entrance markings.
+const ivec4 probeCounts28=ivec4(13,16,5,6);
+const bool entryLanes=false;
 // DKU_SHARED_SURFACE
 
 void fragment(){
