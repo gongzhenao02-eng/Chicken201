@@ -29,49 +29,62 @@ def media(a):
     a(3.263,.954,.966,2.851,.025,.06,'eaddbe')
 
 def lounge(a,name,w):
-    # One recessed curtain behind the folded red return. Four lites.
+    # The roofs of the eight existing angled bays are at two different
+    # heights. Register the head, returns and upper floor to the same datum.
+    short=name in ('15B','15C','15F','15G')
+    roof=18.83 if short else 22.73
+    sill=5.283
+    head=roof-.82
+    levels=(sill,9.46,13.88,head) if short else (sill,9.42,13.74,18.031,head)
     span=w-.28
-    # B01, B04, B06. Model each pane once. The light grey spandrels
-    # stop at the three continuous vertical mullions, behind their caps.
-    levels=(5.283,9.42,13.74,18.031,22.031)
     pitch=span/4
     for j in range(5):
         u=(j-2)*pitch
-        a(u,13.657,.845,.071,16.748,.143,'374853')
-        a(u,13.657,.924,.044,16.748,.032,'b3b9b9')
+        a(u,(head+sill)/2,.845,.072,head-sill,.143,'374853')
+        a(u,(head+sill)/2,.924,.048,head-sill,.032,'a6afb0')
         if j==4:break
         u+=pitch*.5
         for k,(lo,hi) in enumerate(zip(levels,levels[1:])):
-            a(u,(lo+hi)/2,.829,pitch-.057,hi-lo,.055,
-              ('627d8c','688392','718c99','7d959d')[k])
+            a(u,(lo+hi)/2,.829,pitch-.057,hi-lo,.055,'658598')
             if k:
-                a(u,lo-.257,.864,pitch-.067,.472,.013,'91a7ad')
-                a(u,lo-.531,.864,pitch-.067,.037,.017,'4e676e')
-            # Narrow interior guard visible through the lower pane.
-            a(u,lo+.982,.866,pitch-.075,.029,.01,'9aaeb1')
-            for q in (-1,1):a(u+q*pitch*.392,lo+.491,.865,.017,.982,.01,'76919a')
+                # One narrow floor edge behind the continuous cover caps.
+                a(u,lo-.249,.866,pitch-.072,.458,.016,'909fa2')
+                a(u,lo-.496,.87,pitch-.072,.036,.025,'535e62')
+            a(u,lo+.982,.881,pitch-.069,.034,.027,'9aa6a6')
+            for q in (-1,1):a(u+q*pitch*.392,lo+.491,.879,.019,.982,.019,'818c8d')
+    foot=4.35
+    height=roof-.052-foot
+    centre=foot+height/2
+    rows=round(height/1.1)
     for q in (-1,1):
         u=q*(w/2+.061)
-        a(u,13.517,-.868,.46,17.922,4.176,'99222d')
-        # Panel joints continue around the projecting return.
-        for j in range(16):
-            a(u+q*.232,4.863+j*1.093,-.868,.008,.018,4.176,'72252b')
-        for j in range(3):a(u+q*.232,13.517,.173-j*1.044,.009,17.922,.014,'6c202b')
-        a(u,13.522,1.246,.487,17.911,.135,'ac2832')
-        for j in range(16):a(u,4.863+j*1.093,1.319,.479,.017,.017,'68222c')
-        a(u+q*.288,13.511,-2.937,.123,17.647,.186,'2f3c43')
-    for i in range(3):
-        y=9.285+4.307*i
-        a(0,y,.886,span,.061,.028,'89969a')
-        a(0,y-.045,.887,span,.022,.027,'484d51')
-        for j in range(4):
-            x=span*(j-1.5)/4
-            for k in range(3):
-                a(x+.094*k,y-.71-.077*k,.898,.419-.067*k,.029,.014,'dfdfcf')
-            a(x,y-.811,.882,.812,.018,.013,'a1a9aa')
-    for h in (4.961,22.149):
-        a(0,h,.307,w+.492,.747,1.99,'a7232f')
-        for j in range(-1,2):a(j*span/4,h,1.312,.018,.73,.019,'702124')
+        a(u,centre,-.868,.46,height,4.176,'99222d')
+        a(u,centre,1.246,.487,height,.135,'b12630')
+        for j in range(1,rows):
+            y=foot+j*height/rows
+            a(u+q*.232,y,-.868,.008,.015,4.176,'77232b')
+            a(u,y,1.319,.479,.014,.017,'752029')
+        for j in range(3):
+            a(u+q*.232,centre,.173-j*1.044,.009,height,.014,'6c202b')
+        a(u+q*.288,centre,-2.937,.123,height,.186,'30383c')
+    for y in levels[1:-1]:
+        a(0,y,.887,span,.066,.029,'859598')
+        a(0,y-.049,.89,span,.027,.031,'424a4c')
+    for lo,hi in ((foot,sill+.026),(head-.026,roof)):
+        a(0,(lo+hi)/2,.307,w-.27,hi-lo,2.008,'ab252e')
+        for j in range(-1,2):a(j*pitch,(lo+hi)/2,1.321,.018,hi-lo,.014,'77232b')
+    # The angled original roof ends up to 160 mm behind the glazing
+    # datum. Lap it with a solid cap, then close the soffit all the way
+    # back to the stone wall. The underside stays opaque from below.
+    a(0,roof-.178,-.998,w+.36,.228,3.888,'595a55')
+    a(0,roof+.012,.326,w+.6,.061,2.022,'a3272c')
+    for q in (-1,1):
+        a(q*(w/2+.061),roof-.007,-1.81,.471,.091,2.277,'9a2630')
+    a(0,head-.044,1.071,span-.041,.061,.459,'68272a')
+    # The built-in slab already has joints below the 4.30 m plane.
+    # Only close its projecting front edge, without drawing a second
+    # grid across the downlights or touching the exposed concrete.
+    a(0,4.328,.512,w+.56,.062,1.587,'7e2227')
     if name in ('15A','15C','15E','15F','15G'):
         curtain(a,0,-2.729,span-.06,5,[.125,2.967,4.561])
         leaf_door(a,0,-2.54,2.137,2.752,.108)

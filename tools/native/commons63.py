@@ -95,11 +95,14 @@ def innovation(S,put):
     frontage66.install(S,put)
     for j in range(3):
         s=S()
-        x=-129+22*j
+        # 5003–5007. Run all three sections of the soffit from the
+        # entrance jamb at -140 to the final high window at -68.
+        x=-128+24*j
         for i in range(16):
-            box(s,('93634a','825439','92603e')[i%3],x,3.998,112.967+i*.203,21.988,.037,.2)
+            box(s,('93634a','825439','92603e')[i%3],x,3.998,112.967+i*.203,23.998,.037,.201)
         for i in range(7):
-            s.disk('422f24',x+3.03*(i-3),3.961,114.741,.072,.042,n=8)
+            s.disk('413b35',x+3.42*(i-3),3.969,114.741,.101,.032,n=12)
+            s.disk('e6dfcb',x+3.42*(i-3),3.951,114.741,.073,.008,n=12)
         put('fw63Oak'+str(j),s,x,114,26)
     s=S()
     water=S()

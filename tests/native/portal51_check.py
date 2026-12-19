@@ -48,15 +48,25 @@ def glb(path):
     raw=path.read_bytes()
     n,=struct.unpack_from('<I',raw,12)
     g=json.loads(raw[20:20+n])
-    def vertices(name):
+    def vertices(name,material=None,*,with_centres=False):
         obj,=[q for q in g['nodes'] if q.get('name')==name]
-        prim,=g['meshes'][obj['mesh']]['primitives']
+        parts=g['meshes'][obj['mesh']]['primitives']
+        prim,=[p for p in parts if material is None or
+               g['materials'][p['material']]['name'].startswith(material)]
         a=g['accessors'][prim['attributes']['POSITION']]
         view=g['bufferViews'][a['bufferView']]
         assert 0<a['count']<65536 and a['componentType']==5126 and a['type']=='VEC3'
         p=np.ndarray((a['count'],3),'<f4',raw,28+n+view.get('byteOffset',0)+a.get('byteOffset',0),
                      (view.get('byteStride',12),4))
         assert np.isfinite(p).all()
+        if with_centres:
+            # Long rails can cross the middle with all four corners outside.
+            ix=g['accessors'][prim['indices']]
+            buf=g['bufferViews'][ix['bufferView']]
+            off=28+n+buf.get('byteOffset',0)+ix.get('byteOffset',0)
+            dtype={5121:'u1',5123:'<u2',5125:'<u4'}[ix['componentType']]
+            faces=np.frombuffer(raw,dtype,ix['count'],off).reshape(-1,3)
+            p=np.concatenate((p,p[faces].mean(axis=1)))
         return p*obj.get('scale',[1]*3)+obj.get('translation',[0]*3)
     return vertices
 
@@ -116,6 +126,21 @@ assert len(layout['fwScreenAccess'])==1 and len(layout['fwScreen'])==5
 outer=glb(root/'app/campus.bin')
 for group,(x,z,angle,w) in CANTILEVERS.items():
     suffix='ABCDEFGH'.index(group[-1])
+    # Match the cap to the actual opaque roof in the exported building,
+    # including the shorter B, C, F and G blocks. Compare in bay coordinates.
+    node='Red-framed courtyard bay'+(f'.{suffix:03d}' if suffix else '')
+    base=outer(node,'Roof • roof-membrane')
+    assert len(base)==4 and np.ptp(base[:,1])<.01
+    level=base[:,1].mean()
+    c,s=math.cos(angle),math.sin(angle)
+    front=mesh('fw62Bay'+group)-[x,0,z]
+    assert 0.<front[:,1].max()-level<.065,group
+    edge=front[front[:,1]>level+.035]
+    u=edge[:,0]*c-edge[:,2]*s
+    d=edge[:,0]*s+edge[:,2]*c
+    old=(base[:,0]-x)*s+(base[:,2]-z)*c
+    assert u.min()<-w/2 and u.max()>w/2,group
+    assert d.min()<old.max()-.1 and d.max()>1.31,group
     for node in ('Inclined courtyard bay supports'+(f'.{suffix:03d}' if suffix else ''),
                  'FD2 | '+group+' | Support foot connection collars'):
         p=outer(node)-[x,0,z]
@@ -131,4 +156,15 @@ for group,(x,z,angle,w) in CANTILEVERS.items():
     if group not in LOGGIAS:continue
     check_pulls(key,(origin[0],origin[2]),(math.sin(angle),math.cos(angle)),'dorm',
                 2.184,.097,2.826,-2.946,-.36 if w>8 else .18 if w>7.5 else .095)
+# The secondary stone cases must not put an additional grille across
+# the original casement. All points should stay on the perimeter.
+for key in layout:
+    if not key.startswith('fwFineReveal'):continue
+    w,h=[int(k)/4 for k in key[len('fwFineReveal'):].split('x')]
+    p=verts(key,with_centres=True)
+    assert not np.any((abs(p[:,0])<w/2-.04)&(abs(p[:,1])<h/2-.17)),key
+# The three parts of the timber ceiling must meet, including the east end.
+for i in range(3):
+    p=mesh('fw63Oak'+str(i))
+    assert np.allclose([p[:,0].min(),p[:,0].max()],[-140+24*i,-116+24*i],atol=.005)
 print('PASS V51 facade panels, fixed lights, pull coordinates, ground sills, coalesced entries and supports')

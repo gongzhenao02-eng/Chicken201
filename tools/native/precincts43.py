@@ -90,16 +90,22 @@ def shell(s,x,y,z,c,i,bench=False):
 
 
 def sash(s,w,h):
-    # 3746, 3779, 3908, 3957. Recessed graphite casements with a steel drip.
-    box(s,'2f3f48',0,-h*.5+.372,.472,w,.064,.069)
-    box(s,'65757d',-.184*w,.028,.435,.043,h-.084,.063)
-    box(s,'c4c3b5',0,-h*.5+.008,.617,w+.166,.026,.104)
-    box(s,'334552',0,h*.5-.024,.453,w,.041,.17)
-    # 3810, 3823, 3908 and 3957. Recessed head and folded outer lip.
-    box(s,'394349',0,h*.5-.131,.428,w,.157,.058)
-    box(s,'bcbdb8',0,h*.5+.038,.566,w+.15,.051,.092)
-    for x in [-.29*w,.29*w]:
-        box(s,'1e3037',x,-h*.5+.012,.671,.089,.012,.009)
+    # 3746, 3779, 3908, 3957. Extend the limestone case from the
+    # existing 202 mm return. Leave the two original sash lights clear.
+    for side in (-1,1):
+        x=side*(w/2+.081)
+        box(s,'aba99f',x,0,.329,.133,h+.21,.366)
+        box(s,'d3d1c8',x,0,.52,.132,h+.22,.034)
+        box(s,'555958',side*(w/2+.009),0,.159,.032,h,.212)
+    for side in (-1,1):
+        y=side*(h/2+.054)
+        box(s,'adaea6',0,y,.337,w+.042,.123,.377)
+        box(s,'d4d2c8',0,y,.532,w+.298,.129,.029)
+    # Separate the shadow under the head from the sill drip. Neither
+    # crosses the central vertical or the opening section of the sash.
+    box(s,'434b4d',0,h*.5-.077,.192,w-.008,.153,.268)
+    box(s,'9fa09a',0,-h*.5+.009,.316,w+.019,.031,.421)
+    box(s,'7c817d',0,-h*.5-.124,.494,w+.234,.021,.056)
 
 
 def folded(s,w,h,top,bottom):

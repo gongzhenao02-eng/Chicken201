@@ -714,6 +714,43 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     }
     vec3 iron=mix(vec3(.112,.164,.207),dye*.54,.26);
     vec3 film=mirror*vec3(.939,.982,1.)+vec3(.003,.011,.019);
+    // The four panes of each angled residence lounge share a recessed
+    // ceiling and a single reflected sky. Keep mullions on the real mesh.
+    if(p.y>5.24 && p.y<22.02 && p.x>65. && p.x<235. && p.z< -82. &&
+       p.z> -210. && abs(n.y)<.04 && abs(n.x)>.28 && abs(n.x)<.5 &&
+       min(metres.x,metres.y)<.008){
+        vec2 tangent=vec2(n.z,-n.x);
+        float u=dot(p.xz,tangent);
+        float advance=dot(view46.xz,tangent)/max(.27,incidence);
+        bool lowBay=(p.z> -181. && p.z< -100.);
+        float first=lowBay?9.46:9.42;
+        float second=lowBay?13.88:13.74;
+        float floorY=p.y<first?5.28:(p.y<second?first:(p.y<18.03?second:18.03));
+        float topY=p.y<first?first:(p.y<second?second:(lowBay?18.01:(p.y<18.03?18.03:21.91)));
+        float depth=(topY-.42-p.y)/max(.02,view46.y);
+        float travel=clamp(depth*incidence,.0,6.);
+        float innerU=u+advance*travel;
+        float ceiling=(1.-smoothstep(4.8,6.,travel))*smoothstep(.02,.19,view46.y);
+        float shadow=smoothstep(topY-.61,topY,p.y);
+        float col=abs(fract((u+advance*2.18)*.251+.5)-.5);
+        float returnWall=1.-smoothstep(.019,.037+.34*px,col);
+        vec3 room=mix(vec3(.105,.142,.157),vec3(.349,.353,.333),returnWall*.54);
+        room*=.74+.26*smoothstep(floorY,floorY+1.31,p.y);
+        // The ceiling is seen through the outer glass. Its light strips
+        // recede with the eye instead of being painted onto the panes.
+        float joint=abs(fract(innerU*.811+.5)-.5);
+        float footprint=clamp(.811*px*(1.+abs(advance)/max(.23,view46.y)),.004,.4);
+        float strip=1.-smoothstep(max(.0,.024-footprint),.024+footprint,joint);
+        float light=strip*min(1.,.047/footprint)*smoothstep(.86,1.29,travel)
+                    *(1.-smoothstep(3.1,4.26,travel))*near46;
+        vec3 overhead=mix(vec3(.397,.39,.362),vec3(.18,.204,.216),shadow);
+        room=mix(room,overhead,ceiling)*(1.-.78*night);
+        room+=vec3(.47,.429,.366)*light*ceiling*(.42+.58*night);
+        vec3 sky=mix(vec3(.751,.798,.818),vec3(.447,.60,.714),smoothstep(.0,.85,ray.y));
+        vec3 coating=mix(film,sky,smoothstep(.01,.42,ray.y)*.63*(1.-night));
+        float weight=mix(.465+.19*sky59,.88,fresnel);
+        return mix(room,coating,weight*(1.-.42*night))*(1.-.32*shadow);
+    }
     // Reflections across the deep arcade and the full-height lobby.
     // Project the far line of posts behind the real mullions. The reflected
     // treeline follows the ray, while the timber soffit shadows the head.
@@ -729,22 +766,27 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         float low66=1.-smoothstep(3.84,4.78,p.y);
         float shade66=smoothstep(2.56,3.18,back66.y)*low66;
         float rim66=1.-smoothstep(.02,.08+px,abs(fract(back66.y*.258+.31)-.5));
-        float trees66=.062+.029*sin(ray.x*37.+ray.z*18.)+.015*sin(ray.z*63.-ray.x*79.);
+        float trees66=.032+.006*sin(ray.x*37.+ray.z*18.)+.003*sin(ray.z*63.-ray.x*79.);
         float horizon66=smoothstep(trees66-.016,trees66+.028,ray.y);
         vec3 across66=mix(vec3(.172,.211,.184),vec3(.675,.728,.759),horizon66);
         across66+=vec3(.175,.171,.154)*(1.-smoothstep(.05,.15,abs(ray.y+.103)));
         float head66=1.-smoothstep(1.86,3.3,p.y);
-        float veil66=.69*low66*head66+.32*(1.-low66);
+        float veil66=.17*low66*head66+.21*(1.-low66);
         vec3 outer66=mix(film,across66*(1.-night*.91),veil66);
         vec3 inner66=mix(vec3(.079,.115,.125),vec3(.264,.271,.26),shade66*.68);
         inner66+=near46*(vec3(.073,.071,.063)*screen66+vec3(.138,.116,.094)*band66);
         inner66*=1.-.28*rim66*near46;
         inner66=mix(inner66,vec3(.098,.09,.072)+vec3(.38,.256,.138)*(shade66+.27*band66),night);
-        float silver66=mix(.611,.44,low66)+.075*gold;
+        // Read the reveal through the pane, especially under the shaded
+        // timber ceiling. Avoid painting a solid tree band across the sill.
+        float ceiling66=smoothstep(3.21,3.64,back66.y)*low66;
+        inner66=mix(inner66,vec3(.421,.401,.355)*(1.-.78*night),ceiling66*.74);
+        inner66+=vec3(.067,.081,.079)*(1.-night)*(1.-.65*screen66);
+        float silver66=mix(.518,.38,low66)+.075*gold;
         if(ib66 && atrium66 && p.z<117. && p.y<3.68){
             vec3 neutral=mix(outer66,across66*(1.-.88*night),.32);
             outer66=mix(neutral,mirror,.23);
-            silver66=.59+.03*gold;
+            silver66=.426+.03*gold;
         }
         return mix(inner66,outer66,mix(silver66*(1.-night*.54),.89,fresnel));
     }
@@ -928,7 +970,11 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         float rail66=p.y+.82*view46.y/max(.3,incidence);
         float line66=1.-smoothstep(.027,.084+px,abs(rail66-2.83));
         entry48+=vec3(.121,.116,.105)*near46*line66*(1.-night*.6);
-        return mix(entry48,film,.37+.43*fresnel-shade48);
+        float rearHeight=p.y+1.42*view46.y/max(.29,incidence);
+        float soffit=smoothstep(3.04,3.66,rearHeight)*(1.-smoothstep(4.,4.48,p.y));
+        entry48=mix(entry48,vec3(.405,.396,.363)*(1.-.78*night),.56*soffit);
+        entry48+=vec3(.048,.062,.061)*(1.-night);
+        return mix(entry48,film,.409+.419*fresnel-shade48);
     }
     vec2 tag=floor((address+.25)*.5);
     vec2 uv=clamp(address-tag*2.,vec2(0.),vec2(1.));
@@ -939,7 +985,7 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     bool transom=tag.x==5.;
     if(tag.x==4.)return mix(iron*(1.-.73*night),film,.167+.24*fresnel);
     float haze=smoothstep(.045,.87,ray.y+.018*p.y);
-    float strength=opaque?.27:(door?.419:(home?.491:.558));
+    float strength=opaque?.27:(door?.374:(home?.431:.485));
     strength+=.027*haze+.047*cloud28.y+.091*(seed-.5);
     strength=mix(strength,.948,fresnel);
     vec3 backing=mix(iron,dye,.198);
@@ -958,14 +1004,17 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         vec2 hit59=mix(uv,1.-uv,step(vec2(0.),slope))*metres/max(abs(slope),vec2(.001));
         float run59=min(hit59.x,hit59.y);
         float jamb59=(1.-smoothstep(.13,.23+px,run59))*near46;
-        float ceiling=smoothstep(.72,.95,q.y);
+        // Intersect the upper reveal before the rear wall. At eye level
+        // only a narrow ceiling is visible, widening as one looks upward.
+        float ceiling=smoothstep(.872,.971+px*.16,q.y);
         float foot=1.-smoothstep(.02,.23,q.y);
         float room=1.-smoothstep(.28,.62,abs(q.x-.46));
         float reveal=1.-smoothstep(.46,.57,abs(q.x-.5));
         float lightOn=door?1.:smoothstep(home?.53:.68,.79,seed);
         float lamp=lightOn*(night+.27*gold)*(1.-.37*foot);
-        float blind=home?smoothstep(.29,.345,abs(q.x-.5)-.083*seed):0.;
-        vec3 rear=mix(vec3(.062,.104,.141),vec3(.352,.384,.387),.54*room+.41*ceiling);
+        float blind=home?smoothstep(.39,.447,abs(q.x-.5)-.038*seed):0.;
+        vec3 rear=mix(vec3(.071,.104,.124),vec3(.293,.319,.323),.54*room);
+        rear=mix(rear,vec3(.445,.438,.416),.78*ceiling);
         rear*=1.-.454*foot-.22*(1.-reveal);
         float shadeDepth=clamp((seed-.63)*1.7,0.,.62);
         if(!door && !home && metres.y>1.6){
@@ -984,11 +1033,25 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         vec3 stone59=mix(vec3(.115,.127,.132),vec3(.355,.353,.324),shelf59);
         rear=mix(rear,stone59*(.67+run59),.86*jamb59);
         if(home && metres.y>1.45 && p.y>4.21){
+            // Resolve the recessed sides and the ceiling as separate planes.
+            // Use metres for the depth so corner windows do not stretch.
+            float distanceToWall=min(run59,2.48);
+            float above=step(hit59.y,hit59.x)*step(.0,slope.y);
+            float side=step(hit59.x,hit59.y);
+            float recess=smoothstep(.17,.31,run59)*(1.-smoothstep(2.31,2.55,run59));
+            float bounce=.57+.43*smoothstep(.19,1.8,distanceToWall);
+            vec3 soffit=mix(vec3(.315,.332,.339),vec3(.52,.49,.43),.26+seed*.42);
+            vec3 jamb=mix(vec3(.133,.157,.162),vec3(.323,.318,.282),seed);
+            vec3 revealLight=mix(vec3(.113,.13,.129),soffit,above);
+            revealLight=mix(revealLight,jamb,side);
+            rear=mix(rear,revealLight*bounce,recess*.89);
+            float rebate=1.-smoothstep(.017,.042+px,abs(distanceToWall-.31));
+            rear*=1.-.38*rebate;
             // Varied blind drops and light catching the sill behind the glass.
-            float hem59=.84-.65*smoothstep(.16,.87,seed);
+            float hem59=1.073-.49*smoothstep(.56,.97,seed);
             float drop59=smoothstep(hem59-.01,hem59+.01+px,q.y);
             float pleat59=.89+.09*sin(61.*q.x+.5*sin(4.*q.y));
-            rear=mix(rear,vec3(.57,.548,.497)*pleat59,drop59*near46*.78*(1.-jamb59));
+            rear=mix(rear,vec3(.57,.548,.497)*pleat59,drop59*near46*.58*(1.-jamb59));
             rear*=1.-.21*(1.-smoothstep(.002,.01+px,abs(q.y-hem59)));
         }
         backing=mix(backing,rear,near46*(door?.8:.76));
@@ -1026,6 +1089,17 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
             vec3 linen48=mix(vec3(.219,.201,.183),vec3(.587,.521,.396),folds48);
             backing=mix(backing,linen48*(1.-night*.85+interior*.95),drape48*.59);
         }
+    }
+    // Outdoor sky and glass tint remain continuous over adjacent lights.
+    // A clear pane keeps a dark reveal and a brighter reflected upper edge.
+    if(home && p.y>4.21){
+        float skyline=smoothstep(.014,.47,ray.y);
+        vec3 wash=mix(vec3(.732,.784,.809),vec3(.49,.626,.741),skyline);
+        film=mix(film,wash,.48*skyline*(1.-night));
+        float upper=smoothstep(.05,.89,uv.y);
+        backing+=vec3(.069,.094,.104)*upper*(1.-night);
+        strength=mix(strength,.62+.26*fresnel,skyline*.71*(1.-night));
+        film+=vec3(.054,.063,.065)*upper*(1.-night);
     }
     vec3 colour=mix(backing,film,strength);
     colour+=vec3(.095,.063,.03)*interior;

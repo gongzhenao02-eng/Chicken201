@@ -164,6 +164,17 @@ def realign(path):
             assert sum(n.get('mesh')==node['mesh'] for n in doc['nodes'])==1
             mesh['primitives']=[p for p in mesh['primitives']
                                 if not doc['materials'][p['material']]['name'].startswith('SC | gray granite pavers')]
+    # The eight lounge roofs inherited the aerial-image material. Its
+    # elevated surfaces become blue solar grids in surface.glsl. Preserve
+    # the actual four roof corners and use the solid membrane finish.
+    membrane=next(i for i,m in enumerate(doc['materials'])
+                  if m['name'].startswith('Roof • roof-membrane'))
+    for node in doc['nodes']:
+        if not node.get('name','').startswith('Red-framed courtyard bay'):continue
+        mesh=doc['meshes'][node['mesh']]
+        for part in mesh['primitives']:
+            if doc['materials'][part['material']]['name']=='Aerial':
+                part['material']=membrane
     from survey68 import setbacks
     setbacks(doc,raw,n)
     doc['buffers'][0]['byteLength']=original+len(extra)

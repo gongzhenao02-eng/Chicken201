@@ -287,13 +287,9 @@ def windows(S,objects,add,g,raw):
         if key not in objects:
             s=S()
             a,b=w/4,h/4
-            for side in [-1,1]:
-                box(s,'626560',side*(a/2+.025),0,.262,.105,b+.16,.57)
-                box(s,'bbbcb5',side*(a/2+.025),0,.555,.102,b+.16,.024)
-            box(s,'343f45',0,b/2+.06,.271,a,.126,.588)
-            box(s,'798184',0,-b/2-.044,.277,a,.12,.603)
-            box(s,'bac0bc',0,-b/2+.03,.557,a+.16,.032,.07)
-            box(s,'95a1a1',0,-b/2+.78,.18,a,.044,.044)
+            # The imported satin frames already divide the glass. A second
+            # grille at two different depths produced detached horizontal
+            # strokes and doubled mullions at an oblique viewing angle.
             from precincts43 import sash
             sash(s,a,b)
             objects[key]=s
