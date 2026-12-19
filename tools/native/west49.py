@@ -235,7 +235,6 @@ def academic_ground(S,put,flat):
     put('fw49AbWells',s,-139,12,24)
 
 def west_arrival(S,put):
-    from approaches47 import directory
     # The wing runs diagonally along the arrival drive. Its stone courses
     # face the road, to the west of the water court, not the lake.
     s=S()
@@ -304,17 +303,8 @@ def west_arrival(S,put):
     curtain(b,0,.476,9.697,5,[.29,4.502,8.936,13.126])
     frame(b,0,1.396,9.394,12.948,.158,.642)
     put('fw49Turn',s,-301,-35,38)
-    s=S()
-    # A low navy sign at the left of the arrival lane and an off-white
-    # banner lamp, oriented for a pedestrian arriving through West Gate.
-    directory(s,-286.748,.076,-12.819,'CONFERENCE',True,lower='CENTER',west=True)
-    for x,z in ((-288.28,1.543),(-304.05,6.178)):
-        s.disk(EDGE,x,2.711,z,.072,5.39,.05,n=12)
-        s.reed(EDGE,(x,5.146,z),(x,5.146,z-1.215),.047)
-        s.reed(EDGE,(x,5.37,z),(x,5.146,z-.72),.02)
-        box(s,DARK,x,5.131,z-1.263,.235,.082,.483)
-        box(s,LAMPS,x,5.082,z-1.263,.196,.02,.446)
-    put('fw49ArrivalSign',s,-289,-6,24)
+    # The small plate at the west jamb is the one visible in the photographs.
+    # Leave the path between the circular island and the west door clear.
 
 def northern(S,put):
     # 4145–4147, 5070–5073. The service lane, narrow colonnade, and
@@ -467,7 +457,6 @@ def obstacles(mask,x,z):
     mask[(x> -114.82)&(x< -110.91)&(abs(z-AB_Z)<2.655)]=1
     mask[(x+311.14)**2+(z+11.52)**2<6.21**2]=0
     mask[(abs(x+317.55)<.812)&(abs(z+11.39)<5.49)]=0
-    mask[(abs(x+286.748)<.936)&(abs(z+12.819)<1.765)]=0
     mask[(abs(x+113.149)<1.992)&(((z>34.72)&(z<47.68))|((z>50.5)&(z<69.13)))]=0
     mask[(x> -111.10)&(x< -103.75)&(z> -5.62)&(z<71.63)]=0
     mask[(x> -114.86)&(x< -110.51)&(abs(z-AB_Z)<2.65)]=1
@@ -479,7 +468,12 @@ def obstacles(mask,x,z):
         span=(x>x1-.66)&(x<x2+.66)
         mask[span&((abs(z+60.91)<1.035)|(abs(z+57.331)<1.061))]=0
         mask[span&(abs(z+59.101)<.738)]=1
-    for cx,cz in ((-288.28,1.543),(-304.05,6.178),(-244.99,-9.37),(-247.25,-24.91)):
+    # Source campus.stand already contains the three retired footprints.
+    # Reverse only those stamps; preserve the neighbouring circular island.
+    mask[(abs(x+286.748)<.936)&(abs(z+12.819)<1.765)]=1
+    for cx,cz in ((-288.28,1.543),(-304.05,6.178)):
+        mask[(x-cx)**2+(z-cz)**2<.84**2]=1
+    for cx,cz in ((-244.99,-9.37),(-247.25,-24.91)):
         mask[(x-cx)**2+(z-cz)**2<.84**2]=0
 
 def install(S,put,flat,data,doors):

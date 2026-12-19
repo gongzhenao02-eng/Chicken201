@@ -417,7 +417,13 @@ export async function court(world,data,outdoor){
               vec2 d=abs(fract(uv+.5)-.5);
               vec2 w=1.-smoothstep(.032-span*.5,.032+span*.5,d);
               w=mix(w,vec2(.057),smoothstep(.12,.57,span));
-              gl_FragColor=${cloth?'vec4(.052,.244,.197,.826+.046*cos(meshXY.x*11.))':'vec4(.025,.31,.16,.86*max(w.x,w.y)+.045)'};
+              ${cloth?`
+              float t=fract((meshXY.x+126.)*.25);
+              float hem=smoothstep(.43,.50,abs(t-.5));
+              float fold=sin(43.*t+1.58*meshXY.y)*(.025+.11*hem);
+              float thread=max(w.x,w.y);
+              gl_FragColor=vec4(vec3(.061,.238,.191)*(1.+fold-.13*hem),.65+.14*thread+.10*hem);`
+              :'gl_FragColor=vec4(.025,.31,.16,.86*max(w.x,w.y)+.045);'}
             }`
         });
         net.forceSinglePass=true;

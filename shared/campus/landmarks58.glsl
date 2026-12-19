@@ -129,7 +129,7 @@ vec3 grass(vec2 q,vec3 grain,float span,vec3 n){
   vec3 base=vec3(.485,.587,.294);
   if(era28.y==1.)base=vec3(.396,.514,.237);
   if(era28.y==2.)base=vec3(.6,.625,.281);
-  if(era28.y==3.)base=vec3(.717,.641,.444);
+  if(era28.y==3.)base=vec3(.663,.554,.384);
   vec3 drift=mineral58(q*.064).rgb-.5;
   vec4 blade=mineral58(mat2(vec2(.86,-.50),vec2(.50,.86))*q*.864+drift.g*.024)-.5;
   float tuft=grain.r*.25+grain.b*.074+.32*blade.r+.17*blade.g;

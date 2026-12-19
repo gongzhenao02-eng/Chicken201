@@ -77,6 +77,10 @@ def innovation(S,put):
                     a.line('f4f2e6',(7.017+u,2.268+y,.518),(7.017+v,2.268+h,.518),.009,5)
             text(a,7.016,2.985,.518,'Save',.546,.164,'ebebe6')
             text(a,7.016,2.778,.518,'Birds',.582,.158,'ebebe6')
+        else:
+            for q in (-1,1):
+                a(q*5.764,3.688,1.073,.149,.097,.246,'65696a')
+                a.line('343635',(q*5.764,3.683,1.18),(q*5.764,3.683,1.24),.052,10)
         put('fw67Atrium'+face,s,a.x,a.z,38)
     s=S()
     from studio53 import Study
@@ -98,7 +102,8 @@ def innovation(S,put):
     s=S()
     a=Plane(s,-126,93,0,-1)
     paving(a,0,2.096,19.8,4.21,.074,1.627,.61,c='999991')
-    for d in (.364,.729):a(0,.075,d,19.802,.005,.183,'d6d4cc')
+    # Two pale strips along the shore approach end at the stone threshold.
+    for u in (-.43,.53):a(u,.075,2.298,.133,.005,3.788,'d6d4cc')
     for j in range(10):
         tile(s,'bfbeb6',-133.218+j*1.606,.084,91.447,1.597,.579)
     for j in range(19):
@@ -116,6 +121,11 @@ def library(S,put):
         u=(j-21.5)*pitch
         north(u,13.193,.032,pitch-.031,.876,.054,'587485')
         north(u,13.193,.078,pitch-.019,.049,.063,'a8adae')
+        for level in (11.455,15.572):
+            north(u,level,.094,pitch-.256,.032,.029,'cad2cf')
+        for k in range(7):
+            north(u,17.112+.129*k,.164,pitch-.013,.039,.111,'bec2c2')
+        north(u,8.742,.333,pitch,.127,.49,'40474b')
         north(u+pitch*.5,13.193,.096,.055,.879,.061,'989e9f')
     put('fw67ReadingLights',s,90,28,38)
     for i,(x,z,nx,nz,w) in enumerate(((40.47,52.86,-1,0,44),(121.1,51.88,1,0,45),
@@ -124,6 +134,11 @@ def library(S,put):
         a=Plane(s,x,z,nx,nz)
         for j in range(-int(w*.39),int(w*.39)):
             u=j*1.209
+            if i==3:
+                # The north run has open bays under a single soffit.
+                if j%4==0:
+                    a(u,4.484,.827,.086,8.395,.208,'454d4d')
+                continue
             if i<2 and abs(u)<5.866:continue
             for v in (u,u+.289):
                 a(v,4.568,1.113,.071,8.231,.434,'a4a8a4')
@@ -140,6 +155,10 @@ def library(S,put):
             paving(a,0,18.899,20.444,17.282,.059,1.38,.88,c='bbb9b3')
         if i==2:racks(a,-26,3.614,7)
         if i==3:
+            a(0,8.596,1.176,62,.127,2.364,'3e4445')
+            a(0,4.223,.171,62,.109,.243,'484e4f')
+            for j in range(10):
+                a((j-4.5)*6.06,8.521,1.591,4.981,.034,.055,'dedacb')
             for u in (-21,-8,6,21):
                 blades(a,u,1.809,5.776,.856,.374,int(1022+u))
         put('fw67Stacks'+str(i),s,x,z,38)
@@ -158,6 +177,7 @@ def library(S,put):
 def service(S,put):
     s=S()
     a=Plane(s,26.096,-185.114,1,-.043)
+    a(.549,1.867,1.275,.369,.208,.023,'a6adb1')
     a(.549,1.867,1.294,.344,.18,.025,'214679')
     for j in range(2):a(.546,1.902-.069*j,1.316,.254-.047*j,.023,.012,WHITE)
     for j in range(29):a(-8.08+.163*j,4.063,.822,.092,1.477,.224,'787c7b')

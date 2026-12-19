@@ -54,6 +54,21 @@ for j in range(23):
     slots=drain[(abs(drain[:,0]+58.987)<.12)&(abs(drain[:,2]-z)<.22)]
     assert len(np.unique(slots[slots[:,1]>.077,2].round(4)))==22
 
+# IMG_5012 faces south. Check that changing viewing distance cannot swap
+# the five descending steps on the left with the three long ribs on the right.
+assert layout['fwWeir']==[[-126,0,98.2,1,0]]
+for key in ('fwWeir','farfwWeir'):
+    points=verts(key)
+    def corner(x,y,z):
+        assert np.any(np.all(abs(points-[x,y,z])<.002,axis=1)),(key,x,y,z)
+    for bay in (-4,0,4):
+        corner(bay+.379,.2635,.5665)
+        for j,top in enumerate((.075,.053,.031,.009,-.036)):
+            corner(bay+1.7735,top,-5.145+j*.477)
+        for j in range(3):
+            for z in (-5.1485,5.1505):
+                corner(bay-1.7235+j*.667,.124-.049*j,z)
+
 # F16: use the full extent of each boulder, in the local frame of the platform.
 for k in ('fw45Rock','farfw45Rock'):
     p=verts(k)
@@ -73,7 +88,8 @@ for x in (-216.65,-206.42):
     for z in (-46.65,-55.1):
         def count(key):
             return sum(abs(a-x)<.002 and abs(b-z)<.002 for a,y,b,*_ in layout[key])
-        assert count('canopy1')==count('fw50Wash')==1
+        assert count('canopy4')==count('fw50Wash')==1
+        assert sum(count('canopy'+str(i)) for i in range(7))==1
         assert not (count('fwLime')+count('fwFineTree'))
 print('PASS G26 ramp and landing, 23 C04 drains, F16 rocks near/far, R22, R27, R05, four E20 wells')
 

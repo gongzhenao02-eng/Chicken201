@@ -636,6 +636,20 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     vec3 overcast59=mix(vec3(.72,.77,.82),vec3(.44,.605,.736),sky59);
     overcast59+=vec3(.12,.107,.083)*veil59;
     mirror=mix(mirror,overcast59,sky59*(.34+.22*cloud28.x)*(1.-night));
+    // D13. The north podium has a second row of supports behind the
+    // glass. Reproject it with eye movement, leaving the real fins in front.
+    if(abs(p.z-28.3225)<.06 && abs(p.x-83.)<33. && p.y<8.84 && abs(n.z)>.9){
+        vec2 interior=p.xy+view46.xy*(2.9/max(.26,abs(view46.z)));
+        float col=abs(fract((interior.x-83.)/6.08+.5)-.5)*6.08;
+        float pillar=1.-smoothstep(.184,.213+px,col);
+        float floorLine=1.-smoothstep(.077,.128+px,abs(interior.y-4.17));
+        float light=1.-smoothstep(.022,.043+px,abs(mod(interior.y,4.17)-3.76));
+        light*=smoothstep(.33,.46,col);
+        vec3 inside=mix(vec3(.087,.106,.113),vec3(.384,.39,.367),max(pillar,floorLine));
+        inside+=vec3(.58,.535,.442)*light*near46;
+        vec3 lowerGlass=mix(inside,mirror,.42+.20*fresnel);
+        return mix(lowerGlass,mirror,smoothstep(.56,.92,1.-incidence));
+    }
     // B03 looks across the court at the red return of the adjoining
     // reading room. The sign of the ray and the shared plane keep the
     // reflected window jambs continuous across the door transom.
@@ -713,6 +727,11 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         inner66*=1.-.28*rim66*near46;
         inner66=mix(inner66,vec3(.098,.09,.072)+vec3(.38,.256,.138)*(shade66+.27*band66),night);
         float silver66=mix(.611,.44,low66)+.075*gold;
+        if(ib66 && atrium66 && p.z<117. && p.y<3.68){
+            vec3 neutral=mix(outer66,across66*(1.-.88*night),.32);
+            outer66=mix(neutral,mirror,.23);
+            silver66=.59+.03*gold;
+        }
         return mix(inner66,outer66,mix(silver66*(1.-night*.54),.89,fresnel));
     }
     // West court mirror and recessed lobbies. Oblique walls carry their

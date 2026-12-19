@@ -196,7 +196,14 @@ def walk():
             (PARK_R-.13,WAY,EDGE,WARM),(PARK_R,WAY,EDGE,COPING),(PARK_R,-.012,STONE,LINE)]
         prev=None
         for r,y,kind,color in profile:
-            current=[a[0] for a in ring(r,y)]
+            current=[]
+            for pos,_ in ring(r,y):
+                x,h,z=pos
+                if z<0 and abs(x)<LANE+1.44 and h>TOE:
+                    # The coping tapers at the two shoulders; the lane and
+                    # contact surface retain the same analytic elevation.
+                    h=TOE+(h-TOE)*min(1.,max(.18,(abs(x)-LANE)/1.44))
+                current.append((x,h,z))
             if prev is not None:
                 for j in range(52):
                     mid=unit((prev[j][0],0,prev[j][2]))
@@ -229,10 +236,12 @@ def walk():
             mid=lerp(a,b,.374)
             if sign<0:
                 band(edge(a),lawn_height(a),edge(mid),lawn_height(mid),RAMP,(189,185,174),2,True)
-                for t in (.19,.38,.57,.76):
+                for t in (.16,.32,.48,.64,.80):
                     z0=lerp(edge(a),edge(mid),t)
-                    y0=lerp(lawn_height(a),lawn_height(mid),t)+.002
-                    band(z0,y0,z0+.008,y0-.001,EDGE,(121,120,113))
+                    y0=lerp(lawn_height(a),lawn_height(mid),t)+.0025
+                    half=LANE-.047
+                    garden.face([(-half,y0,-z0),(half,y0,-z0),(half,y0-.0016,-z0-.01),
+                                 (-half,y0-.0016,-z0-.01)],EDGE,(107,106,101),UP)
                 band(edge(mid),lawn_height(mid),edge(b),lawn_height(b),AGGREGATE,(149,147,139),1,True)
             else:
                 # The back approach is turf in the reverse-angle walkaround.
@@ -240,7 +249,7 @@ def walk():
         band(edge(BANK),TOE,edge(EDGE_R)-.011,TOE,STONE,COPING,3,True)
         band(edge(EDGE_R)-.011,TOE,edge(EDGE_R),TOE-.011,EDGE,WARM)
         band(edge(EDGE_R),TOE-.011,edge(EDGE_R),.047,STONE,COPING,3)
-        band(edge(EDGE_R),.047,edge(DRAIN_R),.047,AGGREGATE,(86,79,71))
+        band(edge(EDGE_R),.047,edge(DRAIN_R),.047,AGGREGATE,(68,65,57))
         band(edge(DRAIN_R),.047,edge(DRAIN_R),WAY,STONE,COPING)
         band(edge(DRAIN_R),WAY,edge(DRAIN_R+.17),WAY,EDGE,COPING)
         band(edge(DRAIN_R+.17),WAY,edge(PARK_R-.143),WAY-.005,PAVER,(171,168,157))

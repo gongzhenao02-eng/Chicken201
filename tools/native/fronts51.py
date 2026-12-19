@@ -152,6 +152,11 @@ def realign(path):
             # fw44Basin already supplies the surveyed basin and coping.
             # The second basin ended at x=179.3, across the centre of the door.
             node.pop('mesh',None)
+        elif name in ('SC | Main entry | recessed door frames',
+                       'SC | Main entry | recessed door glazing',
+                       'SC | Main entry | door pulls'):
+            # IMG_3690. fw47SC owns both leaf pairs, including the open bay.
+            node.pop('mesh',None)
         elif name=='SC | Main entry | canopy and landing':
             # V58 0317. Retain the overhead metalwork and lights. Retire
             # only the 215 mm plinth under the doorway.

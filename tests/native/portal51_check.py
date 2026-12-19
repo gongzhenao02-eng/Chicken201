@@ -84,7 +84,7 @@ def check_pulls(name,origin,normal,key,w,base,h,depth,offset=0.):
         if key=='ibS':
             top=[u+.023,h-.172,depth+.224+.057/2]
             assert np.abs(local-top).max(axis=1).min()<.001
-    if key=='ibS':
+    if key in ('ibS','ibN'):
         for role,x,size in BANKS[key].spans(w,offset):
             if role not in 'SLR':continue
             d=depth+(.039 if role=='S' else 0)
@@ -96,7 +96,7 @@ for key,i,normal in (('west',1,(-1,1/6)),('lake',4,(1,-.222)),('academic',5,(-1,
     check_pulls('fw50Hardware',LANDINGS[i] if i else (LANDINGS[5][0],SIDE),normal,key,width,base,h,d,u)
 for i,key in ((9,'ibS'),(10,'ibN')):
     check_pulls('fw51'+key,(-149.547,registry[i]['localAnchor'][2]),registry[i]['normal'],key,
-                1.1515*9,.731 if i==9 else .615,3.688 if i==9 else 3.068,.431)
+                1.1515*9,.731 if i==9 else .615,3.688 if i==9 else 3.572,.431)
 check_pulls('fw50Innovation',(-128,116.16),(0,-1),'passage',3.078,.093,2.948,.244)
 p=mesh('fw50Innovation')
 for x in (-96,-72):

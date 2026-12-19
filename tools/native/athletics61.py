@@ -6,7 +6,7 @@ from campus55.form import Design
 def face(s,i,far):
     # Inner side of the walk opens onto the tier stairs. Never cap an aisle.
     box(s,'c1bfaf',-5.63,.955,0,3.08,1.91,14.91)
-    box(s,'a6a59f',-5.63,1.915,0,3.14,.04,14.94)
+    box(s,'96958f',-5.63,1.915,0,3.14,.04,14.94)
     box(s,'d4d1cc',1.36,1.993,0,10.99,.154,16.99)
     box(s,'aaaba8',5.94,6.387,0,.34,1.19,16.98)
     box(s,'233666',5.757,6.437,0,.033,.93,16.985)
@@ -41,18 +41,20 @@ def face(s,i,far):
     from wayfinding67 import logo,text
     for j in (-4.7,4.7):logo(a,j,6.438,-12.914,.527,True)
     text(a,0,6.437,-12.912,'DUKE KUNSHAN',3.041,.364)
-    if i==0:
-        # A06: raised G and the side-on G01 share one corner.
-        text(a,-6.974,2.221,-3.038,'G',.207,.232,'292d31')
-        side=Plane(s,0,-7.491,0,-1)
-        side(3.62,2.231,0,.368,.17,.025,'ede9e0')
-        text(side,3.62,2.231,.019,'G01',.294,.121,'263947')
-    if i==1:
-        text(a,6.984,2.219,-3.044,'E',.186,.23,'343738')
-        side=Plane(s,0,7.49,0,1)
-        for j in range(3):
-            side(-3.62+.94*j,2.226+j*.373,0,.348,.168,.023,'ede9e0')
-            text(side,-3.62+.94*j,2.226+j*.373,.018,'E0'+str(j+1),.265,.113,'273a42')
+    # A06 / A08. The letter is on the short, field-facing riser. The
+    # number turns the corner and sits above the lower of the two treads.
+    # -162 is the side of the light green E bank, not the dark green wing.
+    if i in (0,2):
+        letter='G' if i==0 else 'E'
+        sideSign=1 if i==0 else -1
+        front=Plane(s,-4.134,0,-1,0)
+        text(front,sideSign*7.214,2.228,.009,letter,.184,.206,'292d31')
+        side=Plane(s,0,sideSign*7.457,0,sideSign)
+        for j in range(1 if i==0 else 3):
+            u=(-3.879+.94*j)*sideSign
+            y=2.283+j*.373
+            side(u,y,0,.364,.141,.021,'e3e0d5')
+            text(side,u,y,.014,letter+'0'+str(j+1),.263,.092,'263947')
     if i in (0,2,3,5):
         z=-7.475 if i in (0,3) else 7.475
         for j in range(20):
@@ -66,7 +68,8 @@ def face(s,i,far):
                 box(s,'ebe5d2',x,top+.208,z,.132,.05,.159)
         s.reed('bdbcb2',(-4.107,3.091,z),(5.527,6.998,z),.09,6)
         s.reed('656c6a',(-4.062,2.866,z*1.026),(5.395,6.668,z*1.026),.038,6)
-    for j in range(4):tile(s,'858781',-5.424,1.94,(j-1.5)*3.73,2.22,.008)
+    for j in range(4):tile(s,'777970',-5.424,1.94,(j-1.5)*3.73,2.22,.008)
+    box(s,'817c72',5.684,5.811,0,.433,.158,16.986)
     # 0007–0008. Staining follows the tie holes and coping joints.
     for j in (-5,-3,1,4):
         u=j*1.277+.31
@@ -103,7 +106,11 @@ def floodlight(s,far):
         s.reed('89979d',(x,20.668,.156),(x+.494,20.411,-.151),.027,5)
         t=k*pi/4
         def at(r,h):return (r*cos(t),h,r*sin(t))
-        quad(s,'929895',[at(.186,.635),at(.182,.091),at(.576,.091),at(.549,.125)],both=True)
+        for sign in (-1,1):
+            def rib(r,h):return (r*cos(t)-sign*.018*sin(t),h,r*sin(t)+sign*.018*cos(t))
+            quad(s,'b0b5b0',[rib(.223,.712),rib(.231,.073),rib(.491,.073),rib(.491,.112)],both=True)
+        s.reed('c6c9c2',at(.226,.715),at(.49,.109),.017,5)
+        s.reed('91999b',at(.177,19.933),at(.808,20.459),.046,6)
         t1=t+pi/4
         quad(s,'889394',[at(.366,11.935),at(.829,11.935),(.829*cos(t1),11.935,.829*sin(t1)),
                            (.366*cos(t1),11.935,.366*sin(t1))],both=True)
@@ -120,7 +127,10 @@ def floodlight(s,far):
             s.disk('687376',*p(i,.063,.561),.041,.115,n=6)
     s.disk('a3a6a1',0,.035,0,.628,.062,n=16)
     box(s,'797e78',.86,12.187,0,.367,.43,.312)
-    box(s,'eeefe4',.26,1.568,0,.054,.923,.196)
+    box(s,'eeefe4',.255,1.568,0,.054,.923,.196)
+    for side in (-1,1):
+        s.reed('dfe2d9',(.252,2.029,.092*side),(.252,2.088,.039*side),.029,5)
+    s.reed('e0e4db',(.252,2.088,-.039),(.252,2.088,.039),.029,5)
 
 def start(s):
     # Lane one borders the turf. Opposite ends rotate about each glyph,
@@ -210,7 +220,10 @@ def hall(S,put,flat):
     s=S()
     a=Plane(s,380.3,-28,1,0)
     for u in (-16.94,-13.94,-10.94,-4.94,-1.94,1.06,4.06,7.06,10.06,13.06,16.06):
-        joints(a,u,.135,1.261,.466,13.374,1.218,'d8d5cc',16,1)
+        joints(a,u,.135,1.283,.531,13.374,1.314,'d8d5cc',16,1)
+        for side in (-1,1):
+            a(u+side*.268,6.789,1.318,.015,13.284,.941,'9b9a92')
+        a(u,13.083,1.414,.568,.097,1.123,'807f75')
         a(u,13.522,1.087,.593,.139,1.179,'cac5b7')
     a(0,13.343,1.128,35.54,.553,.648,'d2d0c6')
     for u in (-17.45,17.45):joints(a,u,0,1.47,1.1,17.6,1.36,'d8d5c6',19)

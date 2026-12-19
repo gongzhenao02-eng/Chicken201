@@ -20,6 +20,13 @@ function approach(x,z,dx,dz,no) {
   assert.equal(id,door.id,`blocked approach from ${x},${z}`);
   assert.equal(s.scene,door.scene);
 }
+assert.equal(data.iris.campus.fw49ArrivalSign,undefined);
+for(const [x,z] of [[-286.748,-12.819],[-288.28,1.543],[-304.05,6.178]]){
+  for(let i=-4;i<=4;i++)for(let j=-6;j<=6;j++)start(x+i*.09,z+j*.09);
+}
+assert.throws(()=>start(-281.1,-13.6),/obstructed start/);
+// Sample the north residence walk across its width, leaving clearance for the avatar.
+for(let j=-4;j<=4;j++)for(let i=0;i<=1356;i++)start(45.7+.1*i,-51.35+.315*j);
 const doors=data.doors.filter(t=>t.active);
 assert.equal(doors.length,66);
 for(const t of doors)approach(t.outside.east,-t.outside.north,-t.normal[0],-t.normal[1],t.no);

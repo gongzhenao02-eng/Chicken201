@@ -133,6 +133,10 @@ def wetland(S, low=False):
 
 def species(x,z,scale,index):
     """Return a photo-matched crown family from site geometry, never chance."""
+    # IMG_5082 shows upright, open crowns in the four raised wells.
+    # Select by measured centre before applying the general waterside zone.
+    from survey37 import WELLS
+    if (x,z) in WELLS:return 4
     # Willow is restricted to low, waterside ground. It no longer appears on
     # dormitory streets or on the observatory axis.
     if x < -135 and -112 < z < 96:

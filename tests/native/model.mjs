@@ -48,7 +48,8 @@ function paneParity(asset,source){
     addressPanes46(asset,bytes,pack.facades46.parts);
     assert.throws(()=>addressPanes46(asset,bytes.slice(0,-4),pack.facades46.parts),/Invalid pane/);
   }
-  let count=0;
+  let count=0,obsolete=0;
+  const oldDoor=asset.parser.json.nodes.find(n=>n.name==='SC | Main entry | recessed door glazing');
   asset.scene.traverse(node=>{
     if(!node.isMesh)return;
     const assoc=asset.parser.associations.get(node);
@@ -59,6 +60,14 @@ function paneParity(asset,source){
     const [name,kind,baked]=pack.finishes[spec.material];
     if(kind!==9||baked||name==='OC | clear pavilion glass')return;
     const {position,uv,uv1}=node.geometry.attributes;
+    // The unmodified reference contains the superseded door pane. It has
+    // no runtime UV stream. All surviving panes still need exact parity.
+    if(source && meshes===oldDoor.mesh){
+      assert.equal(name,'SC | clear doors');
+      assert.equal(primitives,0);
+      obsolete++;
+      return;
+    }
     const key=meshes+'/'+primitives;
     assert(uv&&uv1&&uv.count===position.count&&uv1.count===position.count,key);
     const bytes=[uv,uv1].map(a=>Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength));
@@ -66,6 +75,7 @@ function paneParity(asset,source){
     else assert.deepEqual(bytes,reference.get(key),key);
     count++;
   });
+  assert.equal(obsolete,source?1:0);
   assert.equal(count,pack.facades46.parts);
   if(!source)console.log('PASS facade streams, identical web and native addresses on',count,'primitives');
 }
@@ -104,7 +114,8 @@ async function inspect(path,source){
   for(const name of ['Curved steel arcade post','Curved steel arcade post.001',
       'SC | Plaza | timber seat ledges','CC | East plaza | small path lights',
       'SC | Plaza | expansion-joint paving','CC | East plaza | reflecting water',
-      'CC | East plaza | reflecting basin coping']){
+      'CC | East plaza | reflecting basin coping','SC | Main entry | recessed door frames',
+      'SC | Main entry | recessed door glazing','SC | Main entry | door pulls']){
     const nodes=asset.parser.json.nodes.filter(node=>node.name===name);
     assert.equal(nodes.length,1);
     assert.equal(nodes[0].mesh!==undefined,source);
@@ -114,8 +125,8 @@ async function inspect(path,source){
   const materials=doc.meshes[landing.mesh].primitives.map(p=>doc.materials[p.material].name);
   assert.equal(materials.some(m=>m.includes('gray granite pavers')),source);
   assert(materials.some(m=>m.includes('metal soffit'))&&materials.includes('SC | warm white strips'));
-  assert.equal(meshes,report.drawnPrimitives-(source?0:10));
-  assert.equal(triangles,report.drawnTriangles-(source?0:2716));
+  assert.equal(meshes,report.drawnPrimitives-(source?0:13));
+  assert.equal(triangles,report.drawnTriangles-(source?0:2716+156+20+120));
   assert.equal(failed,0);
   paneParity(asset,source);
   if(source)await verifyDistance(asset);

@@ -11,7 +11,7 @@ meta=data['vegetation38']
 
 counts=[len(flora['canopy'+str(i)]) for i in range(7)]
 assert counts==meta['crownCounts']
-assert counts==[799,198,4,269,475,19,18]
+assert counts==[799,194,4,269,479,19,18]
 assert counts[2]<20, 'flowering trees must be place-specific, not random scatter'
 
 # Willows stay in the photographed water district.
@@ -25,7 +25,10 @@ assert len(dome)>=20 and len(res)>=150
 assert not any(-270<x<-205 and 96<z<186 for x,_,z,*_ in flora['canopy1'])
 assert not any(32<x<272 and -245<z<-43 for x,_,z,*_ in flora['canopy1'])
 # 28 avenue trees and 14 broadleaf trees retired with the east plaza.
-assert counts[4]+28==503 and counts[0]+14==813
+# The four basin wells keep their original anchors, now upright rather than drooping.
+wells={(x,z) for x in (-216.65,-206.42) for z in (-46.65,-55.1)}
+assert wells<={(x,z) for x,_,z,*_ in flora['canopy4']}
+assert counts[4]+28-len(wells)==503 and counts[0]+14==813
 for name,rows in flora.items():
     if name.startswith(('canopy','fwFineTree','fwLime','fw50Wash','fw43Grille')):
         assert not any((126<x<381 and -10<z<24.4) or (211<x<221 and -51<z<=-10)

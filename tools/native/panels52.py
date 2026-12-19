@@ -92,9 +92,8 @@ def metadata():
 
 def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
     """A single recessed bank. Depth is outward from the wall datum."""
-    # IMG_4979. The manual and sliding leaves meet the same soffit.
-    # Keep the north entrance on its own survey.
-    if key=='ibS':h=top
+    # IMG_4979 / IMG_5019. Both banks run up to their respective soffits.
+    if key in ('ibS','ibN'):h=top
     panes=list(BANKS[key].spans(width,centre))
     add(centre,(top+base)/2,depth-.091,width+.045,top-base,.073,SEAL)
     add(centre,base+.008,depth+.033,width+.054,.037,.248,STEEL)
@@ -147,7 +146,7 @@ def fittings(add,key,width,base,h,depth,centre=0.):
         left=slide[0][0]
         width_s=sum(w for x,w in slide)
         m=left+width_s/2
-        add(m,h+.041,depth+.139,width_s+.046,.147,.159,SILVER)
+        add(m,h+.041,depth+.139,width_s+.046,.084 if key=='ibN' else .147,.159,SILVER)
         add(m,h-.049,depth+.137,width_s,.022,.123,SEAL)
         add(m,h+.03,depth+.237,.26,.066,.075,SEAL)
         add(m+.059,h+.031,depth+.279,.027,.011,.01,'73ae8c')

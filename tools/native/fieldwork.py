@@ -172,8 +172,11 @@ def grandstand(S,i,far):
                     mid=x+(h-.5)*.47
                     box(s,'655f56',mid-.237,top-.087,sign*7.975,.01,.155,1.05)
                     tile(s,'e3e1d6',mid-.203,top+.004,sign*7.975,.059,1.05)
-                    if i==1 and sign>0 and j in (2,3,5,8):
-                        tile(s,'d5d0c8',mid,top+.006,sign*(7.79+.064*(j%4)),.469,.147+h*.068)
+                    tile(s,'80796f',mid+.208,top+.003,sign*7.975,.037,1.05)
+                    if i==2 and sign<0 and j in (2,3,5,8):
+                        v=sign*(7.79+.064*(j%4))-.014*h
+                        tile(s,'c8c2b7',mid,top+.006,v,.469,.147+h*.068)
+                        box(s,'9a938a',mid-.244,top-.071,v,.006,.143,.146+h*.068)
         row=[]
         for q in range(24):
             white=(1<=j<=9 and 5<=q<19 and glyph[round((9-j)*.75)][(q-5)*5//14]=='1')
@@ -192,6 +195,7 @@ def grandstand(S,i,far):
             continue
         for q,c in enumerate(row):
             z=(q-11.5)*.6
+            if i==2 and q==0:z+=.033
             from precincts43 import shell
             shell(s,x-.218,y,z*.988,c,(i*137+j*43+q))
     return s
@@ -215,7 +219,7 @@ def shelter(S):
 def mast(S,far):
     s=S()
     s.disk('d6d8d1',0,11,0,.255,22,.129,n=10)
-    s.disk('8d9493',0,.44,0,.4,.88,n=8)
+    if far:s.disk('a4aba9',0,.061,0,.61,.076,n=10)
     from athletics61 import floodlight
     floodlight(s,far)
     for j in range(3):
@@ -223,7 +227,11 @@ def mast(S,far):
         if not far:
             for i in range(6):
                 x=(i-2.5)*.675
-                box(s,'b1b6b0',x,21+j*.69,.18,.59,.51,.34)
+                level=21+j*.69
+                for side in (-1,1):
+                    s.reed('4b5357',(x+side*.164,level,-.093),(x+side*.164,level-.182,.164),.023,5)
+                box(s,'596266',x,level,-.065,.467,.32,.125)
+                box(s,'b1b6b0',x,level,.18,.59,.51,.34)
                 box(s,'e9e7d5',x,21+j*.69,.37,.45,.39,.04)
     if not far:
         for side in (-1,1):box(s,'818e8e',side*.22,11.75,-.32,.042,17.5,.042)

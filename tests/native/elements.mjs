@@ -87,7 +87,8 @@ console.log('PASS Three.js seasonal batches, rain density, weather sequence, UTC
   for(const sight of [true,false,true]){
     draw({scene:'campus',data,sight,prefs:{quality:'high'}},{quiet:false},target,12,8,.14,.016,
         {air,mode:'neutral',wind:air.wind,scale:1.5},0,target,6.4);
-    assert.equal(hasTree('canopy1'),sight);
+    assert.equal(hasTree('canopy4'),sight);
+    assert.equal(hasTree('canopy1'),false);
     assert.equal(hasTree('fw50Wash'),sight);
     assert.equal(hasTree('fwLime'),false);
   }

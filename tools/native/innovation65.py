@@ -202,8 +202,9 @@ def back(S,put):
                                  (hi,TOP+1.06,z),(lo,TOP+1.06,z)])
             box(s,'769291',(lo+hi)/2,TOP+1.059,z,hi-lo,.017,.022)
             for x in (lo+.17,hi-.17):box(s,METAL,x,TOP+.089,z,.079,.178,.089)
-    box(s,'454848',-149.547,TOP+.009,115.03,9.64,.018,1.21)
-    for j in range(14):tile(s,'525555',-149.547,TOP+.02,114.48+j*.085,9.57,.016)
+    # Short flush grille at the threshold. Keep the bridge landing exposed.
+    box(s,'676b69',-149.547,TOP+.003,115.466,9.64,.006,.277)
+    for j in range(6):tile(s,'404646',-149.547,TOP+.007,115.36+j*.041,9.57,.012)
     # Coping and vertical granite joints on the exposed pond-facing ends.
     for x0,x1 in ((LEFT.x,BRIDGE.x-2.8),(BRIDGE.x+2.8,RIGHT.x)):
         n=round((x1-x0)/1.05)

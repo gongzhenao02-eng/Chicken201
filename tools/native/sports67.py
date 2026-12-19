@@ -118,10 +118,16 @@ def tennis(S,put):
             for n in range(14):
                 def at(v,y):
                     q=v/14
-                    return a.p(u+q*4,y,.028+.049*sin(v*2.37)*(1-y*.44)*(1-q)**2)
+                    edge=(1-abs(2*q-1))
+                    sag=.042*edge*sin(1.7*v+j)*max(0,1-y*.48)
+                    fold=.076*sin(v*1.97+y*1.58)*(1-edge)**2
+                    return a.p(u+q*4,y+sag,.091+fold)
                 quad(scrim,'295749',[at(n,.19),at(n+1,.19),at(n+1,2.073),at(n,2.073)],both=True)
             for h in (.21,1.997):
-                a.line('87a778',(u-.09,h,.039),(u+.097,h,.069),.012)
+                for n in range(8):
+                    def around(t):return (u+.096*cos(t),h,.096*sin(t))
+                    a.line('9da880',around(n*pi/4),around((n+1)*pi/4),.012,5)
+                a.line('9da880',(u,h,.096),(u+.136,h,.094),.012,5)
         paving(a,0,2.537,20,2.883,.054,1.442,.958,False,'b9b9b1')
         for u,w in ((-6,8),(5,10)) if j==1 else ((0,20),):
             a(u,.044,4.221,w,.076,.57,'665646')

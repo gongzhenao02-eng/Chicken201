@@ -715,10 +715,10 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             kind=3.;
         }else if(kind==33.){
             float sky41=smoothstep(.0,.87,face.y);
-            vec3 porcelain=mix(vec3(.641,.698,.682),vec3(.887,.866,.796),sky41);
+            vec3 porcelain=mix(vec3(.765,.795,.807),vec3(.963,.961,.952),sky41);
             float contact41=smoothstep(.0,.245,point.y);
             float strata53=sin(15.*point.y+1.75*point.x+1.2*point.z+5.*thread.r);
-            result=porcelain*(.825+.175*contact41+.086*thread.r+.014*strata53);
+            result=porcelain*(.812+.188*contact41+.054*thread.r+.009*strata53);
             result*=mix(vec3(.91,.957,1.),vec3(1.05,1.024,.972),clamp(.52+.52*face.x,0.,1.));
             result+=vec3(.018,.04,.003)*(1.-contact41);
             result*=.25+.75*contact53;

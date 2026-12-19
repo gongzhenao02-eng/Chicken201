@@ -146,10 +146,22 @@ def sports(s):
         box(s,SILVER,x+dx,1.534,-8.59,.099,2.61,.115)
         for h in (.262,2.802,1.323):
             box(s,SILVER,x+dx,h,-9.061,.087,.066,.969)
+    # Narrow header and transom above both pairs (not a second door).
     box(s,'535f64',x,2.847,-9.498,5.037,.091,.193)
+    for j in range(4):
+        u=x+(j-1.5)*1.193
+        box(s,'415360',u,3.268,-9.575,1.183,.781,.039)
+        box(s,'838b8c',u-.5965,3.268,-9.519,.036,.797,.057)
+    box(s,'596266',x,3.684,-9.482,4.973,.075,.113)
     box(s,'262e33',x,2.757,-9.346,4.963,.047,.065)
     # Recessed dark lobby visible between the two opened leaves.
-    box(s,'19262a',x+1.18,1.478,-9.513,2.283,2.53,.061)
+    # Recess the rear plane and return the two jambs into the entrance.
+    box(s,'162126',x+1.19,1.478,-10.55,2.364,2.641,.061)
+    for side in (-1,1):
+        box(s,'495157',x+1.1915+side*1.167,1.494,-10.04,.057,2.656,1.011)
+    box(s,'777c7d',x+1.19,.186,-10.04,2.322,.024,1.021)
+    box(s,'383c3e',x+1.19,2.811,-10.04,2.322,.063,1.021)
+    for j in range(40):tile(s,'242a2b',x+(j-19.5)*.131,.022,-8.78,.009,2.067)
     # F07. Two independent open leaves with metal perimeter frames,
     # paired handles and white discs on the side glass.
     for q in (-1,1):
@@ -164,7 +176,7 @@ def sports(s):
         s.reed('eaeadd',(u-.071,1.626,-8.942),(u+.071,1.626,-8.942),.074,12)
     for u in (2.735,):
         s.disk('afb5b5',x+u,.711,-8.542,.065,.999,n=10)
-        s.disk('4f5757',x+u,1.215,-8.542,.063,.038,n=10)
+        s.reed('424b4a',(x+u,1.191,-8.55),(x+u,1.229,-8.532),.063,10)
 
 def wdr(s):
     # 4127. Short white canopy at the door, spandrel above, left panel.

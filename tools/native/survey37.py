@@ -312,24 +312,36 @@ def basin(S,low):
         for j in range(8):
             box(s,'959791',x,.475,(j-3.5)*1.297,.426,.069,1.284)
         box(s,'636467',x,.33,0,.394,.04,10.35)
-    box(s,'b3b1a1',-4,.307,0,.277,.716,10.262)
+    # IMG_5012. Looking south, +X is on the viewer's left. The steps
+    # descend into the shallow gravel bed, beside three parallel stone ribs.
     for x in (-4,0,4):
-        for i in range(4):
-            z=-4.8+i*.59
-            if x==-4: # narrower descending flight to the left of the high spine
-                box(s,'656661',x+.818,.144-i*.047,z,1.612,.174,.585)
-            box(s,'bdb9a9',x-.81 if x==-4 else x,.025-i*.047,z,2.06 if x==-4 else 3.68,.36,.589)
-            box(s,'d0cfc2',x-.81 if x==-4 else x,.2-i*.047,z+.258,2.06 if x==-4 else 3.68,.028,.068)
-        for side in (-1,1):
-            for j in range(3):
-                dx=side*(1.57-j*.47)
-                h=.25-j*.058
-                box(s,'d0c8ae',x+dx,h-.19,1.27,.459,.38,7.71)
-                box(s,'756e61',x+dx,h-.024,1.27,.465,.04,7.71)
+        ridge=x+.258
+        box(s,'ada998',ridge,.052,0,.239,.373,10.312)
+        for k in range(9):
+            box(s,'c4bdac',ridge,.244,(k-4)*1.144,.242,.039,1.133)
+        for j in range(5):
+            top=(.075,.053,.031,.009,-.036)[j]
+            z=-4.909+j*.477
+            box(s,'aca79a',x+1.077,top-.128,z,1.393,.256,.472)
+            box(s,'ccc7b9',x+1.077,top-.011,z+.223,1.394,.025,.028)
+        for j in range(3):
+            u=x-1.457+j*.667
+            top=.125-.049*j
+            for k in range(6):
+                z=-4.294+k*1.718
+                box(s,'78746a',u,top-.154,z,.524,.264,1.711)
+                box(s,'beb9aa',u,top-.019,z,.533,.036,1.709)
+                if not low:
+                    for q in (-1,1):
+                        for t in range(5):
+                            box(s,'66645e',u+.263*q,top-.066-.021*(t%3),z-.656+.326*t,.012,.052,.059+.026*(t%2))
         if not low:
             rng=random.Random(137+x)
-            for i in range(115):
-                s.blob(rng.choice(['4b4946','6e7268','898578','505351']),(x+rng.uniform(-.4,.4),.056,rng.uniform(-2.5,5.1)),(.068,.04,.105),5,2)
+            for i in range(145):
+                u=x+rng.uniform(.477,1.682)
+                z=rng.uniform(-2.49,5.07)
+                s.blob(rng.choice(['524d47','776c5c','898578','605851']),
+                       (u,-.044+.018*sin(z*2.71),z),(.117,.061,.158),5,2)
     return s
 
 def rail(S):

@@ -173,8 +173,15 @@ def plate(S,label,low=False):
     band(-.443,.009,.886,.095,'31598e')
     if low:return s
     band(-.388,.034,.035,.043,'eff4fa')
+    # Preserve the paragraph layout without inventing illegible wording.
     for i in range(10):
-        band(-.378,.426+i*.048+.047*(i>=4),.716 if i not in (3,9) else .534,.012,'575d60')
+        y=.426+i*.048+.047*(i>=4)
+        if label!='LAKESHORE':
+            band(-.378,y,.716 if i not in (3,9) else .534,.012,'575d60')
+            continue
+        for j in range(17 if i not in (3,9) else 11):
+            width=.041 if i<4 else .031+.003*((i+2*j)%4)
+            band(-.378+j*.043,y,width,.016 if i<4 else .012,'535c5e')
     if label=='LAKESHORE':
         # Small vector strokes on the sloped sign face, independent of host fonts.
         glyphs=(  # 湖 滨 步 道. Each hex pair is one x,y point.
@@ -485,7 +492,7 @@ def install(S,objects,add,layout,data):
     for z in (5.39,9.93):
         place('Rail',side(z,1.881),z,a+pi*.5,.942)
     for z in (22.36,35.04):place('Green',side(z,.708),z,a,.865)
-    place('Lakeshore',side(21.86,1.226),21.86,a)
+    place('Lakeshore',side(21.86,1.037),21.86,a)
     # 4061-4067. The long seat wall stops on both sides of the passage.
     # The local glass surface is z=54.2 and the seat faces north.
     for left,n in [(-228.28,4),(-207.1,4)]:

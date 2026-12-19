@@ -9,7 +9,13 @@ import numpy as np
 pack=Path('build/native/public')
 d=json.loads((pack/'campus.json').read_text())
 stats=d['facades46']
-assert stats['parts']==235 and len(stats['groups'])==26
+# One bank of recessed glazing was retired behind the sports hall doors.
+assert stats['parts']==234 and len(stats['groups'])==26
+with (pack.parent/'app/campus.bin').open('rb') as source:
+    size,=struct.unpack_from('<I',source.read(20),12)
+    scene=json.loads(source.read(size))
+    old,=[p for p in scene['nodes'] if p.get('name')=='SC | Main entry | recessed door glazing']
+    assert 'mesh' not in old
 records=list(csv.DictReader((pack.parent/'facades46.csv').open(encoding='utf-8-sig')))
 assert len(records)==sum(stats['faces'].values())
 assert sum(stats['groups'].values())==len(records)-stats['faces']['return']
