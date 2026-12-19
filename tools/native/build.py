@@ -321,6 +321,11 @@ print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rul
 # intercepts authentication, API responses, profile or community requests.
 inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','surface.mjs']]
 inputs += [web/name for name in ('site.mjs','landmarks.mjs','pack/landmarks.bin')]
+# The AB tour belongs to the local Web client. Keep it outside the shared
+# simulation revision, but hash the complete room into the offline install.
+inputs += [web/'ab'/name for name in (
+    'academic.glb','grounds.jpg','welcome.jpg','guide.css','LICENSE-flag-icons.txt',
+    'appearance.mjs','building.mjs','floor.mjs','guide.mjs','paths.mjs','places.mjs','plan.mjs')]
 inputs += sorted((web/'gallery').glob('*.webp'))
 inputs += sorted(p for p in (web/'npc-director').rglob('*') if p.is_file() and p.suffix in ('.html','.css','.mjs','.glb','.json'))
 inputs += [web/'pack'/'npc-defaults.json']

@@ -5,6 +5,7 @@ type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
 type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
 export class Motion {
   private returnVia:SideExit|null=null;
+  ab?:ReturnType<typeof import('./ab/building.mjs').installAB>;
   pendingSites=false;
   fair=true;
   // Toggling stalls must not strand a player inside a counter. Network
@@ -35,10 +36,12 @@ export class Motion {
     }
   }
   world(x:number,y:number,scene=this.scene){
+    if(scene==='academic-building'&&this.ab)return this.ab.world(x,y);
     const [u,v,e,s]=this.data.anchor,k=this.data.meterScale;
     return scene==='campus'?[(x-u)/k+e,(y-v)/k+s]:[x/k,y/k];
   }
   clear(x:number,y:number,scene=this.scene,network=false){
+    if(scene==='academic-building'&&this.ab)return !!this.ab.atGame(x,y,this.ab.active()?this.travel.floor:0);
     const m=this.data.scenes[scene];
     if(!m||!Number.isFinite(x+y)||x<0||y<0||x>m.w-1||y>m.h-1)return false;
     if(scene==='campus'&&(x>this.data.bounds[0]||y>this.data.bounds[1]))return false;
@@ -52,12 +55,13 @@ export class Motion {
     return !!(grid[i>>3]&(1<<(i&7)));
   }
   nearest(){
+    if(this.ab?.active()&&this.travel.floor>1)return '';
     let best='',distance=Infinity;
     for(const t of this.nearby.get(this.scene)??[]){
       if(!this.fair&&t.kind==="CLUB")continue;
       if(t.silent&&!t.live)continue;
       const dx=(t.live?.x??t.x)-this.x,dy=(t.live?.y??t.y)-this.y;
-      const r=dx*dx+dy*dy,limit=t.kind==='CAT'?this.data.motion.cat:this.data.motion.reach;
+      const r=dx*dx+dy*dy,limit=this.ab?.active()?this.data.meterScale*2.36:t.kind==='CAT'?this.data.motion.cat:this.data.motion.reach;
       if(t.kind==='CAT' && r<=limit*limit && ![.2,.4,.6,.8].every(f=>this.clear(this.x+dx*f,this.y+dy*f)))continue;
       if(r<distance&&r<=limit*limit){
         best=t.id;distance=r;
@@ -84,6 +88,7 @@ export class Motion {
     this.running=run;
     const speed=(rate||(this.stroll?this.data.meterScale*this.data.cast.gaits[run?"run":"walk"]:(run?c.run:c.walk)))/c.hz, n=Math.ceil(speed/c.substep);
     const dx=ax*speed/Math.max(1,length)/n,dy=ay*speed/Math.max(1,length)/n;
+    if(this.ab?.active())return this.ab.advance(dx*n,dy*n,assist);
     // Guided walks also suppress portals but use the local landmark paths.
     const outside=this.scene==='campus',online=network&&!assist;
     for(let i=0;i<n;i++){

@@ -2,6 +2,7 @@
 // Only input bits cross the wire. Resolve collisions through Motion's substeps.
 export const JUMP=1,DASH=2,HALT=4;
 export class Travel {
+  localPlatform?:(x:number,y:number,scene:string)=>number|null;
   vx=0;vz=0;height=0;vertical=0;dash=0;cooldown=0;land=0;buffer=0;floor=0;
   queued=0;config:any;scale:number;origin:any;
   constructor(data){
@@ -18,7 +19,7 @@ export class Travel {
   reset(){this.stop();this.restore();}
   get moving(){return !!(this.vx||this.vz);}
   platform(x:number,y:number,scene:string){
-    if(scene!=='campus')return 0;
+    if(scene!=='campus')return this.localPlatform?.(x,y,scene)??0;
     const a=(x-this.origin.x)/this.scale,b=(y-this.origin.y)/this.scale;
     if(a>0||a< -5||b>0||b< -12)return 0;
     let top=0;
@@ -40,7 +41,7 @@ export class Travel {
     }else if(this.buffer)this.buffer--;
     const len=Math.hypot(x,z);
     if((bits&DASH)&&!this.cooldown&&len>0){
-      const burst=stroll?c.dashSpeed:s.data.motion.run/this.scale;
+      const burst=s.ab?.active()?6.1:stroll?c.dashSpeed:s.data.motion.run/this.scale;
       this.dash=c.dashTicks;this.cooldown=c.cooldown;
       this.vx=x*burst/len;this.vz=z*burst/len;
     }
@@ -50,7 +51,8 @@ export class Travel {
       const cap=s.data.cast.gaits.run,current=Math.hypot(this.vx,this.vz);
       if(stroll&&current>cap){this.vx*=cap/current;this.vz*=cap/current;}
       const pace=run?'run':'walk';
-      const speed=(stroll?s.data.cast.gaits[pace]:s.data.motion[pace]/this.scale)/Math.max(1,len);
+      const indoors=s.ab?.active();
+      const speed=(indoors?(stroll?(run?3.68:1.86):(run?5:3.54)):stroll?s.data.cast.gaits[pace]:s.data.motion[pace]/this.scale)/Math.max(1,len);
       const dx=x*speed-this.vx,dz=z*speed-this.vz;
       const rate=!grounded?c.airControl:!len?c.stop:this.vx*x+this.vz*z<0?c.turn:c.accel;
       const weight=stroll?Math.min(1,rate/hz/Math.max(1e-9,Math.hypot(dx,dz))):1;

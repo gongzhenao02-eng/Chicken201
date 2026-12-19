@@ -4,9 +4,11 @@ const presets=[.532,1.53,.79,.307,.255];
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(x,hi));
 export class Orbit {
+  inAB=false;
   yaw=0;goal=0;tilt=0;pitch=0;
   drag(dx:number,dy:number,width:number,height:number,view:number){
     this.goal=wrap(this.goal-Math.PI*dx/Math.max(1,Math.min(width,height*1.65)));
+    if(this.inAB){this.pitch=clamp(this.pitch-dy*2.32/Math.max(1,height),-1.369,1.235);return;}
     const base=presets[view];
     this.pitch=clamp(this.pitch-dy*1.25/Math.max(1,height),(view===4?.075:.24)-base,(view===4?1.26:1.53)-base);
   }

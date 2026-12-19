@@ -186,5 +186,5 @@ export function router(data,graph=data.nav){
     }
     return {points:line,via,cost:cost[from.at],all,goal,transfers};
   }
-  return {plan};
+  return {plan:(s,id)=>s.ab?s.ab.plan(id,plan):plan(s,id)};
 }
