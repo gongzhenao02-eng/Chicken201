@@ -134,7 +134,9 @@ def pools(s,water,light):
         if SIDE<u+.0001<17.1 or 38.28<u+.0001<71.04:
             edge(s,p-.42,u,q-.42,v,.012,.623,.311,'bbb9ad')
         # The pool edge has no concrete lip above the water line.
-        edge(s,OUT,u,OUT,v,.042,.553,.044,'79766c')
+        edge(s,OUT,u,OUT,v,.042,.553,.044,'84817a')
+        edge(s,OUT+.023,u,OUT+.023,v,.047,.134,.008,'494a47')
+        edge(s,OUT+.027,u,OUT+.027,v,.548,.024,.009,'424749')
         edge(s,OUT,u,OUT,v,.572,.037,.049,'a19d90')
         edge(s,OUT+.168,u,OUT+.168,v,.034,.009,.298,'2c3437')
         if not light:
@@ -180,6 +182,12 @@ def flight(s,x,z,wide,depth,south=False):
         centre=0. if south else -.0175*i
         rect(centre,top/2,v,width,top,depth-.004,'aba99f')
         rect(centre,top-.021,v,width+.021,.044,depth+.013,STONE)
+        # Photographs 4960 and 4965 show a broad granite lip with two
+        # fine anti-slip grooves. Align the riser joints with the pavers.
+        for offset in (.071,.094):
+            rect(centre,top+.003,v+depth*.5-offset,width,.005,.009,'625e57')
+        for j in range(1,round(width/1.23)):
+            rect(centre+width*(j/round(width/1.23)-.5),top+.073,i*depth+.006,.011,.105,.018,'706e69')
         rect(centre,top+.149,i*depth+.008,width,.025,.036,'d3cec2')
         rect(centre,top+.122,i*depth+.003,width,.02,.015,'595a56')
         for j in range(-4,5):
@@ -391,6 +399,8 @@ def install(S,objects,add,layout,data):
     conference48.install(S,put,flat,data)
     import survey56
     survey56.install(S,put,objects,flat,data)
+    import exterior59
+    exterior59.install(S,put,flat,data)
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)
     s=S();spiders(s);put('fw47Clamps',s,-72,8)
     s=S();display(s);put('fw47Board',s,-63,77)

@@ -13,9 +13,14 @@ vec3 court47(vec3 p,vec3 eye,vec2 uv,float night){
     vec3 sky=mix(vec3(.215,.282,.299),vec3(.348,.475,.541),smoothstep(-75.,-59.,p.x))*(1.-.82*night);
     vec3 surface=sky;
     if(live47){
-        vec2 q=uv+bend*(.000155+.0012*rain47)*rim;
+        float wind=.57+.31*sin(p.z*.71+p.x*1.63-t*.62);
+        bend+=vec2(.18,.33)*sin(p.z*29.3+p.x*9.+t*1.8);
+        vec2 q=uv+bend*(.00024+wind*.00043+.0012*rain47)*rim;
         vec3 reflected=texture(mirror47,clamp(q,vec2(.002),vec2(.998))).rgb;
-        surface=mix(bottom,reflected*vec3(.737,.79,.792),.425+.49*f);
+        surface=mix(bottom,reflected*vec3(.872,.912,.921),.491+.455*f);
     }
-    return mix(surface*.67,surface,rim)+vec3(.013,.019,.023)*(1.-rim);
+    float wall=max(0.,-59.16-p.x);
+    float capillary=sin(63.*wall+1.8*sin(p.z*4.8+t*.7)-1.25*t);
+    surface+=vec3(.059,.056,.051)*smoothstep(.71,.97,capillary)*(1.-smoothstep(.01,.34,wall))*(1.-night);
+    return mix(surface*.62,surface,rim)+vec3(.013,.019,.023)*(1.-rim);
 }

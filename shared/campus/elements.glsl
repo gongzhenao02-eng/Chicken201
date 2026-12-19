@@ -453,6 +453,21 @@ vec3 water28(vec3 p,float depth,float px){
         float side33=min(abs(q.y-93.),abs(q.y-109.5));
         c*=.63+.37*smoothstep(.0,1.77,side33);
     }
+    // 4967, 5008–5015. Water between the limestone spits is much
+    // shallower than the pool. Distances use the same plane as fwWeir.
+    if(q.x> -196. && q.x< -65. && q.y>91. && q.y<113.){
+        float bank59=min(abs(q.y-93.),abs(q.y-109.5));
+        float crest59=sin(q.x*5.2+q.y*17.+2.2*t+4.1*a.g);
+        c=mix(c,vec3(.15,.18,.145)*(1.-.76*cap28.w),.26*horizon45);
+        c*=.66+.34*smoothstep(.0,1.45,bank59);
+        vec2 loc59=abs(q-vec2(-126.,98.2));
+        if(loc59.x<6.22 && loc59.y<5.22){
+            float sep59=abs(fract((q.x+126.)*.25)-.5)*4.;
+            c=mix(c,vec3(.254,.245,.186)*(1.-.76*cap28.w),.25+.26*horizon45);
+            c*=.56+.44*smoothstep(.19,.68,sep59);
+            c+=vec3(.072,.068,.052)*smoothstep(.77,.97,crest59)*fade*(1.-cap28.w);
+        }
+    }
     float night=cap28.w;
     vec3 flash=mix(vec3(.868,.97,1.),vec3(1.,.733,.329),rim28.w);
     // Broken points of light sit on the wave normals rather than in screen space.
@@ -585,6 +600,13 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     vec3 mirror=reflected46(p,ray,court50?.0:near46*.46);
     float fidelity=(1.-smoothstep(.061,.269,px))*(1.-smoothstep(64.,131.,depthJade));
     if(era28.z==0.)mirror=projected46(p,n,ray,mirror,fidelity);
+    // Cloud banks read continuously across mullions. The slight shift
+    // is stable per pane, not screen space. Avoid a second reflection pass.
+    float sky59=smoothstep(-.018,.36,ray.y+.0014*(address.y-15.));
+    float veil59=.5+.5*sin(9.*ray.x+ray.z*6.+sin(ray.y*14.+ray.z*4.));
+    vec3 overcast59=mix(vec3(.72,.77,.82),vec3(.44,.605,.736),sky59);
+    overcast59+=vec3(.12,.107,.083)*veil59;
+    mirror=mix(mirror,overcast59,sky59*(.34+.22*cloud28.x)*(1.-night));
     vec3 iron=mix(vec3(.112,.164,.207),dye*.54,.26);
     vec3 film=mirror*vec3(.939,.982,1.)+vec3(.003,.011,.019);
     // West court mirror and recessed lobbies. Oblique walls carry their
@@ -712,6 +734,18 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         vec3 entry48=mix(iron,vec3(.108,.12,.126),vestibule48*.71);
         entry48*=1.-.68*night;
         entry48+=vec3(.338,.231,.128)*vestibule48*night*(.4+.293*h48);
+        // The arcade glass is under the soffit. Darken the head, keep
+        // the silver mullions real, and project its opposite bank lower.
+        bool ib59=p.x> -141. && p.x< -67. && p.z>115.1 && p.z<117.1;
+        if(ib59 && p.y<4.7){
+            float u59=p.x+.61*view46.x/max(.23,incidence);
+            float roller59=smoothstep(2.91,2.97,p.y+.46*view46.y/max(.24,incidence));
+            float post59=1.-smoothstep(.018,.06+px,abs(fract((u59-.51)*.31)-.5));
+            entry48=mix(vec3(.043,.064,.063),vec3(.265,.258,.221),roller59*.73);
+            entry48*=1.-post59*.47;
+            entry48+=vec3(.13,.161,.147)*smoothstep(-.02,.045,ray.y);
+            entry48*=1.-.68*night;
+        }
         return mix(entry48,film,.37+.43*fresnel-shade48);
     }
     vec2 tag=floor((address+.25)*.5);
@@ -736,6 +770,12 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         if((abs(axis.x)>abs(axis.y)?axis.x:axis.y)<0.)axis=-axis;
         vec2 slope=vec2(dot(view46.xz,axis),view46.y)/max(.39,incidence);
         vec2 q=uv+slope*min(vec2(.42),vec2(.46)/max(metres,vec2(.09)));
+        // Recessed side reveals in metres. Intersect the inner jamb,
+        // lintel or sill before the plane carrying the blind. Keep the
+        // effect continuous when a row is viewed from either direction.
+        vec2 hit59=mix(uv,1.-uv,step(vec2(0.),slope))*metres/max(abs(slope),vec2(.001));
+        float run59=min(hit59.x,hit59.y);
+        float jamb59=(1.-smoothstep(.13,.23+px,run59))*near46;
         float ceiling=smoothstep(.72,.95,q.y);
         float foot=1.-smoothstep(.02,.23,q.y);
         float room=1.-smoothstep(.28,.62,abs(q.x-.46));
@@ -758,7 +798,18 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
             rear+=vec3(.186,.241,.257)*ledge;
         }
         rear=mix(rear,vec3(.52,.524,.476)*(.891+.084*cos(34.*q.x)),.53*blind);
-        backing=mix(backing,rear,near46*(door?.8:.614));
+        float shelf59=step(hit59.y,hit59.x)*step(slope.y,0.);
+        vec3 stone59=mix(vec3(.115,.127,.132),vec3(.355,.353,.324),shelf59);
+        rear=mix(rear,stone59*(.67+run59),.86*jamb59);
+        if(home && metres.y>1.45 && p.y>4.21){
+            // Varied blind drops and light catching the sill behind the glass.
+            float hem59=.84-.65*smoothstep(.16,.87,seed);
+            float drop59=smoothstep(hem59-.01,hem59+.01+px,q.y);
+            float pleat59=.89+.09*sin(61.*q.x+.5*sin(4.*q.y));
+            rear=mix(rear,vec3(.57,.548,.497)*pleat59,drop59*near46*.78*(1.-jamb59));
+            rear*=1.-.21*(1.-smoothstep(.002,.01+px,abs(q.y-hem59)));
+        }
+        backing=mix(backing,rear,near46*(door?.8:.76));
         vec3 amber=mix(vec3(.72,.502,.303),vec3(1.,.846,.609),ceiling*.42+room*.49);
         float luminaire=trim28(q.y-.828,.011)*trim28(q.x-.46,.269)*near46;
         interior=lamp*(.56+.44*reveal);
@@ -833,6 +884,13 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         if(p.y<4.151 && (lobby47>.5 || (turn47 && abs(p.x+74.61)<2.15))){
             shade47=mix(vec3(.052,.077,.082),shade47,.62);
         }
+        // 4958 / 4961. One continuous sky over the bowed facade.
+        // Keep a distinct dark reflected horizon down at the waterline.
+        float haze59=smoothstep(-.024,.255,ray.y);
+        float cut59=smoothstep(4.1,6.9,p.y)*(1.-smoothstep(16.1,19.4,p.y));
+        vec3 skyArc59=mix(vec3(.26,.295,.294),overcast59,haze59);
+        float seams59=smoothstep(.0,.048+px,edge48);
+        shade47=mix(shade47,skyArc59,(.13+.35*cut59)*seams59*(1.-.35*fresnel));
         colour=mix(shade47,colour,.835*night);
     }
     return colour;

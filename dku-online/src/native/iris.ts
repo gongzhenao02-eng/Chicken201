@@ -375,7 +375,24 @@ export async function court(world,data,outdoor){
     const materials=new Map();
     for(const [key,id] of Object.entries(data.relief36)){
       if(!materials.has(id))materials.set(id,finishes.relief(id));
-      batches[key].material=materials.get(id);
+      if(key==='fw59Glass'){
+        const pane=new T.ShaderMaterial({
+          transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+          vertexShader:`varying vec3 ray;
+            void main(){
+              vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+              ray=cameraPosition-p.xyz;
+              gl_Position=projectionMatrix*viewMatrix*p;
+            }`,
+          fragmentShader:`varying vec3 ray;
+            void main(){
+              float rim=pow(1.-abs(normalize(ray).z),3.);
+              gl_FragColor=vec4(mix(vec3(.29,.44,.43),vec3(.69,.78,.81),rim),.082+.22*rim);
+            }`
+        });
+        pane.forceSinglePass=true;
+        batches[key].material=pane;
+      }else batches[key].material=materials.get(id);
     }
   };
   draw.retire=(keys,omit)=>{

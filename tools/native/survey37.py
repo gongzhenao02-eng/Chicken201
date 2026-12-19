@@ -320,10 +320,10 @@ def rail(S):
     s=S()
     for i in range(4):
         x=(i-1.5)*1.5
-        box(s,'657579',x,.52,0,.053,1.04,.051)
+        s.disk('848e8d',x,.542,0,.024,.924,n=9)
         box(s,'aab8b5',x,.075,0,.121,.11,.121)
         for y in (.19,.76):box(s,'c3cac6',x,y,0,.149,.047,.064)
-    for y in (.095,1.027):box(s,'a4bcbf',0,y,0,6,.034,.032)
+    box(s,'536867',0,.125,-.033,6,.022,.021)
     return s
 
 def tree_well(S,low=False):
