@@ -491,10 +491,19 @@ vec3 water28(vec3 p,float depth,float px){
     float night=cap28.w;
     vec3 flash=mix(vec3(.868,.97,1.),vec3(1.,.733,.329),rim28.w);
     // Broken points of light sit on the wave normals rather than in screen space.
-    float sparks33=smoothstep(.81,.964,sin(q.y*19.+a.b*15.+1.69*t)*cos(q.x*6.+b.g*17.-t));
+    // Broken glints on the moving surface. A regular sine product produced
+    // a rectangular grid of white dots, especially across E03 and E11.
+    float glintField=proceduralTexture56(q*.371+vec2(.011,-.017)*t).r;
+    float sparks33=smoothstep(.672,.873,glintField+.12*a.b+.042*swell);
     float beam=pow(max(0.,dot(normalize(ray.xz+vec2(.0001)),normalize(sun.xz))),37.);
     c=mix(c,vec3(dot(c,vec3(.26,.65,.09))),.217*lee64);
-    c+=flash*(1.-.42*lee64)*sparks33*(.032+beam*.29)*fade*(1.-.69*cloud28.x);
+    c+=flash*(1.-.42*lee64)*sparks33*(.016+beam*.138)*fade*(1.-.69*cloud28.x);
+    if(q.x> -238. && q.x< -148. && q.y> -87. && q.y<112.){
+        float value=dot(c,vec3(.26,.64,.10));
+        float still=smoothstep(.05,.67,lee64);
+        c=mix(c,vec3(value)*vec3(.958,.994,1.017),.45+.17*still);
+        c*=.846+.114*still;
+    }
     c+=flash*.32*abs(touch);
     c+=flash*pow(beam,1.5)*(.016+.32*rim28.w)*(.36+max(.0,swell)*.64);
     if(era28.y==3.)c=mix(c,vec3(.61,.761,.907),.17*(1.-night));
@@ -521,7 +530,7 @@ vec3 water28(vec3 p,float depth,float px){
         float flecks45=smoothstep(.57,.71,a.g*.81+b.r+.12*rip45);
         c+=flash*fade*flecks45*.114;
     }
-    if(abs(q.x+224.)<7.8 && (abs(q.y+37.)<6. || abs(q.y+5.)<6.)){
+    if(era28.y==1. && abs(q.x+224.)<7.8 && (abs(q.y+37.)<6. || abs(q.y+5.)<6.)){
         bool north45=q.y< -20.;
         float breakup45=a.g+.28*rip45+b.r;
         c=sedge45(c,q,ray,north45?vec2(-226.73,-36.42):vec2(-224.85,-4.98),
@@ -636,6 +645,11 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     vec3 overcast59=mix(vec3(.72,.77,.82),vec3(.44,.605,.736),sky59);
     overcast59+=vec3(.12,.107,.083)*veil59;
     mirror=mix(mirror,overcast59,sky59*(.34+.22*cloud28.x)*(1.-night));
+    if(p.x< -236. && p.x> -289. && p.z> -24. && p.z<6. && abs(n.y)<.16){
+        vec3 grey=vec3(dot(mirror,vec3(.25,.64,.11)));
+        mirror=mix(mirror,grey*vec3(.94,.985,1.05),.61);
+        mirror*=1.-.24*smoothstep(3.86,13.,p.y);
+    }
     // D13. The north podium has a second row of supports behind the
     // glass. Reproject it with eye movement, leaving the real fins in front.
     if(abs(p.z-28.3225)<.06 && abs(p.x-83.)<33. && p.y<8.84 && abs(n.z)>.9){
@@ -792,18 +806,70 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
             float u50=abs(fract((p.z-49.1)/3.997111+.5)-.5);
             float v50=fract((p.y-.43)/6.415);
             float shade50=smoothstep(.744,.942,v50)*.346+smoothstep(.327,.442,u50)*.22;
-            mix50*=1.-shade50*.774;
+            float ground=1.-smoothstep(3.94,6.68,p.y);
+            float recess=1.-smoothstep(1.41,1.72,abs(p.z-49.1));
+            vec3 silver=vec3(dot(mix50,vec3(.25,.62,.13)));
+            mix50=mix(mix50,silver,.51);
+            float joint=1.-smoothstep(.023,.034+px,abs(mod(u49+slope49.x*2.,1.73)-.865));
+            float head=1.-smoothstep(.026,.058+px,abs(p.y+2.*slope49.y-4.42));
+            mix50*=(1.-shade50*.822)*(1.-ground*.36)*(1.-.44*recess);
+            mix50+=vec3(.172,.183,.179)*max(joint,head)*near46*(1.-night);
         }
         return mix50;
     }
-    bool upper47=abs(p.x+72.05)<.114 && abs(p.z+20.90)<11.47 && p.y<4.13;
-    bool small47=abs(p.x+73.46)<1.83 && p.z>29.4 && p.z<43.1 && p.y<3.62;
-    if(upper47||small47){
-        float along47=p.z;
-        float glow47=1.-smoothstep(.12,.28,abs(p.y-3.37)+.35*abs(sin(3.24*along47)));
-        vec3 room47=mix(vec3(.044,.074,.077),vec3(.164,.126,.082),night);
-        room47+=vec3(.47,.32,.178)*glow47*(night+.087);
-        return mix(room47,film,.205+.302*fresnel);
+    // 4959/4962. Use one background across all the lights, including
+    // the baked panels, with an independently moving inner column line.
+    if(p.x> -76.15 && p.x< -67.9 && p.z> -55.3 && p.z<71.04 && abs(n.x)>.85){
+        bool porch=abs(p.x+72.05)<.16 && abs(p.z+20.90)<11.47 && p.y<4.13;
+        bool door=abs(p.z-34.90)<1.56 && p.y<3.62;
+        vec2 behind=p.zy+view46.zy*(1.42/max(.22,abs(view46.x)));
+        float colDist=abs(mod(behind.x-32.19+4.155,8.31)-4.155);
+        float column=1.-smoothstep(.226,.248+px,colDist);
+        float low=1.-smoothstep(4.58,5.06,p.y);
+        float shadow=smoothstep(14.8,19.47,p.y);
+        float reflectSky=smoothstep(.018,.184,ray.y);
+        vec3 neutral=vec3(dot(film,vec3(.27,.62,.11)));
+        vec3 outside=mix(film,neutral,.54);
+        outside=mix(outside,vec3(.776,.806,.822)*(1.-night*.88),.35*reflectSky);
+        vec3 inside=mix(vec3(.067,.088,.092),vec3(.358,.385,.399),1.-low);
+        inside+=column*vec3(.431,.416,.383)*(.96-colDist*.13);
+        float ceiling=abs(mod(behind.y+.703,4.93)-4.41);
+        float lamp=(1.-smoothstep(.021,.049+px,ceiling))*smoothstep(.42,.65,colDist);
+        inside=inside*(1.-.73*night)+vec3(.63,.58,.473)*lamp*(.42+.54*night);
+        // Reach across the quad, skipping the facade at the ray origin.
+        // Use the campus height field, keeping the same tree and roof
+        // silhouettes visible from either end of the reflecting pool.
+        if(near46>.01 && ray.y<.39 && era28.z==0.){
+            float seen=0.;
+            for(int j=0;j<6;j++){
+                float t=16.+float(j)*(7.+2.2*float(j));
+                vec3 q=p+ray*t;
+                vec2 heights=bank28(q.xz,.27+.17*float(j)).rg*32.;
+                float tree=smoothstep(.02,.44,heights.y-max(.34,q.y));
+                float wall=smoothstep(.0,.31,heights.x-max(.34,q.y));
+                float signal=(1.-seen)*max(tree,wall)*smoothstep(-.28,.2,q.y);
+                float axis=abs(ray.z)>abs(ray.x)?q.x:q.z;
+                float joint=smoothstep(.394,.46,abs(fract(axis/3.87)-.5));
+                float floorBand=smoothstep(.32,.452,abs(fract(q.y/4.16)-.5));
+                vec3 facade=mix(vec3(.127,.156,.161),vec3(.453,.473,.466),max(joint,floorBand));
+                vec3 leaves=vec3(.096,.126,.099)*(.82+.54*noise56(q.xy*2.));
+                outside=mix(outside,mix(facade,leaves,tree)*(1.-.69*night),.84*signal*near46);
+                seen+=signal;
+            }
+        }
+        float weight=porch||door?.46:.54+.135*reflectSky;
+        vec3 glazing=mix(inside,outside,mix(weight,.892,fresnel));
+        float upper=smoothstep(7.84,7.93,p.y)*(1.-smoothstep(15.4,15.52,p.y));
+        vec2 dotUV=p.zy*vec2(14.6,23.7);
+        dotUV.x+=.5*mod(floor(dotUV.y),2.);
+        float dotShape=1.-smoothstep(.164,.295,length(fract(dotUV)-.5));
+        float cover=mix(dotShape,.164,smoothstep(.008,.029,px));
+        glazing=mix(glazing,vec3(.86,.867,.844)*(1.-.86*night),upper*cover);
+        float headBand=smoothstep(13.,15.76,p.y);
+        glazing*=1.-.51*shadow-.18*low-.11*headBand;
+        glazing+=vec3(.043,.037,.027)*upper*reflectSky;
+        if(porch||door)glazing*=.74;
+        return glazing;
     }
     // V48. The low iron glass at the lake has a dark, continuous rear
     // plane. Retain the projection in world space; the secondary ceiling
@@ -976,38 +1042,5 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     colour*=1.-(.24*shadow+.18*head)*near46;
     colour=mix(colour,vec3(.067,.099,.117),seal*.84*near46);
     colour+=vec3(.203,.216,.211)*bevelLight*bevel*near46*(1.-.59*night);
-    // East atrium. Preserve the lobby behind the ceramic frit and bowed return.
-    // Fade the sub-centimetre ink above its Nyquist limit, retaining coverage.
-    bool arc47=p.x> -76.15 && p.x< -67.9 && p.z> -55.36 && p.z<71.27;
-    bool turn47=p.z>71.036 && p.z<71.89 && p.x> -84.8 && p.x< -68.;
-    if(arc47||turn47){
-        float sill47=smoothstep(4.6,11.4,p.y);
-        float crown47=smoothstep(16.1,19.5,p.y);
-        vec3 neutral47=vec3(dot(colour,vec3(.23,.61,.16)));
-        vec3 cool47=mix(colour,neutral47,.27)*vec3(.917,.952,.972);
-        vec3 shade47=mix(vec3(.135,.194,.211),cool47,.776+.099*sill47-.241*crown47);
-        shade47=mix(shade47,backing*.86+vec3(.12,.138,.147),.33*(1.-sill47));
-        float vertical47=fract((p.z+55.23)/1.661);
-        float stud47=(1.-smoothstep(.026,.043+px,abs(vertical47-.49)))*near46;
-        shade47*=1.-.042*stud47;
-        vec2 cell47=vec2((turn47?p.x:p.z)*14.6,p.y*23.7);
-        cell47.x+=.5*mod(floor(cell47.y),2.);
-        float ink47=(1.-smoothstep(.122,.293,length(fract(cell47)-.5)));
-        float weave47=mix(.13,ink47,1.-smoothstep(.006,.027,px));
-        float band47=smoothstep(7.86,7.92,p.y)*(1.-smoothstep(15.35,15.42,p.y));
-        shade47=mix(shade47,vec3(.81,.84,.823),band47*weave47*.76);
-        float lobby47=smoothstep(-33.14,-32.6,p.z)*(1.-smoothstep(-9.3,-8.7,p.z));
-        if(p.y<4.151 && (lobby47>.5 || (turn47 && abs(p.x+74.61)<2.15))){
-            shade47=mix(vec3(.191,.224,.236),shade47,.84);
-        }
-        // 4958 / 4961. One continuous sky over the bowed facade.
-        // Keep a distinct dark reflected horizon down at the waterline.
-        float haze59=smoothstep(-.024,.255,ray.y);
-        float cut59=smoothstep(4.1,6.9,p.y)*(1.-smoothstep(16.1,19.4,p.y));
-        vec3 skyArc59=mix(vec3(.26,.295,.294),overcast59,haze59);
-        float seams59=smoothstep(.0,.048+px,edge48);
-        shade47=mix(shade47,skyArc59,(.13+.35*cut59)*seams59*(1.-.35*fresnel));
-        colour=mix(shade47,colour,.835*night);
-    }
     return colour;
 }

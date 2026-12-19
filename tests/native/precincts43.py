@@ -16,8 +16,9 @@ assert details == survey['components'] and len(details) == 10
 assert all(details.values()) and survey['relocatedNorthTrees'] == 0
 assert survey['clearedNorthTrees']==39
 # No planting or washed stems should be relocated onto invented verges.
-# Eight unsupported seats, a tree grille and 54 raised channel tiles retired.
-assert sum(details.values()) == 965-8-1-54
+# Includes the two seats formerly across the residence entrances.
+assert details['fw43SeatPlinth']==5
+assert sum(details.values()) == 965-10-1-54
 assert not any(220<x<380 and -10<z<23 for x,_,z,*_ in layout['fw43SeatPlinth'])
 assert not any(228<x<361 and abs(z-3.125)<.01 for x,_,z,*_ in layout['fw43Slot'])
 assert data['ring49']['lamps']==data['ring49']['relocated']==0

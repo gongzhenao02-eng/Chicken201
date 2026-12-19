@@ -142,8 +142,7 @@ def pavilion(S):
                            ([1,2,6,5],.97),([2,3,7,6],.76),([3,0,4,7],.88)]:
             # Exterior and underside remain legible through the glass.
             s.facet([pts[j] for j in face],[pigment(c)*shade]*4,[(0,1,2),(0,2,3),(2,1,0),(3,2,0)])
-    brass='c2924d'
-    wood='ac693b'
+    brass='927648'
     ink='2f4544'
     beam('80533e',0,.558,0,20.93,.075,11.77)
     for side in (-1,1):
@@ -151,7 +150,7 @@ def pavilion(S):
         for j in range(-7,8):
             beam('374749',j*1.318,2.494,side*5.927,.053,3.86,.073)
     for i in range(40):
-        beam(('b58259','c38b59','be8251')[i%3],(i-19.5)*.519,.599,0,.509,.016,11.67)
+        beam(('805e45','89684e','845f45')[i%3],(i-19.5)*.519,.599,0,.509,.016,11.67)
     for bay in range(4):
         x=(bay-1.5)*5.255
         for k in range(-11,12):
@@ -166,7 +165,9 @@ def pavilion(S):
                 s.disk(brass,a,b+.117,z,.071,.17,n=9)
                 s.blob('736957',(a,b-.05,z),(.124,.164,.124),10,6)
                 s.torus('8f754e',a,b-.052,z,.186,.012,16)
-            beam('744333',x,1.35,z,3.58,.091,1.03)
+            # Keep the window clear at the bridge end of the room.
+            if bay==3 and side==-1:continue
+            beam('5f4134',x,1.35,z,3.58,.091,1.03)
             beam('866342',x,1.392,z,3.65,.036,1.062)
             for leg in (-1,1):
                 beam(ink,x+1.51*leg,.962,z,.09,.738,.897)
@@ -185,12 +186,11 @@ def pavilion(S):
             beam('d7b070',x,1.046,a*5.73,5.25,.042,.068)
             for k in [-2,0,2]:
                 beam('9b7b54',x+k, .810,a*5.73,.03,.48,.03)
-    for x in [-6.06,6.06]:
-        for z in [-2.5,2.5]:
-            s.disk('9f6743',x,.91,z,.275,.598,.418,12)
-            for k in range(24):
-                a=2.4*k
-                s.leaf(['4f7955','699151','395940','85a042'][k%4],(x,1.17,z),a,.47+.16*sin(k),.46+.93*(k%5)/4,.116,.15)
+    for x,z in [(-3.46,3.08),(4.34,-2.83)]:
+        s.disk('9f6743',x,.91,z,.275,.598,.418,12)
+        for k in range(24):
+            a=2.4*k
+            s.leaf(['4f7955','699151','395940','85a042'][k%4],(x,1.17,z),a,.47+.16*sin(k),.46+.93*(k%5)/4,.116,.15)
     return s
 
 def lotus(S,seed,low=False):

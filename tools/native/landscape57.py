@@ -124,6 +124,10 @@ def compile_site(pack,rules):
     height=Image.open(pack/'estuary.png').convert('RGB')
     grass,road,ao,cast=floor.split()
     roof,crown,water=height.split()
+    # E10: the old lawn was a land mask underneath the west door. Extend
+    # the pond to the deck and let the actual stone approach cover it.
+    ImageDraw.Draw(water).rectangle((round(1280-3*221.34),round(960-3*19.43),
+                                     round(1280-3*211.96),round(960-3*12.05)),fill=236)
     hard,soft,_,lamp=beams.split()
     pen=ImageDraw.Draw(crown)
     for x,z,r,h in RESIDENCE:

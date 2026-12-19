@@ -17,7 +17,9 @@ vec3 court47(vec3 p,vec3 eye,vec2 uv,float night){
         bend+=vec2(.18,.33)*sin(p.z*29.3+p.x*9.+t*1.8);
         vec2 q=uv+bend*(.00024+wind*.00043+.0012*rain47)*rim;
         vec3 reflected=texture(mirror47,clamp(q,vec2(.002),vec2(.998))).rgb;
-        surface=mix(bottom,reflected*vec3(.872,.912,.921),.491+.455*f);
+        float shallows=1.-smoothstep(.09,.91,-59.16-p.x);
+        bottom*=vec3(1.,.85,.69)*(.81+.15*sin(p.z*25.4+sin(p.x*44.)));
+        surface=mix(bottom,reflected*vec3(.91,.927,.926),(.42+.548*f)*(1.-shallows*.34));
     }
     float wall=max(0.,-59.16-p.x);
     float capillary=sin(63.*wall+1.8*sin(p.z*4.8+t*.7)-1.25*t);

@@ -51,6 +51,13 @@ def heights(grid):
     plane(-238.18,-156.33,-24.16,-19.61,42)
     plane(-215.22,-185.46,-28.85,-23.39,111)
     plane(-188.19,-184.48,-23.4,-8.06,116)
+    # West door 72. Follow the existing L-shaped approach across the
+    # shallows. The straight turn uses the same 93 mm deck as the bridge.
+    plane(-217.90,-215.47,-19.53,-14.53,93)
+    plane(-217.90,-212.07,-17.04,-14.53,93)
+    for j in range(4):
+        plane(-214.063+j*.50,-213.563+j*.50,-17.04,-14.53,round(93+(j+1)*109.25))
+    plane(-212.063,-210.6,-17.04,-14.53,530)
     # Treads between the low bridge and the 530 mm pavilion plinth.
     for j in range(-101,-92):
         for i in range(-797,-781):
@@ -188,6 +195,19 @@ def apron(S,low):
     # The middle segment is wider at the entrance. Each end leaves the
     # shoreline behind, so the old narrow strip does not force a detour.
     s=S()
+    # End of the bridge at the west bay, in the apron frame (-200,-20).
+    # Leave open water on the inside of the turn. No planter across the door.
+    for x0,x1,z0,z1 in ((-17.9,-15.47,.47,2.96),(-17.9,-14.063,2.96,5.47)):
+        box(s,'999792',(x0+x1)/2,-.022,(z0+z1)/2,x1-x0,.217,z1-z0)
+        for j in range(4):
+            tile(s,'b6b4ae',(x1+x0)/2,.093,z0+(j+.5)*(z1-z0)/4,x1-x0-.009,(z1-z0)/4-.009)
+    for j in range(4):
+        x=-13.813+j*.5
+        top=.093+(j+1)*.10925
+        box(s,'878984',x,top/2-.061,4.215,.498,top+.09,2.51)
+        box(s,'c6c5bd',x-.004,top-.009,4.215,.506,.018,2.508)
+        if not low:
+            box(s,'676a67',x-.223,top+.001,4.215,.016,.003,2.48)
     for a,b,c,d,h in [(-15.22,14.54,-8.85,-3.39,.111),
                       (11.81,15.52,-3.40,11.94,.116)]:
         box(s,'b7b4a7',(a+b)/2,h-.113,(c+d)/2,b-a,.226,d-c)
@@ -367,7 +387,8 @@ def aquatic(flat):
         (-216.<v[0]<-181. and -31.<v[2]<-21. or -211.<v[0]<-191. and -8.3<v[2]<-7.25)]
     # The IB runnels are mineral, the mirror pool has no emergent plants.
     def open_water(p):
-        return (-191<p[0]<-71 and 92<p[2]<112) or (-75<p[0]<-59 and -17<p[2]<78)
+        return ((-191<p[0]<-71 and 92<p[2]<112) or (-75<p[0]<-59 and -17<p[2]<78)
+                or (-218.25<p[0]<-210.64 and -19.68<p[2]<-14.36))
     for k in ('shoreIris','v40Wetland','rushes','waterRose0','waterRose1','waterRose2'):
         if k in flat:flat[k][:]=[p for p in flat[k] if not open_water(p)]
     for n in range(3):

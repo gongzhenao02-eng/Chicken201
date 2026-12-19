@@ -38,7 +38,8 @@ for key,sequence in {
         assert all(abs(p[4]-(3.31-.09-.007))<1e-6 for p in pieces if p[-1]=='526c7c')
     else:assert not dots
     assert all(min(p[3:6])>0 for p in pieces)
-    pulls=[p[0] for p in pieces if p[-1]=='eef0ea']
+    # Identify the projecting handle section independently of the metal finish.
+    pulls=[p[0] for p in pieces if p[3]==.046 and p[5]==.057 and p[4]>.8]
     assert len(pulls)==len(set(pulls))==profile['manual']
     for role,x,w in BANKS[key].spans(len(sequence)):
         assert sum(x<u<x+w for u in pulls)==int(role in 'LR')
@@ -72,7 +73,7 @@ def check_pulls(name,origin,normal,key,w,base,h,depth,offset=0.):
     p=mesh(name)-[origin[0],0,origin[1]]
     local=np.column_stack((p[:,0]*nz-p[:,2]*nx,p[:,1],p[:,0]*nx+p[:,2]*nz))
     bottom=.315 if key in ('pool','lake','west','passage','ibS','ibN') else .634
-    if key=='ibS':bottom=.184
+    if key in ('ibS','island','eastAB'):bottom=.184
     # Explicitly check a corner of each visible handle. A frame alone or
     # handles accidentally left at the V50 positions will fail this check.
     for role,x,size in BANKS[key].spans(w,offset):
@@ -81,7 +82,7 @@ def check_pulls(name,origin,normal,key,w,base,h,depth,offset=0.):
         corner=[u+.023,base+bottom,depth+.224+.057/2]
         error=np.abs(local-corner).max(axis=1).min()
         assert error<.001,(name,key,u,error)
-        if key=='ibS':
+        if key in ('ibS','island','eastAB'):
             top=[u+.023,h-.172,depth+.224+.057/2]
             assert np.abs(local-top).max(axis=1).min()<.001
     if key in ('ibS','ibN'):

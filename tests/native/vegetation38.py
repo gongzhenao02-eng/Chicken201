@@ -49,8 +49,14 @@ for cue,kind in [('ginkgo',3),('petals',2)]:
     sites={(p[0],p[2]) for p in flora['canopy'+str(kind)]}
     assert all((r[0],r[2]) in sites for r in flora[cue]),cue
 
-assert len(flora['fwLime'])+len(flora['fwFineTree'])==meta['bracedTrees']==328
-assert len(flora['fw50Wash'])==data['site50']['verges']['wash']==179
+assert len(flora['fwLime'])+len(flora['fwFineTree'])==meta['bracedTrees']==326
+assert len(flora['fw50Wash'])==data['site50']['verges']['wash']==181
+# The two parking island trunks have whitewash but no stakes.
+for x in (-264.9,-257.1):
+    def island(key):
+        return sum(abs(a-x)<.01 and abs(z+161.834)<.01 for a,_,z,*_ in flora[key])
+    assert island('canopy4')==island('fw50Wash')==1
+    assert island('fwLime')==island('fwFineTree')==0
 assert not any(-144<x<-71 and 92<z<112 for key in ('shoreIris','v40Wetland','rushes') for x,_,z,*_ in flora[key])
 assert meta['newBracedTrees']>=350
 assert len(meta['evidence'])==4 and 'authored estimates' in meta['inference']

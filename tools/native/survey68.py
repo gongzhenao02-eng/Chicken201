@@ -229,7 +229,15 @@ def academic(S,put):
     box(s,WHITE,-58.71,19.961,7.89,1.84,.775,128.49)
     for i in range(17):
         z=-55.91+i*7.98
-        box(s,'dddcd4',-64.316,19.732,z,9.521,.373,.388)
+        box(s,'dddcd4',-65.481,19.608,z,11.85,.296,.388)
+    # Continuous opal glazing above the transverse bars, below the open sky.
+    for j in range(16):
+        z=-55.91+(j+.5)*7.98
+        box(s,'e2e6e6',-65.481,19.691,z,11.851,.042,7.978)
+        for i in range(1,5):
+            box(s,'757d7f',-65.481,19.598,z+(i-2.5)*1.596,11.85,.152,.103)
+    for i in range(1,5):
+        box(s,'a3aaa9',-59.585-2.37*i,19.646,7.89,.061,.052,127.63)
     box(s,WHITE,-64.305,19.979,71.73,9.61,.765,.718)
     box(s,STONE,-68.778,.614,73.252,.214,.073,4.243)
     put('fw68AB',s,-64,8,28)

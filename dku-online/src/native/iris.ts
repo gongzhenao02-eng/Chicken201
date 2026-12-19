@@ -204,7 +204,9 @@ export async function court(world,data,outdoor){
       for(const [x,,z,k] of points)crowns.set(x+','+z,k);
     }
     for(const [kind,points] of Object.entries(room)){
-      if((kind==='fw60Jump'||kind==='fw55Jump')&&options.get('jumps')==='off')continue;
+      // The long-jump pit is a proposal (0205–0213). Show it only on request.
+      if(kind==='fw60Jump'&&options.get('jumps')!=='on')continue;
+      if(kind==='fw55Jump'&&options.get('jumps')==='off')continue;
       if((kind.startsWith('fw67Event')||kind==='fw67Banner'||kind==='fw55Practice')&&options.get('meet')!=='on')continue;
       if(['fw53Read','fw53Chalk','fw53Grad','fw53Cove','fw53Reeds','fw53Lake','fw53Waters','fw53Span','fw53Trellis'].includes(kind)&&options.get('props')!=='on')continue;
       const tree=kind.startsWith('canopy'),bound=volumes[kind];
@@ -316,9 +318,13 @@ export async function court(world,data,outdoor){
     const lensX=reach*sin*ca,lensZ=reach*cos*ca;
     for(const b of all){b.count=0;b.userData.first=-1;}
     for(const {kind,tiles,tree,shore,small,bound,alternate,horizon,ridge} of patches.get(s.scene)||[]){
+      if(kind==='fw47Board' && !s.fair)continue;
       if(s.fair===false&&(kind.startsWith('fw55Club')&&kind!=='fw55ClubGarden'||
           kind.startsWith('fw55Pennon')||kind==='fw55Welcome'))continue;
-      if((kind==='fw45Raft'&&currentLeaves===3)||(kind==='fw64Shelf'&&currentLeaves!==3))continue;
+      // The planted rafts and flowers are summer features. Keep the
+      // reflecting channel open in the other seasons, including low water.
+      if((kind==='fw45Raft'||kind.startsWith('waterRose'))&&currentLeaves!==1)continue;
+      if(kind==='fw64Shelf'&&currentLeaves!==3)continue;
       if(small&&(eco||ry>21)||shore&&(currentLeaves===3||ry>44))continue;
       if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
       if(kind==='butterfly'&&(weather.mode==='night'||currentLeaves===3||rainfall>.24))continue;

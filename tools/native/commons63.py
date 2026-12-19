@@ -16,12 +16,9 @@ def surround(a,u,y,w,h,t,d,col='d9dad5'):
 def academic(S,put,flat):
     # Keep the photographed lawn clear of duplicate pole and tree rows.
     s=S()
-    for j in range(17):
-        z=-26.69+j*.713
-        box(s,'eceee3',-68.23,1.791,z,.023,.046,.116)
-        box(s,'676f71',-67.9,4.16,z,4.903,.034,.032)
-    for j in range(6):
-        box(s,'596161',-68.79+j*.873,4.137,-20.91,.014,.02,12.21)
+    # Keep the joints on the underside, behind the pale fascia.
+    for j in range(5):
+        box(s,'54595b',-68.79-j*.719,4.109,-20.91,.014,.013,22.871)
     # Coping continues around the display letters, leaving the stair dry.
     for z in (-17.29,-8.812):box(s,'485557',-61.57,.617,z,4.872,.047,.043)
     put('fw63East',s,-67,-21)
@@ -41,11 +38,9 @@ def academic(S,put,flat):
     s=S()
     from court47 import wall, ISLAND
     a=Plane(s,wall(ISLAND)+.36,ISLAND,1,0)
-    for q in (-1,1):
-        a(q*.124,1.971,.363,.036,2.257,.048,'afb7b9')
-        for h in (.88,3.05):a(q*.124,h,.282,.037,.033,.171,'747978')
-    s.disk('b5bab9',*a.p(2.71,4.96,.478),.212,8.64,n=14)
-    a(0,.657,1.213,3.272,.038,.452,'d7d7cd')
+    # The pull bars belong to panels52. The backing column is behind the
+    # reflective skin and projected by window46, never in front of it.
+    a(0,.649,1.805,3.272,.018,.452,'d7d7cd')
     put('fw63Island',s,-66,35,38)
     s=S()
     for x in (-76.2,-75.13,-74.08,-73.01):
@@ -59,6 +54,8 @@ def academic(S,put,flat):
                        ('fwScoot3',-84.13,.136)):
         flat[key].append([x,.055,77.16,.927,turn])
     hedge(s,(-91.1,74.95),(-83.34,74.95),.98,.771,4964)
+    hedge(s,(-82.35,72.72),(-82.35,74.5),1.443,1.07,4963)
+    hedge(s,(-82.35,74.91),(-82.35,77.33),1.443,1.105,4965)
     put('fw63South',s,-77,76,28)
     from frontage66 import masonry
     s=S()
@@ -79,12 +76,18 @@ def academic(S,put,flat):
         a(q*4.937,.613,1.553,.255,.109,.231,'666865')
     for j in range(5):a(.04,.538,1.124+j*.211,6.751,.012,.025,'777a77')
     put('fw63West',s,-110,22,38)
+    # 5036. The steel face belongs directly against the gravel strip.
+    # The former second wall stood in the lawn, across the stair returns.
+    from site50 import TROUGH
     s=S()
-    for z in (39.88,57.927):
-        for j in range(9):
-            box(s,'70797b',-115.404,.302,z+(j-4)*1.432,.058,.571,1.417)
-            box(s,'c9c8bc',-115.395,.599,z+(j-4)*1.432,.136,.036,1.426)
-    put('fw63Cove',s,-115,49)
+    for start,end in TROUGH:
+        count=round((end-start)/1.45)
+        pitch=(end-start)/count
+        for j in range(count):
+            z=start+(j+.5)*pitch
+            box(s,'5a6161',-114.421,.259,z,.048,.432,pitch-.009)
+            box(s,'a4a6a0',-114.41,.479,z,.071,.018,pitch-.007)
+    put('fw63Cove',s,-114.42,49)
 
 
 def innovation(S,put):

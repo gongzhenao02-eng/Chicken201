@@ -292,23 +292,39 @@ def parking(S,put,flat):
         if not -267<x<-255 and x<-252.2:
             tile(s,'efeee5',x+1.287,.083,-164.48,2.59,.078)
     for x in ISLANDS:
-        for i in range(12):
-            w=2.625-.066*max(0,5-i)**1.3
-            box(s,'a7a799',x,.123,-164.32+i*.457,w,.183,.462)
-            tile(s,'5d563f',x,.217,-164.32+i*.457,w-.246,.461)
-        for lo,hi in ((-163.67,-162.215),(-161.46,-159.69)):
-            hedge(s,(x,lo),(x,hi),1.781,.792,round(-x*31+lo),('66722b','6a7d3d','879433','717b3e','718044','8b9e3f'))
+        # 1496–1498. Taper both cheeks and round the two corners facing
+        # the aisle. Join the kerb segments on the same continuous contour.
+        end=[(.716,-164.55),(.881,-164.50),(.986,-164.372),
+             (1.267,-163.27),(1.3125,-162.93),(1.3125,-159.01)]
+        outline=end+[(-a,b) for a,b in reversed(end)]
+        def edge(t,y,inset=0.):
+            u,z=outline[t]
+            return (x+u*(1-inset*.093),y,z+(-161.81-z)*inset*.044)
+        for i in range(len(outline)):
+            quad(s,'96978e',[edge(i-1,.075),edge(i,.075),edge(i,.226),edge(i-1,.226)],both=True)
+            quad(s,'b9b9ae',[edge(i-1,.226),edge(i,.226),edge(i,.219,1),edge(i-1,.219,1)],both=True)
+        for j in range(1,len(end)):
+            quad(s,'61583c',[edge(j-1,.219,1),edge(j,.219,1),
+                             edge(-j-1,.219,1),edge(-j,.219,1)],both=True)
+        palette=('66722b','758039','879433','717b3e','818a3f','8d953e')
+        for a,b,width in ((-164.216,-163.46,1.65),(-163.46,-162.215,2.22),(-161.46,-159.27,2.22)):
+            hedge(s,(x,a),(x,b),width,.782,round(-x*31+a),palette)
+        for side in (-1,1):
+            u=x+.793*side
+            hedge(s,(u,-162.24),(u,-161.444),.59,.746,round(-u*24),palette)
         s.disk('5b4d3a',x,.229,-161.834,.463,.043,n=16)
-        tree(flat,x,-161.834,.967)
-    for i in range(6):
-        for j in range(10):
-            tile(s,('aaa9a2','b4b3ab','bdbab1')[(j*i+j)%3],-262.991+i*.773+.287*(j%2),.089,
-                 -164.255+.545*j,.765,.532)
+        for key in ('canopy4','fw50Wash'):
+            flat[key].append([x,0,-161.834,.967,1.15])
+    # Asphalt spur between the islands. Stop the brick walk flush with
+    # the spur, clear of the gutter and of the north row of parking bays.
+    tile(s,'515454',-261,.088,-161.90,5.17,5.178)
+    for side in (-1,1):
+        tile(s,'8b8c83',-261+2.515*side,.09,-161.90,.116,5.178)
     # Interrupt the raised kerb at the opening between the two planted islands.
     for l,end in ((-277.871,-263.42),(-258.457,-250.649)):
         box(s,PAVING,(l+end)*.5,.146,-158.79,end-l,.143,.214)
     from detail67 import paving
-    paving(Plane(s,-261,-158.5,0,1),0,0,4.915,1.635,.089,.942,.268,True)
+    paving(Plane(s,-261,-158.5,0,1),0,0,4.915,1.635,.089,.763,.189,True,c='a2a39f')
     for x in (-273.1,-257.16):lamp(s,x,-176.42)
     put('fw64Parking',s,-260,-166)
     s=S()

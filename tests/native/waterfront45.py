@@ -55,6 +55,11 @@ heights={i+n:mm for i,total,mm in r['cast']['ground'] for n in range(total)}
 def altitude(x,z):
     return heights.get(round(4*x)*8192+round(4*z),0)
 
+# The turn to door 72 must climb from the bridge without a single 437 mm jump.
+for z in (-16.5,-15.75,-15.25):
+    west=[altitude(i/4,z) for i in range(-866,-843)]
+    assert west[0]==93 and west[-1]==530 and all(0<=d<=110 for d in np.diff(west)),west
+
 for sign in (-1,1):
     samples=[altitude(*q.world(sign*t,0)) for t in np.arange(0.,7.5,.024)]
     assert samples[0]==1226 and samples[-1]==148
@@ -136,6 +141,7 @@ assert min(np.diff(levels))>=0 and max(np.diff(levels))<=55
 line('gallery side stair',[(-224.28,50.),(-224.28,53.4)])
 line('west gate',[(-370,-6.22),(-330,-6.22)])
 line('parking',[(-247,-153),(-247,-167),(-274,-167)])
+line('parking island cut-through',[(-261,-158.5),(-261,-167)])
 for p in [TURN,(-359,-1),(-353,-10.95),*[(x,-161.84) for x in ISLANDS]]:
     assert not stand(*p),p
 print('PASS west gate, islands, parking aisle, stair and ramp turn')

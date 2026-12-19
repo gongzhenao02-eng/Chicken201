@@ -124,9 +124,13 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
                 add(u,h+.051,d+.033,w,.069,.088,EDGE)
         # Full-height clear glass at IB and the gallery. The bird treatment
         # belongs to one adjacent light, not the ten door panels.
-        if key in ('lake','west','red','dorm','corner','gym','court'):
+        if key in ('pool','lake','west','red','dorm','corner','gym','court'):
             gap=.091 if fixed else .205
             add(u,base+1.14,d+.038,w-gap,.043,.013,FILM)
+        if key=='eastAB':
+            add(u,1.912,d+.038,w-.117,.069,.012,'8b9a9a')
+            for mark in (-.316,0,.316):
+                add(u+mark,1.912,d+.049,.029,.035,.009,'344447')
         if key=='ibS':
             add(u,base+1.159,d+.036,w-(.092 if fixed else .213),.061,.012,'919b99')
             if k==7:
@@ -158,17 +162,17 @@ def fittings(add,key,width,base,h,depth,centre=0.):
         u=x+w*.5+direction*(w*.5-.139)
         for y in (base+.308,h-.323):
             add(side,y,depth+.119,.037,.171,.048,EDGE)
-        if key not in ('ibS','ibN','passage'):
+        if key not in ('ibS','ibN','passage','island','eastAB','southAB'):
             add(x+w*.5,h-.14,depth+.122,.362,.083,.084,EDGE)
             add(x+w*.5,h-.137,depth+.17,.315,.057,.012,SILVER)
         # Long pulls occur only on the manual doors. Use two stand-offs
         # and a dark inner strip, without a second handle over the glass.
         lo,hi=(.315,2.181) if key in ('west','lake','pool','ibS','ibN','passage') else (.634,1.514)
-        if key=='ibS':lo,hi=.184,h-base-.172
+        if key in ('ibS','island','eastAB'):lo,hi=.184,h-base-.172
         for y in (lo+.131,hi-.131):
             add(u,base+y,depth+.163,.054,.044,.136,STEEL)
-        add(u,base+(lo+hi)/2,depth+.224,.046,hi-lo,.057,'eef0ea')
+        add(u,base+(lo+hi)/2,depth+.224,.046,hi-lo,.057,'b2b9b8' if key in ('eastAB','island') else 'eef0ea')
         add(u+.021,base+(lo+hi)/2,depth+.251,.012,hi-lo,.012,EDGE)
-        if key in ('pool','red','dorm','passage','corner','gym','staff'):
+        if key in ('red','dorm','passage','corner','gym','staff'):
             add(u-direction*.207,base+1.432,depth+.048,.15,.174,.02,'e5e2d4')
             add(u-direction*.207,base+1.415,depth+.066,.103,.072,.02,'36557a')

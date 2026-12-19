@@ -11,6 +11,9 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
     float crest=1.-smoothstep(.06,.433,abs(n.y+.86));
     vec3 noon=c*day*mix(vec3(.926,1.032,1.04),vec3(1.09,.842,.643),rim28.w);
     noon+=vec3(.056,.051,.018)*(edge*glass33*.43+high*.34);
+    // Sunlit fascia above the darker, neutral metal soffit.
+    float shade45=high*(1.-smoothstep(.0,.6,n.y));
+    noon=mix(noon,vec3(dot(noon,vec3(.272,.56,.168)))*vec3(.616,.628,.636),shade45);
     vec3 blue=c*vec3(.339,.488,.641)*(.84+.19*sun+.069*n.y);
     float edge68=smoothstep(6.69,7.19,abs(p.z+15.78));
     float lamp=edge*(.063+.095*high+.58*low+.05*crest+.98*high*edge68);

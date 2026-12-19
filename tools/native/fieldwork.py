@@ -61,6 +61,10 @@ def bake():
         if (len(j) in (25,30,36) and len(j)==(np.ptp(j)+1)*(np.ptp(i)+1)
                 and max(np.ptp(j),np.ptp(i))<=5):
             area[j,i]=1
+    # 0490, 0495. Remove the old 5.10 by 1.62 m freestanding bench
+    # footprints before applying the current entrance and planter masks.
+    for a,c in ((215.,-196.),(84.,-92.7)):
+        mask[(abs(x-a)<=2.55)&(abs(z-c)<=.81)]=1
     # Seats are solid. The roof across the central opening is high enough to walk under.
     dead=(x>=363.6)&(x<=378.8)&(abs(z+140)>=4.7)&(abs(z+140)<56.4)
     for a,c in MASTS:

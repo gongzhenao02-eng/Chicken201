@@ -13,6 +13,22 @@ for key,material in dict(fw68G26=28,fw68Steel=24,fw63Service=28,fw64Ramp=28,
         if name==key or name in data['relief36']:
             assert data['relief36'][name]==material,name
 
+# AB, photos 4959–4965. Check the actual deck, not the suggested camera.
+sill=mesh('fw47Sill')
+island=sill[(abs(sill[:,1]-.64)<.004)&(sill[:,0]<-66)&(sill[:,2]>10)&(sill[:,2]<45)]
+assert np.allclose([island[:,2].min(),island[:,2].max(),island[:,0].max()],
+                   [26.46,38.28,-67.42],atol=.005)
+assert mesh('fw63Island')[:,1].max()<.7
+cove=mesh('fw63Cove')
+assert abs(cove[:,0]+114.42).max()<.06 and abs(cove[:,2]-49.1).min()>1.67
+south=mesh('fw47South')
+reveal=south[(abs(south[:,0]+81.28)<.283)&(abs(south[:,1]-5.82)<3.23)]
+assert any(abs(reveal[:,2]-72.41)<.002)
+for x,z in ((215,-196),(84,-92.7)):
+    for k in ('fwSeatEdge','fw43SeatPlinth'):
+        assert not any(abs(a-x)<1 and abs(c-z)<1 for a,_,c,*_ in layout[k])
+assert not any(abs(a-266)<1 and abs(c+74)<1 for a,_,c,*_ in layout['fwStud'])
+
 # Three parked vehicles in photo 4965. Keep the ramp clear.
 parked=[(x,z) for k,v in layout.items() if k.startswith('fwScoot')
         for x,_,z,*_ in v if -89<x<-79 and 76<z<81]

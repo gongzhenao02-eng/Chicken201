@@ -110,7 +110,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   if(hide47.length!==deleted47.size)throw Error('Water court geometry mismatch');
   for(const ob of hide47)ob.traverse(v=>{v.visible=false;v.layers.disableAll();});
   dome.layers.enable(layer47);
-  for(const name of ['fw47Lobby','fw47South','fwLetters','fw47Clamps','fw47Board','fw47Gate']){
+  for(const name of ['fw47Lobby','fw47South','fwLetters','fw47Clamps','fw47Board','fw47Gate','fw47Sill','fw68AB','fw63Island','fw67Academic']){
     flowers.courtBatches[name]?.layers.enable(layer47);
   }
   const fields47={mirror47:{value:offscreen47.texture},time47:{value:0},live47:{value:false},

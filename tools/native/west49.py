@@ -182,12 +182,19 @@ def academic_ground(S,put,flat):
         width=end-start
         mid=(start+end)*.5
         a(mid,.205,3.471,width,.405,2.68,FRAME)
+        # Thin exposed steel, shallow sloping stone at the glazed side.
+        a(mid,.234,4.735,width,.435,.084,'44494a')
+        quad(s,'bebfba',[a.p(u,y,d) for u,y,d in (
+            (start,.545,2.259),(end,.545,2.259),(end,.455,2.578),(start,.455,2.578))],both=True)
         for sign in (-1,1):
-            a(mid,.273,3.511+sign*1.277,width+.14,.54,.232,'b4aa99')
-            a(mid,.553,3.511+sign*1.277,width+.158,.048,.253,IVORY)
-            a(mid+sign*(.5*width-.061),.263,3.516,.207,.509,2.521,COPING)
-        for i in range(1,round(width)):
-            a(start+width*i/round(width),.579,4.79,.015,.015,.26,REVEAL)
+            z=mid+sign*(.5*width-.057)
+            a(z,.237,3.551,.114,.464,2.499,'777978')
+            a(z,.479,3.551,.118,.02,2.499,'979b97')
+        z=end+.093 if end<SIDE_Z else start-.093
+        for j in range(4):
+            h=.53-.13*j
+            a(z,h/2,2.947+.391*j,.176,h,.388,'99968d')
+            a(z,h+.003,2.947+.391*j,.182,.026,.389,'c0bfb9')
     a(SIDE_Z,.267,.492,3.21,.526,.963,COPING)
     a(AB_Z+12.397,.249,1.543,.34,.498,3.054,STONE)
     # 5028. Keep the access ramp on the left of the stair. The stone

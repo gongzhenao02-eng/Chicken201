@@ -208,9 +208,11 @@ vec3 paver41(vec2 p,vec2 pitch,vec3 albedo,vec2 metres,float span,vec3 grain,flo
         if(span<.012) grit+=(hash56(floor(bed*191.))-.5)*.087*(1.-smoothstep(.002,.012,span));
     }
     float quarry=(id-.5)*.067+.032*(hash26(block*.141)-.5);
-    vec3 c=albedo+vec3(.057,.016,-.034)*(id-.5)*veil;
+    // Adjacent flags are sawn from the same stone. Limit tile-to-tile
+    // hue shifts and retain the individual grain, wear and joint depth.
+    vec3 c=albedo+vec3(.009,.004,-.005)*(id-.5)*veil;
     float cool=1.-smoothstep(.015,.42,id);
-    c*=mix(vec3(1.019,1.003,.984),vec3(.927,.977,1.025),cool*veil);
+    c*=mix(vec3(1.019,1.003,.984),vec3(.959,.969,.971),cool*veil);
     return c*(1.+grit+veil*(quarry-.56*max(lip.x,lip.y)+.129*max(rim.x,rim.y)-.067*wear));
 }
 
@@ -923,6 +925,27 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
        (walk41 || profile.x==1. || profile.x==2. || profile.x==3. || profile.x==11.)){
         result=precinct43(result,point.xz,span);
     }
+    // Stone flags in 4963–4965 and on the low bridges. Set albedo before
+    // sun, shadow and fog so the original mosaic cannot show through.
+    if(exterior && level && point.y>=0. && point.y<.139 && waterDepth==0. &&
+       (profile.x<5. || walk41 || profile.x==11. || profile.x==31. || profile.x==42.)){
+        vec2 p45=point.xz;
+        bool spine45=abs(p45.x+211.45)<1.259 && p45.y> -86.14 && p45.y< -24.1;
+        bool cross45=p45.x> -238.25 && p45.x< -156.39 && p45.y> -24.72-.01295*(p45.x+211.45) && p45.y< -19.57;
+        bool apron45=profile.x==42. && p45.x> -216. && p45.x< -182. && p45.y> -29. && p45.y< -8.;
+        bool south47=p45.x> -87.69 && p45.x< -58.2 && p45.y>77.64 && p45.y<88.7 && point.y<.049;
+        if(spine45 || cross45 || apron45 || south47){
+            vec2 grid45=p45+(south47?vec2(74.61,-77.64):vec2(211.45,24.82));
+            if(spine45 || (apron45 && p45.x> -188.2 && p45.y> -19.5))grid45=grid45.yx;
+            vec3 grain45=proceduralTexture56(grid45*.237).rgb-.5;
+            vec3 grey45=south47?vec3(.664,.663,.645):vec3(.566,.569,.561);
+            result=paver41(grid45,vec2(.813,.38),grey45,p45,span,grain45,.0);
+            if(!apron45 && !south47){
+                float bank45=spine45?1.32-abs(p45.x+211.45):min(abs(p45.y+19.54),abs(p45.y+24.72+.01295*(p45.x+211.45)));
+                result*=.876+.124*smoothstep(.02,.046+span,abs(bank45-.167));
+            }
+        }
+    }
     // The west court is paved in wide grey flags with paired pale
     // courses and fine bronze drains (025, 028, 5028). Keep tree grids,
     // water and raised steps separate from the paving pass.
@@ -1050,6 +1073,12 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         result*=mix(vec3(1.),vec3(.774,.814,.851),eave42);
         result+=vec3(.105,.065,.025)*night*eave42;
     }
+    // Daylight diffuses through the opal infill only. Leave the perimeter
+    // beam, intermediate battens and joints in shade.
+    if(exterior && profile.x==28. && abs(point.y-19.67)<.003 && side.y>.98 &&
+       point.x> -71.41 && point.x< -59.55 && point.z> -55.91 && point.z<71.77){
+        result=mix(result,vec3(.866,.878,.877),.84*(1.-night));
+    }
     result=mix(result,vec3(.713,.827,.905),air)*tint;
     float sunset=1.-smoothstep(.0,.12,abs(tint.g-.822));
     result+=vec3(.399,.251,.103)*litStone*(night+.36*sunset);
@@ -1068,29 +1097,6 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         result=mix(result,result*vec3(.374,.488,.647),.8*silhouette);
     }
     if(lip>.001)result=mix(result,shoreWater,lip);
-    // Real dimensions of the covered walks. The same joint origin
-    // spans the older ground meshes, the new deck and the landing seams.
-    if(exterior && level && point.x< -155. && point.y<.139 && point.z< -7.8){
-        vec2 u45=point.xz;
-        bool span45=abs(u45.x+211.45)<1.259 && u45.y> -86.14 && u45.y< -24.1;
-        bool side45=u45.x> -238.25 && u45.x< -156.39 && u45.y> -24.72-.01295*(u45.x+211.45) && u45.y< -19.57;
-        bool apron45=profile.x==42. && u45.x> -216. && u45.x< -182. && u45.y> -29.;
-        if((span45 || side45 || apron45) && (profile.x<5. || profile.x==23. || apron45 || profile.x==31.)){
-            bool turn45=span45 || (u45.x> -188.2 && u45.x< -182.2 && u45.y> -19.5);
-            vec2 grid45=u45+vec2(211.45,24.82);
-            if(turn45)grid45=grid45.yx;
-            float roll45=hash26(floor(grid45/vec2(.813,.38)));
-            float grey45=.699+.052*(roll45-.5);
-            vec3 colour45=vec3(grey45+.026,grey45+.015,grey45-.038);
-            vec3 grain45=proceduralTexture56(grid45*.237).rgb-.5;
-            vec3 pavement45=paver41(grid45,vec2(.813,.38),colour45,u45,span,grain45,.0);
-            float bank45=span45?abs(u45.x+211.45)-1.32:min(abs(u45.y+19.54),abs(u45.y+24.72+.01295*(u45.x+211.45)));
-            float seam45=1.-smoothstep(.02,.046+span,abs(abs(bank45)-.167));
-            if(apron45)seam45=0.;
-            result*=mix(vec3(1.),pavement45/max(vec3(.33),colour45),.87);
-            result*=1.-.124*seam45;
-        }
-    }
     if(exterior && point.x< -318. && point.x> -337. && abs(point.z-98.33)<3.8 && point.y<2.75){
         // Local axes align the downlight pools and tread edges with the two
         // flights, including the shallow rise at each end of the crossing.
@@ -1119,14 +1125,24 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             float grain47=(hash26(floor(stone47/vec2(.76,.376)))-.5)*.067;
             float return47=1.-smoothstep(-71.35,-57.7,point.x);
             float well47=exp(-.21*abs(point.x+59.13))*smoothstep(-17.5,-17.2,point.z)*(1.-smoothstep(78.14,78.36,point.z));
-            float plain47=.887+grain47-.103*course47-.133*return47-.095*well47;
+            float plain47=.917+grain47-.103*course47-.08*return47-.095*well47;
+            if(point.z>26.46 && point.z<38.28 && point.x< -67.42 && point.y>.633){
+                float nearDoor=1.-smoothstep(.9,3.48,length(point.xz-vec2(-72.,34.9)));
+                plain47-=.21*nearDoor*smoothstep(.4,.67,noise56(point.xz*2.47));
+            }
             result*=mix(1.,plain47,1.-night*.82);
             result=mix(result,vec3(dot(result,vec3(.294,.581,.125))),.28*(1.-night));
         }
         if(point.y<.625 && abs(point.x+59.16)<.032 && abs(face.x)>.86){
             float crest47=smoothstep(.061,.501,point.y);
             float line47=1.-smoothstep(.0,.02+span,abs(fract(point.z/3.61+.5)-.5));
-            result=mix(vec3(.194,.187,.174),vec3(.396,.375,.342),sqrt(crest47));
+            vec3 reflected=reflect(normalize(point-eye28.xyz),vec3(1.,0.,0.));
+            vec2 paving=point.xz+reflected.xz*min(8.,point.y/max(.06,-reflected.y));
+            float seam=bond26(paving/vec2(.76,.376),.016,.5);
+            vec3 grain=proceduralTexture56(point.zy*vec2(.11,3.14)).rgb-.5;
+            float brush=sin(717.*point.y+grain.g)*.014*(1.-smoothstep(.002,.011,span));
+            result=mix(vec3(.159,.164,.157),vec3(.392,.406,.402),sqrt(crest47));
+            result+=vec3(.062,.056,.047)*(seam-.6+grain.r)+vec3(brush);
             result=(result+vec3(.016)*sin(point.z*2.+point.y*.52))*(1.-line47*.18)*(1.-.746*night);
         }
         if(kind==5. && point.y>1. && abs(point.x+75.2-.001584*(point.z-7.89)*(point.z-7.89))<.459 && dye.r<.68){

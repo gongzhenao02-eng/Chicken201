@@ -33,19 +33,22 @@ def entry(a,i):
         for j in range(7):
             u=offset+(j-3)*pitch
             a(u,3.492,.692,pitch-.018,.026,.649,'80252c')
-            if j in (1,5):
-                a.s.disk('fff2d9',*a.p(u,3.461,.764),.095,.035,n=12)
             if abs(u)>1.13+pitch*.5:
                 a(u,.133,.557,pitch-.03,.081,.106,'434747')
                 a(u,1.091,.574,pitch-.072,.09,.016,'a3b3b3')
                 a(u,2.688,.539,pitch-.073,.129,.043,'53696f')
-        glass(a,'pair',2.13,.107,2.57,3.452,.64)
+        # Single set of pulls anchored to the two door leaves below.
+        glass(a,'pair',2.13,.107,2.57,3.452,.64,hardware=False)
         a(0,.041,1.176,2.316,.076,1.52,'a39c90')
-        a.s.disk('fff1e0',*a.p(0,3.478,.831),.144,.043,n=14)
+        a.s.disk('e2e2d7',*a.p(0,3.466,.831),.121,.028,n=14)
         for q in (-1,1):
             a.line('c5cbcb',(q*.119,.337,.814),(q*.119,2.365,.814),.018)
-            a(q*.119,.193,.819,.072,.079,.039,'d7d9d3')
-        a(-1.812,1.521,.58,.293,.437,.026,'e0ddd0')
+            a(q*.119,.333,.814,.044,.056,.041,'a9b0ae')
+        if i==44:
+            a(1.738,1.58,.589,.49,.027,.017,'c6c9c5')
+            for j in range(4):a.s.disk('e5e6e3',*a.p(1.55+j*.121,1.471,.588),.034,.017,n=8)
+        else:
+            a(-1.812,1.521,.58,.293,.437,.026,'e0ddd0')
         for u in (-.544,.544):
             a(u,1.091,.805,1.022,.092,.013,'a3b3b3')
             for y in (.349,2.354):
@@ -83,16 +86,7 @@ def dorms(S,put,flat):
         from courts67 import lounge
         lounge(a,name,w)
         put('fw62Bay'+name,s,x,z,38)
-    for j,(x,z,w,d,turn) in enumerate(((91,-103,21,8,0),(92,-179.83,24,10,1),(212,-103,17,8,0))):
-        s=S()
-        if turn:continue  # replaced by one continuous forecourt in courts67
-        tile(s,'cac8bd',x,.026,z,w,d)
-        for n in range(-8,9):
-            for dx,thick in ((-.32,.061),(-.178,.097),(.175,.21 if n%3 else .408)):
-                tile(s,'696766',x+n+dx,.036,z,thick,d)
-        for i in range(15):
-            tile(s,'96948c',x,.038,z+(i-7)*d/15,w,.012)
-        put('fw62Plaza'+str(j),s,x,z,28)
+    # The three banded forecourts share a single pavement in courts67.
     for i,(x,z,nx,nz) in enumerate(((88.97,-64.7,0,1),(209.01,-73.77,0,1),
                    (205.5,-224.39,0,-1),(13.61,-85.34,0,-1),(229.78,-153.74,0,1))):
         s=S()

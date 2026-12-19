@@ -8,8 +8,20 @@ from wayfinding67 import text
 def academic(S,put):
     s=S()
     a=Plane(s,-72.054,-20.90023,1,0)
-    for y,w,h,letters in [(2.571,1.47,.164,'学术楼'),(2.265,2.171,.125,'ACADEMIC BUILDING')]:
-        text(a,4.86,y,.067,letters,w,h,'adb2a9')
+    # 4960. The two rows seen through the right-hand glazing are the
+    # school wordmark. The centre name is on the low, bevelled stone.
+    for y,w,h,letters in [(2.111,2.36,.452,'D U K E'),(1.642,2.46,.289,'K U N S H A N')]:
+        text(a,5.56,y,.04,letters,w,h,'777d7b')
+    a=Plane(s,-65.25,-27.95,1,0)
+    section=[(-1.195,.727),(1.195,.727),(.972,1.196),(-.953,1.35)]
+    def rim(d):return [a.p(u,y,d) for u,y in section]
+    front,back=rim(.374),rim(-.374)
+    quad(s,'efefe9',front,both=True)
+    quad(s,'cccac1',back,both=True)
+    for j in range(4):
+        quad(s,'deded9',[front[j-1],front[j],back[j],back[j-1]],both=True)
+    text(a,0,1.037,.38,'中美（昆山）科创中心',1.714,.164,'212327')
+    text(a,0,.852,.38,'Sino-US (Kunshan) Innovation Center for Science and Technology',1.921,.052,'282a2d')
     put('fw67Academic',s,a.x,a.z)
     s=S()
     a=Plane(s,-74.16,75.36,0,1)
@@ -98,6 +110,9 @@ def innovation(S,put):
     for x in (-133,-125,-117,-109,-101,-93,-85,-77,-69):
         s.disk('b1ada2',x,2.262,112.91,.236,3.377,n=18)
         s.disk('5e5e59',x,.579,112.91,.237,.081,n=18)
+        s.disk('505556',x,.223,112.91,.223,.636,n=18)
+        s.disk('2f3637',x,.052,112.91,.228,.113,n=18)
+        s.disk('888c89',x,.513,112.91,.244,.042,n=18)
     put('fw67IBPiers',s,-112,113)
     s=S()
     a=Plane(s,-126,93,0,-1)
@@ -106,8 +121,7 @@ def innovation(S,put):
     for u in (-.43,.53):a(u,.075,2.298,.133,.005,3.788,'d6d4cc')
     for j in range(10):
         tile(s,'bfbeb6',-133.218+j*1.606,.084,91.447,1.597,.579)
-    for j in range(19):
-        box(s,'a6a49c',-130,.673,93.333+j*.54,.291,.039,.533)
+    # Leave all four runnels open. fw67GuardSluices carries the water.
     put('fw67IBRun',s,-126,94,28)
 
 

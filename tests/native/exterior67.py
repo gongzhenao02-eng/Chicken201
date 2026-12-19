@@ -57,10 +57,11 @@ checks.extend((x,z,.085) for x,z in [(-353.61,-1.52),(-365.22,-1.09),(-273.1,-17
 for z in (-21,-39):
     x,_,b=road.pt(road.at(-333,z),4.073,0)
     checks.append((x,b,.092))
-# Keep the 68 original paving footprints and the 4965 parking apron.
+# Four double stripes in B07 each comprise two edges and a pale middle.
+band_count=22+4*2
 parking=[-85.46,77.994,0.,1.,2.27,2.4085]
 assert data['paving67'].count(parking)==1
-assert sum(p!=parking for p in data['paving67'])==68
+assert sum(p!=parking for p in data['paving67'])==68-22+band_count
 # Cross-check the rendered atlas independently of the source polygons.
 water=Image.open(root/'app/pack/estuary.png').getchannel(2)
 for x,z in centres|poles:
@@ -78,7 +79,9 @@ assert not any(abs(x-206.268)<.01 and abs(z+71.474)<.01 for x,_,z,*_ in layout['
 for door in (41,48):
     assert mesh('fw67Court'+str(door))[:,1].max()<1.
 bands=[(x,z,dx,dz,w,h) for x,z,dx,dz,w,h in data['paving67'] if 62<x<108 and abs(z+180.56)<.01]
-assert len(bands)==22
+assert len(bands)==band_count
+assert sum(abs(h-.095)<1e-5 for *_,h in bands)==8
+assert sum(abs(h-.154)<1e-5 for *_,h in bands)==4
 assert all((dx,dz)==(1,0) and abs(w-8.21)<.001 for x,z,dx,dz,w,h in bands)
 intervals=sorted((x-h,x+h) for x,_,_,_,_,h in bands)
 assert abs(intervals[0][0]-62.4)<.001 and abs(intervals[-1][1]-107)<.001

@@ -65,12 +65,17 @@ def gallery(a):
             h=hi-lo
             split=hi-(.984 if j else 1.047)
             for u0,u1,d0,d1 in ((-w,0,left,back),(0,w,back,right)):
+                if door and not j:
+                    # The door bank supplies its own upper lights below 3.91.
+                    fold(a,GLASS,u+u0,u+u1,3.965,hi,d0,d1)
+                    continue
                 fold(a,GLASS,u+u0,u+u1,lo,split,d0,d1)
                 fold(a,'3b5668',u+u0,u+u1,split,hi,d0,d1)
                 for y,c,th in ((lo+.014,GASKET,.044),(hi-.059,DARK,.046),
                                (split-.029,DARK,.058),(split,ALU,.038)):
                     a.line(c,(u+u0,y,d0+.039),(u+u1,y,d1+.039),th,5)
             for du,d in ((-w,left),(0,back),(w,right)):
+                if door and not j and not du:continue
                 a(u+du,mid,d+.045,.067,h,.144,DARK)
                 a(u+du,mid,d+.119,.044,h,.029,SILVER)
                 if du:fold(a,'5d625f',u+du,u+du,lo,hi,.018,d+.07,.69)
@@ -88,11 +93,12 @@ def gallery(a):
             if not j and i==1:
                 fold(a,'e4e2da',u+.189,u+1.377,1.43,1.686,back+.094,back+.351)
             if not j and not door:
-                a(u,lo+.041,1.822,3.441,.146,.918,'aaa79c')
-                a(u,lo+.129,2.177,3.345,.026,.028,SILVER)
+                a(u,lo+.012,1.813,3.371,.045,.911,'cccac2')
+                a(u,lo-.02,2.244,3.354,.017,.035,SILVER)
     a(START+4.5*PITCH,19.703,1.283,36.49,.395,2.371,WALL)
     a(START+4.5*PITCH,19.968,1.349,36.562,.127,2.378,SILVER)
     a(SIDE,2.218,.782,3.25,3.375,.091,'292f32')
+    a(SIDE,3.945,.693,3.265,.054,.164,DARK)
     fronts51.front(Plane(a.s,X,SIDE,-1,0),'pool')
     for q in (-1,1):
         a(SIDE+q*1.654,2.211,.983,.071,3.39,.099,EDGE)
@@ -168,11 +174,6 @@ def gardens(S,put):
             s.blob(rng.choice(('908775','776957','554f42','938f79','4d5149')),
                    (x,.106,z),(.052,.041,.082),5,3,rng.random()*6.)
     put('fw50Gravel',s,-114.6,51,52)
-    for i,(z1,z2) in enumerate(TROUGH):
-        s=S()
-        hedge(s,(-118.42,z1+.342),(-118.42,z2-.352),1.182,.599,5041+i,BROWN)
-        hedge(s,(-117.56,z1+.433),(-117.56,z2-.529),.589,.382,5034+i)
-        put('fw50Boxwood'+str(i),s,-118,(z1+z2)/2,51)
     for i,(x,length) in enumerate(((-313.1,13.17),(-286.76,8.78))):
         s=S()
         for j,z in enumerate((-60.91,-56.783)):

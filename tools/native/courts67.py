@@ -178,11 +178,18 @@ def landscape(S,put,flat):
             # B07 looks along the X axis. The bands cross the short axis.
             # Lay each cross-band in the slab grid, including its joints.
             a=Plane(s,x,z,1,0)
+            pitch=w/11
             for j in range(11):
                 d=w*((j+.5)/11-.5)
-                width=.904
-                paving(a,0,d-width/2,l,w/11-width,.074,1.42,.788,c='cbc9c3')
-                paving(a,0,d+(w/11-width)/2,l,width,.074,1.42,.452,c='49494b')
+                width=.904 if j%3 else .688
+                paving(a,0,d-width/2,l,pitch-width,.074,1.42,.788,c='cbc9c3')
+                centre=d+(pitch-width)/2
+                if j%3:
+                    paving(a,0,centre,l,width,.074,1.42,.452,c='49494b')
+                else:
+                    for q in (-1,1):
+                        paving(a,0,centre+q*.249,l,.19,.074,1.42,.19,c='515254')
+                    paving(a,0,centre,l,.308,.074,1.42,.308,c='cbc9c3')
             # Keep continuous walking space under both cantilevers.
             for q in (-1,1):
                 a(q*(l*.5-.16),.081,0,.31,.014,w,'777775')
@@ -198,6 +205,8 @@ def landscape(S,put,flat):
             a(q*(w/2-.185),.073,0,.37,.011,l,'717273')
             a(q*(w/2+.31),.261,0,.535,.477,l*.521,'959489')
             a(q*(w/2+.31),.508,0,.569,.033,l*.522,STONE)
+            for t in range(1,7):
+                a(q*(w/2+.31),.508,l*.521*(t/7-.5),.571,.035,.011,'696a67')
         put('fw67Stripes'+str(i),s,x,z,28)
     for i,z in enumerate((-87,-123,-159,-195)):
         s=S();a=Plane(s,148,z,1,0)
