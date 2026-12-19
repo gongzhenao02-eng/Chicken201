@@ -8,9 +8,10 @@ import math
 from survey_parts52 import box, tile, quad, tone, Plane
 
 # The last bench faces the sculpture. Keep the clear circulation strip at Z=-96.
-STONES=(6.24,-102.37)
+STONES=(6.24,-109.37)
+STONE_SCALE=1.66
 SEAT=(10.53,-93.77)
-SIGN=(10.04,-97.94)
+SIGN=(10.04,-104.94)
 BASIN=(-281.66,-72.25)
 # A 48 cm paving module. The clear path around the short edge connects
 # the west lane with the bridge walk. The north pool starts at X=-274.
@@ -52,6 +53,8 @@ def walkgrid(mask,x,z):
         mask[((abs(x-cx)-rx).clip(0)**2+(abs(z-cz)-rz).clip(0)**2)<.79**2]=0
     solid(*BASIN,W*.5+.32,D*.5+.31)
     solid(*SEAT,1.94,.38)
+    mask[(x>.43)&(x<11.55)&(z>-104.5)&(z<-99.29)]=1
+    mask[(abs(x-10.04)<.98)&(abs(z+97.94)<.97)]=1
     solid(*SIGN,.144,.128)
     solid(.92,-87.85,.19,.19)
     solid(-164.755,-23.894,6.183,.04)
@@ -64,9 +67,11 @@ def walkgrid(mask,x,z):
     mask[(abs(x+156.634)<.23)&(z>-26.69)&(z<-23.31)]=1
     for cx,cz,_ in CHAIRS:solid(cx,cz,.442,.455)
     for u in (-3.031,-8.377):solid(u,-93.683,.352,.337)
-    for cx,cz,rx,rz in [(6.1,-102.42,3.72,1.19),(6.5,-101.95,2.08,1.727),
-                        (1.83,-103.1,.52,.44),(10.06,-102.99,.532,.334)]:
-        solid(cx,cz,rx,rz)
+    # Clear only the previous rock footprints. Fit the new lobes to
+    # the same shape data used to generate the porcelain and shadows.
+    from survey_parts52 import stone_shapes
+    for dx,dz,rx,rz,_ in stone_shapes():
+        solid(STONES[0]+dx*STONE_SCALE,STONES[1]+dz*STONE_SCALE,rx*STONE_SCALE,rz*STONE_SCALE)
     # Set the signage, the IB column line and the two planted returns
     # back from the walking line. No new teleport or interior destination.
     solid(231.36,-149.79,.36,.11)
@@ -84,6 +89,7 @@ def atlas(draw,pt):
     for j in range(-3,4):draw.line([pt(x+j-1,z+1.8),pt(x+j+1,z-1.8)],'#cee2d2',1)
     x,z=STONES
     for u,v,r in ((-3,0,.94),(-1,-.38,1.39),(1.32,.3,1.11),(2.97,-.25,.86)):
+        u,v,r=[f*STONE_SCALE/1.177 for f in (u,v,r)]
         draw.ellipse([pt(x+u-r,z+v-r),pt(x+u+r,z+v+r)],fill='#fefbf2',outline='#799784')
     draw.line([pt(SEAT[0]-1.84,SEAT[1]),pt(SEAT[0]+1.84,SEAT[1])],'#9d7557',2)
 
@@ -129,7 +135,7 @@ def chair(s,x,z,ang,i):
 def lawn(S,put,flat):
     # Reuse a single sculpture. Its former anchor was behind the observer,
     # between the residence and the east end of the graduate building.
-    flat['fwCloud'][:]=[[STONES[0],.012,STONES[1],1.177,0.]]
+    flat['fwCloud'][:]=[[STONES[0],.012,STONES[1],STONE_SCALE,0.]]
     flat['fwNote'][:]=[[SIGN[0],.034,SIGN[1],1.09,-.158]]
     flat['fwSeatEdge'][:]=[r for r in flat['fwSeatEdge'] if not (abs(r[0]-28)<.11 and -86<r[2]<-85)]
     for r in flat['fw43SeatPlinth']:

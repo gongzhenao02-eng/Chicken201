@@ -81,7 +81,10 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     p=vec2(p.x+.017*p.y,p.y-.017*p.x)*.999711;
     vec2 a=abs(p);
     float r=length(vec2(p.x,max(0.,a.y-39.)));
-    if(r>46.9)return source;
+    // Stand-side sprint starts 22 m before the south tangent. The
+    // straight and oval share six lines for the central 78 m.
+    float sprint=max(max(34.55-p.x,p.x-44.07),abs(p.y-12.)-51.);
+    if(r>46.9 && sprint>1.)return source;
     float aa=clamp(px,.003,.177);
     float stripe=smoothstep(-.15,.15,cos(.415*p.y+.027*fibres.g));
     vec3 grass=mix(vec3(.262,.489,.249),vec3(.338,.549,.267),stripe);
@@ -107,18 +110,28 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
         paint=max(paint,traceJade(min(spot,length(p)),.174,aa));
     }
     grass=mix(grass,vec3(.929,.955,.811),paint*.895);
-    // Eight rubber lanes with stagger marks and a chequered start.
-    float lane=(r-35.94)/1.22;
+    // Signed distance to the union. The two outside lanes terminate
+    // at the north finish instead of curving onto the six-lane oval.
+    float oval=max(34.55-r,r-41.69);
+    float track=min(oval,sprint);
+    float lane=((sprint<0. ? p.x:r)-34.55)/1.19;
     float grain=.057*fibres.r+.104*speck.g+.044*fibres.g;
     if(px<.032)grain+=(hash56(floor(149.*p))-.5)*.111*(1.-smoothstep(.004,.028,px));
     vec3 rubber=mix(vec3(.639,.284,.266),vec3(.703,.328,.292),mod(floor(lane),2.));
     rubber+=grain;
-    float marking=traceJade((fract(lane+.5)-.5)*1.22,.046,aa);
+    float arcLine=abs(r-clamp(floor((r-34.55)/1.19+.5),0.,6.)*1.19-34.55);
+    float straightLine=abs(p.x-clamp(floor((p.x-34.55)/1.19+.5),0.,8.)*1.19-34.55);
+    float marking=traceJade(min(arcLine,max(straightLine,sprint)),.042,aa);
+    if(sprint<.05){
+        float line=min(abs(p.y-61.),abs(p.y+38.93));
+        float relay=max(abs(mod(p.y+39.,10.)-5.)-.031,straightLine-.18);
+        marking=max(marking,max(traceJade(line,.068,aa),1.-smoothstep(-aa,aa,relay)));
+    }
     if(p.x<0. && a.y<34.){
         float start=traceJade(p.y,.084,aa);
-        float offset=mod(floor(lane),8.)*3.83;
+        float offset=mod(floor(lane),6.)*3.83;
         float tick=traceJade(p.y+offset,.048,aa);
-        float checkers=mod(floor(p.y*4.)+floor((r-35.94)*4.),2.);
+        float checkers=mod(floor(p.y*4.)+floor((r-34.55)*4.),2.);
         rubber=mix(rubber,mix(vec3(.084,.322,.314),vec3(1.,.865,.58),checkers),traceJade(p.y-.31,.25,aa));
         marking=max(marking,max(tick,start));
     }
@@ -126,13 +139,14 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     // 3562–69, 3614–33. End the ochre running surface at the galvanised
     // drain. The small cover slots disappear before they become subpixel.
     rubber=mix(rubber,rubber*vec3(.813,.804,.843),1.-marking);
-    float channel43=traceJade(r-35.942,.074,aa);
+    float channel43=traceJade(r-34.55,.065,aa);
     float slot43=.5+.5*cos((a.x+a.y)*80.);
     slot43=mix(.54,slot43,1.-smoothstep(.014,.063,px));
-    vec3 result=mix(grass,rubber,smoothstep(35.91-aa,35.98+aa,r));
+    vec3 apron=vec3(.73,.742,.669)+grain*.26;
+    vec3 result=mix(grass,apron,smoothstep(34.55-aa,34.55+aa,r));
+    result=mix(rubber,result,smoothstep(-aa,aa,track-.065));
     result=mix(result,vec3(.267,.301,.307)+.184*slot43,channel43);
-    result=mix(result,vec3(.73,.742,.669),smoothstep(45.65-aa,45.79+aa,r));
-    return mix(result,source,smoothstep(46.1,46.9,r));
+    return mix(result,source,smoothstep(.3,1.,min(r-45.9,sprint)));
 }
 
 // Work in slab metres. Use the footprint before staggering so mortar does

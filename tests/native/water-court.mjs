@@ -30,7 +30,7 @@ const [westX,,westZ]=data.doors.find(d=>d.no===5).localAnchor;
 assert(!new Motion(data,grids).clear(u+k*(-110-x0),v+k*(21.844-z0)));
 approach(westX-6.13,westZ,1,0,5);
 approach(179.28,-3.25,0,-1,53);
-approach(339.409,-3.1,0,-1,66);
+approach(336.869,-3.1,0,-1,66);
 const side=start(-74.5,89);
 for(let i=0;i<500;i++)side.step(0,-1,false,k*2.5);
 const stop=z0+(side.y-v)/k;

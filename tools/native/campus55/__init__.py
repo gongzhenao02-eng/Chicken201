@@ -12,6 +12,8 @@ def install(S,put,flat,data):
     fair.distance(S,put)
     # Remove only the intervening trees, their blanching, support and
     # grass instances. Keep the framing trees along both courtyards.
+    for i,slot in enumerate((0,1,3,5,6,7)):
+        flat['fwScoot'+str(i%4)].append([79.86+slot,.034,-37.7,.95,.063*(i%3-1)])
     roots=[]
     for k,rows in flat.items():
         if not k.startswith(('v38','v40','v41','canopy','fw43Root','fwFineTree','fwLime','grass','ginkgo','fwBorder')):continue
@@ -21,6 +23,7 @@ def install(S,put,flat,data):
             if -253<x<-147 and -119.55<z<-114.64:return False
             if -191<x<-180 and -114.9<z<-108:return False
             if -33.66<x<-16.4 and -50<z<-17.4:return False
+            if 72.7<x<77.1 and -49<z<-35:return False
             if 103<x<119.5 and -45<z<-35:return False
             if -288.4<x<-274.5 and -76.5<z<-65.4:return False
             return True
@@ -41,6 +44,7 @@ def surfaces(lawn,street,uv):
     def rect(x,z,u,v,g=0):
         lawn.rectangle([uv(x,z),uv(u,v)],g)
         street.rectangle([uv(x,z),uv(u,v)],0)
+    rect(72.75,-48.91,77.05,-35.45)
     rect(101.4,-45.21,122.28,-35.24)
     rect(118.88,-46.07,130.5,-10.09)
     rect(-278,-126,-149,-108.33,255)
@@ -55,15 +59,20 @@ def surfaces(lawn,street,uv):
     rect(-33.4,-50,-16.2,-17.3,255)
 
 def footprints():
-    from . import fair,places
+    from . import fair,places,passage
     return [(118.25,-46.61,.65,.28),(110.9,-36.96,5.24,.41),(110.9,-42.59,5.24,.41),
-            (128.68,-24,1.36,5.92),(119.8,-23.9,.33,1.17),
+            (128.68,-24,1.36,5.92),(119.8,passage.SIDE_Z,.33,1.17),
             (-220.26,-120.67,1.15,.54),(-205,-121.86,1.99,.64),
             (-186,-110.1,4.22,1.29),(-166.78,-109.67,2.43,.71),
             (-284.98,-63.69,1.61,.28),(-279.37,-63.69,1.69,.28),
             *fair.solids(),*places.solids]
 
 def obstacles(mask,x,z):
+    # Release the old counter, stool and side door footprints before
+    # eroding the planted bed, scooter rails and relocated jambs.
+    mask[(x>90.87)&(x<102.12)&(z>-39.27)&(z<-36.64)]=1
+    mask[(x>120.18)&(x<122)&(z>-26)&(z<-21.8)]=1
+    mask[(abs(x-74.9)<1.98)&(z>-49)&(z<-36.68)]=1
     # Ground-level passage is open under the two raised links.
     for u,v in [(-175.42,-117),(-249.87,-117)]:
         mask[(abs(x-u)<4.4)&(abs(z-v)<2.34)]=1

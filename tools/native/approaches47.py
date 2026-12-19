@@ -120,7 +120,7 @@ def west(s):
 def sports(s):
     # IMG_3690. Black entrance runner with a steel divider between paired
     # leaves and an open bay. The central opening is free to the trigger.
-    x=339.409
+    x=336.869
     mat(s,x,-8.78,5.41,2.103,.238)
     for dx in (-2.389,-1.199,0.,1.191,2.383):
         box(s,'30383c',x+dx,1.512,-9.571,.117,2.653,.121)
@@ -237,7 +237,7 @@ def install(S,put,flat):
     for name,func,x,z,material in [
         ('Community',community,186,-8.76,44),
         ('IB',innovation,-149.547,154,26),('West',west,-110,22,24),
-        ('SC',sports,339.41,-9.38,38),('WDR',wdr,-11.69,153,38),
+        ('SC',sports,336.87,-9.38,38),('WDR',wdr,-11.69,153,38),
         ('Library',library,122,52,24),('Residence',red,205.5,-152,24)]:
         s=S()
         func(s)

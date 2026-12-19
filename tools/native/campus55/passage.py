@@ -117,9 +117,13 @@ def honey(a):
     a.words(5.441,1.953,-2.766,'PICK UP',.12)
     b(K,5.19,1.51,-2.817,.102,.964,.105)
 
+# East-facing wall, left is south. The outer jamb is half a metre
+# from the southern return at Z=-13.17. Keep the overhead link in place.
+SIDE_Z=-14.76
 def west(a):
+    a.z=SIDE_Z
     b=a.b;m=a.m
-    m('CCTW 东墙下设置一扇单开小门，正对水池')
+    m('CCTW 东墙下设置一扇单开小门，靠近南端转角')
     b('3b494c',0,1.464,.136,1.847,2.929,.212)
     b('577887',0,1.224,.262,1.19,2.367,.117)
     for q in pair:b('bdc5c6',q*.589,1.213,.369,.07,2.387,.094)
@@ -155,6 +159,7 @@ def west(a):
     m('门顶侧边一体灯槽遮住浮空光条')
     b(G,.029,3.111,.458,2.18,.155,.867)
     b(LIGHT,.012,3.024,.795,1.385,.035,.066)
+    a.z=-23.9
     m('桥下伸缩缝横过下沉过道')
     for q in pair:
         b('505859',6.162*q,.026,4.543,.055,.042,8.398)

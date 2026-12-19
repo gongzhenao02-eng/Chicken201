@@ -155,10 +155,11 @@ def substrate(path,g,buf,rules):
     from studio53 import SOLIDS
     for u,v,w,h in SOLIDS:imprint(u,v,w,h,0.,193,.51)
     for x in (-3.076,3.076):imprint(96+x,-103.095,.07,.09,0.,158,2.94)
-    from north52 import SEAT, STONES, CHAIRS
+    from north52 import SEAT, STONES, STONE_SCALE, CHAIRS
     from survey_parts52 import stone_shapes
     for x,z,r,rz,h in stone_shapes():
-        cx,cz=STONES[0]+1.177*x,STONES[1]+1.177*z
+        cx,cz=STONES[0]+STONE_SCALE*x,STONES[1]+STONE_SCALE*z
+        r,rz,h=[v*STONE_SCALE/1.177 for v in (r,rz,h)]
         brush.ellipse([uv(cx-1.26*r,cz-1.26*rz),uv(cx+1.26*r,cz+1.26*rz)],fill=249)
         projection.ellipse([uv(cx-1.26*r-h*.77,cz-1.26*rz-h*.28),uv(cx+1.12*r,cz+1.12*rz)],fill=225)
     for x,z,turn in CHAIRS:imprint(x,z,.343,.394,turn,206,.475)

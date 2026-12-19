@@ -93,6 +93,11 @@ def realign(path):
             extra.extend(pts.tobytes())
             a['min']=pts.min(axis=0).tolist()
             a['max']=pts.max(axis=0).tolist()
+    # IMG_3690–91. Move the complete south bank by one pair of doors.
+    # measure.survey reads the translated pulls for the door registry.
+    for node in doc['nodes']:
+        if node.get('name','').startswith('SC | Main entry | '):
+            node['translation'][0]-=2.54
     # Photos 30,32: both cross-links sit above the path. Move the
     # two concrete shells and their shared glazing before extracting panes.
     links=[a for a in doc['nodes'] if a.get('name') in (

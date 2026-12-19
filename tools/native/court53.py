@@ -1,7 +1,7 @@
 """Mirrored court, vine walk, sculpture and reading lawn."""
 from studio53 import (AL, BLUE, BONE, BOTH, GOLD, INK, IRON, JADE, LIGHT,
                       MILK, OAK, Random, TAU, cos, sin)
-from north52 import BASIN, CHAIRS, STONES, SEAT
+from north52 import BASIN, CHAIRS, STONES, SEAT, STONE_SCALE
 from survey_parts52 import Plane
 
 def basin(a):
@@ -137,7 +137,8 @@ def arcade(a):
 
 def chalk(a):
     a.fix('把草地上的灰方块改为可调仰角的带遮光罩投射灯')
-    for x in (-4.36,.323,3.482):
+    scale=STONE_SCALE/1.177
+    for x in (-4.36*scale,.323,3.482*scale):
         a.circle(IRON,x,.049,4.14,.149,.085)
         for q in BOTH:
             a(x+q*.126,.164,4.14,.025,.201,.084,AL)
@@ -150,23 +151,26 @@ def chalk(a):
         u=rng.uniform(-3.84,3.99)
         d=.944+1.013*max(0,1-abs(u)*.362)+rng.uniform(-.08,.207)
         for k in range(3):
-            a.leaf(('749741','668637','4c753c')[k],u,.028,d,j+k*2.09,.095,.044,.036)
+            a.leaf(('749741','668637','4c753c')[k],u*scale,.028,d*scale,j+k*2.09,.095,.044,.036)
     a.mark('石背后种一小片错高的白色野雏菊')
     for i in range(31):
-        u=4.05+.73*cos(i*3.8)
+        u=4.05*scale+.73*cos(i*3.8)
         d=.278+.412*sin(i*.79)
         h=.173+.094*sin(i*.87)
         a.line('47753e',(u,.014,d),(u+.04,h,d),.005,4)
         a.bloom(u+.04,h,d,'fff4d4',.047,7)
     a.mark('以自然小片状碎砾过渡雕塑和草根')
     for j in range(39):
-        u=-3.38+.762*cos(j*2.4)*sin(j*1.24)
+        u=-3.38*scale+.762*cos(j*2.4)*sin(j*1.24)
         a.oval(('9b947b','b1a78c','655e55')[j%3],u,.031,.821+.211*sin(j*.53),.074,.036,.055,5)
     a.fix('草坪告示牌背部加夹持套管，连接双杆和面板')
     for y in (1.073,1.207):
         a(3.801,y,4.397,.183,.035,.042,IRON)
         for q in BOTH:a.circle(AL,3.8+.03*q,y,4.424,.016,.066,8)
     a.mark('把草缘收进齐地的锈色耐候钢分界槽')
+    # Keep the lawn edging and irrigation hardware on the original path.
+    origin=a.z
+    a.z=-102.37
     a(-1.179,.036,4.632,25.719,.052,.041,'805944')
     for i in range(23):a(i*1.08-13.19,.061,4.624,.078,.015,.048,IRON)
     a.mark('草地窄边藏入可见的旋转喷灌头')
@@ -174,6 +178,7 @@ def chalk(a):
         a.circle('384741',x,.046,4.303,.095,.073)
         a.circle('325c49',x,.111,4.303,.058,.074)
         a(x,.149,4.303,.039,.011,.011,AL)
+    a.z=origin
     a.mark('给云状白石旁加低矮的起伏轮廓浮雕图')
     a(4.63,.211,2.47,.876,.378,.078,'54544e')
     a(4.63,.416,2.487,.891,.068,.185,'b7aa89')

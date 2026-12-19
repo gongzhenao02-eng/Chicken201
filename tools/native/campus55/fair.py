@@ -790,7 +790,8 @@ def metadata(d):
         x,z,nx,_=site(i)
         clubs.append(dict(id='club:'+slug,**at(x+nx*2.399,z)))
     doors=[]
-    for no,x,z,nx,nz,half in [(52,121.38,-23.9,1,0,.773),(27,-213.23,-120.16,0,1,1.044)]:
+    from .passage import SIDE_Z
+    for no,x,z,nx,nz,half in [(52,121.38,SIDE_Z,1,0,.773),(27,-213.23,-120.16,0,1,1.044)]:
         door=next(p for p in d['doors'] if p['no']==no)
         doors.append(dict(id=door['id'],nx=nx,nz=nz,half=half*k,point=at(x+nx*1.47,z+nz*1.47),**at(x,z)))
     return dict(clubs=clubs,passages=doors)

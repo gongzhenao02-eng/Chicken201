@@ -83,7 +83,7 @@ def walkgrid(mask,x,z):
     # The south flight and approach stop at the IB glass line. Preserve
     # both door triggers as well as the clear through-path in front.
     mask[(abs(x+149.547)<4.69)&(z>150.47)&(z<160.97)]=1
-    mask[(abs(x-339.409)<1.81)&(z> -8.9)&(z< -4.3)]=1
+    mask[(abs(x-336.869)<1.81)&(z> -8.9)&(z< -4.3)]=1
     for a,b,w,d in [(-157.89,157.38,1.29,.51),(-155.74,154.53,.57,3.76),
                     (-143.32,154.55,.41,1.83),(-145.65,153.,1.66,.57),
                     (-116.1,15.7,1.31,1.31),(-116.1,27.72,1.31,1.31),
@@ -100,7 +100,7 @@ def level(x,z):
     if abs(x-179.28)<3.61 and -10.36<z< -5.56:return .177
     if abs(x+149.547)<=5.96 and 149.38<=z<=157.47:
         return .68 if z<154.77 else max(.045,.68-.106*(1+int((z-154.77)/.45)))
-    if abs(x-339.409)<7 and -10.41<z< -7.68:return .217
+    if abs(x-336.869)<7 and -10.41<z< -7.68:return .217
     if -73.47<=x<=OUT and -33.2<=z<=SIDE:return DECK
     if OUT<x<=OUT+5.6 and -31.66<z<START:
         if z<-26.61:return DECK-.60*(x-OUT)/5.6
@@ -401,6 +401,8 @@ def install(S,objects,add,layout,data):
     survey56.install(S,put,objects,flat,data)
     import exterior59
     exterior59.install(S,put,flat,data)
+    import revisions60
+    revisions60.install(S,put)
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)
     s=S();spiders(s);put('fw47Clamps',s,-72,8)
     s=S();display(s);put('fw47Board',s,-63,77)

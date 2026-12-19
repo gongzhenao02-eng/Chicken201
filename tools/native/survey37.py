@@ -514,22 +514,48 @@ def steps(S):
         box(s,'b7b5a8',0,h*.5,z,2.9,h,.318)
         box(s,'dedaca',0,h-.013,z-.149,2.904,.032,.039)
         box(s,'646766',0,h+.004,z-.112,2.893,.008,.027)
-    for x in (-1.468,0,1.468):
-        s.reed('717d82',(x,.933,-1.942),(x,3.227,1.94),.039)
-        for i in (0,4,8,11):
-            box(s,'727e83',x,.19*(i+1)+.43,(i-5.5)*.319,.045,.88,.053)
-        if x:box(s,'c3beb1',x,1.16,0,.159,2.32,3.83)
-    # A rail follows the outside edge above the higher part of the bank.
+    # 3583, 3585, 3611. Cast side walls with inset lamps, and a dark
+    # central balustrade. Rail brackets follow the stair pitch.
+    for sign in (-1,1):
+        x=1.54*sign
+        box(s,'dddacf',x,1.79,0,.19,3.58,3.854)
+        box(s,'eeeade',x,3.596,0,.212,.044,3.862)
+        box(s,'aaa99e',x,1.79,0,.195,3.58,.013)
+        for i in (1,4,7,10):
+            z=(i-5.5)*.319
+            s.reed('56636a',(sign*1.45,.96+.19*i,z),(sign*1.34,.96+.19*i,z),.025,6)
+            box(s,'777975',1.44*sign,.19*i+.37,z,.028,.148,.211)
+            box(s,'fff4d9',1.423*sign,.19*i+.358,z,.014,.068,.164)
+        s.reed('6d787d',(sign*1.34,.867,-1.91),(sign*1.34,3.14,1.91),.041,8)
+    for i in range(24):
+        z=(i-11.5)*.1595
+        h=.19*(1+i//2)
+        top=2.114+.595*z
+        box(s,'445059',0,(top+h)/2,z,.058,top-h,.031)
+    s.reed('384852',(0,.965,-1.93),(0,3.263,1.93),.059,7)
     return s
 
 def side_guard(S):
+    # The same sloped cheek at each open end. A flat underside meets
+    # the paving. Each shutter panel has a sloped coping and tie holes.
+    from survey_parts52 import Plane
     s=S()
-    for j in range(11):
-        x=1.54+.712*j
-        h=stair_height(367.15+x,-195.47)
-        box(s,'92a09e',x,h+.48,1.95,.053,1.10,.053)
-    for y in (.248,.626,1.035):
-        s.reed('9aa8a8',(1.54,2.79+y,1.95),(8.66,5.654+y,1.95),.035)
+    a=Plane(s,0,1.95,0,1)
+    def top(x):return 3.59+(x-1.435)*.397
+    for j in range(5):
+        u=1.435+j*1.59
+        v=u+1.58
+        for side in (-1,1):
+            d=.101*side
+            quad(s,'d9d6ca' if j%2 else 'd4d2c9',
+                 [a.p(u,0,d),a.p(v,0,d),a.p(v,top(v),d),a.p(u,top(u),d)],1.,True)
+            for x in (u+.33,v-.33):
+                for y in (.63,top(x)-.42):
+                    a.line('99988f',(x,y,d),(x,y,d*1.09),.024,6)
+            x=u if side<0 else v
+            a(x,top(x)/2,0,.012,top(x),.201,'a29f93')
+        quad(s,'e5e2d7',[a.p(x,top(x),d) for x,d in
+                [(u,-.127),(u,.127),(v,.127),(v,-.127)]],1.,True)
     return s
 
 def spc(S,low):

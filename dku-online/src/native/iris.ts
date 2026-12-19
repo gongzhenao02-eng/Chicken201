@@ -375,7 +375,30 @@ export async function court(world,data,outdoor){
     const materials=new Map();
     for(const [key,id] of Object.entries(data.relief36)){
       if(!materials.has(id))materials.set(id,finishes.relief(id));
-      if(key==='fw59Glass'){
+      if(key.startsWith('fw60Net')){
+        // One transparent quad per end. Filter both diagonal threads in
+        // screen space so the green mesh fades smoothly at long range.
+        const net=new T.ShaderMaterial({
+          transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+          vertexShader:`varying vec2 meshXY;
+            void main(){
+              vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+              meshXY=p.xy;
+              gl_Position=projectionMatrix*viewMatrix*p;
+            }`,
+          fragmentShader:`varying vec2 meshXY;
+            void main(){
+              vec2 uv=vec2(meshXY.x+meshXY.y*.78,meshXY.x-meshXY.y*.78)/.21;
+              vec2 span=max(fwidth(uv),vec2(.001));
+              vec2 d=abs(fract(uv+.5)-.5);
+              vec2 w=1.-smoothstep(.032-span*.5,.032+span*.5,d);
+              w=mix(w,vec2(.057),smoothstep(.12,.57,span));
+              gl_FragColor=vec4(.025,.31,.16,.86*max(w.x,w.y)+.045);
+            }`
+        });
+        net.forceSinglePass=true;
+        batches[key].material=net;
+      }else if(key==='fw59Glass'){
         const pane=new T.ShaderMaterial({
           transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
           vertexShader:`varying vec3 ray;

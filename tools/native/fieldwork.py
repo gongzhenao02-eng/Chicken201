@@ -11,6 +11,8 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[2]
 GEOMETRY=ROOT/'server/src/main/resources/geometry'
 BANKS=(-187.5,-170.5,-153.5,-126.5,-109.5,-92.5)
+# Three connected bays on each side of the players' tunnel (IMG_3626).
+SHELTERS=(-167.,-160.78,-154.56,-128.44,-122.22,-116.)
 MASTS=((278,-205),(351,-211),(276,-75),(360,-74))
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
@@ -41,7 +43,7 @@ def bake():
     dead=(x>=363.6)&(x<=378.8)&(abs(z+140)>=4.7)&(abs(z+140)<56.4)
     for a,c in MASTS:
         dead|=(x-a)**2+(z-c)**2<.84
-    for t in (-167,-116):
+    for t in SHELTERS:
         dead|=(abs(x-362.81)<1.09)&(abs(z-t)<3.32)
     for t in (26,39,49):
         dead|=(abs(x+149)<.79)&(abs(z-t)<1.78)
@@ -364,7 +366,10 @@ def install(S,objects,add,layout,data,g,raw):
     objects['fwTunnel']=tunnel(S)
     add('fwTunnel',371,-140)
     objects['fwShelter']=shelter(S)
-    for z in [-167,-116]:add('fwShelter',362.81,z)
+    from revisions60 import meet
+    objects['fwMeet']=meet(S)
+    add('fwMeet',363.71,-187.5)
+    for z in SHELTERS:add('fwShelter',362.81,z)
     for low in (False,True):
         prefix='farfw' if low else 'fw'
         objects[prefix+'Mast']=mast(S,low)
