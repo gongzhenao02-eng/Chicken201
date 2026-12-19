@@ -120,6 +120,19 @@ def bake():
     mask[(x>=88.44)&(x<=93.56)&(z>=-172.39)&(z<=-171.12)]=1
     # Solid entrance cheeks and furniture. Retain the centre through path.
     mask[(x>365.18)&(x<378.07)&(abs(z+140.)>3.03)&(abs(z+140.)<4.35)]=0
+    # D07 / 072. Only the open paving between the two south facades
+    # and the facing buildings. Stop before the two reflecting pools,
+    # CCT steps, gallery planting beds and the apartment returns.
+    mask[(x>139)&(x<201.25)&(z> -1.95)&(z<=-.9)]=1
+    mask[(x>173.2)&(x<194)&(z> -5.45)&(z<=-1.95)]=1
+    mask[(abs(x-179.28)<2.22)&(z> -9.25)&(z<=-5.45)]=1
+    mask[(x>141.94)&(x<172.85)&(z> -10.39)&(z< -2.27)]=0
+    mask[(abs(x-339.41)<2.23)&(z> -9.1)&(z<-.8)]=1
+    mask[(x>130.5)&(x<201.25)&(z>-.9)&(z<32.4)]=1
+    mask[(x>201.2)&(x<364.1)&(z>-.9)&(z<23.7)]=1
+    mask[(x>364)&(x<379.8)&(z>4.35)&(z<23.7)]=1
+    mask[(x>221)&(x<362)&(z> -4.1)&(z<=-.9)]=1
+    mask[(x>215)&(x<218.85)&(z> -48)&(z<-.85)]=1
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']
     assert old==hashlib.sha256(path.read_bytes()).hexdigest()

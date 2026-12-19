@@ -20,6 +20,11 @@ def streets(lawn, street, uv):
     # 3571–3581, 3644–3729, east athletics apron and south sports plaza.
     plane(209,-8.9,379,6.55)
     plane(210.6,-54,217,3.9)
+    # 048, 049, 050. Continuous walkway on each side of the turf.
+    # Leave the entry axis and the north-south crossings open.
+    plane(209,0,379,23.7)
+    for x0,x1 in ((221,270),(276,334),(345,363)):
+        plane(x0,3.6,x1,12.6,2)
     plane(210,-58.8,382,-52.04)
     plane(377.8,-202,386.9,-46.7)
     plane(267.3,-223.8,270.42,-58.)
@@ -289,7 +294,7 @@ def install(S,objects,add,layout,data):
     # Slotted channels extend along the straight portions rather than
     # cutting over the kerb on the curve of the track.
     for x,z,n,a in [(270.26,-98.,37,pi/2),(379.,-97.,16,pi/2),(379.,-154.,17,pi/2),
-                     (-53.28,146.1,21,pi/2),(-160.1,153.07,15,pi),(230.,3.125,54,0.),
+                     (-53.28,146.1,21,pi/2),(-160.1,153.07,15,pi),
                      (-177.8,-89.57,42,pi),(-325.,-150.14,13,0.),(148.18,-55.14,29,0.),
                      (34.98,-16.,26,pi/2),(22.1,-87.42,6,0.),(145.1,-190.83,9,pi/2)]:
         for i in range(n):add('fw43Slot',x+2.401*i*cos(a),z-2.401*i*sin(a),1.,a)

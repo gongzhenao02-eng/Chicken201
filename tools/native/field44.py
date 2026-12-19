@@ -90,6 +90,9 @@ def sculpture(S,key,parts,origin,low):
     s=S()
     for part,p0,faces in parts:
         if low and part not in KEEP[key]:continue
+        # D07. Retain the pool, coping and slot drain. Parts 4–9 are
+        # three raised tile skins and 12–15 are the old line of posts.
+        if key=='basin' and (4<=part<=9 or part>=12):continue
         pos=p0.copy()
         if key=='nets':
             # Keep the four side goals anchored to the original posts.

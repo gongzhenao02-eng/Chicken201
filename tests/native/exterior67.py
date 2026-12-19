@@ -48,7 +48,10 @@ assert not any(abs(x+121.56)<.01 and abs(z-35.989)<.01 for x,z in LAMPOSTS)
 assert all(mesh('fw63Ring'+str(i))[:,1].max()<2.1 for i in range(4))
 checks.extend((x,z,.129) for x,z in LAMPOSTS)
 checks.extend((x,z,.27) for x,z in MASTS)
-checks.extend((154.8+j*5.3,-2.08,.085) for j in range(4))
+# The old four test posts and their two neighbours left with basin parts 12–15.
+basin=mesh('fw44Basin')
+assert basin[:,1].max()<.10 and basin[:,0].max()<172.42
+assert not any(126<x<381 and -10<z<24.4 for x,z in centres|poles)
 assert all(len(mesh(key))>10 for key in ('fw67EventNorth','fw67EventSouth','fw67GuardAB'))
 checks.extend((x,z,.085) for x,z in [(-353.61,-1.52),(-365.22,-1.09),(-273.1,-176.42),(-257.16,-176.42)])
 for z in (-21,-39):

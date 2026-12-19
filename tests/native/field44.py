@@ -13,7 +13,7 @@ source=json.loads(Path('shared/campus/field44/survey.json').read_text())
 r=d['field44']
 assert r['sourceHash']==source['sourceHash']==json.loads(Path('shared/campus/shore.json').read_text())['sourceHash']
 assert len(r['zones'])==10 and sum(v[1] for v in r['zones'].values())==60
-assert r['removedFromApproach']==[[73.231,-5.854],[237.152,153.638]]
+assert r['removedFromApproach']==[[73.231,-5.854],[126.571,17.905],[126.091,21.307],[237.152,153.638]]
 assert len(r['restoredTrees'])+len(r['removedFromApproach'])==12
 assert r['duplicateSupportsRemoved']==94
 flat=d['iris']['campus']
@@ -62,6 +62,10 @@ for zone,(key,count,total) in r['zones'].items():
         # Procedural truss rods are in the same batch after mesh.shade().
         assert total==data['triangles']-499
         assert triangles>data['triangles']+5000
+    elif zone=='basin':
+        # Basin, coping, water and drain. Omit the raised paving and light row.
+        assert triangles==total==6354
+        assert data['triangles']-total==3*12+6000+1920+5500+4*408
     else:
         assert triangles==total==data['triangles']
     assert 0<g['accessors'][parts[key]['attributes']['POSITION']]['count']<65536
@@ -73,4 +77,4 @@ for path,prefix in [('DKU-Web-26.zip','native/'),('DKU-Godot-26-project.zip','')
         assert z.read(prefix+'pack/campus.json')==(pack/'campus.json').read_bytes()
         assert z.read(prefix+'pack/iris.bin'+('' if prefix else '.bytes'))==raw
         assert z.read(prefix+'pack/campus.stand')==bits
-print('PASS exterior meshes in Web and Godot, 40 angles, court gates, foot heights, 11 retained crowns and 1 cleared approach and',len(braced),'unique braces')
+print('PASS exterior meshes in Web and Godot, 40 angles, court gates, foot heights, 8 retained crowns and 4 cleared approaches and',len(braced),'unique braces')

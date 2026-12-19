@@ -11,7 +11,7 @@ meta=data['vegetation38']
 
 counts=[len(flora['canopy'+str(i)]) for i in range(7)]
 assert counts==meta['crownCounts']
-assert counts==[813,198,4,269,503,19,18]
+assert counts==[799,198,4,269,475,19,18]
 assert counts[2]<20, 'flowering trees must be place-specific, not random scatter'
 
 # Willows stay in the photographed water district.
@@ -24,7 +24,12 @@ res=[r for r in flora['canopy4'] if 32<r[0]<272 and -245<r[2]<-43]
 assert len(dome)>=20 and len(res)>=150
 assert not any(-270<x<-205 and 96<z<186 for x,_,z,*_ in flora['canopy1'])
 assert not any(32<x<272 and -245<z<-43 for x,_,z,*_ in flora['canopy1'])
-assert counts[4]>500 and counts[5]>0 and counts[6]>0
+# 28 avenue trees and 14 broadleaf trees retired with the east plaza.
+assert counts[4]+28==503 and counts[0]+14==813
+for name,rows in flora.items():
+    if name.startswith(('canopy','fwFineTree','fwLime','fw50Wash','fw43Grille')):
+        assert not any((126<x<381 and -10<z<24.4) or (211<x<221 and -51<z<=-10)
+                       for x,_,z,*_ in rows),name
 
 for key,minimum in [('v38Hedge',30),('v38Ground',20),('v38Clipped',8),('v38Grass',4)]:
     assert len(flora[key])>=minimum,key
@@ -41,8 +46,8 @@ for cue,kind in [('ginkgo',3),('petals',2)]:
     sites={(p[0],p[2]) for p in flora['canopy'+str(kind)]}
     assert all((r[0],r[2]) in sites for r in flora[cue]),cue
 
-assert len(flora['fwLime'])+len(flora['fwFineTree'])==meta['bracedTrees']==346
-assert len(flora['fw50Wash'])==data['site50']['verges']['wash']==190
+assert len(flora['fwLime'])+len(flora['fwFineTree'])==meta['bracedTrees']==328
+assert len(flora['fw50Wash'])==data['site50']['verges']['wash']==179
 assert not any(-144<x<-71 and 92<z<112 for key in ('shoreIris','v40Wetland','rushes') for x,_,z,*_ in flora[key])
 assert meta['newBracedTrees']>=350
 assert len(meta['evidence'])==4 and 'authored estimates' in meta['inference']

@@ -101,10 +101,11 @@ def walkgrid(mask,x,z):
         mask[(abs(x-a)<w)&(abs(z-b)<d)]=0
 
 def level(x,z):
-    if abs(x-179.28)<3.61 and -10.36<z< -5.56:return .177
+    # D07 and 3691. Only the inset entry mats stand above the flush paving.
+    if abs(x-179.28)<2.605 and -9.05<z< -7.38:return .017
     if abs(x+149.547)<=5.96 and 149.38<=z<=157.47:
         return .68 if z<154.77 else max(.045,.68-.106*(1+int((z-154.77)/.45)))
-    if abs(x-339.409)<7 and -10.41<z< -7.68:return .217
+    if abs(x-339.409)<2.705 and -9.83<z< -7.73:return .017
     if -73.47<=x<=OUT and -33.2<=z<=SIDE:return DECK
     if OUT<x<=OUT+5.6 and -31.66<z<START:
         if z<-26.61:return DECK-.60*(x-OUT)/5.6

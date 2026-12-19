@@ -795,7 +795,7 @@ def ribbons(mask,rules):
 # thin enough to preserve all entrances. These surfaces never open water cells.
 WELLS=[(-216.65,-46.65),(-216.65,-55.1),(-206.42,-46.65),(-206.42,-55.1)]
 PARK=[(181.3,-226.4,pi),(187.3,-226.4,pi),(193.3,-226.4,pi),(200.5,-226.4,pi),(235.8,-59.9,0),(241.8,-59.9,0),(352,-50,pi),(358,-50,pi),(364,-50,pi),(-41,-175,0),(-35,-175,0)]
-SEATS=[(245,-4.65,0),(255,-4.65,0),(279,-5.65,0),(289,-5.65,0),(299,-4.65,0),(317,-4.65,0),(326,-4.65,0),(369,8.,0),(215,-196,0),(185,-109.3,0),(84,-92.7,0),(-288,-89.8,0),(-274,-89.8,0),(28,-85.2,0),(-124,34,pi*.5),(-122,48,pi*.5)]
+SEATS=[(215,-196,0),(185,-109.3,0),(84,-92.7,0),(-288,-89.8,0),(-274,-89.8,0),(28,-85.2,0),(-124,34,pi*.5),(-122,48,pi*.5)]
 TREE_ROWS=[(-237+sign*3.17,z) for sign in (-1,1) for z in (117,123,129,135,141,147,153)]
 COLS=[(x,112.91) for x in (-133,-125,-117,-109,-101,-93,-85,-77,-69)]
 from stands67 import PITS as RAMPS
@@ -805,7 +805,7 @@ OBSOLETE_POLES=([(x,-6.45) for x in (249,273,297,321,345,369)]
                 +[(383.7,z) for z in (-153,-129,-99,-71)]
                 +[(-147.4,z) for z in (17,31,56)]+[(266.69,-101)])
 POLES=[(266.69,z) for z in (-120,-154,-173)]+[(x,-230.) for x in (55,86,117,173,213,241)]
-SIGNS=[(141,-157),(155,-91),(82,-113),(195,-119),(112,-194),(240,-142),(-51,-111),(30,-142),(269,-2.5)]
+SIGNS=[(141,-157),(155,-91),(82,-113),(195,-119),(112,-194),(240,-142),(-51,-111),(30,-142)]
 def solids():
     for x,z in WELLS:yield x,z,2.11,2.11
     for x,z,a in PARK:yield x,z,3.39,1.49
@@ -894,6 +894,10 @@ def install(S,objects,add,layout,data):
     pair('Fluted',tree_well,28)
     pair('Sedge',sedge,27)
     mesh('Lime',trunk(S))
+    # These planting pockets still exclude imported scatter. Dropping the
+    # seat meshes must not reseed unrelated species in vegetation38.
+    pockets=[(245,-4.65),(255,-4.65),(279,-5.65),(289,-5.65),
+             (299,-4.65),(317,-4.65),(326,-4.65),(369,8.)]
     # Remove decorative scatter only where it intersects surveyed beds and steps.
     for key in ('canopy0','canopy1','canopy2','canopy3','planter','fwFineTree','bench','rack','lantern','bins'):
         if key not in flat:continue
@@ -901,6 +905,7 @@ def install(S,objects,add,layout,data):
             if hypot(x+237,z-170.8)<11.66 or (abs(x+237)<4.74 and 114<z<158):return True
             if any(hypot(x-i,z-j)<2.46 for i,j in WELLS):return True
             if any(abs(x-i)<3.37 and abs(z-j)<1.99 for i,j,a in PARK):return True
+            if any(abs(x-i)<2.48 and abs(z-j)<.84 for i,j in pockets):return True
             return any(abs(x-i)<(2.48 if not a else .8) and abs(z-j)<(.84 if not a else 2.55) for i,j,a in SEATS)
         flat[key][:]=[row for row in flat[key] if not overlap(*row)]
     for i,(x,z) in enumerate(WELLS+TREE_ROWS):
@@ -988,13 +993,19 @@ def install(S,objects,add,layout,data):
     strips=list(ribbons(mask,data))
     # Keep one small mesh per nominal width. The elements share draw batches,
     # just like the other props, and retain their long range silhouette.
-    for width in sorted({s[-1] for s in strips}):
+    inlaid={'east-avenue','sports-prom'}
+    for width in sorted({s[-1] for s in strips if s[0] not in inlaid}):
         pair('Path'+str(round(width*100)),paving37,23,width)
     for j,(name,x,z,a,c,w) in enumerate(strips):
+        # Keep the routing axes but do not stamp a second raised path and
+        # kerbs over the continuous east plaza. Paving is in precinct43.
+        if name in inlaid:continue
         length=hypot(a-x,c-z)
         n=max(1,round(length/3.))
         for i in range(n):
             t=(i+.5)/n
+            if name in ('visitor-axis','library-east','east-employee','sports-west') and -3<z+t*(c-z)<25:
+                continue
             add('fwPath'+str(round(w*100)),x+t*(a-x),z+t*(c-z),length/(3*n),atan2(z-c,a-x),.001*(j%6))
         if length<9 or name.startswith('library-ellipse'):continue
         angle=atan2(z-c,a-x)

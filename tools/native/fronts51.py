@@ -113,6 +113,13 @@ def realign(path):
             scale=node.get('scale',[1]*3)[0]
             left=pts[:,0]*scale+node.get('translation',[0]*3)[0]<120
             pts[left,0]-=8.168/scale
+            if node['name']=='CC | Entry | canopy and threshold':
+                # The original 158 mm east plinth was hidden under a
+                # second platform. Keep the west entrance and both roofs.
+                y=pts[:,1]*scale+node['translation'][1]
+                east=(~left)&(y<.18)
+                pts[east,1]=(np.where(y[east]>.10,.014,-.02)-node['translation'][1])/scale
+                pts[east,2]=np.minimum(pts[east,2],(-9.06-node['translation'][2])/scale)
             attr['min']=pts.min(axis=0).tolist()
             attr['max']=pts.max(axis=0).tolist()
     # Photos 30,32: both cross-links sit above the path. Move the
@@ -130,6 +137,28 @@ def realign(path):
     for node in lights:
         node['scale'][0]*=.963
         node['scale'][2]*=.905
+    # The east plaza already has its own surface inside the hole in
+    # Campus streets. Match the street level and end the older transverse
+    # paving at the actual west edge, instead of 33 m inside the plaza.
+    for node in doc['nodes']:
+        name=node.get('name')
+        if name=='Academic Avenue | community plaza':
+            node['translation'][1]+=.00369
+        elif name=='Academic Avenue | north and south joints':
+            node['translation'][0]=(19.+122.04)/2
+            node['scale'][0]=(122.04-19.)/2
+        elif name in ('SC | Plaza | expansion-joint paving','SC | Plaza | timber seat ledges','CC | East plaza | small path lights',
+                       'CC | East plaza | reflecting water','CC | East plaza | reflecting basin coping'):
+            # fw44Basin already supplies the surveyed basin and coping.
+            # The second basin ended at x=179.3, across the centre of the door.
+            node.pop('mesh',None)
+        elif name=='SC | Main entry | canopy and landing':
+            # V58 0317. Retain the overhead metalwork and lights. Retire
+            # only the 215 mm plinth under the doorway.
+            mesh=doc['meshes'][node['mesh']]
+            assert sum(n.get('mesh')==node['mesh'] for n in doc['nodes'])==1
+            mesh['primitives']=[p for p in mesh['primitives']
+                                if not doc['materials'][p['material']]['name'].startswith('SC | gray granite pavers')]
     from survey68 import setbacks
     setbacks(doc,raw,n)
     doc['buffers'][0]['byteLength']=original+len(extra)

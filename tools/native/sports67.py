@@ -222,18 +222,6 @@ def gallery(S,put):
     bins(a,5.22,1.601)
     paving(a,0,2.439,12.951,3.641)
     put('fw67CycleAlcove',s,322,-8,28)
-    s=S();a=Plane(s,321,-5.211,0,1)
-    a(0,.187,-.461,14.53,.341,1.353,'807d73')
-    blades(a,0,-.795,14.151,.779,.493,377)
-    for j in range(97):
-        u=(j-48)*.144
-        if j in (31,32,67,68):continue
-        rise=.347*max(0,sin((j-11)*pi/34))**2
-        profile=[(.322,.231),(.322,.385),(.307,.434),(.254,.466),(-.146,.466),(-.236,.477+rise*.193),(-.341,.478+rise)]
-        for (d0,y0),(d1,y1) in zip(profile,profile[1:]):
-            quad(s,('ae7651','966247','bc845c')[j%3],
-                 [a.p(u+p,h,d) for p,h,d in [(-.066,y0,d0),(.066,y0,d0),(.066,y1,d1),(-.066,y1,d1)]],both=True)
-    put('fw67SeatWave',s,321,-5,26)
     for k in range(3):
         s=S();x=242+29.2*k
         a=Plane(s,x,-9.818,0,1)

@@ -129,7 +129,8 @@ def sports(s):
     # IMG_3690. Black entrance runner with a steel divider between paired
     # leaves and an open bay. The central opening is free to the trigger.
     x=339.409
-    mat(s,x,-8.78,5.41,2.103,.238)
+    mat(s,x,-8.78,5.41,2.103,.017)
+    box(s,IRON,x,.106,-9.56,5.32,.178,.123)
     for dx in (-2.389,-1.199,0.,2.383):
         box(s,'30383c',x+dx,1.512,-9.571,.117,2.653,.121)
         box(s,'a4aaad',x+dx,1.513,-9.503,.083,2.612,.037)
@@ -217,11 +218,7 @@ def community(s):
         box(s,'50616b',179.28+j*1.362,7.459,-8.164,.075,7.564,.074)
     for h in (3.66,5.855,7.978,10.1):
         box(s,'53616a',179.28,h,-8.186,7.91,.075,.139)
-    box(s,'bdb9ae',179.28,.083,-7.955,7.187,.153,4.812)
-    mat(s,179.28,-8.217,5.21,1.68,.181)
-    for j in (-1,1):
-        s.disk(SILVER,179.28+2.991*j,.676,-6.302,.078,1.034,n=10)
-        s.disk(IRON,179.28+2.991*j,1.162,-6.302,.081,.035,n=10)
+    mat(s,179.28,-8.217,5.21,1.68,.017)
 
 def install(S,put,flat):
     for k in ('fw42Berry','fw43Root1'):

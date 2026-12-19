@@ -153,6 +153,8 @@ console.log('PASS Three.js seasonal batches, rain density, weather sequence, UTC
 
 const {frameBudget,renderRatio}=await import('../../dku-online/native/climate.mjs');
 assert.equal(renderRatio(1280,800,2,1.18,'dynamic'),2);
+assert.equal(renderRatio(1280,800,2,.70,'dynamic'),1);
+assert.equal(renderRatio(1280,800,1,.70,'dynamic'),.70);
 assert.equal(renderRatio(1280,800,1,1.18,'dynamic'),1.18);
 assert(Math.abs(renderRatio(1512,945,2,1,'dynamic')**2*1512*945-4096000)<.001);
 assert.equal(renderRatio(1280,800,2,.68,'low'),1.36);

@@ -119,7 +119,10 @@ export function frameBudget(){
 export function renderRatio(w:number,h:number,dpr:number,scale:number,quality:string){
  const auto=quality==='dynamic';
  const density=Math.max(1,Math.min(2.5,dpr));
- const px=auto&&density>=2?density*Math.min(1,scale):density*scale;
+ // On Retina a 0.70 budget used to render 1.96 pixels per CSS pixel
+ // even after sustained slow frames. Let the lowest automatic tier reach
+ // native CSS resolution. Keep standard displays and fixed presets intact.
+ const px=auto&&density>=2?Math.max(1,density*Math.min(1,scale*scale)):density*scale;
  const cap=auto?4096000:scale>1.3?8294400:5760000;
  return Math.min(px,Math.sqrt(cap*Math.min(1,scale*scale)/Math.max(1,w*h)));
 }

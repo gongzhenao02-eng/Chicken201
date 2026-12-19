@@ -100,15 +100,22 @@ async function inspect(path,source){
   }
   const bounds=new T.Box3().setFromObject(scene,true);
   console.log(path,meshes,'primitive instances',triangles,'triangles',decoded,'cumulative images');
-  // Only the first two VC supports (32 triangles each) leave the
-  // derived model. Their nodes must survive for the scene index.
-  for(const name of ['Curved steel arcade post','Curved steel arcade post.001']){
+  // Retired nodes keep their identifiers but no draw primitives.
+  for(const name of ['Curved steel arcade post','Curved steel arcade post.001',
+      'SC | Plaza | timber seat ledges','CC | East plaza | small path lights',
+      'SC | Plaza | expansion-joint paving','CC | East plaza | reflecting water',
+      'CC | East plaza | reflecting basin coping']){
     const nodes=asset.parser.json.nodes.filter(node=>node.name===name);
     assert.equal(nodes.length,1);
     assert.equal(nodes[0].mesh!==undefined,source);
   }
-  assert.equal(meshes,report.drawnPrimitives-(source?0:2));
-  assert.equal(triangles,report.drawnTriangles-(source?0:64));
+  const doc=asset.parser.json;
+  const landing=doc.nodes.find(node=>node.name==='SC | Main entry | canopy and landing');
+  const materials=doc.meshes[landing.mesh].primitives.map(p=>doc.materials[p.material].name);
+  assert.equal(materials.some(m=>m.includes('gray granite pavers')),source);
+  assert(materials.some(m=>m.includes('metal soffit'))&&materials.includes('SC | warm white strips'));
+  assert.equal(meshes,report.drawnPrimitives-(source?0:10));
+  assert.equal(triangles,report.drawnTriangles-(source?0:2716));
   assert.equal(failed,0);
   paneParity(asset,source);
   if(source)await verifyDistance(asset);

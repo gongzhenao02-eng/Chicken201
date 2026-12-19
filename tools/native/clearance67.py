@@ -124,7 +124,10 @@ def clear(rules,roads):
         for row in rows:
             x,y,z,k,t=row
             radius=min(.48,.184*k+.121) if is_tree else .154
-            why=reason(x,z,radius)
+            # D07 / 072 and 048–049. Clear both legacy canopy imports and
+            # later avenue plantings before shadow, trunk and LOD generation.
+            plaza=(126<x<381 and -10<z<24.4) or (211<x<221 and -51<z<=-10)
+            why='east-plaza' if plaza else reason(x,z,radius)
             if not why and ring_hit(x,z,radius):why='ring'
             if not why and any(water.getpixel((int(1280+3*(x+du)),int(960+3*(z+dv))))
                                for du,dv in ((0.,0.),(radius,0.),(-radius,0.),(0.,radius),(0.,-radius))):
@@ -163,6 +166,10 @@ def clear(rules,roads):
             radius=.36 if key in ('grass','ginkgo','petals') else .048
             flat[key][:]=[p for p in flat[key] if not reason(p[0],p[2],radius)
                          and not ring_hit(p[0],p[2],radius)]
+    # Offset tufts in nature.arrange are not centred on their old tree.
+    for name in ('grass','petals','ginkgo'):
+        flat[name][:]=[row for row in flat[name] if not
+                       (126<row[0]<381 and -5<row[2]<24.4)]
     report=rules['field44']
     report.setdefault('removedFromApproach',[]).extend(p for p in report['restoredTrees'] if tuple(p) in old)
     report['restoredTrees']=[p for p in report['restoredTrees'] if tuple(p) not in old]

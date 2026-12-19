@@ -260,14 +260,54 @@ vec3 precinct43(vec3 original,vec2 p,float span){
         asphalt=mix(asphalt,vec3(.887,.748,.36),dash*(.84+.21*n.r));
         asphalt=mix(asphalt,vec3(.859,.854,.788),side*(.88+.139*n.r));
         return mix(asphalt,vec3(.589,.598,.578),smoothstep(3.29,3.318+aa,lane));
-    }else if(p.x>209. && p.x<379. && p.y> -4.97 && p.y<6.43){
+    }else if(p.x>331.65 && p.x<345.23 && p.y> -10.01 && p.y<-.5){
+        // 0313–0317. A single granite field continuing to the entry mat.
+        uv=p-vec2(339.409,-9.994);
+        pitch=vec2(.95);
+        stagger=0.;
+        slab=vec3(.743,.735,.707);
+    }else if(p.x>=122.04 && p.x<208.83 && p.y> -10.52 && p.y<33.14 &&
+             (p.y<14.2 || (p.x>129.93 && p.x<201.98))){
+        // D07 / 0684. Each diagonal ends on a joint in the same slab grid.
+        // 0.9 m is an estimate from the threshold, not a measured size.
+        uv=p-vec2(179.28,7.2);
+        pitch=vec2(.9);
+        stagger=0.;
+        slab=vec3(.711,.706,.689);
+        vec2 tip=abs(vec2(mod(uv.x+7.2,14.4)-7.2,uv.y));
+        float dist=tip.x+tip.y;
+        strip=.49*(1.-smoothstep(3.6-aa,3.6+aa,dist));
+    }else if(p.x>=208.82 && p.x<382. && p.y>=3.6 && p.y<12.6){
+        // Short turf, never a raised slab. Preserve the through routes.
+        if((p.x>221. && p.x<270.) || (p.x>276. && p.x<334.) || (p.x>345. && p.x<363.)){
+            vec3 seed=proceduralTexture56(p*.47).rgb-.5;
+            vec3 turf=meadow57(p,span,seed,0.);
+            float straw=smoothstep(.37,.81,noise56(p*.39)+.18*seed.x);
+            return mix(turf,vec3(.538,.487,.302),straw*.48);
+        }
+        uv=p-vec2(339.41,3.6);
+        pitch=vec2(.8,.4);
+        slab=vec3(.379,.395,.419);
+    }else if(p.x>=201.98 && p.x<382. && p.y>=12.6 && p.y<24.4){
+        uv=p-vec2(201.98,15.);
+        pitch=vec2(.8,.8);
+        stagger=0.;
+        slab=vec3(.602,.613,.612);
+    }else if(p.x>208.82 && p.x<379. && p.y> -10. && p.y<3.6){
         // 3663–3708, straight grey slabs and a pair of fine longitudinal courses.
         uv=p.yx-vec2(1.4,0.);
         pitch=vec2(.75,.5);
         slab=vec3(.594,.619,.637);
         float lead=abs(uv.x);
-        strip=1.-smoothstep(.069,.072+aa,abs(lead-1.525));
-        bevel=1.-smoothstep(.011,.012+aa,abs(lead-1.393));
+        strip=.3*(1.-smoothstep(.069,.072+aa,abs(lead-1.525)))*(1.-smoothstep(.03,.23,span));
+        // Flush channel on the paving, avoiding the old overlapping top faces.
+        float channel=abs(p.y-3.125);
+        if(p.x>228.8 && p.x<358.45){
+            float grate=1.-smoothstep(.071,.098+aa,channel);
+            strip=max(strip,grate*.63*(1.-smoothstep(.06,.31,span)));
+        }
+        if(p.y>-.5)slab=vec3(.414,.426,.445);
+        bevel=(1.-smoothstep(.011,.012+aa,abs(lead-1.393)))*(1.-smoothstep(.02,.12,span));
     }else if(p.x>210.7 && p.x<378. && abs(p.y+55.6)<2.19){
         uv=p.yx;
         pitch=vec2(.588,.388);
@@ -314,6 +354,11 @@ vec3 precinct43(vec3 original,vec2 p,float span){
     slab=mix(slab,vec3(.329,.357,.375),strip*.918);
     vec3 sample43=proceduralTexture56(p*vec2(.301,-.275)).rgb-.5;
     vec3 stone=paver41(uv,pitch,slab,p,span,sample43,stagger);
+    if(p.x>=122.04 && p.x<382. && p.y> -5. && p.y<34.){
+        // 072: the visible variation is in luminance, not alternating tile dyes.
+        float grey=dot(stone,vec3(.299,.587,.114));
+        stone=mix(stone,vec3(grey)*vec3(.981,.998,1.023),.9);
+    }
     return stone*(1.-.42*bevel);
 }
 
