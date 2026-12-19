@@ -35,7 +35,9 @@ CANTILEVERS={
     **LOGGIAS,
     '15A':(213.25,-94.26,-2.76,7.5),
     '15E':(81.53,-88.93,2.68,8.4),
-    '15F':(71.09,-109.81,.44,6.2),
+    '15C':(225.0995,-176.8035,-2.736738,7.04),
+    '15F':(71.83,-110.1305,0.436588,7.74),
+    '15G':(81.5595,-167.598,2.729203,8.21),
 }
 
 def realign(path):
@@ -56,7 +58,7 @@ def realign(path):
         c,s=math.cos(angle),math.sin(angle)
         for foot in (False,True):
             name=('FD2 | '+unit+' | Support foot connection collars' if foot
-                  else 'Inclined courtyard bay supports'+{'15A':'','15B':'.001','15D':'.003','15E':'.004','15F':'.005','15H':'.007'}[unit])
+                  else 'Inclined courtyard bay supports'+{'15A':'','15B':'.001','15C':'.002','15D':'.003','15E':'.004','15F':'.005','15G':'.006','15H':'.007'}[unit])
             node,=[v for v in doc['nodes'] if v.get('name')==name]
             origin=np.array(node['translation'])
             size=np.array(node['scale'])

@@ -131,7 +131,7 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
     colors=('763f4f','aa5e6c','cd7886','ec929b','f4baba','ffe2cf') if flowers else GROVES[seed]
     lean=[.11,-.22,.17,-.065,.045,.08,-.025][seed]
     wood=['685343','615244','705543','716044','8b806d','6b5742','765343'][seed]
-    trunk=[(-.09,.38,.35,0,0),(.21,.237,.227,0,0),(1.48,.161,.18,lean,-.03),
+    trunk=[(-.09,.38,.35,0,0),(.21,.237,.227,0,0),(1.48,.161,.18,.02,-.03),
            (2.21,.132,.146,lean*.46,.076),(3.33,.082,.096,-lean,.18),(4.41,.021,.04,.04,0)]
     s.skin('a',wood,[trunk[0],trunk[2],trunk[4]] if ridge else trunk,3 if ridge else (5 if low else 10))
     if not low:
@@ -657,10 +657,16 @@ def make(path,source,data):
         if bounds:item.update(min=arr.min(0).tolist(),max=arr.max(0).tolist())
         doc['accessors'].append(item)
         return len(doc['accessors'])-1
+    from survey56 import tree_profile, facade_details
+    facade_details(Sculpture,objects,add,data,g,raw)
     for i,(name,mesh) in enumerate(objects.items()):
         xyz,col,faces=mesh.shade()
         if hasattr(mesh,'fans'):
             xyz,col,faces,uv=waterside.inject_fans(mesh,xyz,col,faces)
+        if hasattr(mesh,'tree_family'):
+            tree_profile(xyz,mesh.tree_family)
+        elif name in ('bare','farbare','ridgebare'):
+            tree_profile(xyz,4)
         assert len(xyz)<65536
         attrs=dict(POSITION=vec(xyz,'VEC3',5126,'<f4',True),COLOR_0=vec(np.round(255*np.c_[col,np.ones(len(col))]),'VEC4',5121,'u1'))
         if hasattr(mesh,'fans'):attrs['TEXCOORD_0']=vec(uv,'VEC2',5126,'<f4')

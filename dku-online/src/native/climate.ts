@@ -114,6 +114,16 @@ export function frameBudget(){
  };
 }
 
+// Avoid supersampling Retina displays in automatic mode. Explicit presets
+// and the separate high-resolution photo render keep their own budgets.
+export function renderRatio(w:number,h:number,dpr:number,scale:number,quality:string){
+ const auto=quality==='dynamic';
+ const density=Math.max(1,Math.min(2.5,dpr));
+ const px=auto&&density>=2?density*Math.min(1,scale):density*scale;
+ const cap=auto?4096000:scale>1.3?8294400:5760000;
+ return Math.min(px,Math.sqrt(cap*Math.min(1,scale*scale)/Math.max(1,w*h)));
+}
+
 export function environment(T,model,s,j){
  const d=s.data.pond,windows=new Set();
  const budget=frameBudget();

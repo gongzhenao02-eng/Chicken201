@@ -389,6 +389,8 @@ def install(S,objects,add,layout,data):
     approaches47.install(S,put,flat)
     import conference48
     conference48.install(S,put,flat,data)
+    import survey56
+    survey56.install(S,put,objects,flat,data)
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)
     s=S();spiders(s);put('fw47Clamps',s,-72,8)
     s=S();display(s);put('fw47Board',s,-63,77)

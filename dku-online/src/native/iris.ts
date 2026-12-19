@@ -204,6 +204,17 @@ export async function court(world,data,outdoor){
       const small=kind.startsWith('v41Meadow57')||['grass','butterfly','petals','ginkgo','v41GrassEdge'].includes(kind);
       const shade=!shore&&!kind.startsWith('fw')&&!kind.startsWith('v41')&&!['teaHall','atriumTrim','seal','cord','grass','bird','butterfly','duck','rushes','petals','ginkgo'].includes(kind);
       const strip=kind.startsWith('fwPath');
+      // Survey geometry can be authored far from its instance origin. Bound
+      // both detail levels so the same test works across distance changes.
+      let localBox=null;
+      if(kind.startsWith('fw')){
+        localBox=new T.Box3();
+        for(const batch of [batches[kind],batches['far'+kind]]){
+          if(!batch)continue;
+          if(!batch.geometry.boundingBox)batch.geometry.computeBoundingBox();
+          localBox.union(batch.geometry.boundingBox);
+        }
+      }
       const grid=new Map();
       for(const [a,h,b,k,rot] of points){
         const tile=Math.floor(a/44)+65536*Math.floor(b/44);
@@ -219,7 +230,8 @@ export async function court(world,data,outdoor){
         const w=(tree?2.61:kind.startsWith('bed')?1.62:1.06)*k;
         const shadow=shade?new T.Matrix4().makeRotationX(-Math.PI/2).scale(new T.Vector3(w,w*.84,1)).setPosition(a+.19*w,h+.031,b+.11*w):null;
         const cover=tree?k:(kind==='fwLime'||kind==='fwFineTree'||kind==='fw50Wash')?(crowns.get(a+','+b)||0):0;
-        patch.items.push({a,h,b,k,y,r,pose,shadow,cover});
+        const box=localBox?.clone().applyMatrix4(pose).expandByScalar(.6);
+        patch.items.push({a,h,b,k,y,r,pose,shadow,cover,box});
       }
       const tiles=[...grid.values()];
       for(const patch of tiles){
@@ -241,7 +253,7 @@ export async function court(world,data,outdoor){
   }
   let currentLeaves=-1;
   let last='',time=0;
-  function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0){
+  function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0,frustum=null){
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     const {x,y,z}=aim,sa=Math.sin(angle),ca=Math.cos(angle),eco=weather.scale<.8;
     const tint={neutral:0xffffff,mist:0xddeefa,gold:0xffd29b,night:0x8096d0,noon:0xfffaed};
@@ -277,7 +289,7 @@ export async function court(world,data,outdoor){
     breeze.value.set(air.clock,ry<35?weather.wind:0);
     // A generous guard band lets a camera drift within a cell at no upload cost.
     const full=s.prefs?.quality==='high';
-    const key=[full,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
+    const key=[full,!!frustum,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
     if(last===key)return;
     last=key;
     glow.set(-angle,yaw,0,'YXZ');
@@ -296,17 +308,22 @@ export async function court(world,data,outdoor){
         const span=reach?Math.max(0,(depth+radius)/reach):1;
         if(Math.abs(u*cos-v*sin)>rx*span+radius||Math.abs(t*ca-along*sa)>ry*span+radius)continue;
         if((small||shore)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>((shore?64:17)+radius)**2)continue;
-        for(const {a,h,b,k,y:top,r,pose,shadow,cover} of items){
+        for(const {a,h,b,k,y:top,r,pose,shadow,cover,box} of items){
           const dx=a-x,dz=b-z;
           const depth=dx*sin+dz*cos,dy=top-y;
           const ahead=reach-dy*sa-depth*ca;
           if(reach&&(ahead< -r||ahead>210+r))continue;
           const spread=reach?Math.max(0,(ahead+r)/reach):1;
           if(Math.abs(dx*cos-dz*sin)>rx*spread+r||Math.abs(dy*ca-depth*sa)>ry*spread+r)continue;
+          // Reflected buildings can be visible outside the main camera.
+          if(box&&frustum&&!batches[kind].layers.isEnabled(2)&&!frustum.intersectsBox(box))continue;
           // Keep foliage between the lens and the player out of the sight line.
           const side=Math.abs((a-player.x)*cos-(b-player.z)*sin);
           const forward=(a-player.x)*sin+(b-player.z)*cos;
-          if(cover>0&&!(s.sight&&h>.46)&&side<2.46*cover+.48&&forward>0&&sa*forward<ca*(5.75*cover-player.y)+1.9*cover)continue;
+          // A scenic camera can look down an entire avenue. Keep its two
+          // rows, hiding only stems crossing the centre of the shot.
+          const clearance=s.sight ? .65*cover+.32 : 2.46*cover+.48;
+          if(cover>0&&!(s.sight&&h>.46)&&side<clearance&&forward>0&&sa*forward<ca*(5.75*cover-player.y)+1.9*cover)continue;
           // Reserve the player's projected head and shoulders even in the
           // portrait lens. A catenary can cross the face several metres away.
           if(forward>-.38&&side<(widths[kind]||0)*k+.85&&widths[kind]&&

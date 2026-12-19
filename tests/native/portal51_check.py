@@ -4,7 +4,7 @@ import json, math, struct, sys
 import numpy as np
 
 sys.path.insert(0,'tools/native')
-from fronts51 import BANKS, LOGGIAS, FRONTS, glass
+from fronts51 import BANKS, CANTILEVERS, LOGGIAS, FRONTS, glass
 from west_axes import LANDINGS
 from site50 import SIDE
 from court47 import NORTH, SOUTH, ISLAND, wall
@@ -52,6 +52,7 @@ def glb(path):
 
 verts=glb(root/'public/iris.bin')
 layout=data['iris']['campus']
+
 def mesh(name):
     t,=layout[name]
     assert t[3:]==[1,0]
@@ -93,8 +94,9 @@ rear=mesh("fw51Rear")
 assert len(rear[(rear[:,0]>378.26)&(rear[:,1]<.20)&(rear[:,1]>.09)])>=12
 assert len(layout['fwScreenAccess'])==1 and len(layout['fwScreen'])==5
 outer=glb(root/'app/campus.bin')
-for group,(x,z,angle,w) in LOGGIAS.items():
-    for node in ('Inclined courtyard bay supports.'+{'15B':'001','15D':'003','15H':'007'}[group],
+for group,(x,z,angle,w) in CANTILEVERS.items():
+    suffix='ABCDEFGH'.index(group[-1])
+    for node in ('Inclined courtyard bay supports'+(f'.{suffix:03d}' if suffix else ''),
                  'FD2 | '+group+' | Support foot connection collars'):
         p=outer(node)-[x,0,z]
         u=p[:,0]*math.cos(angle)-p[:,2]*math.sin(angle)
@@ -106,6 +108,7 @@ for group,(x,z,angle,w) in LOGGIAS.items():
     # exported red panels carry the full orientation used for joinery.
     angle,=[row[-1] for k,rows in layout.items() if k.startswith('fwRed') and k.endswith('b1t0')
             for row in rows if math.hypot(row[0]-x,row[2]-z)<.03]
+    if group not in LOGGIAS:continue
     check_pulls(key,(origin[0],origin[2]),(math.sin(angle),math.cos(angle)),'dorm',
                 2.184,.097,2.826,-2.946,-.36 if w>8 else .18 if w>7.5 else .095)
 print('PASS V51 facade panels, fixed lights, pull coordinates, ground sills, coalesced entries and supports')

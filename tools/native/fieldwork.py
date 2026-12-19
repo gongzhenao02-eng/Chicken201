@@ -14,7 +14,7 @@ BANKS=(-187.5,-170.5,-153.5,-126.5,-109.5,-92.5)
 MASTS=((278,-205),(351,-211),(276,-75),(360,-74))
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
-PAINT=('23538d','40755f','85a656','85a656','40755f','23538d')
+PAINT=('194d96','167264','509951','509951','167264','194d96')
 # High-contrast white seats on the six coloured blocks. Top row first.
 MONO={
     'D':('11110','10001','10001','10001','10001','10001','11110'),
@@ -122,7 +122,7 @@ def grandstand(S,i,far):
         row=[]
         for q in range(24):
             white=(1<=j<=7 and 2<=q<22 and glyph[7-j][(q-2)//4]=='1')
-            row.append('f4f1db' if white else PAINT[i])
+            row.append('f4f4ec' if white else PAINT[i])
         if far:
             start=0
             for end in range(1,25):
@@ -227,10 +227,20 @@ def panels(g,raw):
 def windows(S,objects,add,g,raw):
     # IMG_3747, 3818, 3826, 3903: extruded reveals with a dark soffit, projecting
     # red lounge edges, silvery drainage cap and a low rail in front of glass.
+    from fronts51 import CANTILEVERS
     tiers={}
     for n,red,x,y,z,angle,width,height in panels(g,raw):
         if red:
             key=(n,round(angle,3),round(y,1),round(x*sin(angle)+z*cos(angle),1))
+            # The compressed pane edges on these three oblique fronts
+            # straddle a rounding boundary. Project onto one measured axis
+            # before sorting, so a single run does not get extra end posts.
+            unit=g['nodes'][n]['name'].split(' | ')[0]
+            if unit in ('15C','15F','15G'):
+                bx,bz,az,_=CANTILEVERS[unit]
+                if abs(angle-az)<.002 and abs((x-bx)*sin(az)+(z-bz)*cos(az))<.03:
+                    angle=az
+                    key=(n,az,round(y,1),bx*sin(az)+bz*cos(az))
             tiers.setdefault(key,[]).append((x*cos(angle)-z*sin(angle),width,height))
             continue
         if width<.95 or height<1.65 or y<4 or width>4:continue
@@ -240,8 +250,8 @@ def windows(S,objects,add,g,raw):
             s=S()
             a,b=w/4,h/4
             for side in [-1,1]:
-                box(s,'47535a',side*(a/2+.025),0,.262,.105,b+.16,.57)
-                box(s,'a0a9a7',side*(a/2+.025),0,.555,.102,b+.16,.024)
+                box(s,'626560',side*(a/2+.025),0,.262,.105,b+.16,.57)
+                box(s,'bbbcb5',side*(a/2+.025),0,.555,.102,b+.16,.024)
             box(s,'343f45',0,b/2+.06,.271,a,.126,.588)
             box(s,'798184',0,-b/2-.044,.277,a,.12,.603)
             box(s,'bac0bc',0,-b/2+.03,.557,a+.16,.032,.07)
@@ -273,22 +283,26 @@ def windows(S,objects,add,g,raw):
             if key not in objects:
                 s=S()
                 for side in [-1,1]:
-                    box(s,'a43c35',side*(span/2+.145),0,.19,.296,h+.56,.82)
-                    box(s,'d94a3a',side*(span/2+.145),0,.62,.294,h+.56,.053)
+                    box(s,'aa1d29',side*(span/2+.145),0,.19,.296,h+.56,.82)
+                    box(s,'d12531',side*(span/2+.145),0,.62,.294,h+.56,.053)
                     box(s,'792d2b',side*(span/2-.015),0,.27,.037,h,.58)
                 if top:
-                    box(s,'af302c',0,h/2+.164,.25,span+.57,.34,.89)
+                    box(s,'bd2030',0,h/2+.164,.25,span+.57,.34,.89)
                     box(s,'dd644f',0,h/2+.336,.25,span+.65,.037,.945)
                 else:
                     box(s,'273439',0,h/2+.16,.208,span,.39,.434)
                     box(s,'667279',0,h/2+.13,.435,span,.042,.033)
                 if bottom:
-                    box(s,'c23c32',0,-h/2-.181,.22,span+.58,.37,.88)
+                    box(s,'c61f2f',0,-h/2-.181,.22,span+.58,.37,.88)
                     box(s,'632b27',0,-h/2-.38,.17,span+.58,.032,.95)
                 else:
                     box(s,'263339',0,-h/2-.079,.194,span,.162,.306)
                 for j in range(1,len(chain)):
-                    box(s,'363f41',span*(j/len(chain)-.5),0,.076,.062,h,.18)
+                    # 3818, 3826, 3904: bright continuous pressure caps
+                    # against the darker frame behind the projecting red rim.
+                    u=span*(j/len(chain)-.5)
+                    box(s,'363f41',u,0,.076,.062,h,.18)
+                    box(s,'aab4b6',u,0,.173,.038,h,.028)
                 for k in (.24,.99):
                     box(s,'9caaa6',0,-h/2+k,.21,span,.043,.045)
                 from precincts43 import folded

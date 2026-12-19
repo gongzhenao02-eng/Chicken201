@@ -90,13 +90,60 @@ console.log('PASS Three.js seasonal batches, rain density, weather sequence, UTC
     assert.equal(hasTree('canopy1'),sight);
     assert.equal(hasTree('fwLime'),sight);
   }
+  // Looking along the observatory path used to remove both rows of
+  // trees in a single frame. The nearest pair must retain their paint.
+  const dome=new T.Vector3(-237,5,168);
+  draw({scene:'campus',data,sight:true,prefs:{quality:'high'}},{quiet:false},dome,28,18,-.065,.016,
+      {air,mode:'neutral',wind:air.wind,scale:1.5},Math.PI,dome,49);
+  for(const name of ['distant3','fw50Wash']){
+    const batch=world.getObjectByName(name);
+    for(const x of [-240.17,-233.83]){
+      assert(batch.userData.slots.slice(0,batch.count).some(({elements:m})=>
+        Math.abs(m[12]-x)<.01&&Math.abs(m[14]-135)<.01),name+' at '+x);
+    }
+  }
   for(const prefix of ['canopy','distant','horizon','ridge']){
     for(let i=0;i<7;i++)assert.equal(world.getObjectByName(prefix+i).material.uniforms.family41.value,i+1);
   }
   console.log('PASS 28 tree family bindings and coupled planter visibility');
 }
 
-const {frameBudget}=await import('../../dku-online/native/climate.mjs');
+// Compare the same shots with and without the extra instance culling.
+{
+  const target=new T.Vector3(-66,1.42,80),reach=5.35,angle=.255;
+  const cam=new T.PerspectiveCamera(48,1.6,.09,360);
+  const air=sky('clear','summer',38),half=reach*Math.tan(cam.fov*Math.PI/360);
+  const state={scene:'campus',data,prefs:{quality:'dynamic'}};
+  let removed=0,checked=0;
+  for(const yaw of [0,.8,1.6,3.2,-1.2]){
+    cam.position.setFromSphericalCoords(reach,Math.PI/2-angle,yaw).add(target);
+    cam.lookAt(target);cam.updateMatrixWorld();
+    const planes=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    const render=frustum=>draw(state,{quiet:false},target,half*cam.aspect,half,angle,.016,
+      {air,mode:'neutral',wind:air.wind,scale:1},yaw,target,reach,frustum);
+    render(null);
+    const baseline=world.children.filter(o=>o.visible&&/^(far)?fw/.test(o.name))
+      .map(o=>[o,o.userData.slots.slice(0,o.count)]);
+    render(planes);
+    for(const [batch,poses] of baseline){
+      const kept=new Set(batch.userData.slots.slice(0,batch.count));
+      checked+=poses.length;
+      for(const pose of poses)if(!kept.has(pose)){
+        removed++;
+        assert(!planes.intersectsBox(batch.geometry.boundingBox.clone().applyMatrix4(pose)),batch.name);
+      }
+    }
+  }
+  assert(removed>0&&removed<checked);
+  console.log('PASS offscreen instances',removed,'of',checked,'across five angles');
+}
+
+const {frameBudget,renderRatio}=await import('../../dku-online/native/climate.mjs');
+assert.equal(renderRatio(1280,800,2,1.18,'dynamic'),2);
+assert.equal(renderRatio(1280,800,1,1.18,'dynamic'),1.18);
+assert(Math.abs(renderRatio(1512,945,2,1,'dynamic')**2*1512*945-4096000)<.001);
+assert.equal(renderRatio(1280,800,2,.68,'low'),1.36);
+assert.equal(renderRatio(1280,800,2,1.5,'high'),Math.sqrt(8294400/(1280*800)));
 const budget=frameBudget();
 for(let i=0;i<20;i++)assert.equal(budget(60,'dynamic',false),1);
 assert.equal(budget(300,'dynamic'),1);

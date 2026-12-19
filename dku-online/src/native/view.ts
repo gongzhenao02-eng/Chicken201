@@ -5,7 +5,7 @@ import {address} from './passage.mjs';
 import {elements} from './elements.mjs';
 import {architecture,court} from './iris.mjs';
 import {surfaces} from './surface.mjs';
-import {environment} from './climate.mjs';
+import {environment,renderRatio} from './climate.mjs';
 import {thresholds} from './doors.mjs';
 import {company} from './cast.mjs';
 import * as T from 'three';
@@ -244,13 +244,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let frozen=false,prior='';
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
-  function draw(dt:number,moving:boolean,sitting=false){
+  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
     const pause=dt===0&&document.querySelector('dialog')?.open&&!s.focus&&!s.peers?.size;
     if(frozen&&pause&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene)return;
     frozen=pause;
-    const [x,z]=s.world(s.x,s.y);
+    const [x,z]=s.world(displayX,displayY);
     const kitty=Object.hasOwn(s.data.cast.catClips,s.demo);
     const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(j.view===4||!!sight);
     const swapped=third!==(cam===chase);
@@ -281,10 +281,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
       scale=weather.scale;
-      const px=Math.max(1,Math.min(2.5,dpr))*scale;
-      // A single resize. setPixelRatio followed by setSize reallocates twice.
-      const limit=scale>1.3?8294400:5760000*Math.min(1,scale*scale);
-      r.setDrawingBufferSize(w,h,Math.min(px,Math.sqrt(limit/Math.max(1,w*h))));
+      const ratio=renderRatio(w,h,dpr,scale,s.prefs.quality);
+      // A promotion at the pixel cap must not reallocate the same framebuffer.
+      if(r.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
+        r.setDrawingBufferSize(w,h,ratio);
     }
     if(s.closeup&&!artRequested){artRequested=true;preparePortrait();}
     const portraitSession=s.closeup&&s.portraitBackdrop&&imageRatio>0;
@@ -311,8 +311,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(moving||orbit.yaw!==orbit.goal||orbit.pitch!==orbit.tilt)offset.multiplyScalar(Math.exp(-dt*4));
     focus.lerp(follow,!dynamic||s.closeup?1:1-Math.exp(-dt*(speed>10?52:16)));
     if(third){
-      focus.x+=(x-focus.x)*.26;
-      focus.z+=(z-focus.z)*.26;
+      const catchUp=1-Math.pow(.74,dt*60);
+      focus.x+=(x-focus.x)*catchUp;
+      focus.z+=(z-focus.z)*catchUp;
     }
     const lens=third?0:s.closeup?(kitty?.85:1.12/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
     const snap=!dynamic||s.closeup||swapped||prior!==scene||dt===0;
@@ -381,7 +382,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       if(model.visible)cull(aim.x,aim.y,aim.z,half*w/h,half,Math.sin(angle),Math.cos(angle),sin,cos,third?frustum:null,cam.position,
         sight||s.prefs?.quality==='high'?0:s.prefs?.quality==='low'?.76:1);
       adjustDistricts(cam.position,third&&!sight&&s.prefs?.quality!=='high'?(s.prefs?.quality==='low'?86:134):0);
-      flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0);
+      flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null);
     }
     cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam);
     guides?.update(cam,dt,{...s.npcContext,show:!s.closeup&&!sight&&s.npcContext?.show});
