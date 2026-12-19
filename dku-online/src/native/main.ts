@@ -47,6 +47,8 @@ async function start(){
     return [id,new Uint8Array(bytes)];
   })));
   const s=new Motion(data,grids);
+  let displayFair=new URLSearchParams(location.search).get('fair')==='on';
+  s.fair=displayFair;
   s.pendingSites=true;
   s.stroll=true;
   let npcDirector=null,npcUi=null,npcNear=null,npcVoice=false,npcCast=[];
@@ -1014,7 +1016,20 @@ async function start(){
       case 'saved':list(t=>j.saved.includes(t.id),true);break;
       case 'resources':if(feed)button(L.t('life.visit'),()=>window.open('/#services','_blank','noopener,noreferrer'));menu('study','clubs');list(t=>['RESOURCE','PLACE'].includes(t.kind));break;
       case 'study':list(t=>t.id.startsWith('study:'));break;
-      case 'clubs':list(t=>t.kind==='CLUB');break;
+      case 'clubs':
+        if(!link.active()){
+          const free=s.canOpenFair();
+          const label=displayFair?(j.lang==='zh'?'收起草坪展台':'Hide fair stalls'):
+            free?(j.lang==='zh'?'展开草坪展台':'Show fair stalls'):
+              (j.lang==='zh'?'请先走到草坪中间的通道':'Move to the central aisle first');
+          button(label,()=>{
+            if(!displayFair&&!s.canOpenFair())return;
+            displayFair=!displayFair;
+            s.fair=displayFair;
+            show('clubs',true,true);
+          });
+        }
+        list(t=>t.kind==='CLUB');break;
       case 'community':communityBoard();break;
       case 'me':case 'settings':general();break;
       case 'studio':{
@@ -1177,6 +1192,7 @@ async function start(){
     if(moving&&s.closeup){s.pair29=false;s.mood29=0;s.closeup=false;s.portraitZoom=1;s.portraitYaw=0;s.demo='';}
 
     const online=link.update(dt,active?x:0,active?y:0,running,!active);
+    s.fair=displayFair||online||link.active();
     if(online){acc=0;fromScene='';}
     else if(active){
       acc+=dt;

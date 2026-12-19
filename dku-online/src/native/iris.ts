@@ -299,6 +299,8 @@ export async function court(world,data,outdoor){
     const lensX=reach*sin*ca,lensZ=reach*cos*ca;
     for(const b of all){b.count=0;b.userData.first=-1;}
     for(const {kind,tiles,tree,shore,small,bound,alternate,horizon,ridge} of patches.get(s.scene)||[]){
+      if(s.fair===false&&(kind.startsWith('fw55Club')&&kind!=='fw55ClubGarden'||
+          kind.startsWith('fw55Pennon')||kind==='fw55Welcome'))continue;
       if(small&&(eco||ry>21)||shore&&(currentLeaves===3||ry>44))continue;
       if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
       if(kind==='butterfly'&&(weather.mode==='night'||currentLeaves===3||rainfall>.24))continue;

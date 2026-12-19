@@ -28,6 +28,20 @@ for(const move of [new Motion(d,grids),upgraded]){
     assert(move.clear(move.x,move.y),cat.id);
     assert.equal(move.nearest(),cat.id);
   }
+  const [u,v,e,s]=d.anchor;
+  for(const east of [-31.23,-20.95]){
+    move.x=u+(east-e)*k;
+    move.y=v+(-47.71-s)*k;
+    assert(!move.clear(move.x,move.y));
+    move.fair=false;
+    assert(move.clear(move.x,move.y));
+    assert(!move.clear(move.x,move.y,'campus',true));
+    assert(!move.canOpenFair());
+    Object.assign(move,{x:clubs[0].x,y:clubs[0].y});
+    assert(move.canOpenFair());
+    assert.notEqual(move.nearest(),clubs[0].id);
+    move.fair=true;
+  }
   assert.equal(passages.length,2);
   for(const p of passages){
     const entry=move.doors[p.id];

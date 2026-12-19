@@ -408,6 +408,8 @@ def install(S,objects,add,layout,data):
     athletics61.install(S,put,flat)
     import residence62
     residence62.install(S,put,flat)
+    import commons63
+    commons63.install(S,put,flat)
     data["site50"]["verges"]["wash"]=len(flat["fw50Wash"])
     data["vegetation38"]["crownCounts"]=[len(flat["canopy"+str(i)]) for i in range(7)]
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)

@@ -6,6 +6,14 @@ type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[]},anchor
 export class Motion {
   private returnVia:SideExit|null=null;
   pendingSites=false;
+  fair=true;
+  // Toggling stalls must not strand a player inside a counter. Network
+  // play always uses the authoritative footprint and event arrangement.
+  canOpenFair(){
+    if(this.scene!=='campus')return true;
+    const i=Math.round(this.y)*this.data.scenes.campus.w+Math.round(this.x);
+    return !!(this.grids.campus[i>>3]&(1<<(i&7)));
+  }
   terrain?:ReturnType<typeof import('./site.mjs').terrain>;
   sight=null;
   travel:Travel;
@@ -36,12 +44,17 @@ export class Motion {
     if(scene==='campus'&&(x>this.data.bounds[0]||y>this.data.bounds[1]))return false;
     const i=Math.round(y)*m.w+Math.round(x);
     // Online prediction must use the same grid as the authoritative server.
+    if(!this.fair&&!network&&scene==='campus'){
+      const [east,south]=this.world(x,y);
+      if(south>=-50.5&&south<=-17.65&&(Math.abs(east+31.23)<2||Math.abs(east+20.95)<2))return true;
+    }
     const grid=network&&scene==='campus'&&this.terrain?this.terrain.original:this.grids[scene];
     return !!(grid[i>>3]&(1<<(i&7)));
   }
   nearest(){
     let best='',distance=Infinity;
     for(const t of this.nearby.get(this.scene)??[]){
+      if(!this.fair&&t.kind==="CLUB")continue;
       if(t.silent&&!t.live)continue;
       const dx=(t.live?.x??t.x)-this.x,dy=(t.live?.y??t.y)-this.y;
       const r=dx*dx+dy*dy,limit=t.kind==='CAT'?this.data.motion.cat:this.data.motion.reach;
@@ -55,7 +68,7 @@ export class Motion {
       const dx=m.x-this.x,dy=m.y-this.y,r=dx*dx+dy*dy;
       if(r<distance&&r<=m.radius*m.radius){best=m.id;distance=r;}
     }
-    if(this.scene==='campus'){
+    if(this.scene==='campus'&&this.fair){
       let reach=(1.95*this.data.meterScale)**2;
       for(const stall of this.data.commons55?.clubs??[]){
         const r=(stall.x-this.x)**2+(stall.y-this.y)**2;
