@@ -18,34 +18,56 @@ export class Stride{
     this.clock+=dt;
     let name='idle';
     if(seat!==this.resting){this.play(seat?'sitDown':'standUp');this.resting=seat;}
-    if(distance>1e-6){
+    if(distance>1e-6&&!(seat&&s.seatTarget)){
       const angle=wrap(Math.atan2(dx,dz)-this.yaw),abs=Math.abs(angle);
       if(abs>.65&&!/^(left|right)/.test(this.requested))this.play((angle>0?'right':'left')+(abs>2.35?'180':abs>1.16?'90':'45'));
       this.yaw+=Math.sign(angle)*Math.min(abs,dt*(abs>2.35?9:15));
       name=s.stroll?(s.running?'run':Math.abs(dx*dz)>1e-6?'diagonal':'walk'):(s.running?'skate':'glide');
       if(s.stroll&&!s.running&&Math.abs(s.grade)>.025)name=Math.abs(s.grade)>.115?'stairs':'slope';
+      const cfg=this.profile;
+      if(cfg&&!this.wasMoving&&s.stroll)this.phase=this.phase<.5?.194:.694;
+      if(cfg&&this.wasMoving&&s.stroll&&['run','walk','diagonal','slope','stairs'].includes(this.playing)){
+        // Match the distance already covered by the support foot when changing
+        // gait. Otherwise a run contact can overextend into a full walk stance.
+        const side=this.phase>=.5?.5:0,q=this.phase-side;
+        const ratio=clips.run.stride*cfg.runStride/(clips.walk.stride*cfg.stride);
+        const split=Math.min(.38,.223*ratio);
+        if(this.playing==='run'&&name!=='run')
+          this.phase=side+(q<.223?q*split/.223:split+(q-.223)*(.5-split)/.277);
+        else if(this.playing!=='run'&&name==='run')
+          this.phase=side+(q<split?q*.223/split:.223+(q-split)*.277/(.5-split));
+      }
       const a=this.phase;
-      this.phase=(a+(s.stroll?distance/(clips[name].stride*(this.spec.people[avatar]?.heightScale??1)):dt/clips[name].seconds))%1;
+      const size=cfg?cfg.height*cfg.legs*(name==='run'?cfg.runStride:cfg.stride):1;
+      const metres=this.treadSize&&name==='stairs'?4*this.treadSize:clips[name].stride*(this.spec.people[avatar]?.heightScale??1)*size;
+      this.phase=(a+(s.stroll?distance/metres:dt/clips[name].seconds))%1;
       if(s.stroll)for(const [side,k] of clips[name].events){
         if((a<k&&this.phase>=k)||(this.phase<a&&(k>a||k<=this.phase))){this.contacts++;step(side);}
       }
-      if(!/^(left|right|door)/.test(this.requested))this.requested='';
+      if(!/^(left|right|door)/.test(this.requested)||this.advanced&&this.requested==='door')this.requested='';
+    }else if(wants&&dt>0&&this.advanced&&this.playing==='stairs'&&s.travel?.land&&this.wasMoving){
+      // A descending physics step occasionally spends one tick at the edge.
+      // Keep the same leg in support until the lower tread accepts the step.
+      this.elapsed+=dt;
+      return {name:'stairs',p:this.phase};
     }else if(wants&&dt>0){name='blocked';this.requested='';}
-    else if(seat)name='seated';
+    else if(seat)name=this.advanced?.[s.seatTarget?.pose]?.group==='seat'?s.seatTarget.pose:'seated';
     else if(this.spec.people[focus])name='listen';
     else if(this.wasMoving&&!this.requested)this.play('brake');
     if(this.requested){
       this.time+=dt;
-      if(this.time>=clips[this.requested].seconds)this.requested='';
-      else if(distance===0||this.requested==='door')name=this.requested;
+      const request=this.advanced?.[this.requested]||clips[this.requested];
+      if(!request||this.time>=request.seconds)this.requested='';
+      else if(distance===0||this.requested==='door'||seat&&s.seatTarget&&this.requested==='sitDown')name=this.requested;
     }
     if(name==='idle'&&!quiet&&this.clock%14>11.55)name=({'01-qinghe':'strap','03-zhenshu':'page','05-linyue':'glasses'})[avatar]||name;
-    if(this.demo&&clips[this.demo])name=this.demo;
+    if(this.demo&&(clips[this.demo]||this.advanced?.[this.demo]))name=this.demo;
     if(this.playing!==name)this.elapsed=0;
     this.elapsed+=dt;
-    let p=(this.elapsed/clips[name].seconds)%1;
+    const clip=this.advanced?.[name]||clips[name];
+    let p=(this.elapsed/clip.seconds)%1;
     if(!this.demo&&['run','walk','diagonal','slope','stairs','skate','glide'].includes(name))p=this.phase;
-    if(this.requested===name)p=this.time/clips[name].seconds;
+    if(this.requested===name)p=this.time/clip.seconds;
     this.playing=name;this.wasMoving=distance>1e-6;
     return {name,p};
   }

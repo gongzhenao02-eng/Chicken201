@@ -344,7 +344,7 @@ dialog[data-page=choose] article button[data-avatar=legacy] img{grid-row:1/3;wid
 /* The view keeps rendering behind this modal, with room reserved for the actor. */
 #atelier29{position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100%;height:100dvh;background:transparent;box-shadow:none;border:none;overflow:hidden;color:#133d43;padding:0;touch-action:none}
 #atelier29[open]{display:grid;place-items:center}
-#atelier29.fitting::backdrop{background:transparent}
+#atelier29.fitting::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 #atelier29.express::backdrop{background:#09263570}
 #atelier29 button{position:relative;cursor:pointer;margin:0;min-width:0;padding:.35em .6em;font:inherit;line-height:1.2;background:#fffbee;color:#133d43;border:1px solid #c6d8ca;border-radius:2em;box-shadow:none}
 #atelier29 .jade{background:#176658;color:#fffdf5;border-color:#176658}
@@ -758,6 +758,42 @@ html[dir=rtl] :is(#fieldbook,.map-card canvas){direction:ltr}
   #lookouts.sheet .shoreTools button{font-size:12px;min-height:40px;padding-inline:8px}
 }
 #lookouts .startDot.byPin{z-index:0}
+/* The boot art is already in memory. Keep input and a way back available
+   until the real camera has drawn the first frame, including offline. */
+#campusEntry[open]{
+  position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  display:flex;align-items:flex-end;overflow:auto;border:0;border-radius:0;padding:0;box-shadow:none;
+  color:#fff;background:linear-gradient(30deg,#061f2ef5 0%,#0c2a3bd4 24%,#0a253227 69%),
+    #163952 url(pack/watercourt.png) center 40%/cover no-repeat
+}
+#campusEntry::backdrop{background:#123447;backdrop-filter:none}
+#campusEntry .enterPanel{
+  margin:clamp(20px,7vw,122px);margin-bottom:max(env(safe-area-inset-bottom),clamp(24px,10vh,112px));
+  width:min(410px,86vw);font:500 16px/1.5 var(--wj-body);text-align:start
+}
+#campusEntry small{font:700 13px/1.6 system-ui;letter-spacing:.21em;color:#ffe4a4}
+#enterTitle{margin:8px 0 21px;color:inherit;font:650 clamp(26px,3.4vw,46px)/1.25 var(--wj-body)}
+#campusEntry #enterTitle:focus{outline:none}
+#campusEntry .enterTrack{display:flex;gap:6px}
+#campusEntry .enterTrack i{flex:1;height:4px;border-radius:3px;background:#ffffff45}
+#campusEntry .enterTrack .done{background:#fbdda0}
+#campusEntry .enterTrack .working{background:#fff3d3;animation:enterPulse 1.2s ease-in-out infinite alternate}
+@keyframes enterPulse{from{opacity:.46}to{opacity:1}}
+#enterStatus{font:500 15px/1.65 var(--wj-body);padding:0;color:#f3f8ff;background:none;margin:15px 0 20px}
+#campusEntry .enterActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#campusEntry :is(a,button){
+  text-decoration:none;font:550 14px/1.45 var(--wj-body);color:white;background:#112f40a3;
+  border:1px solid #ffffff70;border-radius:9px;min-height:40px;padding:9px 16px
+}
+#campusEntry :is(a,button):hover{background:#235771}
+#campusEntry #enterSafe{background:#ffe2a2;color:#183246}
+#campusEntry [hidden],#campusEntry.failed .enterTrack{display:none}
+@media(prefers-reduced-motion:reduce){#campusEntry .enterTrack .working{animation:none}}
+@media(max-height:415px){
+  #campusEntry .enterPanel{margin:16px auto}
+  #enterTitle,#enterStatus{margin:8px 0}
+  #campusEntry[open]{align-items:safe center}
+}
 #lookouts .chart .nearPlayer{box-shadow:0 0 0 2px #ff7952,0 0 0 4px #fff6d472}
 
 #npcWorldBubble{position:fixed;z-index:2;transform:translate(-50%,-115%);pointer-events:none;max-width:min(48vw,250px);border-radius:14px;padding:6px 11px;background:#f5fcff;color:#164766;border:1px solid #b8deed;box-shadow:0 3px 12px #19496235;font-weight:700;font-size:13px;text-align:center}

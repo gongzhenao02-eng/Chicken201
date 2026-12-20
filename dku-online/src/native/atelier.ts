@@ -1,10 +1,12 @@
 // Per-device wardrobe. Never sends a trial outfit or partner pose over Pond.
+import {applied,publish,extendStyles,studentEnabled} from './student-profile.mjs';
 export function validLook(data,value){
   return Array.isArray(value)&&value.length===data.fields.length&&value.every((v,i)=>
     Number.isInteger(v)&&v>=0&&v<data.fields[i].names.length);
 }
 export function atelier(s,j,L,stop,getStride,toast,localId){
   const data=s.data.cast.atelier;
+  if(studentEnabled())extendStyles(data);
   const root=document.createElement('dialog'),bubble=document.createElement('div');
   root.id='atelier29';bubble.className='reply29';bubble.hidden=true;
   document.body.append(root,bubble);
@@ -39,7 +41,8 @@ export function atelier(s,j,L,stop,getStride,toast,localId){
     yaw=getStride()?.yaw||0;
     if(!wheel){
       previous=[...(s.looks29[j.avatar]||data.defaults[j.avatar])];
-      s.looks29[j.avatar]=draft=[...previous];s.portraitBackdrop=true;
+      const cover=applied(j.avatar).look;
+      s.fitting29=s.looks29[j.avatar]=draft=[...(validLook(data,cover)?cover:previous)];s.portraitBackdrop=true;
       preview('listen');s.portraitZoom=2.38;s.portraitYaw=.11;
     }
     remaining=0;s.mood29=0;bubble.hidden=true;
@@ -52,9 +55,13 @@ export function atelier(s,j,L,stop,getStride,toast,localId){
     if(!root.open)return;
     if(!wheel){
       if(apply){
-        try{localStorage.setItem(scope,JSON.stringify(s.looks29));}catch{toast(L.t('ui.copy.error'));}
+        try{
+          localStorage.setItem(scope,JSON.stringify(s.looks29));
+          const cover=applied(j.avatar);
+          if(cover.look){delete cover.look;publish(j.avatar,cover);s.reloadStudent=true;}
+        }catch{toast(L.t('ui.copy.error'));}
       }else s.looks29[j.avatar]=previous;
-      Object.assign(s,saved,{dress29:null});
+      Object.assign(s,saved,{dress29:null,fitting29:null});
       if(getStride())getStride().yaw=yaw;
     }
     lastX=null;root.close();root.replaceChildren();stop();
@@ -67,7 +74,7 @@ export function atelier(s,j,L,stop,getStride,toast,localId){
   function select(i){
     chosen=i;
     draft=i===-1?[...data.defaults[j.avatar]]:i===-2?data.fields.map(f=>Math.floor(Math.random()*f.names.length)):[...data.sets[i].look];
-    s.looks29[j.avatar]=draft;render();
+    s.fitting29=s.looks29[j.avatar]=draft;render();
   }
   function perform(i){
     finish();s.mood29=0;s.pair29=false;
@@ -214,7 +221,9 @@ export function postcard(canvas,s,j,L,camera){
     path([[40,14],[40,71],[124,86],[208,71],[208,14]],ink);
     text(57,42,19,'D K U   /   2 9',paper);text(58,64,13,'D K U   O N L I N E','#ffda97');
     const stamp=new Date().toLocaleDateString('sv-SE').replaceAll('-','.');
-    text(43,h-25,20,L.t('ui.avatar.'+j.avatar)+'    /    '+L.t(s.demo?'cast.'+s.demo:'atelier.note'),ink);
+    const extra=camera?.cast?.student?.clips[s.demo]?.label||({jump:['跳跃','Jump'],land:['落地','Land'],sprint:['冲刺','Sprint']})[s.demo];
+    const action=extra?extra[L.contentLocale()==='en'?1:0]:L.t(s.demo?'cast.'+s.demo:'atelier.note');
+    text(43,h-25,20,L.t('ui.avatar.'+j.avatar)+'    /    '+action,ink);
     text(w-358,h-25,15,'K U N S H A N      '+stamp,ink);
     ctx.save();ctx.translate(w-104,h-108);
     ctx.fillStyle='#fff6d9dd';ctx.strokeStyle=seal;ctx.lineWidth=2;

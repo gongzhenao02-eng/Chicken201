@@ -4,8 +4,19 @@ import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {contact} from './iris.mjs';
 import {Stride,sample,wrap} from './stride.mjs';
-export async function company(world,s,j){
+import {loadStudent,compatible} from './student.mjs';
+import {animate} from './student-motion.mjs';
+import {profile,applied,extendStyles} from './student-profile.mjs';
+import {studentMaterial,shoeShadows} from './student-material.mjs';
+import {validLook} from './atelier.mjs';
+import {accessories} from './student-contact.mjs';
+import {alignSeat} from './student-seat.mjs';
+import {stairStrip,treadHeight} from './student-treads.mjs';
+import {remoteCast} from './student-peers.mjs';
+import {remember} from './student-presence.mjs';
+export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}={}){
   const spec=s.data.cast,lib={},people=new Map(),stride=new Stride(spec);
+  const studentTask=options.classic?null:loadStudent();
   const shadow=new T.PlaneGeometry(1.18,1.18),shade=contact(.38);
   const dye=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
   // Velvet rim on the silhouette, without another pass or a full-screen filter.
@@ -30,12 +41,29 @@ export async function company(world,s,j){
     shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\nif(projectionMatrix[3][3]>.5){mvPosition.z+=.62;gl_Position=projectionMatrix*mvPosition;}');
   };
-  await Promise.all(['people05.bin','cats05.bin','atelier29.bin'].map(async filename=>{
+  const files=options.lab?['atelier29.bin']:['people05.bin','cats05.bin','atelier29.bin'];
+  await Promise.all(files.map(async filename=>{
     const res=await art('pack/'+filename);
     if(!res.ok)throw Error(filename);
     const src=await new GLTFLoader().parseAsync(await res.arrayBuffer(),'');
     src.scene.traverse(node=>{if(node.isSkinnedMesh){node.geometry.name=node.name;lib[node.name]=node;}});
   }));
+  const student=await studentTask;
+  if(student){
+    extendStyles(spec.atelier);
+    if(options.lab||j.avatar!=='01-qinghe')await student.expand();
+  }
+  let pending=false;
+  const changedPreset=e=>{if(e.key?.startsWith('dku.student.1.'))pending=true;};
+  if(student&&!options.lab)window.addEventListener('storage',changedPreset);
+  function usePreset(o){
+    const saved=options.lab?{}:applied(o.id);
+    o.profile=profile(saved.profile);
+    o.outfit=validLook(spec.atelier,saved.look)?saved.look:null;
+    o.expression=Number.isInteger(saved.mood)&&spec.atelier.moods[saved.mood]?saved.mood:0;
+    o.pivot.scale.setScalar((spec.people[o.id].heightScale||1)*o.profile.height);
+    o.locks={};o.pattern='';pending=false;
+  }
   const heights=new Map();
   for(const [base,len,y] of spec.ground)for(let i=0;i<len;i++)heights.set(base+i,y*.001);
   function ground(x,z){
@@ -46,12 +74,14 @@ export async function company(world,s,j){
     const row=n=>(heights.get(n)??.004)*(1-f)+(heights.get(n+8192)??.004)*f;
     return row(i)*(1-g)+row(i+1)*g;
   }
-  function spawn(key,alias=key){
+  function spawn(key,alias=key,guest=false){
     const id=alias;
-    const recipe=spec.people[id],cat=recipe.kind==='cat',src=lib[recipe.code+'0'];
-    const pivot=new T.Group(),root=src.skeleton.bones[0].clone(true);
-    const bones=src.skeleton.bones.map(b=>root.getObjectByName(b.name));
-    const rig=new T.Skeleton(bones,src.skeleton.boneInverses);
+    const recipe=spec.people[id],cat=recipe.kind==='cat',src=options.lab?lib.top0:lib[recipe.code+'0'];
+    const enhanced=(key===j.avatar||guest)&&!cat&&compatible(student,src);
+    const skinSource=enhanced?student.source:src;
+    const pivot=new T.Group(),root=skinSource.skeleton.bones[0].clone(true);
+    const bones=skinSource.skeleton.bones.map(b=>root.getObjectByName(b.name));
+    const rig=new T.Skeleton(bones,skinSource.skeleton.boneInverses);
     const mesh=new T.SkinnedMesh(src.geometry,key===j.avatar?localDye:dye);
     mesh.bind(rig,src.bindMatrix);mesh.frustumCulled=false;
     const spot=new T.Mesh(shadow,shade);
@@ -61,8 +91,21 @@ export async function company(world,s,j){
     // Layer 1 contains just the current local character and its contact shadow.
     if(key===j.avatar||key==='cat-0'){mesh.layers.enable(1);spot.layers.enable(1);}
     pivot.add(root,mesh,spot);world.add(pivot);
-    const obj={pivot,mesh,rig,spot,id,cat,tier:0,last:'',age:0,mix:{},previous:{},seed:Number(recipe.code.slice(1))*.137,
+    const obj={pivot,mesh,rig,spot,id,cat,enhanced,tier:0,last:'',age:0,mix:{},previous:{},seed:Number(recipe.code.slice(1))*.137,
       joints:Object.fromEntries(bones.map(b=>[b.name,b])),rest:Object.fromEntries(bones.map(b=>[b.name,b.position.clone()]))};
+    if(enhanced){
+      if(guest){
+        obj.personal=guestMaterial();obj.profile=profile();
+      }else usePreset(obj);
+      obj.probe=(x,z)=>{
+        if(s.closeup||!s.stroll)return 0;
+        if(obj.treads&&Math.abs(z-obj.treads.z)<obj.treads.width*.5){
+          return treadHeight(obj.treads,x)-pivot.position.y;
+        }
+        const dx=x-pivot.position.x,dz=z-pivot.position.z,u=s.data.meterScale;
+        return ground(x,z)+s.travel.platform(s.x+dx*u,s.y+dz*u,s.scene)-pivot.position.y;
+      };
+    }
     people.set(key,obj);return obj;
   }
   // Keep at most one extra screen of ambient walkers, detached from the
@@ -90,6 +133,7 @@ export async function company(world,s,j){
   }
   function drop(id){
     const o=people.get(id);o.tag?.remove();o.halo?.geometry.dispose();o.halo?.material.dispose();world.remove(o.pivot);o.rig.dispose();people.delete(id);
+    o.personal?.material.dispose();
   }
   // Shared colour buffers contain neutral tints and a separately weighted hem.
   // One local material is shared across all slots. No per-frame geometry edits.
@@ -103,34 +147,70 @@ export async function company(world,s,j){
         if(abs(uv.x-.25)<.01)vColor.rgb*=2.*skin29;
         if(abs(uv.x-.5)<.01)vColor.rgb*=2.5*hair29;`)
       .replace('#include <begin_vertex>',`#include <begin_vertex>
-        transformed.z+=hem29*uv.y*sin(position.x*18.+position.z*7.);`);
+        if(abs(uv.x-.25)>.01&&uv.x<.83)transformed.z+=hem29*uv.y*sin(position.x*18.+position.z*7.);`);
   };
+  const fine=studentMaterial(fabric),soles=shoeShadows(shadow);
+  function guestMaterial(){
+    const personal=studentMaterial(fabric);
+    const apply=personal.material.onBeforeCompile;
+    personal.material.onBeforeCompile=(shader,r)=>{
+      apply(shader,r);
+      Object.assign(shader.uniforms,{skin29:personal.skin,hair29:personal.tint,hem29:personal.flutter});
+    };
+    personal.skin={value:new T.Color()};
+    personal.tint={value:new T.Color()};
+    personal.flutter={value:0};
+    return personal;
+  }
   function dress(o,moving,name){
-    const {fields,defaults}=spec.atelier, look=s.looks29?.[o.id]||defaults[o.id],mood=s.mood29||0;
-    flutter.value=j.quiet?0:(moving?.021:.004)*Math.sin(stride.clock*(moving?14:3));
-    const stage=spec.atelier.props[s.demo]||'';
-    const pattern=look.join('/')+'-'+mood+stage;
+    const {fields,defaults}=spec.atelier;
+    const guest=o.personal;
+    const look=guest?o.outfit||defaults[o.id]:s.fitting29||o.outfit||s.looks29?.[o.id]||defaults[o.id];
+    const mood=guest?o.expression||0:s.mood29||o.expression||0;
+    if(o.enhanced&&!guest&&!options.lab)remember(s,o,look,mood);
+    (guest?.flutter||flutter).value=j.quiet?0:(moving?.021:.004)*Math.sin(stride.clock*(moving?14:3));
+    const props=o.enhanced?accessories(name,look[8],!guest&&!!s.demo):{gear:look[8],item:'',seat:'',furniture:''};
+    const stage=guest?'':props.seat||spec.atelier.props[s.demo]||'';
+    const faceIndex=Number(spec.people[o.id].code.slice(1));
+    if(o.enhanced&&(faceIndex||look[3]||look[4]||look[5]||props.gear>=4))student.expand();
+    const pattern=look.join('/')+'-'+mood+stage+props.item+props.gear+'-'+(student?.revision||0);
     if(o.pattern!==pattern){
       o.pattern=pattern;o.mesh.visible=false;
       o.parts??={};
-      o.prop=['','SATCHEL','CAMERA','BOOK','SATCHEL','BACKPACK','PORTFOLIO'][look[8]];
-      skin.value.set('#'+fields[2].colors[look[2]]);
-      tint.value.set('#'+fields[1].colors[look[1]]);
-      const names={stage,face:'face'+Number(spec.people[o.id].code.slice(1))+'m'+mood};
+      o.prop=['','SATCHEL','CAMERA','BOOK','SATCHEL','BACKPACK','PORTFOLIO'][props.gear];
+      (guest?.skin||skin).value.set('#'+fields[2].colors[look[2]]);
+      (guest?.tint||tint).value.set('#'+fields[1].colors[look[1]]);
+      const names={stage,face:'face'+faceIndex+'m'+mood};
       for(const i of [0,3,4,5,6,7,8,9])names[fields[i].key]=fields[i].key+look[i];
       if(look[7])names.hair='capHair'+look[0];
+      if(o.enhanced){
+        const parts=student.parts;
+        names.item=props.item;names.furniture=props.furniture;names.gear='gear'+props.gear;
+        names.head='head'+faceIndex;
+        if(!parts[names.top]&&!lib[names.top])names.top='top0';
+        names.palms=parts[names.top]?'palms':'';
+        names.devices=parts[names.top]?'devices':'';
+        if(student.revision){
+          names.legs=[2,6].includes(look[4])?'legs2':look[4]>=7?'legs7':'legs0';
+          names.foot=[2,5,6].includes(look[5])?'foot2':'foot0';
+        }
+        o.look=look;
+      }
+      if(!lib[names.legs]&&!student?.parts[names.legs])names.legs='legs0';
+      if(!o.enhanced&&!lib[names.top])names.top='top0';
       for(const [slot,id] of Object.entries(names)){
         let mesh=o.parts[slot];
-        if(!lib[id]){if(mesh)mesh.visible=false;continue;}
+        const piece=(o.enhanced&&student.parts[id])||lib[id];
+        if(!piece){if(mesh)mesh.visible=false;continue;}
         if(!mesh){
-          mesh=o.parts[slot]=new T.SkinnedMesh(lib[id].geometry,fabric);
-          mesh.bind(o.rig,o.mesh.bindMatrix);mesh.frustumCulled=false;mesh.layers.enable(1);
+          mesh=o.parts[slot]=new T.SkinnedMesh(piece.geometry,guest?.material||(o.enhanced?fine.material:fabric));
+          mesh.bind(o.rig,o.mesh.bindMatrix);mesh.frustumCulled=false;if(!guest||o.partner)mesh.layers.enable(1);
           o.pivot.add(mesh);
         }
-        mesh.geometry=lib[id].geometry;mesh.visible=true;
+        mesh.geometry=piece.geometry;mesh.visible=true;
       }
     }
-    if(['BOOK','PORTFOLIO'].includes(o.prop))o.parts.gear.visible=['idle','page','walk','run','diagonal','stairs','slope','wave','read','listen','ask','holdBook'].includes(name);
+    if(['BOOK','PORTFOLIO'].includes(o.prop))o.parts.gear.visible=['idle','page','walk','brisk','run','sprint','diagonal','stairs','slope','wave','read','listen','ask','holdBook'].includes(name);
   }
   // Two 418 mm links in bind space. Sampling never changes Travel or collision.
   function groundPose(o,keys){
@@ -152,11 +232,18 @@ export async function company(world,s,j){
     }
   }
   function paint(o,name,p,dt,pixels){
+    if(o.enhanced){
+      animate(o,name,p,dt,{s,j,stride,student,probe:o.probe});
+      (o.personal||fine).set(o.profile,o.look,o.speech||0,o.lap);
+      if(!o.personal)soles.update(o);
+      return;
+    }
     const recipe=spec.people[o.id],style=recipe.style,clips=o.cat?spec.catClips:spec.clips;
     const tier=Math.min(recipe.triangles.length-1,pixels>(o.tier===2?105:131)?2:pixels>(o.tier>0?24:32)?1:0);
-    if(tier!==o.tier){o.tier=tier;o.mesh.geometry=lib[recipe.code+tier].geometry;}
-    let keys=sample(clips[name],p);
-    if(name==='idle')for(const [k,offset] of Object.entries(recipe.idlePose||{})){
+    if(tier!==o.tier&&!options.lab){o.tier=tier;o.mesh.geometry=lib[recipe.code+tier].geometry;}
+    const clip=o.remote?.[name]||clips[name];
+    let keys=sample(clip,p);
+    if(name==='idle'&&!o.remote?.idle)for(const [k,offset] of Object.entries(recipe.idlePose||{})){
       keys[k]=keys[k].map((v,i)=>v+offset[i]);
     }
     if(!o.cat&&['walk','run','idle','diagonal','slope','stairs','glide','skate','listen','wave','ask','point','door','finish'].includes(name)){
@@ -173,11 +260,17 @@ export async function company(world,s,j){
     if(o.rain){
       keys.ShoulderR=[0,0,0];keys.ArmR=[-.08,0,0];keys.ForearmR=[-1.54,0,0];keys.HandR=[0,0,0];
     }
-    if(o.id===j.avatar&&!stride.demo&&/^(left|right)/.test(stride.requested)){
+    if(!o.remote&&o.id===j.avatar&&!stride.demo&&/^(left|right)/.test(stride.requested)){
       const key=stride.requested,twist=sample(clips[key],stride.time/clips[key].seconds);
       for(const k of ['Head','Chest'])keys[k]=twist[k];
     }
-    if(o.travel)overlay(keys,s.data.travelClips,o.travel,s.data.travel,sample,o.board);
+    if(o.remote?.wave&&o.wave){
+      const wave=sample(o.remote.wave,(stride.clock-o.waveStart)/o.remote.wave.seconds%1);
+      for(const k in wave)if(/^(ArmR|ForearmR|HandR|ShoulderR|Chest|Neck|Head)$/.test(k))keys[k]=wave[k];
+    }
+    if(o.remote?.jump&&o.travel?.vertical){
+      keys=sample(o.remote.jump,.5*(1-o.travel.vertical/s.data.travel.launch));
+    }else if(o.travel)overlay(keys,s.data.travelClips,o.travel,s.data.travel,sample,o.board);
     if(o.bank&&keys.Spine)keys.Spine[2]+=o.bank;
     if(o.parts&&!s.closeup&&s.stroll){
       if(o.vaulting)keys=sample(clips.vault,(1-s.travel.vertical/s.travel.config.launch)*.5);
@@ -267,6 +360,7 @@ export async function company(world,s,j){
       if(++count>=(eco?4:10))break;
     }
   }
+  const peers=remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,stride,student});
   function update(x,z,dt,moving,sitting,pixels,weather=null,props=null,cam=null){
     const changed=scene!==s.scene||id!==j.avatar;
     if(changed){
@@ -281,68 +375,95 @@ export async function company(world,s,j){
       stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
     }
     const obj=people.get(id);
+    if(obj.enhanced&&(pending||s.reloadStudent)){usePreset(obj);s.reloadStudent=false;}
+    if(options.lab&&s.lab){
+      const test=obj.preview=s.lab;
+      obj.profile=test.profile;
+      obj.pivot.scale.setScalar((spec.people[id].heightScale||1)*(obj.enhanced?test.profile.height:1));
+      obj.pivot.position.set(x,test.lift,z);obj.pivot.rotation.set(0,0,0);
+      obj.spot.position.y=.024-test.lift/obj.pivot.scale.y;
+      obj.ride=obj.rain=obj.board=false;
+      stride.clock=test.time;
+      const active=obj.enhanced?test.name:test.classic;
+      obj.travel=obj.enhanced?null:test.travel;
+      obj.layer=test.layer||'';obj.layerStart=test.time-test.p*(spec.clips[test.layer]?.seconds||1);
+      s.demo=active;
+      dress(obj,!!test.speed,active);
+      paint(obj,active,test.p,!obj.enhanced&&test.reset?1:dt,180);
+      return;
+    }
     if(moving)s.demo='';
     stride.demo=s.demo||'';
-    if(s.gesture){stride.play(s.gesture);s.gesture='';}
+    if(s.gesture){
+      if(s.shareStudent&&!s.closeup&&!s.fitting29)s.studentEvent=s.gesture;
+      if(obj.enhanced&&['wave','salute','point'].includes(s.gesture)&&!s.closeup){
+        obj.layer=s.gesture;obj.layerStart=stride.clock;
+      }else stride.play(s.gesture);
+      s.gesture='';
+    }
     const ax=.24*Math.sin(stride.yaw),az=.24*Math.cos(stride.yaw);
     s.grade=ground(x+ax,z+az)-ground(x-ax,z-az);
-    if(s.ab?.active()){
+    obj.onSteps=false;
+    obj.treads=s.ab?.active()&&obj.enhanced&&s.stroll&&!s.closeup?stairStrip(s.ab.treads,x,z,s.travel.floor):null;
+    stride.treadSize=obj.treads?.depth||0;
+    if(s.ab?.active()||obj.enhanced&&s.stroll&&!s.closeup&&s.scene==='campus'){
       const k=s.data.meterScale;
-      s.grade=s.travel.platform(s.x+ax*k,s.y+az*k,scene)-s.travel.platform(s.x-ax*k,s.y-az*k,scene);
+      const at=(f)=>s.travel.platform(s.x+ax*k*f,s.y+az*k*f,scene);
+      const rise=at(1)-at(-1);
+      if(s.ab?.active())s.grade=rise;
+      if(obj.enhanced&&s.stroll&&!s.closeup){
+        const ahead=at(3.1),behind=at(-2.65),base=s.travel.floor;
+        const grade=[rise,ahead-base,base-behind].find(h=>Math.abs(h)>.056&&Math.abs(h)<.55);
+        obj.onSteps=!!obj.treads||!!grade||base>0&&s.scene==='campus';
+        if(grade)s.grade=Math.sign(grade)*Math.max(Math.abs(grade),.12);
+      }
     }
-    obj.pivot.rotation.x=s.closeup?0:T.MathUtils.clamp(-s.grade/.95,-.09,.09);
+    obj.pivot.rotation.x=s.closeup||obj.enhanced?0:T.MathUtils.clamp(-s.grade/.95,-.09,.09);
     if(!stride.wasMoving&&moving)obj.liftOff=stride.clock;
     const travel=s.travel,step=.12*s.data.meterScale;
     if(!travel.vertical||s.closeup||!s.stroll)obj.vaulting=false;
     else if(travel.vertical>0&&travel.platform(s.x+travel.vx*step,s.y+travel.vz*step,s.scene)>.28)obj.vaulting=true;
     const oldYaw=stride.yaw;
+    obj.speed=dt>0?Math.hypot(x-px,z-pz)/dt:0;
+    stride.profile=obj.profile;
+    stride.advanced=obj.enhanced?student.clips:null;
     let {name,p}=stride.tick(x-px,z-pz,dt,moving&&!changed,sitting,s,id,s.focus,j.quiet,
       side=>!s.travel.vertical&&!s.travel.dash&&window.dispatchEvent(new CustomEvent('campus-footstep',{detail:side})));
     if(s.shutter29&&s.demo){p=.5;dt=1;}
     px=x;pz=z;
-    const flight=s.closeup?(s.ab?.active()?s.travel.floor:0):s.travel.height;
+    const jumpLift=s.closeup&&s.demo==='jump'?2*s.data.travel.launch**2/s.data.travel.gravity*p*(1-p):0;
+    const flight=s.closeup?(s.ab?.active()?s.travel.floor:0)+jumpLift:s.travel.height;
     const lean=j.quiet||s.closeup||!moving?0:T.MathUtils.clamp(-wrap(stride.yaw-oldYaw)/Math.max(.001,dt)*.022,-.21,.21);
     obj.bank=(obj.bank||0)+(lean-(obj.bank||0))*(1-Math.exp(-dt*14));
     obj.travel=s.closeup?null:s.travel;obj.board=!s.stroll;
-    obj.spot.position.y=.032+(s.closeup?0:s.travel.floor-flight)/obj.pivot.scale.y;
+    obj.spot.position.y=.032+(s.closeup?-jumpLift:s.travel.floor-flight)/obj.pivot.scale.y;
     obj.pivot.position.set(x,ground(x,z)+flight,z);obj.pivot.rotation.y=stride.yaw+(s.closeup?s.portraitYaw:0);
+    if(obj.enhanced)alignSeat(obj,s,stride,sitting,name,p,dt);
     dress(obj,moving,name);
     paint(obj,name,p,changed?1:dt,pixels);
     const keep=new Set([id]);
     if(s.pair29&&s.closeup&&spec.atelier.pairs.includes(name)){
-      const k='studio-partner',peer=people.get(k)||spawn(k,id==='04-xingran'?'05-linyue':'04-xingran');
+      const k='studio-partner',peer=people.get(k)||spawn(k,id==='04-xingran'?'05-linyue':'04-xingran',true);
       keep.add(k);peer.mesh.layers.enable(1);peer.spot.layers.enable(1);
       peer.pivot.scale.copy(obj.pivot.scale);peer.pivot.rotation.y=s.portraitYaw;
       const gap=(name==='five'?.575:name==='wave'?.367:.251)*obj.pivot.scale.x;
       const off=new T.Vector3(gap,0,0).applyAxisAngle(new T.Vector3(0,1,0),s.portraitYaw);
       peer.pivot.position.copy(obj.pivot.position).sub(off);
       obj.pivot.position.add(off);
-      paint(peer,name==='five'?'fiveL':name==='duo'?'salute':'wave',p,peer.last?dt:1,pixels);
+      const partnerAction=name==='five'?'fiveL':name==='duo'?'salute':'wave';
+      if(peer.enhanced){
+        peer.partner=true;
+        dress(peer,false,partnerAction);
+        // Give both palms the same centre line and keep a clear camera-side arm.
+      }
+      paint(peer,partnerAction,p,peer.last?dt:1,pixels);
     }
     if(!obj.halo){
       obj.halo=new T.Mesh(new T.RingGeometry(.38,.44,36),new T.MeshBasicMaterial({color:0xffd592,side:T.DoubleSide}));
       obj.halo.rotation.x=-Math.PI/2;obj.halo.position.y=.04;obj.pivot.add(obj.halo);
     }
     obj.halo.visible=!!s.peers?.size;
-    let index=0;
-    for(const r of s.peers?.values()||[]){
-      if(r.sceneId!==scene)continue;
-      const k='peer-'+r.id,actor=people.get(k)||spawn(k,'01-qinghe');
-      keep.add(k);
-      const [a,b]=s.world(r.a,r.b);
-      const offset=Math.hypot(x-a,z-b)<.7?.88*(index%2?-1:1):0;
-      const [vx,vz,,vertical,dash,,land,,base]=r.travel;
-      actor.travel={vertical,dash,land};actor.spot.position.y=.032+(base-r.lift)/actor.pivot.scale.y;
-      actor.pivot.position.set(a+offset,ground(a,b)+r.lift,b);actor.pivot.rotation.y=r.yaw||0;
-      const wave=r.wave&&!s.hidePeers;
-      const act=wave?'wave':Math.hypot(vx,vz)>2?'run':r.walk?'walk':'idle';
-      paint(actor,act,(stride.clock/spec.clips[act].seconds)%1,dt,pixels);
-      if(!actor.tag){
-        actor.tag=document.createElement('span');actor.tag.className='pondTag';document.body.append(actor.tag);
-      }
-      actor.tag.textContent='❧ '+(s.hidePeers?'':r.name)+(wave?' ✋':'');
-      actor.tag.style.marginTop=-(index++%4)*24+'px';
-    }
+    peers(keep,x,z,cam,dt,pixels);
     const catShow=Object.hasOwn(spec.catClips,s.demo);
     obj.pivot.visible=!catShow;
     if(!catShow&&people.has('cat-0')){
@@ -395,10 +516,14 @@ export async function company(world,s,j){
   // Bicycles and umbrellas share the fabric shader, without skinning.
   // They are attached lazily as a walker comes into view.
   function accessoryPreview(geometry){return new T.Mesh(geometry,dye);}
-  return {update,stride,people,ground,fill,accessoryPreview,dispose(){
+  return {update,stride,people,ground,fill,accessoryPreview,student,dispose(){
+    if(student&&!options.lab)window.removeEventListener('storage',changedPreset);
+    if(student)student.disposed=true;
     clearParked();
     for(const k of people.keys())drop(k);
     for(const node of Object.values(lib)){node.geometry.dispose();node.material.dispose();}
+    for(const node of Object.values(student?.parts||{})){node.geometry.dispose();node.material.dispose();}
+    soles.dispose();fine.material.dispose();
     fabric.dispose();shadow.dispose();shade.dispose();dye.dispose();localDye.dispose();
   }};
 }

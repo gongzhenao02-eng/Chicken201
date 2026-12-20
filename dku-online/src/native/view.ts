@@ -15,7 +15,12 @@ import {shoreline} from './shore.mjs';
 import {install,survey} from './landmarks.mjs';
 import type {Motion} from './motion.mjs';
 import type {Journal} from './save.mjs';
-export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[]){
+export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[],stage:(step:number)=>void=()=>{}){
+  const safe=new URLSearchParams(location.search).get('safe')==='1';
+  // Windows drivers can block navigation for minutes while releasing even
+  // an asynchronously linking program. Leave that pass to High on Windows.
+  const windows=/Windows/i.test(navigator.userAgent);
+  const wantsDetail=()=>s.prefs.quality==='high'||(!windows&&s.prefs.quality==='dynamic');
   const r=new T.WebGLRenderer({canvas,antialias:false,alpha:false});
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
@@ -64,15 +69,23 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   await MeshoptDecoder.ready;
   MeshoptDecoder.useWorkers(2);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const bytes=await art('../assets/dku-campus-geometry.glb').then(res=>res.arrayBuffer());
-  if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
-  const asset=await loader.parseAsync(bytes,''),model=asset.scene;
-  MeshoptDecoder.useWorkers(0);
+  let asset;
+  try{
+    const res=await art('../assets/dku-campus-geometry.glb');
+    if(!res.ok)throw Error('Campus model HTTP '+res.status);
+    const bytes=await res.arrayBuffer();
+    if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
+    asset=await loader.parseAsync(bytes,'');
+  }catch(error){
+    throw Object.assign(Error('Campus model unavailable: '+error.message,{cause:error}),{code:'CAMPUS_MODEL'});
+  }finally{MeshoptDecoder.useWorkers(0);}
+  const model=asset.scene;
+  stage(1);
   let indoor=null,abLoad=null,nearEye=false;
   function loadAB(){
     if(!s.ab)return;
     const ab=s.ab;
-    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab)).then(m=>indoor=m).catch(error=>{
+    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47)).then(m=>indoor=m).catch(error=>{
       console.warn('Retaining the previous Academic Building interior',error);
       ab.failed=true;
       if(s.ab===ab)ab.detach();
@@ -165,7 +178,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
-    const live=fields47.live47.value=!!(model.visible&&sheet47.visible&&cam.isPerspectiveCamera&&
+    const live=fields47.live47.value=!!(!safe&&model.visible&&sheet47.visible&&cam.isPerspectiveCamera&&
       eye.y>profile47.level+.02&&eye.y<52&&Math.abs(eye.x+66)<95&&Math.abs(eye.z-30)<125&&poolInView());
     if(!live){then47=-1;return;}
     r.getDrawingBufferSize(buffer47);
@@ -239,13 +252,15 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // visitor can also choose AB while the normal home screen is still loading.
   const initialAB=s.ab;
   const parallel=initialAB&&r.extensions.has('KHR_parallel_shader_compile');
+  stage(2);
+  let detailTimer=0,requestedDetail=false;
   let warmTimer=0,queuedCampus=!!parallel&&initialAB.active();
-  if(!parallel)await r.compileAsync(world,chase);
+  if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
   else{
     initialAB.warming=true;
     if(!queuedCampus){
       const visit=new Promise<void>(resolve=>{initialAB.beginVisit=resolve;});
-      const campus=r.compileAsync(world,chase).finally(()=>{initialAB.warming=false;});
+      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).finally(()=>{initialAB.warming=false;});
       try{await Promise.race([campus,visit]);}
       finally{initialAB.beginVisit=null;}
     }
@@ -272,6 +287,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let frozen=false,prior='',wasInAB=false;
   if(s.ab?.active())await loadAB();
+  stage(3);
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
   function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
     // A modal without an active conversation freezes its backdrop. Keep
@@ -293,7 +309,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const rush=dynamic?Math.min(1.18,Math.max(0,(speed-1.45)/2.1)):0;
     pull+=((swapped||!dynamic)?1:1-Math.exp(-dt*5))*(rush-pull);
     const portrait=1-1/s.portraitZoom;
-    const height=s.closeup?(kitty?.45:(.92+.85*portrait)*s.data.cast.people[j.avatar].heightScale):wide?0:third?1.42:1.18;
+    const jumping=s.closeup&&s.demo==='jump';
+    // Frame custom proportions in the portrait and fitting modes. Gameplay
+    // cameras continue to follow the same unmodified Travel position.
+    const lookSize=s.closeup&&!kitty?cast.people.get(j.avatar)?.profile:null;
+    const growth=lookSize?.height??1,legs=(lookSize?.legs??1)-1;
+    const portraitFit=growth*(1+legs*.48);
+    const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
     follow.set(x,inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
     if(swapped||inAB&&s.ab.snap){focus.copy(follow);offset.setScalar(0);}
     if(scene!==s.scene||wasInAB!==inAB){
@@ -311,10 +333,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       focus.copy(follow);offset.set(0,0,0);
     }
     const weather=climate(dt);
+    if(safe)weather.scale=.68;
     if(scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
       scale=weather.scale;
-      const ratio=renderRatio(w,h,dpr,scale,s.prefs.quality);
+      const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):renderRatio(w,h,dpr,scale,s.prefs.quality);
       // A promotion at the pixel cap must not reallocate the same framebuffer.
       if(r.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
         r.setDrawingBufferSize(w,h,ratio);
@@ -349,7 +372,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       focus.x+=(x-focus.x)*catchUp;
       focus.z+=(z-focus.z)*catchUp;
     }
-    const lens=third?0:s.closeup?(kitty?.85:1.12/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
+    const lens=third?0:s.closeup?(kitty?.85:(jumping?1.58*Math.max(1,portraitFit):1.12*portraitFit)/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
     const snap=!dynamic||s.closeup||swapped||prior!==scene||dt===0||inAB&&s.ab.snap;
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
@@ -447,7 +470,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(s.ab?.snap)s.ab.snap=false;
     guides?.update(cam,dt,{...s.npcContext,show:!s.closeup&&!sight&&s.npcContext?.show});
     const floor=cast.ground(x,z);
-    if(cast.people.has(j.avatar)&&(sight||inAB))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye);
+    if(cast.people.has(j.avatar)&&(sight||inAB))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
@@ -480,14 +503,28 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(dome.visible)dome.position.copy(cam.position);
     outdoor.update(daylight,cam,cast,t,moving);
     reflect47(cam,daylight,time);
-    if(inAB&&!portraitSession)indoor?.reflect(cam,time,dt);
+    if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
     r.render(world,cam);
+    // The boot menu may be covering the campus while an AB visit is being
+    // prepared. Do not start the expensive outdoor program for that visit.
+    if(!requestedDetail&&!inAB&&model.visible&&!pause&&!safe&&wantsDetail()){
+      requestedDetail=true;
+      detailTimer=setTimeout(()=>{
+        if(disposed)return;
+        if(!wantsDetail()||s.scene!=='campus'||document.hidden||document.querySelector('dialog[open]')){
+          requestedDetail=false;return;
+        }
+        finishes.refine(chase).then(ok=>{
+          if(ok&&!disposed)frozen=false;
+        }).catch(err=>console.warn('Keeping the initial campus materials',err));
+      },900);
+    }
     if(queuedCampus){
       queuedCampus=false;
       warmTimer=setTimeout(()=>{
         if(disposed)return;
         if(accessory&&!accessory.parent)world.add(accessory);
-        r.compileAsync(world,chase).catch(err=>console.warn('Campus shader preparation deferred',err))
+        Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).catch(err=>console.warn('Campus shader preparation deferred',err))
           .finally(()=>{initialAB.warming=false;});
         accessory?.removeFromParent();
       },720);
@@ -501,9 +538,17 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       b.style.visibility=Math.abs(v.z)>1?'hidden':'visible';
     }
     for(const o of cast.people.values())if(o.tag){
+      if(!o.pivot.visible||o.hideTag||sight||portraitSession){
+        if(!o.tag.hidden)o.tag.hidden=true;
+        continue;
+      }
       const p=o.pivot.position.clone();p.y+=2.16;p.project(cam);
-      o.tag.hidden=!!sight||portraitSession||Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
-      o.tag.style.left=(1+p.x)*50+'%';o.tag.style.top=(1-p.y)*50+'%';
+      const hidden=Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
+      if(o.tag.hidden!==hidden)o.tag.hidden=hidden;
+      if(hidden)continue;
+      const left=Math.round((1+p.x)*w/2),top=Math.round((1-p.y)*h/2);
+      if(o.tagX!==left){o.tagX=left;o.tag.style.left=left+'px';}
+      if(o.tagY!==top){o.tagY=top;o.tag.style.top=top+'px';}
     }
   }
   function zoom(k:number,x:number,y:number){
@@ -522,7 +567,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     offset.clampLength(0,cam.top*.6);
   }
   function dispose(){
-    disposed=true;clearTimeout(warmTimer);if(!garden.material.map)painting?.dispose();
+    disposed=true;clearTimeout(warmTimer);clearTimeout(detailTimer);if(!garden.material.map)painting?.dispose();
     offscreen47.dispose();sites?.dispose();indoor?.dispose();
     cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
@@ -556,5 +601,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);r.render(world,cam);}
   }
-  return {draw,zoom,dispose,cast,pick,print,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,zoom,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

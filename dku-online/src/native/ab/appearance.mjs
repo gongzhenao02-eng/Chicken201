@@ -295,7 +295,10 @@ function shade(o,night,grounds,reflection){
  }
  material=material||new T.MeshBasicMaterial(cfg);material.name=k;o.material=material;
  if(modify){
-  material.customProgramCacheKey=()=>k;
+  // Different palette entries often have exactly the same shader. Their
+  // colours and texture bindings stay on the material, outside the program.
+  const codeKey=[lit,mirror,tag==='Vista'&&!!grounds,modify].join('|');
+  material.customProgramCacheKey=()=>codeKey;
   material.onBeforeCompile=p=>{
    p.uniforms.abNight=night;
    if(mirror){Object.assign(p.uniforms,reflection.uniforms);p.fragmentShader=reflectionDeclarations+p.fragmentShader;}
@@ -346,7 +349,7 @@ function boomLength(boxes,cam,sin,cos,a,reach){
  }
  return reach;
 }
-export async function mount(world,loader,s,r,chase,ab){
+export async function mount(world,loader,s,r,chase,ab,mirrorTarget){
  const tree=[],night={value:0},boxes=cameraBoxes();
  const file=new URL('academic.glb',import.meta.url);
  const [result,grounds]=await Promise.all([
@@ -389,6 +392,18 @@ export async function mount(world,loader,s,r,chase,ab){
    return {scene:'academic-building',...ab.xy(x,-z),abLevel:best.k};
   }
   return null;
+ }
+ // Prevent the first indoor draw from synchronously linking every room and
+ // mirror material. Compile the two targets in sequence as they share meshes.
+ if(r.extensions.has('KHR_parallel_shader_compile')){
+  await r.compileAsync(root,chase,world);
+  if(mirrorTarget&&s.prefs.quality!=='low'){
+   const previous=r.getRenderTarget();
+   let ready;
+   try{r.setRenderTarget(mirrorTarget);ready=r.compileAsync(root,chase);}
+   finally{r.setRenderTarget(previous);}
+   await ready;
+  }
  }
  ab.ready=true;
  return {root,pick,reflect:reflection.reflect,dispose:()=>{grounds?.dispose();reflection.dispose()},update(active,mode){

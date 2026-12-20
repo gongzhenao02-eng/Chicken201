@@ -1,5 +1,9 @@
 DKU Online  ·  校园漫步 58  /  Campus Walk
 独立网页体验  /  Local Web edition
+Windows 快速启动  ·  安装 Node.js 后完整解压，双击「启动DKU校园.cmd」。再次双击可打开已运行的同版校园。
+Windows quick start  ·  With Node.js installed, extract the entire folder and double-click 启动DKU校园.cmd.
+兼容模式  ·  在解压目录运行 node Open-Campus.cjs --safe，或在游戏地址末尾加 ?safe=1。
+For compatibility mode, run node Open-Campus.cjs --safe or append ?safe=1 to the game URL.
 AB   在首页点「进入 AB」，也可以从学术楼东、西门入楼。按 M 打开三层地图。
      按 V 切换视角，J 暂停或继续巡视，WASD 自由走动。联机沿用原房间。
      Choose Enter AB for the three-floor solo tour. M opens the map, V changes

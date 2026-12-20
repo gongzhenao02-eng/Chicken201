@@ -204,6 +204,9 @@ export function installAB(s){
   if(p)Object.assign(t,xy(p.x,p.y));
  }
  const api={active,nearEntry,suspend,failed:false,field,graph,world,here,entries,atGame,asLocal,xy,screen,place,savePoint,migrate,decode,restore,advance,trip,plan,room,detach,stops,places,resolve,levels,floorOf,
+  // Read-only dimensions from the same Blender export as the rendered treads.
+  // Navigation keeps the continuous ramp in floor.mjs.
+  treads:g.stairs.map((path,i)=>({path,z:-(i?g.Y2:g.Y1),width:g.W,count:g.stepCount,depth:g.run/g.stepCount,dir:i?-1:1})),
   get visiting(){return active()&&!s.closeup},
   snap:false,first:false,ready:false,driving:false,warming:false,beginVisit:null,pendingExit:null,finishExit};
  s.travel.localPlatform=(x,y,scene)=>s.ab&&scene===AB?s.ab.atGame(x,y,s.travel.floor)?.z??s.travel.floor:null;

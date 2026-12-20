@@ -6,7 +6,12 @@ const urls=new Map(Object.entries(files).map(([k,v])=>[new URL(k,self.registrati
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(name);
   const stagedName='dku-entry:'+self.registration.scope;
-  const staged=(await caches.keys()).includes(stagedName)?await caches.open(stagedName):null;
+  const keys=await caches.keys();
+  const staged=keys.includes(stagedName)?await caches.open(stagedName):null;
+  // A local update normally changes a handful of scripts. Reuse the earlier
+  // model and texture responses, still verifying every byte against this build.
+  const last=localPreview&&keys.find(k=>k.startsWith(prefix)&&k!==name);
+  const previous=last?await caches.open(last):null;
   async function valid(response,expected){
     if(!response||!response.ok||response.redirected)return false;
     const hash=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());
@@ -16,6 +21,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   // groups so manifest validation does not require hundreds of network RTTs.
   async function install([url,expected]){
     let r=staged&&await staged.match(url);
+    if(!r&&previous)r=await previous.match(url);
     if(!r)r=await fetch(url,{cache:'force-cache',credentials:'omit',redirect:'error'});
     if(!await valid(r,expected)){
       r=await fetch(url,{cache:'reload',credentials:'omit',redirect:'error'});
@@ -43,6 +49,7 @@ self.addEventListener('fetch',event=>{
   if(event.request.mode==='navigate'){
     u.search='';
     if(u.href===self.registration.scope)u.pathname+='index.html';
+    if(u.href===self.registration.scope+'lab/')u.pathname+='index.html';
   }
   if(!urls.has(u.href))return;
   // Prefer the current local build, even while another preview tab is open.
