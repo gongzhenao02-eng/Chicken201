@@ -275,6 +275,10 @@ export async function company(world,s,j){
       if(scene&&scene!==s.scene)stride.play('door');
       id=j.avatar;scene=s.scene;px=x;pz=z;stride.phase=0;stride.wasMoving=false;
       spawn(id);
+      if(s.ab?.active())stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
+    }else if(s.ab?.snap&&s.ab.active()){
+      px=x;pz=z;stride.wasMoving=false;stride.phase=0;
+      stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
     }
     const obj=people.get(id);
     if(moving)s.demo='';
@@ -282,6 +286,10 @@ export async function company(world,s,j){
     if(s.gesture){stride.play(s.gesture);s.gesture='';}
     const ax=.24*Math.sin(stride.yaw),az=.24*Math.cos(stride.yaw);
     s.grade=ground(x+ax,z+az)-ground(x-ax,z-az);
+    if(s.ab?.active()){
+      const k=s.data.meterScale;
+      s.grade=s.travel.platform(s.x+ax*k,s.y+az*k,scene)-s.travel.platform(s.x-ax*k,s.y-az*k,scene);
+    }
     obj.pivot.rotation.x=s.closeup?0:T.MathUtils.clamp(-s.grade/.95,-.09,.09);
     if(!stride.wasMoving&&moving)obj.liftOff=stride.clock;
     const travel=s.travel,step=.12*s.data.meterScale;
@@ -292,7 +300,7 @@ export async function company(world,s,j){
       side=>!s.travel.vertical&&!s.travel.dash&&window.dispatchEvent(new CustomEvent('campus-footstep',{detail:side})));
     if(s.shutter29&&s.demo){p=.5;dt=1;}
     px=x;pz=z;
-    const flight=s.closeup?0:s.travel.height;
+    const flight=s.closeup?(s.ab?.active()?s.travel.floor:0):s.travel.height;
     const lean=j.quiet||s.closeup||!moving?0:T.MathUtils.clamp(-wrap(stride.yaw-oldYaw)/Math.max(.001,dt)*.022,-.21,.21);
     obj.bank=(obj.bank||0)+(lean-(obj.bank||0))*(1-Math.exp(-dt*14));
     obj.travel=s.closeup?null:s.travel;obj.board=!s.stroll;

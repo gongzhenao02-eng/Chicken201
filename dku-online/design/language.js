@@ -416,7 +416,8 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
   const api={noticeText,preference,format,suggest,locale,campusDate,target,intent};
   if(typeof document==='undefined'){global.CampusLocale=api;return;}
   let storage;try{storage=localStorage;}catch{}
-  const state=preference(storage,navigator.language);
+  const abVisit=document.currentScript?.dataset.mode==='native'&&new URLSearchParams(location.search).get('ab')==='visit';
+  const state=preference(storage,abVisit?'zh-CN':navigator.language);
   const words=global.CampusWords;
   const root=document.documentElement;
   // Synchronous panel rendering only. Navigation always uses the saved locale.
@@ -510,7 +511,7 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
         dlg.append(alt);
       }
     }
-    if(state.read(0)||publicPage){launch();return;}
+    if(state.read(0)||publicPage||abVisit){launch();return;}
     picker(true,launch);
   }
   function picker(initial,launch){

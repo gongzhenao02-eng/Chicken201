@@ -10,7 +10,7 @@ export function thresholds(world,s,cast){
   let scene='',panels=[];
   world.add(strip);
   return (dt)=>{
-    strip.visible=!s.sight;
+    strip.visible=!s.sight&&!s.ab?.active();
     if(!strip.visible)return;
     const rebuild=scene!==s.scene;
     if(rebuild){

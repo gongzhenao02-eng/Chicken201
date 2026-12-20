@@ -2,11 +2,17 @@ const L=k=>window.CampusLocale.t('pond.'+k);
 export function pond(s,j,ctx){
  let socket,session='',room='',sequence=0,pending=[],elapsed=0,invite='',wave=false,point='',last=0,round=0;
  const peers=new Map();
+ let resumeAB=null;
  s.peers=peers;
  const panel=()=>ctx.show('pond',true);
  function leave(notify=false){
    if(session&&s.terrain)s.terrain.relocate(s);
-   round++;session='';room='';pending=[];elapsed=0;sequence=0;wave=false;point='';peers.clear();s.travel.reset();
+   resumeAB?.();resumeAB=null;
+   round++;session='';room='';pending=[];elapsed=0;sequence=0;wave=false;point='';peers.clear();
+   // pagehide runs here before the local journal is written. End movement
+   // without losing the storey under a visitor in the Academic Building.
+   const floor=s.ab?.active()?s.travel.floor:0;
+   s.travel.reset();s.travel.height=s.travel.floor=floor;
    const old=socket;socket=null;old?.close();
    if(notify)ctx.toast(L('lost'));
  }
@@ -16,7 +22,9 @@ export function pond(s,j,ctx){
  function snapshot(m){
    if(!session){
      if(m.worldRevision!==s.data.contentRevision||m.protocolVersion!==1||m.roomId!==room)return leave(true);
-     session=m.epoch;ctx.stop();ctx.toast(L('live'));
+     session=m.epoch;ctx.stop();
+     resumeAB=s.ab?.suspend();
+     ctx.toast(L('live'));
    }
    if(m.epoch!==session)return;
    pending=pending.filter(f=>f.seq>m.seq);

@@ -91,6 +91,7 @@ python3 tests/native/polish54_check.py
 python3 tests/native/campus55_check.py
 node tests/native/campus55.mjs
 node tests/native/landmarks.cjs
+node tests/native/ab-tour.mjs
 node tests/native/npc-director.mjs
 engine_test landmarks58 --path "$root/app" -s "$PWD/tests/native/landmarks58.gd"
 grep -q "PASS Godot V58" "$root/landmarks58.log"

@@ -1,5 +1,10 @@
 DKU Online  ·  校园漫步 58  /  Campus Walk
 独立网页体验  /  Local Web edition
+AB   在首页点「进入 AB」，也可以从学术楼东、西门入楼。按 M 打开三层地图。
+     按 V 切换视角，J 暂停或继续巡视，WASD 自由走动。联机沿用原房间。
+     Choose Enter AB for the three-floor solo tour. M opens the map, V changes
+     camera and J pauses or resumes the tour. Walk with WASD.
+
 V58  南门新增石刻校名墙、塔下通道和旗台，天文台新增穹顶与台基。
      按 O 进入取景，用方向键切到 06、07 或 08。按 M 查看步行路线。
      Walk beneath the tower or around the carved name wall. Visit the observatory dome.
