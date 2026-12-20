@@ -32,7 +32,9 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   const outgoing=e.action, previous=e.motion;
   const blend=name==='Idle'?.20:previous==='Idle'?.17:.15;
   outgoing?.fadeOut(blend);
-  a.reset().setEffectiveWeight(1).fadeIn(blend).play();
+  a.reset().setEffectiveWeight(1).play();
+  // Start in the first pose immediately, even on a T-pose rig.
+  if(outgoing)a.fadeIn(blend);else e.mixer.update(0);
   // Map locomotion phases across a walk/run crossfade. Both bank clips
   // contain multiple strides with matching left/right contact order.
   if(outgoing&&name!=='Idle'&&previous&&previous!=='Idle'){

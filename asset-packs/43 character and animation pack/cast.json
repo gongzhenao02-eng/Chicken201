@@ -12,7 +12,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "9107fe56f62fcb3edbd01b5c6306e0126992dc5b124c1d6a4512497265201f38",
-    "packagedSha256": "38590897bf28c4a47c0865e7d036bf323fa6c6a30ce115a4435931f35be098ed"
+    "packagedSha256": "11e384d80b9042d3393f869d2990f22835580d908621fbf6f7e9bee6e7c0ae9f"
   },
   {
     "id": "hoodie-and-jeans",
@@ -147,7 +147,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "6ef196d3670c69958ad4640662e07c50ab8cd37d66654d227b1ba9cdaddec096",
-    "packagedSha256": "cff976508e1ea6712474d284f926580e543a7f2f498f1d716343ce04ea674124"
+    "packagedSha256": "8b8b8bf5572e914e1fc88bf33eddf0f051b4032f5defd4872dd294928c495f86"
   },
   {
     "id": "claude-fable-5-2",
@@ -267,7 +267,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "722aafbd48c8a5ece8bf84d88a64a47c0af95ce66936369427414b8ac323fc29",
-    "packagedSha256": "009324158a61960a692df711d41aaafc99759acfbd2a1f7436bc64a518a63de4"
+    "packagedSha256": "f77c76c63839679d36773f8b7ac28c6e89e8c0a5ff035f3ab2d94995674f6f65"
   },
   {
     "id": "minimalist-tailoring",
@@ -297,7 +297,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "706d2f84087ad1361aeb40366adaa271d65af1d372aa61af06263a40e2789e06",
-    "packagedSha256": "fcdcbea4b853341dceeb60f4dd19a6696f763bb4319f922daa9eac4583499998"
+    "packagedSha256": "dd17ce7e5a3cca17b5d1f1c5c3679420f095a0bf9cfe8dc04ece27812d6ed282"
   },
   {
     "id": "table-tennis",
@@ -342,7 +342,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "c50f8561f9b782b6730fe6f2cc830be6402d9acf20d4517e8ab970755ae3b85b",
-    "packagedSha256": "b7e68e8999304dd5f0da1f341f0122e393ebfe8bfea31ae5a2fa1662ecc28919"
+    "packagedSha256": "fdc46baca2f2118558048209b0cdb668804d5596eef10c9a4d57c603e935271a"
   },
   {
     "id": "longcat",
@@ -357,7 +357,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "a0b4cc4fc64e763a760ed82e55eec232f30f38ef4ad35609b8d523d29f04ee83",
-    "packagedSha256": "d0a6885bffc1ec325c4f1b49c93f2612170a9c3e6cd5f123f178ade4e1b94582"
+    "packagedSha256": "524ed34b616767b6e65b917740ee2cc0ed946f813d9d163b982cb2eaa9728d4e"
   },
   {
     "id": "music",
@@ -404,7 +404,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "5cbc87285d9665b91782bb4d82b3a521ecf77ddd28504453fb89b4f93ee68bed",
-    "packagedSha256": "02370e10bca7acd1635508073d38e28deaec2c15acf2e6e7ab2005759adb3ffd"
+    "packagedSha256": "e85dc2674b642f8292afbad12718bc2de7a6441ba79812bae8af84e92f5648e0"
   },
   {
     "id": "graphic-streetwear",
@@ -434,7 +434,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "c11d76fe111edccdf8bd475e256f73ab12fdbdf7030326b2f40e8c794ba41042",
-    "packagedSha256": "f3e5c43ba865f06820a16e5bece026edc66e64fd86f0f6e9fad42ef6528c496f"
+    "packagedSha256": "3aa81b7e026f526aef943052961ea2e645035a1260ce30f72449709bbbafaa99"
   },
   {
     "id": "campus-jacket",
@@ -464,7 +464,7 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "3d3211d91cd222455cc1ba0e76a191fe293cee3a55ed1868dcb1d84b5d58d444",
-    "packagedSha256": "ad44aae23e69c6a819e31819860d3421e00882167c5d1f68bb9d66e7d8bd62f4"
+    "packagedSha256": "d7ff3d4b4659c3d41837f5f568db1a5beb8b167c1f92e0155219d7668b07bdd7"
   },
   {
     "id": "smart-casual",
@@ -644,6 +644,6 @@
     "facing": "x",
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "8e597bda6a2710fc4a766892df9f05b39dea761560c124f3191d740111d16f0f",
-    "packagedSha256": "9d0ec5648d90ef2b8c4590cf65e7ccf25a7a9469ddc3390086c8c4b4bd51433d"
+    "packagedSha256": "62ba5eeee9e86f5f37de3fdeafe0bf8f349488148c44b9a7f985d3659afdbb16"
   }
 ]

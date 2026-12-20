@@ -11,9 +11,13 @@
 - `SHA256SUMS.txt`: SHA-256 digests for the archive's assets and metadata.
 
 ## Preview and reuse
-In Blender, import the extra Cozy Knitwear GLB and select an imported action to see motion immediately. The 43 roster files are the original rigged source assets (Cozy Knitwear is already part of that roster); the walk/run fixes are applied per character, not by replacing the shared donor GLB.
+In Blender, import the extra Cozy Knitwear GLB and select an imported action to see motion immediately. The 43 roster files contain the meshes and rigs. The retargeter generates the seven supported actions for each skeleton. Eight models have corrected shoe weights, including separated shoe seams on Codex, Vintage Denim and Gemma White Hair. Kimi and Mina have revised clothing weights. The standalone Cozy Knitwear preview embeds the updated seven actions alongside the three original jump clips.
 
 This branch includes the [updated retargeter](../../dku-online/src/native/npc-director/src/motions.mjs), [Web NPC locomotion and cadence](../../dku-online/src/native/npc-director/actors.mjs), and [conversation motion](../../dku-online/src/native/npc-director/src/conversation-motion.mjs). The seven supported NPC actions are Idle, Walk forward, Run forward, Sit down, Bench idle, Stand up, and Idle fidget. The donor retains the three jump-related source clips; the shared live NPC jump chain is not enabled.
+
+Run `node tests/native/npc-retarget.mjs` from the repository root to check the 43 rigs, clip transitions, foot contact, and six interaction gestures.
+
+Run `node tests/native/npc-retarget.mjs` from the repository root to check the 43 rigs, clip transitions, foot contact, and six interaction gestures.
 
 To produce per-character Godot-ready animated assets, run from the repository root with Node 24 and fresh output folders:
 
