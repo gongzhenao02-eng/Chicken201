@@ -11,7 +11,18 @@
 - `SHA256SUMS.txt`: SHA-256 digests for the archive's assets and metadata.
 
 ## Preview and reuse
-In Blender, import the extra Cozy Knitwear GLB and select an imported action to see motion immediately. To use the other models, import their GLB and use the donor animations separately. Use the existing DKU Online per-rig retargeting rather than assuming the bind poses match; see [motions.mjs](https://github.com/gongzhenao02-eng/Chicken201/blob/1b9fb8d34f2a15cc5e35d0da548399f80a87067d/dku-online/src/native/npc-director/src/motions.mjs). No runtime files were changed by publishing this pack.
+In Blender, import the extra Cozy Knitwear GLB and select an imported action to see motion immediately. The 43 roster files are the original rigged source assets (Cozy Knitwear is already part of that roster); the walk/run fixes are applied per character, not by replacing the shared donor GLB.
+
+This branch includes the [updated retargeter](../../dku-online/src/native/npc-director/src/motions.mjs), [Web NPC locomotion and cadence](../../dku-online/src/native/npc-director/actors.mjs), and [conversation motion](../../dku-online/src/native/npc-director/src/conversation-motion.mjs). The seven supported NPC actions are Idle, Walk forward, Run forward, Sit down, Bench idle, Stand up, and Idle fidget. The donor retains the three jump-related source clips; the shared live NPC jump chain is not enabled.
+
+To produce per-character Godot-ready animated assets, run from the repository root with Node 24 and fresh output folders:
+
+```sh
+node tools/native/npc-assets/decode.mjs dku-online/src/native/npc-director/assets /tmp/dku-npc-decoded
+node tools/native/npc-assets/bake.mjs /tmp/dku-npc-decoded /tmp/dku-npc-baked
+```
+
+The baked tracks include the retarget fixes. Speed-matched walk/run cadence is currently a Web NPC runtime feature.
 
 ## Sources
 - Main character roster and shared motion: [Chicken201 1b9fb8d](https://github.com/gongzhenao02-eng/Chicken201/tree/1b9fb8d34f2a15cc5e35d0da548399f80a87067d/dku-online/src/native/npc-director/assets), existing NPC runtime exports.

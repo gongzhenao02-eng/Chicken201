@@ -42,7 +42,8 @@ export function createConversationLayer({actor,rigRoot,reference,data,mascot=fal
  })).filter(j=>j.hand&&j.elbow&&j.index&&j.ring);
  const poseA=new T.Vector3(),poseB=new T.Vector3(),poseC=new T.Vector3(),poseD=new T.Vector3(),worldSwing=new T.Quaternion();
  const flexMax=Math.max(15,Math.min(40,Number(data.wristFlexDegrees)||26))*rad;
- function alignWrists(){
+ let listeningWristWeight=0;
+ function alignWrists(weight=1){
    for(const w of wrists){
     w.hand.getWorldPosition(poseA);w.elbow.getWorldPosition(poseB);
     poseB.subVectors(poseA,poseB).normalize();
@@ -52,7 +53,7 @@ export function createConversationLayer({actor,rigRoot,reference,data,mascot=fal
     if(bend<=flexMax||!Number.isFinite(bend))continue;
     // Correct only the excess palm bend. Preserve forearm twist and the finger pose.
     worldSwing.setFromUnitVectors(poseC,poseB);
-    qDelta.identity().slerp(worldSwing,1-flexMax/bend);
+    qDelta.identity().slerp(worldSwing,weight*(1-flexMax/bend));
     w.hand.parent.getWorldQuaternion(qPar);
     qLocal.copy(qPar).invert().multiply(qDelta).multiply(qPar);
     if(!backups.has(w.hand))backups.set(w.hand,w.hand.quaternion.clone());
@@ -83,7 +84,13 @@ export function createConversationLayer({actor,rigRoot,reference,data,mascot=fal
    qLocal.copy(qPar).invert().multiply(qFrame).multiply(qDelta).multiply(invFrame).multiply(qPar);
    node.quaternion.premultiply(qLocal).normalize();
   }
-  if(!reduced&&amount>0&&['greet','guide','info','reminder','talk'].includes(name))alignWrists();
+  // Listen previously bypassed wrist support. Ease it in and out so starting
+  // or leaving a conversation does not snap the hands to another pose.
+  listeningWristWeight=reduced?0:T.MathUtils.lerp(listeningWristWeight,name==='listen'?1:0,a);
+  if(!reduced&&amount>0){
+    if(['greet','guide','info','reminder','talk'].includes(name))alignWrists();
+    else if(listeningWristWeight>.001)alignWrists(listeningWristWeight);
+  }
   return name;
  }
  return {...state,restore,apply,supported:nodes.size};
