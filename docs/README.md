@@ -32,6 +32,7 @@
 
 ## 场景与版本记录
 
+- 2026-12-20 · [外景进度与复测命令](./DKU-Online-Exterior-Progress-2026-12-20.md) · [已完成与待核对项（PDF）](./DKU-Online-Exterior-Handover-2026-12-20.pdf)
 - [V55 场景](campus55.md) · [NPC 编辑与导入](DKU-NPC-Director.md) · [NPC 数据](../shared/campus/npc/npc-defaults.json)
 - [V54 端墙与门廊](polish54.md) · [V53 细节](polish53.md) · [V52 独立导出](alignment52.md) · [V51 建筑](architecture51.md)
 - [西区与环路](west49.md) · [会议中心](V48.md) · [镜池与门廊](V47.md) · [入口校正](V46.md) · [场地实拍](fieldwork37.md) · [远近景](V36.md)
