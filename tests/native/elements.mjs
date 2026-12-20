@@ -97,7 +97,9 @@ console.log('PASS Three.js seasonal batches, rain density, weather sequence, UTC
   const dome=new T.Vector3(-237,5,168);
   draw({scene:'campus',data,sight:true,prefs:{quality:'high'}},{quiet:false},dome,28,18,-.065,.016,
       {air,mode:'neutral',wind:air.wind,scale:1.5},Math.PI,dome,49);
-  for(const name of ['distant3','fw50Wash']){
+  // Camera is ~16 m from z=135, although the focus is 33 m away.
+  // The nearest pair needs the full crown and a matching painted base.
+  for(const name of ['canopy3','fw50Wash']){
     const batch=world.getObjectByName(name);
     for(const x of [-240.17,-233.83]){
       assert(batch.userData.slots.slice(0,batch.count).some(({elements:m})=>

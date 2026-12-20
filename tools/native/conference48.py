@@ -62,7 +62,9 @@ def south_return(S,put):
     a(u,h+.31,.594-depth*.5,w+.8,.487,depth,STONE)
     for side in (-1,1):
         a(2.608*side,1.925,.303,.76,3.85,.236,STONE)
-    # Replace, rather than double, the old freestanding hotel joinery.
+    from lakeside69 import east
+    east(a)
+    # The slim lower frame is offset toward the tall stone pier.
     curtain(a,0,.346,4.765,4,[3.125,3.585])
     a(0,1.676,.345,4.805,3.236,.065,GASKET)
     # Side bay on the south wing. The live east door is on the quay.
@@ -103,20 +105,23 @@ def waterside(S,put):
     s=S()
     x=LAGOON+RIVER*LOBBY
     a=Plane(s,x,LOBBY,1,-RIVER)
-    head(a,0,.54,1.784,7.012,13.937,5.79,.671)
-    curtain(a,0,.44,7.06,6,[3.625,4.02,8.82,9.38,14.48],DARK)
+    from lakeside69 import stone_return
+    stone_return(a)
+    curtain(a,0,.44,7.06,6,[3.625,4.02,8.978,9.339,14.48],'42494c')
     a(0,1.892,.362,7.02,3.38,.143,GASKET)
     fronts51.front(a,'lake')
     a(0,3.89,1.104,7.004,.223,1.427,EDGE)
-    for q in (-1,1):
-        a(q*3.83,7.478,-1.65,.672,13.946,4.011,STONE)
-    a(0,14.78,-1.226,8.324,.532,5.951,STONE)
     for i in range(5):
         y=.111*(5-i)
         d=1.423+.355*i
         a(0,y*.5,d,7.552,y,.362,STONE)
         a(0,y+.007,d+.137,7.54,.012,.051,DARK)
-        for q in (-3,-2,-1,0,1,2,3):a(q*.955+.39*(i%2),y+.005,d,.01,.01,.353,'8f8c83')
+        for q in range(-4,5):
+            u=q*.927+.432*(i%2)
+            if abs(u)<3.756:a(u,y-.047,d,.009,.116,.371,'8f8c83')
+        for u in (-2.497,-.831,.831,2.497):
+            a(u,y-.056,d+.185,.163,.067,.014,'42464a')
+            for k in range(4):a(u,y-.077+.014*k,d+.194,.145,.004,.008,'868782')
     a(0,.275,.849,7.536,.55,.86,STONE)
     for q in (-1,1):
         if q<0:continue  # ramp turns across this end of the top step
@@ -128,11 +133,6 @@ def waterside(S,put):
     a(0,.571,1.021,6.689,.027,.961,'252727')
     for j in range(28):a(0,.586,.569+.033*j,6.657,.003,.006,'373734')
     a(-4.207,7.81,.681,.241,14.26,.064,'334244')
-    for u in (-3.828,3.828):
-        for i in range(8):
-            a(u+.023*(i%3),.994+1.584*i,1.789,.018,.157+.093*(i%3),.009,'bdbeb7')
-    for i in range(6):
-        a((i-2.5)*1.126,3.762,1.583,.154,.049,.071,LAMPS)
     put('fw48Quay',s,x,LOBBY,38)
     # Rebuild the long white lattice outside the recessed strips of glass.
     # Keep the colonnade attached to the wall, leaving the bench lane open.
@@ -144,6 +144,7 @@ def waterside(S,put):
         step=span/n
         for i in range(n+1):
             u=step*(i-.5*n)
+            if k and i==n:break
             a(u,7.96,.383,.161,15.052,.188,IVORY)
             a(u+.066,8.31,.31,.052,14.78,.361,EDGE)
             a(u,9.817,.164,.756,10.435,.407,STONE)
@@ -155,8 +156,19 @@ def waterside(S,put):
             waterside_bay(a,u,step,i+k*n)
         for h in (4.704,8.251,11.756):
             a(0,h,.991,span+.27,.163,.237,IVORY)
-        a(0,15.61,-1.79,span+.28,.458,5.771,STONE)
-        a(0,15.322,-1.52,span+.26,.114,5.047,DARK)
+        if not k:
+            slot=-step*.5
+            for l,r in ((-span*.5,slot-.419),(slot+.419,span*.5+.142)):
+                a((l+r)*.5,15.61,-1.79,r-l,.458,5.771,STONE)
+                a((l+r)*.5,15.322,-1.52,r-l,.114,5.047,DARK)
+            for side in (-1,1):
+                a(slot+side*.437,15.31,-1.903,.096,.99,5.609,IVORY)
+            a(slot,15.325,-1.251,.837,1.022,.316,'8b8982')
+            for y in (15.045,15.526):
+                a(slot,y,-1.076,.838,.012,.037,'605c55')
+        else:
+            a(-.07,15.61,-1.79,span+.14,.458,5.771,STONE)
+            a(-.07,15.322,-1.52,span+.14,.114,5.047,DARK)
         put('fw48Grid'+str(k),s,a.x,mid,38)
 
 
@@ -167,25 +179,44 @@ def loggia(S,put):
     a=Plane(s,-208.168,54.18,0,-1)
     for i in range(5):
         u=(i-2)*8.535
-        curtain(a,u,-2.283,8.51,5,[4.87,8.95,10.08,14.32,15.217])
+        curtain(a,u,-2.283,8.51,5,[4.87,9.24,10.08,14.486,15.217])
+        for y in (9.249,14.497):
+            a(u,y,-2.128,8.486,.032,.093,'abb4b0')
         for y in (4.979,10.065):
             a(u,y,-1.004,8.535,.327,2.933,IVORY)
-            a(u,y-.214,-.102,8.535,.093,.76,DARK)
+            a(u,y-.214,-.102,8.535,.093,.76,'818587')
+            a(u,y+.117,.468,8.531,.114,.126,'dcddd8')
+            a(u,y+.039,.476,8.528,.028,.057,'626766')
             for j in range(-3,4):
                 a(u+j*1.218,y+.332,.119,.093,.058,.07,ALU)
             s.disk(ALU,*a.p(u,y+5.039,-.704),.296,.091,n=16)
             a(u,y+1.115,.064,8.51,.058,.069,ALU)
             for j in range(-3,4):
                 v=u+j*1.218
-                a(v,y+.618,.064,.038,.955,.056,EDGE)
+                a(v,y+.618,.064,.038,.995,.056,EDGE)
                 for h in (.34,.92):a(v,y+h,.093,.108,.064,.056,ALU)
                 a(v,y-.174,-1.449,.016,.026,1.908,DARK)
             for d in (-1.21,-2.034):a(u,y-.184,d,8.516,.018,.022,DARK)
         for side in (-1,1):
-            a(u+side*3.469,10.036,.037,1.402,10.533,.786,STONE)
-            a(u+side*3.469,10.058,.446,1.304,10.527,.055,IVORY)
+            pier=u+side*3.37
+            a(pier,10.036,.037,1.281,10.533,.786,STONE)
+            a(pier,10.058,.446,1.279,10.527,.055,IVORY)
+            for j in range(1,12):
+                a(pier,4.813+j*.878,.478,1.277,.012,.013,'aaa9a3')
+            if side>0 and i<4:
+                slot=u+4.2675
+                curtain(a,slot,.427,.518,1,[4.795,6.89,8.944,10.078,12.263,14.397,15.294],'818c8e')
+                a(slot,4.728,.423,.548,.131,.083,'575f64')
         x,_,z=a.p(u,0,-.704)
-        s.disk('bcb9ae',x,10.081,z,.251,10.588,n=13)
+        # 4064. A column runs from grade to both balcony slabs.
+        # The rings finish against the soffit, never below the beam.
+        s.disk('b1b5b3',x,10.035,z,.251,10.664,n=23)
+        s.disk('8b9291',x,2.383,z,.296,4.935,n=24)
+        s.disk('525757',x,.131,z,.322,.193,n=24)
+        s.disk('b0b6b1',x,4.754,z,.316,.089,n=24)
+        for y in (4.796,9.875,15.103):
+            for j in range(3):
+                a(u,y-.028,-.511-.653*j,8.498,.058,.644,'cacbc6')
     a(0,15.51,-5.656,43.895,.577,13.387,IVORY)
     a(0,15.173,-1.585,43.81,.127,4.642,DARK)
     for q in (-1,1):a(q*21.366,10.114,-6.36,.437,10.757,13.47,STONE)
@@ -203,13 +234,25 @@ def loggia(S,put):
             s.disk(c,*r.p(q*3.071,h,.958),rad,size,n=20)
     for j in range(4):
         y=.117*(4-j)
-        r(0,y*.5,.922+.321*j,4.225,y,.325,STONE)
-        r(0,y,.99+.321*j,4.232,.012,.048,DARK)
+        d=.922+.321*j
+        r(0,y*.5,d,4.225,y,.325,'c7c8c1')
+        r(0,y-.026,d+.168,4.222,.024,.019,'7f827d')
+        r(0,y+.003,d+.141,4.232,.012,.068,'e1e1d8')
+        for q in range(-2,3):
+            r(q*.819+.416*(j%2),y-.048,d,.012,.101,.331,'a6a6a1')
     r(0,.231,.556,4.231,.462,.432,STONE)
     for sign in (-1,1):
         u=sign*1.941
         for d,y in ((.933,.455),(1.926,.108)):r.line(ALU,(u,y,d),(u,y+.827,d),.03)
         r.line(EDGE,(u,1.291,.88),(u,.933,1.96),.036)
+        r.line(EDGE,(u,1.291,.88),(u,1.291,.564),.036)
+        r.line(ALU,(u,.474,.567),(u,1.291,.567),.024)
+        for d in (.56,.933):s.disk(ALU,*r.p(u,.47,d),.073,.029,n=12)
+    for j in range(7):
+        for i in range(22):
+            r((j-3)*.543,.062,2.501+i*.477,.041,.016,.47,'898e8b')
+    for j in range(-2,3):
+        r(j*.809,.469,.607,.802,.014,.304,'b3b5ad')
     put('fw48Loggia',s,-208.2,56.3,38)
 
 
@@ -239,12 +282,14 @@ def approach(S,put):
     s.disk(ALU,x,.167,z,.153,.321,.091,n=10)
     s.reed(EDGE,(x,5.114,z),(x,5.114,z+1.297),.044)
     s.reed(EDGE,(x,5.355,z),(x,5.112,z+.81),.016)
-    s.blob('868a82',(x,5.103,z+1.321),(.242,.103,.307),12,5)
+    s.blob('494c49',(x,5.103,z+1.321),(.242,.103,.307),12,5)
     s.blob(LAMPS,(x,5.031,z+1.321),(.196,.06,.26),12,4)
     box(s,'283856',x,3.663,z-.261,.048,1.23,.48)
     for y in (3.02,4.301):box(s,EDGE,x,y,z-.219,.077,.026,.624)
     for y in (3.37,3.453,3.897):box(s,IVORY,x+.03,y,z-.25,.019,.021,.321)
     put('fw48Approach',s,-179,74,40)
+    from lakeside69 import apron
+    apron(S,put)
 
 
 # Campus schedule. The letters refer to physical wings, not additional
@@ -359,34 +404,30 @@ def routed(a,i,group):
         return
     if i==68:
         fronts51.glass(a,'pair',2.27,.249,2.833,3.529,.224)
+        # 3654. Three short treads, only one threshold. Light jointed
+        # granite runs out into the adjoining grey basket paving.
         for j in range(3):
-            a(0,.041*(3-j),.501+.42*j,3.21,.082*(3-j),.449,'ccc8bc')
-        a(0,.029,3.681,3.21,.057,4.28,'bfbeb5')
+            hi=.082*(3-j)
+            d=.581+.42*j
+            a(0,hi*.5,d,3.214,hi,.431,'b2afa4')
+            for r in (-1,0,1):
+                a(r*1.071,hi+.005,d+.021,1.065,.016,.446,'d9d7cf')
+            a(0,hi-.023,d+.218,3.208,.037,.021,'aca69e')
+            a(0,hi+.014,d+.199,3.196,.003,.021,'777872')
+        a(0,.018,3.816,3.383,.028,4.307,'9b978e')
+        for j in range(7):
+            for i in range(5):
+                a((i-2)*.672,.033,1.955+j*.613,.666,.01,.605,'bebdb7')
+        for r in (-1,1):
+            a(1.634*r,.064,1.019,.061,.123,1.334,'a2a39e')
+            a(1.634*r,.019,3.847,.089,.041,4.314,'797c7b')
+        a(0,3.629,.157,2.362,.204,.124,'b2b4b1')
         return
     if i==67:
         fronts51.gym(a,False)
         return
     if i in (35,39,42,46):
         fronts51.low_hall(a,1 if i in (39,42) else -1)
-        return
-    if i==38:
-        # 3772. The narrow portal is in the centre of a glazed return.
-        head(a,0,.341,1.524,3.99,3.162,1.434,.314,'797a76')
-        fronts51.glass(a,'corner',3.914,.341,2.889,3.412,.409)
-        for j in range(3):
-            h=.106*(3-j)
-            a(0,h*.5,1.24+j*.346,4.531,h,2.301,STONE)
-            a(0,h,2.322+j*.346,4.536,.015,.048,EDGE)
-        a(0,.331,1.324,2.231,.028,1.278,DARK)
-        # In 3772 the slim portal sits inside a full-height stairwell.
-        # The old window boxes project 0.6 m beyond the substrate.
-        # Place the full stair glazing outside their noses.
-        curtain(a,-.581,1.112,6.55,4,[3.79,6.152,8.774,11.63,14.622,18.811,22.497],ALU)
-        for q in (-1,1):
-            a(-.581+q*3.319,13.115,.516,.132,18.642,1.364,EDGE)
-        for q in (-1,1):
-            a(q*2.548,1.876,.389,.716,3.738,.12,GLASS)
-            a(q*2.899,7.328,.427,.053,14.581,.119,ALU)
         return
     if i not in (1,4,5,6,9,10,50,53,57,58,66):
         fronts51.inherited(a,i)
@@ -475,8 +516,7 @@ def paths(flat,doors):
     # Clear two narrow piers and one handrail pair from the new landing.
     flat['fw42Rail'][:]=[p for p in flat['fw42Rail']
                         if not(-213.7<p[0]<-209.7 and 51.31<p[2]<54.)]
-    for k in ('fw42Portal','fw42Rail'):
-        flat[k][:]=[p for p in flat[k] if not(-244<p[0]<-236 and 3.91<p[2]<11.61)]
+    flat['fw42Rail'][:]=[p for p in flat['fw42Rail'] if not(-244<p[0]<-236 and 3.91<p[2]<11.61)]
     return []
 
 
@@ -567,8 +607,8 @@ def install(S,put,flat,data):
     import campus55
     campus55.install(S,put,flat,data)
     s=S()
-    fronts51.rear_doors(s)
-    put('fw51Rear',s,377.6,-170.5,38)
+    for z in (-126.5,-109.5):fronts51.rear_doors(s,z)
+    put('fw51Rear',s,377.6,-118.,38)
     data['fronts51']={'profiles':fronts51.metadata(),'shared':sorted(coalesced)}
     data['conference48']={'schedule':coverage,'moves':moved,'tufts':cleared,
                           'other':[69,70,71,72],'quay':[LAGOON+RIVER*LOBBY,LOBBY]}
@@ -643,24 +683,8 @@ def landmarks(S,put,flat,data):
             a(side*.874,1.228,3.334,.046,.163,.242,DARK)
             a(side*.874,1.314,3.334,.052,.031,.243,LAMPS)
     put('fw48Dome',s,-237,170.8,40)
-    # The pavilion stands over the pool. Anchor fittings and drains to its
-    # raised deck and leave both open approach paths free of artificial doors.
-    s=S()
-    for sign in (-1,1):
-        for j in range(4):
-            mid=-200.09+(j-1.5)*5.259
-            z=-15.78+sign*6.16
-            a=Plane(s,mid,z,0,sign)
-            for q in (-1,1):
-                a(0,.552,.627+.086*q,5.244,.019,.018,'7b766b')
-                a(2.38*q,.593,.253,.288,.069,.481,'928675')
-                for p in (-1,1):
-                    a(2.38*q+.094*p,.638,.318,.039,.032,.039,ALU)
-            for h in (.965,1.043):
-                a(0,h,.021,5.11,.017,.019,'b6bfbe')
-            for u in (-2.51,-1.19,0,1.19,2.51):
-                a(u,.566,.643,.015,.021,.175,EDGE)
-    put('fw48Deck',s,-200,-15.8,24)
+    from bridge69 import feet
+    put('fw48Deck',feet(S),-200,-15.8,24)
     # 3634. Recessed luminaire strips, iron channels and joints in the
     # approach to the track tunnel, respecting its full inner clear width.
     s=S()

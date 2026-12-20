@@ -41,15 +41,18 @@ const pack=JSON.parse(fs.readFileSync('build/native/public/campus.json'));
 const report=JSON.parse(fs.readFileSync('build/native/model.json'));
 const {addressPanes46}=await import('../../dku-online/native/surface.mjs');
 const reference=new Map();
-function paneParity(asset,source){
-  if(source){
+// The archive predates the new sports elevations. Its mesh indices can
+// no longer be used as addresses for the web sidecar. Check it separately
+// below, then compare the released web stream with the embedded version.
+function paneParity(asset,web){
+  if(web){
     const body=fs.readFileSync('build/native/public/panes46.bin');
     const bytes=body.buffer.slice(body.byteOffset,body.byteOffset+body.length);
     addressPanes46(asset,bytes,pack.facades46.parts);
     assert.throws(()=>addressPanes46(asset,bytes.slice(0,-4),pack.facades46.parts),/Invalid pane/);
   }
-  let count=0,obsolete=0;
-  const oldDoor=asset.parser.json.nodes.find(n=>n.name==='SC | Main entry | recessed door glazing');
+  let count=0;
+  assert.equal(asset.parser.json.nodes.find(n=>n.name==='SC | Main entry | recessed door glazing').mesh,undefined);
   asset.scene.traverse(node=>{
     if(!node.isMesh)return;
     const assoc=asset.parser.associations.get(node);
@@ -60,26 +63,18 @@ function paneParity(asset,source){
     const [name,kind,baked]=pack.finishes[spec.material];
     if(kind!==9||baked||name==='OC | clear pavilion glass')return;
     const {position,uv,uv1}=node.geometry.attributes;
-    // The unmodified reference contains the superseded door pane. It has
-    // no runtime UV stream. All surviving panes still need exact parity.
-    if(source && meshes===oldDoor.mesh){
-      assert.equal(name,'SC | clear doors');
-      assert.equal(primitives,0);
-      obsolete++;
-      return;
-    }
     const key=meshes+'/'+primitives;
     assert(uv&&uv1&&uv.count===position.count&&uv1.count===position.count,key);
     const bytes=[uv,uv1].map(a=>Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength));
-    if(source)reference.set(key,bytes);
+    if(web)reference.set(key,bytes);
     else assert.deepEqual(bytes,reference.get(key),key);
     count++;
   });
-  assert.equal(obsolete,source?1:0);
+  assert.equal(reference.size,pack.facades46.parts);
   assert.equal(count,pack.facades46.parts);
-  if(!source)console.log('PASS facade streams, identical web and native addresses on',count,'primitives');
+  if(!web)console.log('PASS facade streams, identical web and native addresses on',count,'primitives');
 }
-async function inspect(path,source){
+async function inspect(path,source,web=false){
   const b=fs.readFileSync(path);
   const asset=await loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
   const {scene}=asset;
@@ -106,6 +101,11 @@ async function inspect(path,source){
     assert.equal(expected.size,20);
     assert.equal(found.length,expected.size);
     assert.deepEqual(new Set(found),expected);
+    const doc=asset.parser.json;
+    const oldDoor=doc.nodes.find(n=>n.name==='SC | Main entry | recessed door glazing');
+    const [spec]=doc.meshes[oldDoor.mesh].primitives;
+    assert.equal(doc.meshes[oldDoor.mesh].primitives.length,1);
+    assert.equal(doc.materials[spec.material].name,'SC | clear doors');
     console.log('PASS Three.js grandstand metadata, 20 distinct authored nodes');
   }
   const bounds=new T.Box3().setFromObject(scene,true);
@@ -125,15 +125,35 @@ async function inspect(path,source){
   const materials=doc.meshes[landing.mesh].primitives.map(p=>doc.materials[p.material].name);
   assert.equal(materials.some(m=>m.includes('gray granite pavers')),source);
   assert(materials.some(m=>m.includes('metal soffit'))&&materials.includes('SC | warm white strips'));
-  assert.equal(meshes,report.drawnPrimitives-(source?0:13));
-  assert.equal(triangles,report.drawnTriangles-(source?0:2716+156+20+120));
+  // Baselines include instance multiplicity. The excluded shells are
+  // replaced separately in iris.bin, not drawn on top of their originals.
+  assert.equal(meshes,source?report.drawnPrimitives:5897);
+  // The web shell has 44,842 fewer triangles than the authoring GLB.
+  // Count the sports hall and both paired staff wings independently so
+  // an accidental return to the sealed facade cannot pass on totals.
+  assert.equal(triangles,source?report.drawnTriangles:1199644);
+  if(!source){
+    for(const [prefix,count] of [['SC | ',29958],['OC | 07D | ',16812],['OC | 07F | ',26712],
+                                ['15D | ',18434],['15H | ',22220]]){
+      let total=0;
+      for(const node of doc.nodes){
+        if(!node.name?.startsWith(prefix)||node.mesh===undefined)continue;
+        for(const part of doc.meshes[node.mesh].primitives)total+=doc.accessors[part.indices].count/3;
+      }
+      assert.equal(total,count,prefix);
+    }
+  }
   assert.equal(failed,0);
-  paneParity(asset,source);
-  if(source)await verifyDistance(asset);
+  if(!source)paneParity(asset,web);
+  if(web)await verifyDistance(asset);
   return bounds;
 }
 const a=await inspect('dku-online/assets/dku-campus.glb',true);
+const webPath='dku-online/assets/dku-campus-geometry.glb';
+assert(fs.readFileSync(webPath).equals(fs.readFileSync('build/native/app/campus.bin')));
+const online=await inspect(webPath,false,true);
 const b=await inspect('build/native/app/campus.bin',false);
+assert(online.equals(b));
 console.log('Bounds delta (m)',a.min.distanceTo(b.min),a.max.distanceTo(b.max));
 assert(a.min.distanceTo(b.min)<.05&&a.max.distanceTo(b.max)<.05);
 assert.equal(decoded,report.images); // Only the offline survey source has images.

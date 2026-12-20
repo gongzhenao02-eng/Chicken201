@@ -14,11 +14,11 @@
       "note":["站在桥顶，向北看两岸的木板路。","Look north from the crest to see the paths on both banks."]}
   },
   {
-    "to":"path:teahouse","title":["水亭露台","Pavilion terrace"],
-    "note":["沿窗走到长桌尽头，回头看阳伞和屋檐。","Walk along the glass and look back at the folded parasols."],
-    "eye":[-186.18,1.68,-21.87],"at":[-184.9,1.36,-11.28],"fov":48,"bed":"water",
-    "pair":{"eye":[-182,1.51,-1],"at":[-198.5,1.8,-15],"fov":48,
-      "note":["从水面回望露台，弧形屋顶一直延伸到倒影里。","Across the water, the curves of the roof continue into their reflection."]}
+    "to":"path:teahouse","title":["湖心亭东桥","Pavilion east bridge"],
+    "note":["沿桥向西看，石栏在亭子东端转弯。","Look west along the bridge to the turn in the low stone rail."],
+    "eye":[-170.7,1.68,-24.14],"at":[-189.703,2.184,-18.613],"fov":46,"bed":"water",
+    "pair":{"eye":[-191.115,1.67,-48.36],"at":[-200.28,1.518,-20.08],"fov":39,
+      "note":["从北岸看，水面映出三座尖拱。","From the north bank, look for the three arches reflected in the pond."]}
   },
   {
     "to":"path:ib-rail","title":["水廊栏杆","Waterside rail"],

@@ -34,7 +34,7 @@ BANKS={
     # deliberately unreferenced and do not certify the real door count.
     'pair': Bank('RL',(1.,1.),()),
     'twoPairs': Bank('RLRL',(1.,1.,1.,1.),()),
-    'west': Bank('FFSSRL',(1.40,.96,.96,1.,1.14,1.19),(4123,4127,4128)),
+    'west': Bank('FFSSFR',(1.40,.96,.96,1.,1.14,1.19),(4123,4127,4128)),
     'lake': Bank('FFSSFFRL',(1.,1.,.93,.93,1.,1.,1.07,1.07),(4042,4043,4048)),
     # Two pairs with an unbroken pane between them, one sidelight at each end.
     'academic': Bank('FRLFRLF',(.94,1.,1.,1.21,1.,1.,.94),(5028,5029,5031)),
@@ -49,7 +49,7 @@ BANKS={
     'red': Bank('RL',(1.,1.),(3862,3864,3874,3875)),
     'court': Bank('FRLRLF',(1.18,1.,1.,1.,1.,1.18),(3717,3720)),
     'gym': Bank('FRLF',(.96,.94,.94,.96),(3705,3707)),
-    'corner': Bank('FRLF',(1.01,1.,1.,1.01),(3772,3774)),
+    'corner': Bank('FRLF',(.221,1.,1.,.221),(3772,3774)),
     'eastAB': Bank('RLFRL',(1.,1.,.829,1.,1.),(4959,4960,4962)),
     'island': Bank('RL',(1.,1.),(4959,4962)),
     'southAB': Bank('RLRL',(1.,1.,1.,1.),(4963,4965)),
@@ -77,9 +77,12 @@ def joinery(add,key):
         if key=='academic' and i in (3,6):
             for radius,depth,col in ((.15,.058,SILVER),(.135,.07,SEAL)):
                 add.line(col,(u,base+1.334,d+depth),(u,base+1.334,d+depth+.008),radius,24)
-        if key in ('lake','west'):
-            for j in range(5):
-                add(u+(j-2)*.115,base+.99,d+(.087 if role=='S' else .051),.056,.019,.011,CAP)
+        if key=='lake' and role=='S':
+            # Four circular decals in total across the two sliding leaves.
+            for side in (-1,1):
+                p=u+side*.169
+                add.line(CAP,(p,base+1.129,d+.092),(p,base+1.129,d+.101),.047,16)
+                add.line('566063',(p,base+1.129,d+.102),(p,base+1.129,d+.104),.022,14)
         if role in 'LR':
             side=x+w-.126 if role=='L' else x+.126
             for y in (base+.304,h-.32):
@@ -101,6 +104,9 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
     for k,(role,x,w) in enumerate(panes):
         u=x+.5*w
         fixed=role=='F'
+        if key=='lake':
+            add(x,(base+top)/2,depth+.127,.045,top-base,.032,'e0e1dc')
+            add(u,base+.044,depth+.119,w,.071,.035,'d7dad7')
         upper=top if fixed else h
         active=role=='S'
         d=depth+(.039 if active else 0.)
@@ -113,8 +119,9 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
                 add(p,(base+h)/2,d+.069,.074,h-base-.018,.072,CAP)
                 add(p-side*.039,(base+h)/2,d+.099,.013,h-base-.018,.025,SEAL)
             add(u,h-.054,d+.071,w-.021,.087,.079,CAP)
-            add(u,base+.082,d+.061,w-.037,.132,.104,SILVER)
-            add(u,base+.153,d+.089,w-.093,.014,.036,EDGE)
+            kick=.058 if key=='corner' else .132
+            add(u,base+.016+kick*.5,d+.061,w-.037,kick,.104,SILVER)
+            add(u,base+.021+kick,d+.089,w-.093,.014,.036,EDGE)
             if top-h>.119:
                 add(u,(top+h)/2,depth,w-.041,top-h-.017,.042,GLASS)
                 add(u,h+.042,d+.055,w,.095,.131,CAP)
@@ -124,7 +131,7 @@ def glass(add,key,width,base,h,top,depth,centre=0.,hardware=True):
                 add(u,h+.051,d+.033,w,.069,.088,EDGE)
         # Full-height clear glass at IB and the gallery. The bird treatment
         # belongs to one adjacent light, not the ten door panels.
-        if key in ('pool','lake','west','red','dorm','corner','gym','court'):
+        if key in ('pool','red','dorm','corner','gym','court'):
             gap=.091 if fixed else .205
             add(u,base+1.14,d+.038,w-gap,.043,.013,FILM)
         if key=='eastAB':
@@ -150,10 +157,14 @@ def fittings(add,key,width,base,h,depth,centre=0.):
         left=slide[0][0]
         width_s=sum(w for x,w in slide)
         m=left+width_s/2
-        add(m,h+.041,depth+.139,width_s+.046,.084 if key=='ibN' else .147,.159,SILVER)
-        add(m,h-.049,depth+.137,width_s,.022,.123,SEAL)
-        add(m,h+.03,depth+.237,.26,.066,.075,SEAL)
-        add(m+.059,h+.031,depth+.279,.027,.011,.01,'73ae8c')
+        if key=='west':
+            add(m,h+.048,depth+.027,width_s+.046,.098,.082,STEEL)
+            add(m,h-.009,depth+.111,width_s,.017,.049,SEAL)
+        else:
+            add(m,h+.041,depth+.139,width_s+.046,.084 if key=='ibN' else .147,.159,SILVER)
+            add(m,h-.049,depth+.137,width_s,.022,.123,SEAL)
+            add(m,h+.03,depth+.237,.26,.066,.075,SEAL)
+            add(m+.059,h+.031,depth+.279,.027,.011,.01,'73ae8c')
         add(m,base+.034,depth+.081,width_s,.014,.049,SEAL)
     for i,(role,x,w) in enumerate(panes):
         if role not in 'LR':continue
@@ -173,6 +184,11 @@ def fittings(add,key,width,base,h,depth,centre=0.):
             add(u,base+y,depth+.163,.054,.044,.136,STEEL)
         add(u,base+(lo+hi)/2,depth+.224,.046,hi-lo,.057,'b2b9b8' if key in ('eastAB','island') else 'eef0ea')
         add(u+.021,base+(lo+hi)/2,depth+.251,.012,hi-lo,.012,EDGE)
-        if key in ('red','dorm','passage','corner','gym','staff'):
+        if key=='corner':
+            # 3772. One pale sheet on the glass of each manual leaf.
+            add(u-direction*.218,base+1.448,depth+.042,.214,.302,.015,'e8e6e0')
+            for j in range(5):
+                add(u-direction*.218,base+1.499-.024*j,depth+.052,.159,.005,.008,'a1a3a4')
+        elif key in ('red','dorm','passage','gym'):
             add(u-direction*.207,base+1.432,depth+.048,.15,.174,.02,'e5e2d4')
             add(u-direction*.207,base+1.415,depth+.066,.103,.072,.02,'36557a')

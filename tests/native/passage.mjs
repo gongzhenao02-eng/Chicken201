@@ -48,7 +48,9 @@ for(const i of [0,2,3,4,5,9,10,11,12,15]){
   assert.equal(address(d,{x,y,z},{x:(a-x)/l,y:(b-y)/l,z:(c-z)/l}).place,place);
 }
 const downward={x:0,y:-1,z:0};
-assert(address(d,{x:372,y:25,z:0},downward).jet);
+assert(address(d,{x:372,y:25,z:6},downward).jet);
+assert(!address(d,{x:372,y:25,z:0},downward)?.jet);
+for(const dx of [-4.71,4.71])assert(!address(d,{x:371.594+dx,y:25,z:6.119},downward)?.jet);
 assert(address(d,{x:-221,y:25,z:0},downward).water);
 assert.equal(address(d,{x:0,y:100,z:0},{x:0,y:1,z:0}),null);
 assert.equal(ids.length,101);

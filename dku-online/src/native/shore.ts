@@ -27,13 +27,14 @@ export async function shoreline(T,loader,world,model,data,outdoor){
   scene.traverse(o=>{
     if(!o.isMesh)return;
     if(o.name.startsWith('Lotus_')||o.name.startsWith('Marigold')){o.visible=false;return;}
-    if(o.name==='Pool')pool=o;
-    if(o.name==='Zinc'||o.name==='Seams'){
-      o.material=o.material.clone();
-      o.material.vertexColors=false;
-      o.material.color.setHex(o.name==='Zinc'?0x515958:0x737878);
+    if(o.name==='Pool'||o.name==='Fountain'||o.name==='Spray'){
+      const {x,z,sx,sz}=data.sportsPool;
+      const water=o.name==='Pool';
+      o.scale.set(water?sx:1,1,water?sz:1);
+      o.position.set(x-371.95*o.scale.x,0,z+.32*o.scale.z);
+      if(water)pool=o;
     }
-    if(o.name==='Canopy')o.material=new T.ShaderMaterial({
+    if(o.name==='Zinc'||o.name==='Seams'||o.name==='Canopy')o.material=new T.ShaderMaterial({
       uniforms:outdoor,vertexColors:true,side:T.DoubleSide,toneMapped:false,
       vertexShader:`varying vec3 stain,beam33,face33;
         void main(){
@@ -68,7 +69,8 @@ export async function shoreline(T,loader,world,model,data,outdoor){
       fragmentShader:jet+`void main(){gl_FragColor=spray33(jetPos);}`
     });
     o.geometry.computeBoundingSphere();
-    const {center,radius}=o.geometry.boundingSphere;
+    o.updateMatrixWorld();
+    const {center,radius}=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
     const limit=/^(Canopy|PavilionGlass|Zinc|NorthCourt|SouthCourt)$/.test(o.name)?1000:/^(Lotus|Marigold|Seams)/.test(o.name)?58:135;
     zones.push({o,center,radius,limit});
   });
@@ -80,6 +82,11 @@ export async function shoreline(T,loader,world,model,data,outdoor){
     scene.visible=visible;
     if(!visible)return;
     for(const {o,center,radius,limit} of zones){
+      // 3664. Skip the spray draw call entirely while the water is at rest.
+      if(o.name==='Spray' && (outdoor.touch33.value.w<.5 || outdoor.touch33.value.z>=6)){
+        o.visible=false;
+        continue;
+      }
       o.visible=!(winter&&o.name.startsWith('Marigold'))&&point.distanceToSquared(center)<(radius+limit*(eco?.64:1))**2;
     }
   };

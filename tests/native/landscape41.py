@@ -35,13 +35,17 @@ assert sample(-216.65,-46.65)[2]>122
 assert layer[:,:,3].min()>=128 and layer[:,:,3].max()>196
 layout=world['iris']['campus']
 assert len(layout['fwRedEntry'])==2 and len(layout['fwRedEntryCanopy'])==2
-assert sorted(round(row[2],1) for row in layout['fwRedEntryDrain'])==[-226.5,-151.6,-140.4]
+assert sorted(round(row[2],1) for row in layout['fwRedEntryDrain'])==[-151.6,-140.4]
 assert len({(row[0],row[2]) for key,rows in layout.items()
-            if key.startswith('fwRedEntry') for row in rows})==7
+            if key.startswith('fwRedEntry') for row in rows})==6
 assert not any(z < -210 for x,_,z,*_ in layout['fwRedEntry'])
-assert len(layout['fwRedApron'])==8 and not layout['v41Bed']
-assert len(layout['v41Skirt'])==32
-assert all(abs(x+211.45)>3.9 for x,_,z,*_ in layout['v41Skirt'])
+# D uses the flush stone cut and the planting verge in 3777–3795.
+assert len(layout['fwRedApron'])==6 and not layout['v41Bed']
+assert len(layout['fw69CutD'])==1
+# Narrow turf beside the four wells uses the bank geometry in basin69.
+assert not layout['v41Skirt']
+assert all(len(layout[k])==1 for k in ('fw69BridgeTuft-1','fw69BridgeTuft1','fw69Toe'))
+assert not any(z< -210 for x,_,z,*_ in layout['fwRedApron'])
 for key in ('fwBorder2','v41Skirt','v41Bed'):
     assert not any(-62<z<-43 and abs(x+211.4)<1.44 for x,y,z,*t in layout[key])
 assert all(.006<=y<=.011 for x,y,z,*t in layout['fwGrate']+layout['fwWell'])

@@ -11,9 +11,10 @@ JADE='347565'
 SILVER='9aafaf'
 
 def props(S):
+    from branch69 import meshes
     def box(s,c,x,y,z,w,h,d):
         s.blob(c,(x,y,z),(w*.5,h*.5,d*.5),8,4,p=.114)
-    def cycle(c):
+    def cycle(c,basket='bb8050'):
         s=S()
         for side in [-1,1]:
             x=.541*side
@@ -34,9 +35,9 @@ def props(S):
             s.reed(SILVER,points[1],(-.05+side*.089,.343+.09*side,.073*side),.012)
             box(s,INK,-.05+side*.089,.343+.09*side,.097*side,.092,.027,.086)
         s.blob(IVORY,(.438,.884,0),(.069,.051,.049))
-        box(s,BRASS,.585,.826,0,.247,.046,.274)
+        box(s,basket,.585,.826,0,.247,.046,.274)
         for j in range(4):
-            box(s,'bb8050',.585,.861+.048*j,0,.263+j*.017,.025,.297+.014*j)
+            box(s,basket,.585,.861+.048*j,0,.263+j*.017,.025,.297+.014*j)
         return s
     def rack():
         s=S()
@@ -121,55 +122,6 @@ def props(S):
             size=.119 if autumn else .081
             s.leaf(c[i%5],(x,.005+(i%6)*.001,z),u+2.35*v,size+.025*v,.012+.008*v,.048 if autumn else .039,.006)
         return s
-    def twigs(low=False,ridge=False):
-        s=S()
-        s.skin('a','6c5041',[(-.07,.294,.284,0,0),(.19,.229,.221,0,0),(1.35,.152,.164,.02,-.03),(2.42,.11,.112,-.085,.043),(4.22,.048,.054,.235,0),(5.6,.01,.012,.119,.09)],6 if low else 9)
-        for i in range(13):
-            a=i*2.4+.12*sin(i*9.)
-            length=1.91-1.17*i/13+.214*sin(4*a)
-            # Start each fork at the trunk centre at this height.
-            y=1.54+i*.219+.063*cos(i*3.7)
-            if y<2.42:
-                f=(y-1.35)/1.07
-                p=(.02-.105*f,y,-.03+.073*f)
-            elif y<4.22:
-                f=(y-2.42)/1.8
-                p=(-.085+.32*f,y,.043-.043*f)
-            else:
-                f=(y-4.22)/1.38
-                p=(.235-.116*f,y,.09*f)
-            if ridge:
-                # One tapered main branch per fork, keeping the winter silhouette.
-                s.skin('a','624c42',[(p[1],.075,.075,p[0],p[2]),
-                    (p[1]+.81,.047,.047,p[0]+.46*length*cos(a),p[2]+.46*length*sin(a)),
-                    (p[1]+1.86,.012,.012,p[0]+.924*length*cos(a+.17),p[2]+.961*length*sin(a+.17))],3)
-                continue
-            for j in range(3):
-                h=.617+.153*sin(4*a+j*3.)+.069*cos(i*1.7)
-                q=(p[0]+length*(.388-j*.07)*cos(a+.19*j),p[1]+h,p[2]+length*(.38-j*.056)*sin(a+.19*j))
-                widths=(.084,.059,.029,.011)
-                s.skin('a','624c42',[(p[1],widths[j],widths[j],p[0],p[2]),
-                                     (q[1],widths[j+1],widths[j+1],q[0],q[2])],3 if low else 6)
-                if not low or j==1:
-                    for sign in [-1,1]:
-                        u=a+sign*(.852+.161*sin(i*4+j*2))
-                        reach=.53+.188*cos(3.62*i+sign*j)
-                        tip=(q[0]+reach*cos(u),q[1]+h*(.67+.31*sin(i+u)),q[2]+reach*sin(u))
-                        s.reed('78594b',q,tip,.024 if j<2 else .016,3)
-                        if low:continue
-                        for m in [-1,1]:
-                            v=u+.57*m
-                            end=(tip[0]+.241*cos(v),tip[1]+.324+.143*sin(a),tip[2]+.266*sin(v))
-                            s.reed('73564d',tip,end,.012,3)
-                            # Fine tapering winter twigs break up the
-                            # silhouette of the photographed dome avenue.
-                            w=v+.53*sin(i*7.+m+j)
-                            reach=.14+.061*cos(1.37*i+j)
-                            twig=(end[0]+reach*cos(w),end[1]+.23+.133*sin(w*4.),end[2]+reach*sin(w))
-                            s.reed('705548',end,twig,.007,3)
-                            if j%2==0:s.blob('995d36',twig,(.014,.026,.014),4,2)
-                p=q
-        return s
     def duck():
         s=S()
         s.blob('a58a64',(0,.089,0),(.181,.144,.354),16,8)
@@ -228,9 +180,10 @@ def props(S):
             s.reed(IVORY,pt(0,.36,2.168),pt(0,.654,2.012),.005,4)
             s.blob(BRASS,pt(0,.697,1.95),(.018,.018,.018),5,3)
         return s
-    return {'parasol':umbrella('278b87','fff1cc'),'saffron':umbrella('ed9140','ffdd86'),'ginkgo':mulch(True),'petals':mulch(False),'bicycle':cycle('348479'),'bicycleOchre':cycle(RED),'rack':rack(),'bins':booth('bins'),
+    return {'parasol':umbrella('278b87','fff1cc'),'saffron':umbrella('ed9140','ffdd86'),'ginkgo':mulch(True),'petals':mulch(False),'bicycle':cycle('348479'),'bicycleOchre':cycle(RED),
+            'bicycleGraphite':cycle('374348','4a5053'),'bicycleSilver':cycle('939b98','777f7e'),'rack':rack(),'bins':booth('bins'),
             'vending':booth('vending'),'parcel':booth('parcel'),'posters':booth('posters'),
-            'grass':grove(),'rushes':grove(True),'bare':twigs(),'farbare':twigs(True),'ridgebare':twigs(True,True),
+            'grass':grove(),'rushes':grove(True),**meshes(S),
             'duck':duck(),'bird':wings(False),'butterfly':wings(True)}
 
 def arrange(add,layout,x,z):
@@ -240,10 +193,10 @@ def arrange(add,layout,x,z):
     for px,pz in [(x,z-41.),(-196.,-62.),(-186.,8.),(122.,51.)]:
         for i in range(6):
             add('bird',px+2.77*i,pz+sin(i*4)*7.68,1.+.237*cos(i*2),.83,10.284+i*.69+sin(i*2.8)*1.19)
-    for px,pz,heading in [(-197.,10.,1.1),(-190.,4.,2.84),(-194.,-37.,.2),(-193.,-57.,1.79),(-160.,95.4,1.)]:
-        for i in range(3):
-            # Keep this compact formation in sync with water28 in elements.glsl.
-            add('duck',px-i*.836,pz+.497*i,.859 if not i else .642,heading+.172*i,.008)
+    for px,pz,heading in [(-197.,10.,1.1),(-190.,4.,2.84),(-187.5,-37.,.2),(-193.,-57.,1.79),(-160.,95.4,1.)]:
+        # The wake and the local movement share these three transforms.
+        for dx,dz,size,yaw in ((0.,0.,.781,0.),(-.816,.834,.626,.217),(-1.687,-.253,.594,-.147)):
+            add('duck',px+dx,pz+dz,size,heading+yaw,.008)
     for px,pz in [(-229,10),(-171,32),(-182,-9),(-203,-43),(-198,-59),(-169,94)]:
         add('rushes',px,pz,1.118,.455)
     for kind,rows in list(layout['campus'].items()):

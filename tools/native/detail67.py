@@ -27,11 +27,15 @@ def panel(a,u,y,d,w,h,n=3,m=2,c=STONE):
         for j in range(m):
             a(u+w*((i+.5)/n-.5),y+h*((j+.5)/m-.5),d+.009,w/n-.015,h/m-.013,.036,c)
 
-def paving(a,u,d,w,l,y=.054,p=.859,q=.61,brick=False,c='b9b7b1'):
+def register_walk(x,z,nx,nz,w,l):
     log=_surface_log.get()
     if log is not None:
-        x,_,z=a.p(u,y,d)
-        log.append([x,z,a.nx,a.nz,w*.5,l*.5])
+        log.append([x,z,nx,nz,w*.5,l*.5])
+
+
+def paving(a,u,d,w,l,y=.054,p=.859,q=.61,brick=False,c='b9b7b1'):
+    x,_,z=a.p(u,y,d)
+    register_walk(x,z,a.nx,a.nz,w,l)
     a(u,y-.024,d,w,.041,l,'827e75')
     n=max(1,round(w/p));m=max(1,round(l/q))
     for i in range(m):

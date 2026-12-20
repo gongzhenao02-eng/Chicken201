@@ -13,12 +13,19 @@ layout = data['iris']['campus']
 survey = data['precincts43']
 details = {k: len(rows) for k, rows in layout.items() if k.startswith('fw43')}
 assert details == survey['components'] and len(details) == 10
-assert all(details.values()) and survey['relocatedNorthTrees'] == 0
+# Return to the observatory in 5129–35. The old cast root rings
+# have been replaced by two planted rows without concrete collars.
+assert {k for k,v in details.items() if not v}=={'fw43Root2'}
+assert survey['relocatedNorthTrees']==0
+row={(round(x,2),z) for x,_,z,*_ in layout['fw50Wash']}
+assert {(round(-237.+q*3.17,2),111.+6*j) for q in (-1,1) for j in range(8)}<=row
 assert survey['clearedNorthTrees']==39
 # No planting or washed stems should be relocated onto invented verges.
 # Includes the two seats formerly across the residence entrances.
 assert details['fw43SeatPlinth']==5
-assert sum(details.values()) == 965-10-1-54
+assert details=={'fw43SeatPlinth':5,'fw43Edge':9,'fw43Root0':139,'fw43Root1':76,
+                 'fw43Down':17,'fw43Root3':86,'fw43Grille':2,'fw43Root2':0,
+                 'fw43Slot':136,'fw43Coping':40},details
 assert not any(220<x<380 and -10<z<23 for x,_,z,*_ in layout['fw43SeatPlinth'])
 assert not any(228<x<361 and abs(z-3.125)<.01 for x,_,z,*_ in layout['fw43Slot'])
 assert data['ring49']['lamps']==data['ring49']['relocated']==0
@@ -52,4 +59,4 @@ if '--local' not in sys.argv:
         for source in (game.read('iris.gd'), web.read('native/iris.mjs')):
             assert b'fw43' in source
         assert b'V43' in web.read('Start-DKU.txt')
-print('PASS V43 north road, 39 verge trees, 10 detail pairs,', sum(details.values()), 'placements')
+print('PASS V43 north road, 39 retired verge trees, 10 detail pairs,', sum(details.values()), 'placements')

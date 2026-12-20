@@ -12,22 +12,22 @@ from fieldwork import box,quad,tile,tone,walkgrid,GEOMETRY,ROOT
 # wayfinding independent of the university's permanent building identifiers.
 SITES=[
  ('rim-drain',279,-76,'弯道排水沟','Track drain','3562–3575','沿内弯看线性排水沟、白色塔灯和矮篱。','Look for the channel, white mast and clipped hedge.'),
- ('spc-east-turn',383,-53,'体育馆东转角','Sports east turn','3576–3582','车道边可见斜纹禁停区和灰色缘石。','Look for the hatched apron and granite kerb.'),
+ ('spc-east-turn',382.21,-54.54,'体育馆东转角','Sports east turn','3576–3582','车道边可见斜纹禁停区和灰色缘石。','Look for the hatched apron and granite kerb.'),
  ('rear-north',380.7,-197,'看台北梯','North stand stairs','3583–3613','台阶旁有双侧扶手、平台和浅灰色挡墙。','Find the twin rails, landing and pale side walls.'),
  ('tier-back',381,-163,'看台背廊','Rear stand walk','3635–3643','循金属屏风走向看台中间的洞口。','Follow the perforated screen to the underpass.'),
  ('rear-south',380.5,-81,'看台南梯','South stand stairs','3583–3586','对照两端看台的台阶扶手和防滑收边。','Compare the rails and tread edges at both ends.'),
  ('pitch-gate',377.7,-142,'看台东口','East tunnel exit','3628–3635','回头能看到场地、窄排水沟和洞口梁底。','Face the pitch to see the drain and portal beams.'),
  ('north-screen',274,-214,'北网球场边','North tennis verge','3614–3623','网球场外沿的窄路接向东看台。','The outside path leads towards the stand.'),
- ('spc-east',376,7,'体育馆东池','Sports east basin','3644–3664','穿过铺地，可看到浅水池和临路挡车石。','Look across the shallow basin to the roadside blocks.'),
+ ('spc-east',378.667,6.116,'体育馆东池','Sports east basin','3644–3664','草坪东端是浅水池，石沿向四角分开。','Look for the diagonals running to the corners of the shallow pool.'),
  ('spc-bench',303,0,'体育馆长凳','Sports ribbon bench','3665–3698','沿树池看木条坐面、收边和外挑遮阳格栅。','Follow the slats, stone edging and projecting sunshades.'),
  ('spc-west',214,-13,'体育馆西转角','Sports west corner','3699–3711','从树篱和灯杆之间看向玻璃转角。','Look past the hedge to the glass corner.'),
  ('cycle-east',238,-57,'体育馆北车位','North cycle bays','3712–3722','顺着灰砖步道看自行车架与车位。','Follow the grey pavers past the cycle stands.'),
  ('south-screen',269,-82,'南网球场边','South tennis verge','3723–3733','沿球场围网走向跑道边。','Follow the dark windscreen along the path.'),
  ('track-hydrant',269,-108,'跑道西侧花带','Trackside flower border','3734–3747','花带里有消防栓，西边是红色转角窗。','Find the hydrant and the projecting corner windows.'),
- ('bike-ramp',268,-179,'车库玻璃雨棚','Glazed stair canopy','3748–3752','雨棚有斜梁、顶板和地面收口，地下层未开放。','Inspect the inclined frame and entrance. The basement is closed.'),
+ ('bike-ramp',273,-221,'车库玻璃雨棚','Glazed stair canopy','3748–3752','雨棚有斜梁、顶板和地面收口，地下层未开放。','Inspect the inclined frame and entrance. The basement is closed.'),
  ('north-road',210,-234,'北路骑行段','North cycle road','3753–3764','沿着路缘、间断标线和北侧绿篱行走。','Follow the kerb, road markings and hedge.'),
- ('north-bike',191,-228.8,'北侧停车棚','North cycle shelter','3765–3777','沿浅色立柱看雨棚下的红色吊件。','Look for the red fittings under the canopy.'),
- ('stepping-cut',144,-200,'宿舍汀步','Residence stepping slabs','3780–3789','小块浅灰石板穿过地被，通向楼下。','Individual stone slabs run across the ground cover.'),
+ ('north-bike',222,-228.91,'北侧停车棚','North cycle shelter','3765–3777','沿浅色立柱看雨棚下的红色吊件。','Look for the red fittings under the canopy.'),
+ ('stepping-cut',162.315,-228.806,'宿舍汀步','Residence stepping slabs','3780–3789','小块浅灰石板穿过地被，通向楼下。','Individual stone slabs run across the ground cover.'),
  ('north-zebra',149,-232,'北路斑马线','North crossing','3790–3800','观察路缘不锈钢短柱的反光圈。','Look for reflective bands around the bollards.'),
  ('striped-square',207,-192,'条石广场','Striped court','3801–3825','深浅石带横穿庭院，红框下有斜撑。','Dark bands cross the court beside the angled supports.'),
  ('red-reveal',107,-182,'红框斜撑','Red bay braces','3826–3839','观察红色折板、后退的玻璃和支柱。','Look for folded panels and recessed glass.'),
@@ -35,7 +35,7 @@ SITES=[
  ('red-lobby',201,-151,'红门前庭','Red entrance court','3862–3882','红色门套、灰玻璃和窄铺地围成入口。','The red portal frames a recessed entry.'),
  ('track-corner',268,-126,'红窗转角','Trackside red bay','3883–3891','从林下小路向西看外挑的窗框。','Look west towards projecting window boxes.'),
  ('east-beds',229,-105,'宿舍花境','Residence planting beds','3892–3916','低矮花境按块分开，石板间留缝。','Find the low planted blocks and open joints.'),
- ('res-directory',154,-114,'宿舍导览牌','Residence directory','3917–3932','导览牌在小路一侧，旁边有树木支撑。','Find the directory and the nearby tree braces.'),
+ ('res-directory',151.16,-103.85,'宿舍导览牌','Residence directory','3917–3932','导览牌在小路一侧，旁边有树木支撑。','Find the directory and the nearby tree braces.'),
  ('tree-axis',149,-83,'宿舍林道','Residence avenue','3933–3954','沿两排行道树向南前往社区中心。','Go south between the two rows of trees.'),
  ('quad-lawn',-20,-38,'学术草坪','Academic lawn','4952–4956','从草坪边缘观察支撑木和白色树干。','Look from the lawn towards the tree supports.'),
  ('ab-plinth',-56,36,'学术楼檐下','Academic portico','4957–4967','观察弧形幕墙下的深檐和花池。','Look under the eaves at the curved facade.'),
@@ -45,7 +45,7 @@ SITES=[
  ('water-fingers',-126,89.9,'创新楼水阶','Innovation water steps','5009–5015','深色挡墙之间是浅色水阶和碎石槽，请在岸上观赏。','See the stone fins and gravel strips from the bank.'),
  ('parasol-row',-146,45,'蓝伞桌椅','Blue parasol tables','5016–5026','金属网椅和折起的蓝伞沿水边排列。','Notice the slatted chairs and folded blue parasols.'),
  ('ab-rill',-121,19,'教学楼树池','Academic tree wells','5027–5044','条形树池与铺地间留有窄槽。','Find the joints around the planting beds.'),
- ('pond-crossing',-182,-22.17,'水亭东桥','East pavilion bridge','5045–5060','沿窄桥向西，留意桥头与水边的收口。','Walk west past the edging along the bridge.'),
+ ('pond-crossing',-182,-23.86,'水亭东桥','East pavilion bridge','5045–5060','沿窄桥向西，留意桥头与水边的收口。','Walk west past the edging along the bridge.'),
  ('pond-trees',-211.4,-53,'北池树阵','North basin trees','5061–5088','近看凹槽花池、支撑杆和分格石材。','Look for fluted planters, braces and slab joints.'),
  ('quay-turn',-211.5,-88.5,'北岸转角','North quay turn','5089–5097','从栈桥转上北岸步道。','Turn from the crossing onto the northern bank.'),
  ('east-pier',-170,-81.42,'东木平台','East timber landing','5098–5106','平台边缘和草地之间有排水带。','A drainage strip separates the deck and planting.'),
@@ -61,20 +61,37 @@ def stops():
 # under the projected roofs and across ponds stay on their authored surfaces.
 # Width describes the strip of paving, not the width of free movement.
 LINES=[
- ('east-stand',3.4,[(381,-206),(381,-142),(381,-75),(383,-52),(384,-19),(383,6)]),
- ('sports-north',3.4,[(207,-56),(244,-56),(269,-56),(287,-54),(323,-54),(358,-54),(381,-54)]),
- ('track-west',2.7,[(269,-56),(269,-92),(269,-141),(269,-188),(269,-224)]),
+ ('east-stand',2.17,[(380.895,-206),(381.238,-143),(380.259,-136.76)]),
+ ('east-stand',1.453,[(380.259,-136.76),(379.76,-130.14),(379.76,-116.45),
+                     (381.836,-111.66),(381.836,-81.779),(382.446,-75)]),
+ ('east-stand',3.4,[(382.446,-75),(383.527,-56.671),(384.005,-44.019)]),
+ ('sports-east',1.402,[(384.005,-44.019),(383.997,-19),(383.998,-4.011),(383,6)]),
+ ('sports-north',3.4,[(207,-56),(244,-56),(269,-56),(287,-54),(304,-50.13),(332,-50.13),
+                     (340.764,-54.124),(341.459,-59.278),(344.294,-61.766),
+                     (366.2,-61.766),(375.822,-61.633),(382.874,-61.21)]),
+ ('track-west',2.7,[(269,-56),(272.536,-65.832),(272.45,-74.914),(269,-81.912),(269,-92),(269,-141),(269,-188),(269,-224)]),
  ('sports-west',3.2,[(214,-55),(214,-28),(214,6)]),
  ('tennis-path',2.1,[(248,-99),(266,-99),(269,-99)]),
  ('stand-mouth',3.25,[(379,-142),(388,-142)]),
  ('north-approach',3.3,[(265,-222),(269,-226),(302,-228),(341,-228),(378,-223)]),
- ('northern-kerb',2.1,[(43,-221.8),(140,-224.1),(151,-228.9),(244,-229.5)]),
+ ('northern-kerb',2.1,[(43,-221.8),(140,-224.1),(151,-228.73)]),
+ ('northern-kerb',1.05,[(151,-228.59),(259.5,-228.59)]),
  ('west-court',3.6,[(38,-216),(38,-144),(38,-60)]),
- ('res-cross',3.6,[(39,-142),(139,-142),(156,-146),(246,-146),(268,-142)]),
- ('res-north',3.4,[(41,-179),(97,-179),(140,-179),(157,-191),(246,-191)]),
- ('res-south',3.5,[(37,-99),(115,-99),(146,-106),(182,-106),(250,-101),(267,-101)]),
- ('res-central',3.8,[(148,-225),(148,-182),(148,-143),(148,-111),(148,-57)]),
- ('res-garden',2.6,[(140,-203),(140,-156),(140,-111),(140,-67)]),
+ ('res-cross',3.6,[(39,-142),(139,-142),(156,-146),(235,-146)]),
+ # Facing doors on C and D. The walk to H meets the dark paving
+ # at right angles, a whole planting bed south of the D junction.
+ ('res-north',3.4,[(41,-179),(97,-179),(140,-179),(148,-178.747)]),
+ ('res-north',3.4,[(148,-187.773),(198,-187.773),(198,-181.863),(267.62,-181.863)]),
+ # The E/F and A/B approaches are staggered by one planting bed.
+ ('res-south',3.151,[(37,-99.119),(108.641,-99.119),(146.081,-99.119)]),
+ ('res-south',3.077,[(149.919,-103.335),(188.546,-103.335),(214.26,-103.335)]),
+ ('res-south',3.079,[(223.41,-100.486),(250,-100.486),(267.64,-100.486)]),
+ ('res-central',3.8,[(148,-225),(148,-213),(148,-183.614),(153.938,-183.614),
+                      (153.938,-138.354),(148,-138.354),(148,-111),(148,-57)]),
+ # 3882. The former second continuous avenue at x=140 crossed
+ # the grass. The actual short secondary walk turns under C.
+ ('res-track-link',3.212,[(234.36,-142.41),(267.648,-142.41)]),
+ ('res-track-link',.881,[(259.526,-144.016),(259.526,-156.49),(267.648,-156.49)]),
  ('east-west',3.2,[(37,-56),(100,-56),(148,-56),(208,-56)]),
  ('student',3.1,[(-40,-96),(35,-96),(36,-60),(36,-10)]),
  ('academic-west',3.7,[(-53,-155),(-53,-90),(-52,-56),(-52,-2),(-52,63),(-50,95),(-49,155)]),
@@ -100,7 +117,7 @@ LINES=[
  ('library-ellipse',2.1,[(81+22*cos(t*pi/20),116+13*sin(t*pi/20)) for t in range(41)]),
  ('library-diagonal',2.75,[(66,89),(90,109),(126,142),(131,145)]),
  ('visitor-axis',3.15,[(200,12),(201,85),(201,146),(233,150),(256,150)]),
- ('sports-prom',3.8,[(209,1.4),(264,1.4),(339,1.4),(361,1.4)]),
+ ('sports-prom',3.8,[(209,-1.711),(264,-1.711),(339,-1.711),(382.991,-1.711)]),
  ('east-avenue',3.9,[(128,15),(202,15),(261,15),(353,15),(383,15)]),
  ('east-employee',2.7,[(273,16),(273,76),(273,143),(260,151)]),
  ('gate-west',3.2,[(130,218),(130,169),(130,148)]),
@@ -121,40 +138,18 @@ SITES.extend([
  ('stands-high-south',375.7,-101.,'南看台高排','South upper seats','3624–3634','从座椅之间的台阶登高，回望跑道和球场。','Climb between the seats to look back over the track.'),
 ])
 
-# Centres of the gaps left between banks. The two end aisles turn out onto
-# independent side flights. None of the four central lanes crosses a seat.
-AISLES=(-179.,-162.,-118.,-101.)
-ENDS=(-195.47,-84.53)
-def stair_height(x,z):
-    for cx,cz,angle in STEP_CENTRES:
-        t=(z-cz)*cos(angle)+1.914
-        if abs(x-cx)<1.39 and 0<=t<3.84:
-            return .19*min(12,1+int(t/.319))
-    if 364.11<x<365.65 and 5.<abs(z+140)<9.12:
-        return .161*min(12,1+int((abs(z+140)-5.)/.34))
-    if 364.11<x<366.86 and 9.12<=abs(z+140)<10.7:return 1.932
-    if not 363.80<=x<376.55:return 0.
-    if min(abs(z-a) for a in AISLES)>.98 and min(abs(z-a) for a in ENDS)>.62:return 0.
-    if 366.715<=x<366.90:return 2.07
-    if x<366.90:return .2735*min(7,1+int((x-363.8025)/.415))
-    return 2.1935+.1865*min(19,int((x-366.90)/.47))
+# A westward flight at either end now meets the continuous walkway.
+from terrace69 import AISLES,ENDS,STAIRS as STEP_CENTRES,height as stair_height
+
 
 def aisles(mask,u,v,e,b,k):
-    # Open only cells over authored stair treads. The end-wall margin and
-    # handrail cutouts are kept solid, including the pole between lanes.
-    for row in range(round(v+(-201-b)*k),round(v+(-79-b)*k)):
-        z=(row-v)/k+b
-        for col in range(round(u+(363-e)*k),round(u+(377-e)*k)):
-            x=(col-u)/k+e
-            if 364.27<x<365.51 and 4.38<abs(z+140)<10.11:mask[row,col]=1
-            if 364.33<x<366.7 and 9.36<abs(z+140)<10.48:mask[row,col]=1
-            if min(abs(z-a) for a in AISLES)<.61 and 363.57<x<376.05:
-                mask[row,col]=1
-            if min(abs(z-a) for a in ENDS)<.31 and 365.85<x<376.05:
-                mask[row,col]=1
-            for cx,cz,angle in STEP_CENTRES:
-                t=(z-cz)*cos(angle)
-                if .27<abs(x-cx)<1.15 and -2.76<t<2.52:mask[row,col]=1
+    from terrace69 import access
+    # Limit the stamp to the stand and the two end flights.
+    x0,x1=round(u+(361-e)*k),round(u+(381.76-e)*k)
+    z0,z1=round(v+(-211-b)*k),round(v+(-75-b)*k)
+    z,x=np.ogrid[z0:z1,x0:x1]
+    access(mask[z0:z1,x0:x1],(x-u)/k+e,(z-v)/k+b)
+
 
 def adjust_shore(pack,rules):
     """Move the existing dome intact. The mound and steps share its datum."""
@@ -168,7 +163,23 @@ def adjust_shore(pack,rules):
     rest=bytearray(blob[n+20:])
     import waterfront45
     waterfront45.trim(doc,rest)
+    # The 15A door has two feet, and hall69 now owns the gallery trim
+    # at 3690 and 3701. Remove the retired primitives from the export,
+    # including their mesh records so the shipping triangle count agrees.
+    for name in ('Colonnade','SPCTrim'):
+        i,=[j for j,n in enumerate(doc['nodes']) if n['name']==name]
+        doc['scenes'][0]['nodes'].remove(i)
+        index=doc['nodes'][i].pop('mesh')
+        retired=doc['meshes'].pop(index)
+        for n in doc['nodes']:
+            if 'mesh' not in n:continue
+            assert n['mesh']!=index
+            if n['mesh']>index:n['mesh']-=1
+        rules['shore']['triangles']-=sum(doc['accessors'][p['indices']]['count']//3 for p in retired['primitives'])
     rules['shore']['triangles']-=waterfront45.clear_forecourt(doc,rest)
+    from pavilion69 import shell
+    rules['shore']['triangles']-=shell(doc,rest)
+    rules['shore']['replace'].append('OC | Water | Glazing | wrapped end mullions')
     meta=json.dumps(doc,separators=(",",":")).encode()
     meta+=b" "*(-len(meta)%4)
     raw=struct.pack('<4sIII4s',b'glTF',2,20+len(rest)+len(meta),len(meta),b'JSON')+meta+rest
@@ -195,8 +206,8 @@ def heights(table):
         for z in range(440,638):
             q=x*8192+z
             grid[q]=max(grid.get(q,0),39)
-    for a in range(1454,1508):
-        for b in range(-802,-317):
+    for a in range(1454,1517):
+        for b in range(-824,-306):
             stairs=stair_height(a*.25,b*.25)
             if stairs:grid[a*8192+b]=round(stairs*1000)
     import field44
@@ -219,6 +230,24 @@ def heights(table):
     innovation65.heights(grid)
     import survey68
     survey68.heights(grid)
+    import north69
+    north69.heights(grid)
+    import trellis69
+    trellis69.heights(grid)
+    from meridian69 import paving
+    paving(grid)
+    from community69 import heights as community_levels
+    community_levels(grid)
+    from northwalk69 import heights as north_walk
+    north_walk(grid)
+    from courtyard69 import heights as college_levels
+    college_levels(grid)
+    import trackgarden69
+    trackgarden69.heights(grid)
+    import gymcourt69
+    gymcourt69.heights(grid)
+    import dcourt69
+    dcourt69.heights(grid)
     rows=[]
     for i,h in sorted(grid.items()):
         if rows and sum(rows[-1][:2])==i and rows[-1][2]==h:rows[-1][1]+=1
@@ -355,19 +384,13 @@ def rail(S):
     return s
 
 def tree_well(S,low=False):
+    # The surrounding walls and seat slats are drawn once in lakeside67
+    # and basin69. Keep only the planting within this instanced insert.
+    from basin69 import liriope
     s=S()
-    for i in (-1,1):
-        for j in (0,1):
-            x,z=((i*1.59,0) if j==0 else (0,i*1.59))
-            def rim(c,y,w,h,d):
-                box(s,c,x,y,z,d if j else w,h,w if j else d)
-            rim('8c8779',.257,.213,.5,3.39 if j==0 else 2.965)
-            rim('bdb9a9',.536,.27,.071,3.45 if j==0 else 2.91)
-            if not low:
-                for v in range(12):rim('afac9e',.048+.038*v,.234,.022,3.399 if j==0 else 2.964)
-    box(s,'545b31',0,.38,0,3,.175,3.)
-    # Leave the soil below the lip. Groundcover grows inside it.
+    liriope(s,.0,.457,.0,3.491,3.728,5078,low)
     return s
+
 
 def trunk(S):
     s=S()
@@ -499,64 +522,11 @@ def scooter(S,body,low):
         box(s,'344544',0,.798,.676+v*.149,.38,.106,.023)
     return s
 
-def rear(S,far,service=False):
-    s=S()
-    if service:
-        for k in (-1,0,1):
-            for side in (-1,1):
-                z=k*4.25
-                quad(s,'aeb3b3',[(.554,.086,z),(.593,.085,z+.056*side),
-                     (1.232,2.939,z+.851*side),(1.271,2.939,z)],both=True)
-                s.reed('757c7c',(.554,.086,z),(1.232,2.939,z+.851*side),.018,5)
-            if k==0:box(s,'a5abad',.676,1.471,z,.362,2.932,.194)
-    # The oblique folds are geometry. The small holes are cut in the shader.
-    for j in range(4):
-        a=-8.5+j*4.25
-        for u,v in ((0,2.125),(2.125,4.25)):
-            def p(z,h):return (.28+.14*h+.34*(z==2.125),h,a+z)
-            base=2.939 if service and j in (1,2) else .19
-            quad(s,'b3b9ba',[p(u,base),p(u,5.76),p(v,5.76),p(v,base)],.97 if u else .84,True)
-            if not far:
-                s.reed('929691',p(u,base),p(u,5.76),.009,4)
-                s.reed('858988',p(u,2.94),p(v,2.94),.017,4)
-            if base>2:
-                # Fold a sloped soffit under each lifted perforated panel.
-                quad(s,'858a8a',[p(u,base),p(v,base),(-.121,base,a+v),(-.121,base,a+u)],.77,True)
-                if not far:
-                    s.disk('414647',.584,base-.031,a+(u+v)/2,.108,.049,n=10)
-                    s.disk('ece6d2',.584,base-.059,a+(u+v)/2,.073,.012,n=10)
-        if not far:
-            s.reed('818889',p(0,.12),p(0,5.74),.032,5)
-        if base<1:box(s,'555c61',.31,.14,a+2.125,.43,.28,4.246)
-    return s
+from stand69 import screen as rear
 
-def steps(S):
-    s=S()
-    for i in range(12):
-        h=.19*(i+1);z=(i-5.5)*.319
-        box(s,'b7b5a8',0,h*.5,z,2.9,h,.318)
-        box(s,'dedaca',0,h-.013,z-.149,2.904,.032,.039)
-        box(s,'646766',0,h+.004,z-.112,2.893,.008,.027)
-    # 3583, 3585, 3611. Cast side walls with inset lamps, and a dark
-    # central balustrade. Rail brackets follow the stair pitch.
-    for sign in (-1,1):
-        x=1.54*sign
-        box(s,'dddacf',x,1.79,0,.19,3.58,3.854)
-        box(s,'eeeade',x,3.596,0,.212,.044,3.862)
-        box(s,'aaa99e',x,1.79,0,.195,3.58,.013)
-        for i in (1,4,7,10):
-            z=(i-5.5)*.319
-            s.reed('56636a',(sign*1.45,.96+.19*i,z),(sign*1.34,.96+.19*i,z),.025,6)
-            box(s,'777975',1.44*sign,.19*i+.37,z,.028,.148,.211)
-            box(s,'fff4d9',1.423*sign,.19*i+.358,z,.014,.068,.164)
-        s.reed('6d787d',(sign*1.34,.867,-1.91),(sign*1.34,3.14,1.91),.041,8)
-    for i in range(24):
-        z=(i-11.5)*.1595
-        h=.19*(1+i//2)
-        top=2.114+.595*z
-        box(s,'445059',0,(top+h)/2,z,.058,top-h,.031)
-    s.reed('384852',(0,.965,-1.93),(0,3.263,1.93),.059,7)
-    return s
+
+from terrace69 import stair as steps
+
 
 def side_guard(S):
     # The same sloped cheek at each open end. A flat underside meets
@@ -564,10 +534,10 @@ def side_guard(S):
     from survey_parts52 import Plane
     s=S()
     a=Plane(s,0,1.95,0,1)
-    def top(x):return 3.59+(x-1.435)*.397
-    for j in range(5):
-        u=1.435+j*1.59
-        v=u+1.58
+    def top(x):return min(7.038,3.306+(x-1.435)*.396)
+    for j in range(7):
+        u=1.435+j*1.814
+        v=u+1.803
         for side in (-1,1):
             d=.101*side
             quad(s,'d9d6ca' if j%2 else 'd4d2c9',
@@ -581,31 +551,14 @@ def side_guard(S):
                 [(u,-.127),(u,.127),(v,.127),(v,-.127)]],1.,True)
     return s
 
-def spc(S,low):
+def lamp37(S,banner=True):
     s=S()
-    # Deep limestone return and horizontal blades, from 3670–3702 and 9008/09.
-    for a in (-1,1):
-        box(s,'cfc9b8',a*7.82,0,.573,.45,7.44,1.29)
-        box(s,'676c6c',a*7.585,0,.732,.03,6.72,.946)
-        box(s,'e6dfca',0,a*3.568,.571,15.6,.37,1.284)
-        box(s,'77786e',0,a*3.362,.61,15.22,.045,1.104)
-    for j in range(4):
-        y=.2+j*.773
-        box(s,'394a53',0,y,.52,15.18,.147,.74)
-        box(s,'869698',0,y+.061,.883,15.18,.038,.067)
-        if not low:
-            for x in range(-7,8,2):s.reed('52616b',(x,y-.294,.141),(x,y-.034,.703),.021,5)
-    if not low:
-        for j in range(8):box(s,'556269',(j-3.5)*1.975,-.055,.157,.066,6.61,.15)
-    return s
-
-def lamp37(S):
-    s=S()
-    s.disk('bbbfb7',0,.2,0,.15,.4,n=9)
-    s.disk('dadcd4',0,3.35,0,.094,6.67,.055,n=10)
+    s.disk('bbbfb7',0,.2,0,.15 if banner else .083,.4,n=9)
+    s.disk('dadcd4',0,3.35,0,.094 if banner else .061,6.67,.055 if banner else .039,n=10)
     s.reed('dadbd4',(0,6.16,0),(.91,6.32,0),.044,7)
     s.blob('728187',(1.083,6.31,0),(.406,.077,.154),9,4)
     s.blob('fff4d2',(1.132,6.264,0),(.338,.054,.137),9,4)
+    if not banner:return s
     for h in (3.46,4.66):box(s,'a5a89c',.331,h,.014,.783,.04,.065)
     box(s,'28446c',.387,4.05,.016,.575,1.166,.023)
     for z in [-.002,.037]:
@@ -759,16 +712,19 @@ def portal37(S):
     s=S()
     for sign in (-1,1):
         x=sign*3.74
-        box(s,'96282b',x,11.19,-.433,.54,13.88,2.048)
+        box(s,'96282b',x,11.19,-.863,.54,13.88,2.908)
         box(s,'bc342e',x,11.19,.613,.553,13.88,.059)
         for j in range(1,12):box(s,'742125',x,4.23+j*1.159,.648,.549,.016,.013)
         # The angled support terminates inside a dark floor shoe.
         s.reed('978f82',(sign*3.41,.04,-.512),(sign*3.73,4.27,.233),.142,12)
         s.disk('514e48',sign*3.41,.047,-.512,.176,.086,n=16)
         box(s,'673231',sign*3.422,11.18,.501,.056,13.04,.163)
-    box(s,'b8332b',0,4.46,-.424,8.02,.63,2.06)
-    box(s,'633533',0,4.134,-.413,7.59,.032,2.065)
-    box(s,'cb3e34',0,17.902,-.424,8.03,.522,2.11)
+    box(s,'b8332b',0,4.46,-.867,8.02,.63,2.946)
+    box(s,'633533',0,4.134,-.859,7.59,.032,2.956)
+    box(s,'cb3e34',0,17.902,-.869,8.03,.522,2.991)
+    # Full-depth opaque cap, with a fine panel joint on its underside.
+    box(s,'555553',0,18.166,-.855,8.021,.051,2.934)
+    for i in range(-4,5):box(s,'453733',i*.792,4.114,-.856,.014,.021,2.928)
     for i in range(-3,4):box(s,'7f2928',i,4.461,.612,.012,.598,.016)
     # Glazing and stainless caps are separately shaded by the shared profile.
     for i in range(5):
@@ -810,25 +766,28 @@ def ribbons(mask,rules):
 # Only solid objects enter the eroded grid. Contiguous beds and signs remain
 # thin enough to preserve all entrances. These surfaces never open water cells.
 WELLS=[(-216.65,-46.65),(-216.65,-55.1),(-206.42,-46.65),(-206.42,-55.1)]
-PARK=[(181.3,-226.4,pi),(187.3,-226.4,pi),(193.3,-226.4,pi),(200.5,-226.4,pi),(235.8,-59.9,0),(241.8,-59.9,0),(352,-50,pi),(358,-50,pi),(364,-50,pi),(-41,-175,0),(-35,-175,0)]
+from concourse69 import OPEN_BAYS, WALL_BIKES, CLEAR_SLOTS
+PARK=[(212.792,-226.624,pi),(218.792,-226.624,pi),(224.792,-226.624,pi),
+      (230.792,-226.624,pi),*OPEN_BAYS,(-41,-175,0),(-35,-175,0)]
 SEATS=[(185,-109.3,0),(-288,-89.8,0),(-274,-89.8,0),(28,-85.2,0),(-124,34,pi*.5),(-122,48,pi*.5)]
 TREE_ROWS=[(-237+sign*3.17,z) for sign in (-1,1) for z in (117,123,129,135,141,147,153)]
 COLS=[(x,112.91) for x in (-133,-125,-117,-109,-101,-93,-85,-77,-69)]
 from stands67 import PITS as RAMPS
-STEP_CENTRES=[(367.15,-197.92,0.),(367.15,-82.08,pi)]
 OBSOLETE_POLES=([(x,-6.45) for x in (249,273,297,321,345,369)]
                 +[(-43,z) for z in (-146,-124,-102,-82)]
                 +[(383.7,z) for z in (-153,-129,-99,-71)]
-                +[(-147.4,z) for z in (17,31,56)]+[(266.69,-101)])
-POLES=[(266.69,z) for z in (-120,-154,-173)]+[(x,-230.) for x in (55,86,117,173,213,241)]
-SIGNS=[(141,-157),(155,-91),(82,-113),(195,-119),(112,-194),(240,-142),(-51,-111),(30,-142)]
+                +[(-147.4,z) for z in (17,31,56)]+[(266.69,-101),(266.69,-120),(155,-91),(240,-142)])
+POLES=[(265.838,-120),(266.83,-82.26)]+[(266.69,z) for z in (-154,-173)]+[(x,-230.) for x in (55,86,117,173,213,241)]
+SIGNS=[(141,-157),(82,-113),(195,-119),(112,-194),(-51,-111),(30,-142)]
 def solids():
     for x,z in WELLS:yield x,z,2.11,2.11
     for x,z,a in PARK:yield x,z,3.39,1.49
     for x,z,a in SEATS:yield (x,z,.81,2.55) if a else (x,z,2.55,.81)
-    for x,z,a in STEP_CENTRES:yield x,z,1.89,1.941
-    for z in (-196.2,-83.8):yield 370.95,z,7.35,.49
-    for x,z in RAMPS:yield x,z,1.76,3.55
+    for x,z,a in STEP_CENTRES:yield x,z,1.926,1.593
+    for z in (-196.,-84.):yield 370.95,z,4.04,.16
+    for j,(x,z) in enumerate(RAMPS):
+        if j==2:yield (x,z,1.51,5.946)
+        else:yield (x,z,3.55,1.76) if j==1 else (x,z,1.76,3.55)
     for x,z in COLS+TREE_ROWS+POLES+SIGNS:yield x,z,.73,.73
     for x in [186,190,194,198,202]:yield x,-119.6,.59,.59
     yield 30.,-82.,2.66,1.69
@@ -869,8 +828,9 @@ def paving37(S,w,low):
 def shade37(draw,layout,w,h):
     # Baked direct light for the stationary parts of the survey.
     for key,rx,rz,height in [('fwCycleRoof',3.05,1.69,2.73),('fwGauge',1.39,3.19,1.99),
+             ('fw69StandStair',1.36,5.94,1.99),('fw69TrackHatch',1.397,3.69,2.391),('fw69FieldCover',1.39,3.19,1.99),
              ('fwSeatEdge',2.23,.47,.5),('fwFluted',1.72,1.72,.66),('fwPier',.29,.29,4.7),
-             ('fwWhiteLamp',.13,.13,6.3),('fwCloud',2.23,1.17,.71)]:
+             ('fw69CollegeLamp',.13,.13,6.7),('fw69TrackLamp',.13,.13,6.3),('fwWhiteLamp',.13,.13,6.3),('fwCloud',2.23,1.17,.71)]:
         for x,y,z,k,a in layout[key]:
             u,v=x*3.5+w*.5,z*3.5+h*.5
             if rx<.4:
@@ -902,12 +862,15 @@ def install(S,objects,add,layout,data):
     add('fwWeir',-126,98.2)
     mesh('Clips',rail(S),24)
     pier=S()
-    pier.disk('96a4a5',0,2.36,0,.275,4.72,n=18)
-    for y in (.11,4.62):pier.disk('526366',0,y,0,.286,.092,n=18)
+    pier.disk('a4a5a1',0,2.572,0,.275,4.102,n=32)
+    pier.disk('565a58',0,.298,0,.256,.547,n=20)
+    for y,r,h,c in ((.074,.263,.048,'323634'),(.502,.278,.044,'868683'),
+                    (.554,.279,.058,'5e605e'),(4.618,.28,.11,'535553')):
+        pier.disk(c,0,y,0,r,h,n=32)
     mesh('Pier',pier,24)
     for x,z in COLS:add('fwPier',x,z)
     for x in range(-137,-71,6):add('fwClips',x,112.66)
-    pair('Fluted',tree_well,28)
+    pair('Fluted',tree_well,51)
     pair('Sedge',sedge,27)
     mesh('Lime',trunk(S))
     # These planting pockets still exclude imported scatter. Dropping the
@@ -935,32 +898,72 @@ def install(S,objects,add,layout,data):
     for x,z,a in SEATS:add('fwSeatEdge',x,z,angle=a)
     pair('Screen',rear,29)
     mesh('ScreenAccess',rear(S,False,True),29,rear(S,True,True))
-    for z in BANKS:add('fwScreenAccess' if z==-170.5 else 'fwScreen',377.6,z)
-    mesh('StandStair',steps(S),28)
+    for z in BANKS:add('fwScreenAccess' if z in (-126.5,-109.5) else 'fwScreen',377.6,z)
+    mesh('StandStair',steps(S),59)
     for x,z,a in STEP_CENTRES:add('fwStandStair',x,z,angle=a)
-    mesh('EdgeGuard',side_guard(S),24)
+    mesh('EdgeGuard',side_guard(S),59)
     # Mirror across the middle of the field, retaining the uphill direction.
-    add('fwEdgeGuard',367.15,-197.92)
-    add('fwEdgeGuard',367.15,-86.0)
+    add('fwEdgeGuard',365.472,-197.947)
+    add('fwEdgeGuard',365.472,-85.96)
+    from terrace69 import endwalk,switchback
+    for key,part,cx,cz in (('69Landing',endwalk(S),371.,-140.),
+                           ('69Switchback',switchback(S),371.,-79.)):
+        v,col,faces=part.shade()
+        part=S()
+        part.facet(v-[cx,0.,cz],col,faces)
+        mesh(key,part,59)
+        add('fw'+key,cx,cz)
     from stands67 import gauge,glazing
     mesh('Gauge',gauge(S),24)
     mesh('67Glass',glazing(S),24)
-    for x,z in RAMPS:
-        add('fwGauge',x,z)
-        add('fw67Glass',x,z)
+    mesh('69TrackHatch',gauge(S,True),24)
+    mesh('67GlassRoad',glazing(S,True),24)
+    from oval69 import WEST_COVER
+    mesh('69FieldCover',gauge(S,field=True),24)
+    add('fw69FieldCover',*WEST_COVER)
+    add('fw67Glass',*WEST_COVER)
+    x,z=RAMPS[0]
+    add('fw69TrackHatch',x,z,y=.408)
+    add('fw67GlassRoad',x,z,y=.408)
+    x,z=RAMPS[1]
+    add('fwGauge',x,z,angle=-pi*.5)
+    add('fw67Glass',x,z,angle=-pi*.5)
+    from stand69 import covered_stair
+    frame,guard=covered_stair(S)
+    mesh('69StandStair',frame,24)
+    mesh('67GlassStand',guard,24)
+    add('fw69StandStair',*RAMPS[2])
+    add('fw67GlassStand',*RAMPS[2])
     pair('CycleRoof',shelter37,24)
-    for i,c in enumerate(['b4bebd','284059','8d3936','394643']):pair('Scoot'+str(i),scooter,24,c)
+    for i,c in enumerate(['b4bebd','284059','8d3936','394643','8fbf27']):pair('Scoot'+str(i),scooter,24,c)
     for x,z,a in PARK:
-        add('fwCycleRoof',x,z,angle=a)
+        if (x,z,a) not in OPEN_BAYS:add('fwCycleRoof',x,z,angle=a)
         for j in range(7):
             if rng.random()>.79:continue
-            add('fwScoot'+str(rng.randrange(4)),x+(j-3)*.812,z+rng.uniform(-.05,.21),
-                rng.uniform(.88,1.),a+rng.uniform(-.086,.13))
+            # Keep the same stream for all other locations.
+            shade=rng.randrange(4)
+            u,v=x+(j-3)*.812,z+rng.uniform(-.05,.21)
+            size,angle=rng.uniform(.88,1.),a+rng.uniform(-.086,.13)
+            if (x,z,a)==OPEN_BAYS[-1]:continue
+            open_air=(x,z,a) in OPEN_BAYS
+            if open_air and CLEAR_SLOTS[0]<u<CLEAR_SLOTS[1]:continue
+            add('fwScoot'+str(shade),u,v,size,angle,.033 if open_air else 0.)
+    for x,z,shade,size,angle in WALL_BIKES:
+        add('fwScoot'+str(shade),x,z,size,angle,.033)
     mesh('WhiteLamp',lamp37(S),24)
-    for x,z in POLES:add('fwWhiteLamp',x,z,angle=pi*.5 if z in (-6.45,-230.) else 0.)
-    pair('SpcFrame',spc,28)
-    for x in (294,310,326,342,358):add('fwSpcFrame',x,-9.94,y=13.8)
-    for x in (242,260,278,296,314,332,350,368):add('fwSpcFrame',x,-46.46,angle=pi,y=10.)
+    mesh('69TrackLamp',lamp37(S,False),24)
+    for x,z in POLES:
+        if z!=-230.:add('fw69TrackLamp' if x>264 else 'fwWhiteLamp',x,z)
+    from oval69 import COURSE_LAMPS
+    for x,z,h,banner in COURSE_LAMPS:
+        add('fwWhiteLamp' if banner else 'fw69TrackLamp',x,z,angle=h)
+    from north69 import POLES as COURT_D_POLES
+    from stairwell69 import street_light
+    mesh('69CollegeLamp',street_light(S),24)
+    for i,x in enumerate(COURT_D_POLES):
+        if i==2:add('fw69CollegeLamp',x,-229.31)
+        else:add('fw69TrackLamp',x,-229.31,angle=pi*.5)
+    add('fw69CollegeLamp',92.489,-221.764)
     mesh('RedEntry',portal37(S),38)
     for x,z,a in [(93.2,-140.4,0),(205.5,-151.6,0),(89.,-62.5,0),(209,-71.6,0),
                   (86.6,-216.5,pi),(205.5,-226.5,pi),(88.1,-139.4,pi),(210.4,-147.3,pi)]:
@@ -979,14 +982,14 @@ def install(S,objects,add,layout,data):
     for x in (23,28,33):
         for z in (-68,-73):add('fwCobbles',x,z,angle=pi*.5*rng.randrange(4))
     for x,z in SIGNS:add('fwSign',x,z,angle=pi*.5 if x in (155,141,-51) else 0.)
-    for x,z in [(154,-114),(98,-140.5),(200,-151.2),(-29,-87.2),(236,-53)]:add('fwDirectory',x,z)
-    for x,z in [(266.9,-110),(369,-53),(196,-226),(107,-141),(-40,-93),(-304.8,-127)]:add('fwHydrant',x,z)
+    for x,z in [(154,-114),(98,-140.5),(200,-151.2),(-29,-87.2),(218.552,-58.997)]:add('fwDirectory',x,z)
+    for x,z in [(266.9,-110),(200.71,-226.854),(107,-141),(-40,-93),(-304.8,-127)]:add('fwHydrant',x,z)
     for x in [186,190,194,198,202]:add('fwPost',x,-119.6)
     for i in range(13):add('fwHoop',-329.8,-149.+i*1.63,angle=pi/2)
-    for x,z,a in [(148,-232,0),(148,-143,0),(-46,-144,pi*.5),(268,-57,pi*.5),(206,-56,0)]:
+    for x,z,a in [(148,-232,0),(-46,-144,pi*.5),(206,-56,0)]:
         add('fwZebra',x,z,angle=a)
-    for x,z in [(381,-208),(382,-68),(39,-203),(-51,-108)]:add('fwStud',x,z)
-    for x,z in [(382,-133),(269,-222),(148,-175)]:add('fwHatch',x,z)
+    for x,z in [(381,-208),(39,-203),(-51,-108)]:add('fwStud',x,z)
+    add('fwHatch',148,-175)
     for x,z,a,n in [(144,-200,pi/2,3),(224,-104,0,3),(76,-96,pi/2,3),(162,-122,0,2)]:
         for j in range(n):add('fwLine',x+4*j*cos(a),z-4*j*sin(a),angle=a)
     for i in range(4):pair('Border'+str(i),plant,27,i)
@@ -994,14 +997,13 @@ def install(S,objects,add,layout,data):
         for i in range(n):
             t=i*2.15*scale
             add('fwBorder'+str(kind),x+t*cos(angle),z-t*sin(angle),scale*rng.uniform(.954,1.07),angle+pi*(i%2))
-    for x in (232,252,276,295,314,339,361):verge(x,-6.22,6,0,0 if x%2 else 2,.89)
     for x,z,n,kind in [(88,-175.02,10,0),(178,-107,8,1),(206,-106.8,6,2),
-                       (44,-49,11,0),(173,-222,13,3),(213,-226,12,0),(49,-214,7,3),
+                       (44,-49,11,0),(49,-214,7,3),
                        (22,-88,8,0),(-300,-91,14,3),(-134,87.9,7,0),(-218,-58,7,2),
                        (-24,-43,13,0),(85,-87,9,2),(164,-149,12,0),(119,-222,8,1)]:
         verge(x,z,n,0,kind)
     for x,z,n,kind in [(265.7,-171,11,0),(265.7,-132,16,2),(265.7,-94,12,1),
-                        (272,-189,19,0),(235,-119,9,0),(229,-102,10,1),(135,-202,10,0),
+                        (235,-119,9,0),(229,-102,10,1),(135,-202,10,0),
                         (145,-193,16,3),(153,-115,16,0),(-328.6,-149,11,0),(-185,51,9,3),
                         (-151,21,7,3),(-151,53,12,3),(-122,25,4,1),(-120,52,9,0)]:
         verge(x,z,n,-pi*.5,kind,.88)
@@ -1009,13 +1011,35 @@ def install(S,objects,add,layout,data):
     strips=list(ribbons(mask,data))
     # Keep one small mesh per nominal width. The elements share draw batches,
     # just like the other props, and retain their long range silhouette.
-    inlaid={'east-avenue','sports-prom'}
-    for width in sorted({s[-1] for s in strips if s[0] not in inlaid}):
+    inlaid={'east-avenue','sports-prom','res-track-link','sports-west','sports-east'}
+    for width in sorted({s[-1] for s in strips if s[0] not in inlaid and
+                         not (s[0]=='east-stand' and -207.<s[2]<-74.56)}):
         pair('Path'+str(round(width*100)),paving37,23,width)
     for j,(name,x,z,a,c,w) in enumerate(strips):
         # Keep the routing axes but do not stamp a second raised path and
         # kerbs over the continuous east plaza. Paving is in precinct43.
         if name in inlaid:continue
+        # The inset arc, fine pavers and planting gaps are one surface.
+        # Do not lay the kerbs of the old rectangle across the turns.
+        if name=='east-stand' and -207.<z< -40.51:continue
+        if name=='sports-north' and x>=207.:continue
+        if name=='res-south' and 108.63<=x<214.3:continue
+        if name=='res-central' and z>=-213.01:continue
+        if name=='res-north' and x>=139.99:continue
+        # 027, 4952–56. The route crosses turf. Keep the navigation axis
+        # but no paving, drains or inspection cover on the middle green.
+        if name=='west-avenue' and x<17:continue
+        # One continuous apron alongside the AB pool, no inset second road.
+        if name=='academic-west' and -56<=z and c<=75:continue
+        # 5091 and 5097. A continuous pavement is already drawn along the
+        # shore. Clipped fragments here made a raised threshold at the bridge.
+        if name in ('north-quay','dome-walk'):continue
+        if name=='dome-court':
+            # No transverse path through the avenue (5133). Clip the
+            # continuation to the east before subdividing its pavement.
+            if max(x,a)<=-229.5:continue
+            x=max(x,-229.5)
+            a=max(a,-229.5)
         length=hypot(a-x,c-z)
         n=max(1,round(length/3.))
         for i in range(n):
@@ -1030,7 +1054,7 @@ def install(S,objects,add,layout,data):
             add('fwGrate',x+t*(a-x)+sin(angle)*(w*.5-.4),z+t*(c-z)+cos(angle)*(w*.5-.4),angle=angle,y=.006+.001*(j%6))
         if length>28:add('fwWell',x+(a-x)*.69,z+(c-z)*.69,angle=angle,y=.006+.001*(j%6))
     data['survey37']=dict(sites=[[slug,src] for slug,x,z,zh,en,src,*_ in SITES],
-        segments=strips,sourceLines=len(LINES),lengthM=round(sum(hypot(a-x,c-z) for _,x,z,a,c,_ in strips),1),
+        segments=strips,sourceLines=len({route for route,_,_ in LINES}),lengthM=round(sum(hypot(a-x,c-z) for _,x,z,a,c,_ in strips),1),
         measures='Estimated in existing model coordinates')
 
 if __name__=='__main__':bake()

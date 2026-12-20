@@ -1,17 +1,21 @@
 // Static survey props carry a linear vertex palette. A reconstructed
 // triangle normal preserves thin fins without storing a normal stream.
 vec3 facet36(vec3 p,vec3 fallback36){
+    // p is camera relative. Its derivative is in world axes.
     vec3 f=cross(dFdx(p),dFdy(p));
     float ls=dot(f,f);
     if(ls<1.e-19)return fallback36;
     f=f*inversesqrt(ls);
-    return dot(f,eye28.xyz-p)<0.?-f:f;
+    return dot(f,-p)<0.?-f:f;
 }
 float prop36(vec3 c,float k){
     // Avoid metallic highlights on leaves embedded in the architectural
     // batches. Exclude teal signs and the chromatic green locker enamel.
     if((k==24.||k==40.) && c.g>c.r*1.09 && c.g>c.b*1.42 && c.r>.28*c.g)return 10.;
-    if(k>=51. && k<=54.)return k;
+    if(k>=51. && k<=56.){
+        if(k==55. && c.b>c.r*1.21 && c.g>c.r*1.16)return 9.;
+        return k;
+    }
     if(k==23. || (k>=31. && k<=34.) || k==42. || k==43. || k==49. || k==50.)return k;
     // The exterior batch has both vision units and structural returns.
     // Select the blue vision glass without turning grey seals into mirrors.
@@ -33,7 +37,7 @@ float prop36(vec3 c,float k){
     if(k==25.)return 6.;
     if(k==26.)return c.r>c.g*1.17?6.:5.;
     if(k==27.)return 0.;
-    if(k==29.)return 29.;
+    if(k==29. || k==59.)return k;
     if(k==30.)return 21.;
     return max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))>.149?5.:11.;
 }

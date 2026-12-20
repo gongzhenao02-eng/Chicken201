@@ -114,7 +114,7 @@ print('PASS G26 ramp and landing, 23 C04 drains, F16 rocks near/far, R22, R27, R
 t=r.at(-276,-153)
 for key,rows in layout.items():
     if not key.startswith(('canopy','fwLime','fwFineTree','fw50Wash','fw43Root','fw42Light',
-                            'fwWhiteLamp','lantern','grass','fwBorder')):continue
+                            'fwWhiteLamp','fw69TrackLamp','fw69CollegeLamp','lantern','grass','fwBorder')):continue
     for x,_,z,k,angle in rows:
         if not (-282<x<-242 and -158<z<-140):continue
         radius=(.93 if key.startswith(('fwLime','fwFineTree')) else .38)*k

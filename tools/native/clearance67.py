@@ -10,7 +10,7 @@ def discard_sites(flat, blocked):
     for key,rows in flat.items():
         if key.startswith(('canopy','fw43Root','fw43Grille','fw42Ring')) or key in (
                 'fwLime','fwFineTree','fw50Wash','ginkgo','grass','petals','fwSedge',
-                'fwWhiteLamp','lantern','fw42Light'):
+                'fwWhiteLamp','lantern','fw42Light','fw69TrackLamp','fw69CollegeLamp'):
             rows[:]=[p for p in rows if not blocked(p[0],p[2])]
 
 
@@ -29,6 +29,44 @@ def entrance(x,z,r):
             if u>=6.28-r or v>0 or t>=6.28-r:return True
         if d>38.09-r and -3.78-r<v<21.87+r and (d<40.76+r or v<10.78+r):return True
     return False
+
+def facade_test(plans):
+    """The outer ring and all courtyard cutouts use the plan's even-odd rule.
+    Plan coordinates are east/north. Instances use east/south. Test each
+    trunk against the nearest *segment*, including its end points.
+    """
+    shapes=[]
+    for building in plans:
+        edges=[]
+        for ring in building['rings']:
+            for (x,n),(u,v) in zip(ring,ring[1:]+ring[:1]):
+                dx,dz=u-x,n-v
+                length2=dx*dx+dz*dz
+                if length2:
+                    edges.append((x,-n,-v,dx,dz,1/length2))
+        if not edges:continue
+        xs=[p[0] for p in edges]
+        zs=[p[1] for p in edges]
+        shapes.append((min(xs),max(xs),min(zs),max(zs),edges))
+    from exterior59 import WINGS
+    arcades=[(l,r,z,n) for z,n,spans in WINGS.values() for l,r in spans]
+    def obstructed(x,z,r):
+        for left,right,back,front,edges in shapes:
+            if x<left-r or x>right+r or z<back-r or z>front+r:continue
+            inside=False
+            for a,b,v,dx,dz,inv in edges:
+                if (b>z)!=(v>z) and x<a+dx*(z-b)/dz:inside=not inside
+                t=max(0.,min(1.,((x-a)*dx+(z-b)*dz)*inv))
+                if (x-a-t*dx)**2+(z-b-t*dz)**2<r*r:return True
+            if inside:return True
+        # Roof projections beyond the wall footprint, including the
+        # curved arcade at the visitor centre and the two east returns.
+        if 223.-r<x<248.+r and 142.72-r<z<149.+r:return True
+        if 259.4-r<x<261.28+r and -140.4-r<z<-136.72+r:return True
+        if 276.829-r<x<280.136+r and -222.269-r<z<-214.316+r:return True
+        return any(l-r<x<h+r and -.2-r<(z-base)*n<2.011+r for l,h,base,n in arcades)
+    return obstructed
+
 
 def clear(rules,roads):
     flat=rules['iris']['campus']
@@ -50,12 +88,14 @@ def clear(rules,roads):
     strips=[(a,b,cos(t),sin(t),1.5*k,int(knd[6:])/200*k)
             for knd,rows in flat.items() if knd.startswith('fwPath') and knd[6:].isdigit()
             for a,_,b,k,t in rows]
-    from survey68 import local,U,END,STAIRS
+    from survey68 import local,U,END,RIGHT,COUNT,RUN
+    from crossing69 import on_turn
     def reason(x,z,r):
+        if 137<x<159 and -68<z<-57 and on_turn(x,z,r):return 'curve'
         if 25<x<36 and -178<z<-166:
             lateral,depth=local(x,z)
             if abs(lateral-U)<1.14+r and 0<depth<END+r:return 'slope'
-            if U-r<lateral<STAIRS+1.91+r and 0<depth<4+r:return 'slope'
+            if U-r<lateral<RIGHT+COUNT*RUN+.33+r and 0<depth<4+r:return 'slope'
         if 118.7-r<x<126+r and 56.9-r<z<77.4+r:return 'library'
 
         if 201<x<259 and 147<z<159:return 'visitor'
@@ -79,9 +119,11 @@ def clear(rules,roads):
         if -199.4<x<-64.4 and 112.43-r<z<115.85+r:return 'gallery'
         if -137<x<-115 and 88.76-r<z<103.34+r:return 'runnel'
         if -113.1<x<-110.7 and 15.47<z<33:return 'west_lobby'
-        if -280<x<-259 and 2<z<48:
-            u=(x+270.708-(z+6.25)/6)/hypot(1,1/6)
-            if -8.11-r<u<-3.31+r:return 'window_walk'
+        if -282<x<-255 and 1<z<87:
+            from west69 import local as west_local
+            u,d=west_local(x,z)
+            if 8.31-r<u<90.91+r and 3.31-r<d<5.518+r:return 'window_walk'
+        if -333.-r<x<-280.44+r and -23.48-r<z<-17.45+r:return 'west_drive'
         if 65.97<x<73.6 and -10.1<z<9.3:return 'community'
         if 193.4<x<208.83 and 48.65<z<57.31:return 'admin'
         if 365.18<x<383.9 and -143.24<z<-136.76:return 'underpass'
@@ -98,11 +140,12 @@ def clear(rules,roads):
         for a,_,b,k,t in flat['fwZebra']:
             dx,dz=x-a,z-b
             if abs(dx*cos(t)-dz*sin(t))<4.75*k+r and abs(dx*sin(t)+dz*cos(t))<2.1*k+r:return 'crossing'
-        if 367.6<x<381.4 and -52.23<z<-46.9:return 'slope'
-        if 330.66<x<346.04 and -9.85<z<-3.1:return 'sports'
+        from concourse69 import MOUTH,SILL,AXIS,HALF
+        if MOUTH-.3<x<SILL+.25 and abs(z-AXIS)<HALF+.324:return 'slope'
+        if 270.83<x<294.41 and -9.85<z<-3.1:return 'sports'
         if 250.927<x<266.65 and -94.655<z<-64.197:return 'tennis'
         if 249.857<x<265.097 and -221.958<z<-186.218:return 'tennis'
-        if 267.62<x<270.51 and -126.12<z<-65.95:return 'tennis'
+        if 267.62<x<270.51 and -126.12<z<-67.9:return 'tennis'
         if -288.7<x<-245 and -161.06<z<-155.27:return 'parking'
         return None
     # Test the exact offset of the road section as well as the antialiased
@@ -115,8 +158,12 @@ def clear(rules,roads):
         d=(drive.pts[:,0]-x)**2+(drive.pts[:,1]-z)**2
         i=d.argmin()
         return d[i]<(widths[i]+r+.106)**2
+    facade=facade_test(rules['plans'])
     old=set()
-    lamps=('fwWhiteLamp','fw42Light','lantern')
+    from gymcourt69 import SITES
+    from plaza69 import TREE_LINE
+    sports_sites=SITES|set(TREE_LINE)
+    lamps=('fwWhiteLamp','fw42Light','lantern','fw69TrackLamp','fw69CollegeLamp')
     for key,rows in flat.items():
         is_tree=key.startswith('canopy')
         if not (is_tree or key in lamps):continue
@@ -126,8 +173,9 @@ def clear(rules,roads):
             radius=min(.48,.184*k+.121) if is_tree else .154
             # D07 / 072 and 048–049. Clear both legacy canopy imports and
             # later avenue plantings before shadow, trunk and LOD generation.
-            plaza=(126<x<381 and -10<z<24.4) or (211<x<221 and -51<z<=-10)
+            plaza=((126<x<381 and -10<z<24.4) or (211<x<221 and -51<z<=-10)) and (x,z) not in sports_sites
             why='east-plaza' if plaza else reason(x,z,radius)
+            if not why and facade(x,z,max(radius,.463) if is_tree else radius):why='facade'
             if not why and ring_hit(x,z,radius):why='ring'
             if not why and any(water.getpixel((int(1280+3*(x+du)),int(960+3*(z+dv))))
                                for du,dv in ((0.,0.),(radius,0.),(-radius,0.),(0.,radius),(0.,-radius))):
@@ -147,7 +195,7 @@ def clear(rules,roads):
         rows[:]=kept
     from survey37 import TREE_ROWS
     flat['fwSedge'][:]=[p for p in flat['fwSedge'] if (p[0],p[2]) not in TREE_ROWS]
-    for key in ('fwLime','fwFineTree','fw50Wash','fw42Ring','fw43Grille',
+    for key in ('fwLime','fwFineTree','fw50Wash','fw69SeatFork0','fw69SeatFork1','fw42Ring','fw43Grille',
                 'fwSedge','ginkgo','grass','petals','fw43Root0','fw43Root1','fw43Root2','fw43Root3'):
         if key in flat:flat[key][:]=[p for p in flat[key] if (p[0],p[2]) not in old]
     # Do not retain a brace whose splayed foot extends onto a walking line.
@@ -167,12 +215,27 @@ def clear(rules,roads):
             flat[key][:]=[p for p in flat[key] if not reason(p[0],p[2],radius)
                          and not ring_hit(p[0],p[2],radius)]
     # Offset tufts in nature.arrange are not centred on their old tree.
-    for name in ('grass','petals','ginkgo'):
-        flat[name][:]=[row for row in flat[name] if not
-                       (126<row[0]<381 and -5<row[2]<24.4)]
+    flat['grass'][:]=[row for row in flat['grass'] if not (126<row[0]<381 and -5<row[2]<24.4)]
+    # The autumn and spring layers follow the final crown coordinates.
+    # March flowers only occur under their own ornamental. December uses
+    # neither overlay. The outer tip of the mulch mesh is <1.55 m at unit
+    # scale. Shrink it beside paths and in the narrow raised beds.
+    for cue,family,stride in (('ginkgo',3,4),('petals',2,1)):
+        spots=[]
+        for x,y,z,k,t in flat['canopy'+str(family)][::stride]:
+            radius=min(1.22,k*1.03)
+            for trial in (radius,.838,.649,.436):
+                r=min(trial,radius)
+                if reason(x,z,r) or ring_hit(x,z,r):continue
+                spots.append([x,round(y+.012,3),z,round(r/1.61,3),t])
+                break
+        flat[cue]=spots
     report=rules['field44']
-    report.setdefault('removedFromApproach',[]).extend(p for p in report['restoredTrees'] if tuple(p) in old)
-    report['restoredTrees']=[p for p in report['restoredTrees'] if tuple(p) not in old]
+    # Some approach rows have already been retired with their original
+    # verge. Report the final positions, not the intermediate import set.
+    final={(x,z) for key,rows in flat.items() if key.startswith('canopy') for x,_,z,*_ in rows}
+    report.setdefault('removedFromApproach',[]).extend(p for p in report['restoredTrees'] if tuple(p) not in final)
+    report['restoredTrees']=[p for p in report['restoredTrees'] if tuple(p) in final]
     rules['vegetation38']['crownCounts']=[len(flat['canopy'+str(i)]) for i in range(7)]
     rules['vegetation38']['bracedTrees']=len(flat['fwFineTree'])+len(flat['fwLime'])
     rules['site50']['verges']['wash']=len(flat['fw50Wash'])

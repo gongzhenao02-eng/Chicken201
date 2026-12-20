@@ -2,7 +2,7 @@ import {resolveAir} from './elements.mjs';
 const key='dku.pond21.prefs';
 const tr=k=>window.CampusLocale.t('pond.'+k);
 export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
- const d=s.data.pond,p=s.prefs={...d.prefs},layers=new Map();
+ const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar'},layers=new Map();
  try{
    const saved=JSON.parse(localStorage.getItem(key)||'{}');
    for(const k in p)if(typeof saved[k]===typeof p[k])p[k]=saved[k];
@@ -11,7 +11,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  if(p.rain&&p.weather==='clear')p.weather='drizzle';
  p.rain=false;
  if(!['cycle',...Object.keys(d.weather)].includes(p.weather))p.weather='clear';
- if(!['calendar',...d.seasons].includes(p.season))p.season='spring';
+ if(!['calendar',...d.seasons].includes(p.season))p.season='calendar';
  if(!Object.hasOwn(d.modes,p.mode)&&!['auto','legacy'].includes(p.mode))p.mode='legacy';
  if(!/^[QEGJKL]$/.test(p.bind))p.bind='Q';
  for(const k of ['music','ui','ambience','steps'])p[k]=Math.min(1,Math.max(0,p[k]));

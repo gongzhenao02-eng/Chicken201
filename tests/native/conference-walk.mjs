@@ -26,12 +26,18 @@ for(const [x,z] of [[-286.748,-12.819],[-288.28,1.543],[-304.05,6.178]]){
 }
 assert.throws(()=>start(-281.1,-13.6),/obstructed start/);
 // Sample the north residence walk across its width, leaving clearance for the avatar.
-for(let j=-4;j<=4;j++)for(let i=0;i<=1356;i++)start(45.7+.1*i,-51.35+.315*j);
+for(let j=-5;j<=5;j++)for(let i=0;i<=1672;i++)start(38.49+.1*i,-56+.302*j);
+approach(60.,-56.,0,1,51);
+approach(159.69,-56.,0,1,54);
+approach(88.97,-56.,0,-1,43);
+for(const [x,z] of [[66.28,-42.46],[55.7,-43.],[101.4,-37.72],[112.83,-46.]])
+  assert.throws(()=>start(x,z),/obstructed start/);
 // Former bench footprints in front of the two red entrance surrounds.
 for(const [x,z] of [[215,-196],[84,-92.7]]){
   for(let i=-20;i<=20;i++)for(let j=-5;j<=5;j++)start(x+.1*i,z+.1*j);
 }
-approach(-216.5,-15.75,1,0,72);
+approach(-214.0,-15.75,1,0,72);
+assert.throws(()=>start(-216.5,-15.75),/obstructed start/);
 const doors=data.doors.filter(t=>t.active);
 assert.equal(doors.length,66);
 for(const t of doors)approach(t.outside.east,-t.outside.north,-t.normal[0],-t.normal[1],t.no);

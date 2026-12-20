@@ -25,13 +25,7 @@ def academic(S,put):
     put('fw67Academic',s,a.x,a.z)
     s=S()
     a=Plane(s,-74.16,75.36,0,1)
-    blades(a,-8.19,.82,1.47,2.538,.279,4965,.645)
     racks(a,-11.21,3.628,3)
-    # Narrow masonry courses at the planter end adjoining the ramp.
-    for j in range(4):
-        a(-8.19,.119+j*.137,2.188,1.744,.129,.034,'b9b2a4')
-        for q in (-1,1):
-            a(-8.19+q*.421+.163*(j%2),.119+j*.137,2.207,.009,.127,.012,'847f77')
     put('fw67SouthGarden',s,-81,76)
     s=S()
     a=Plane(s,-109.64,21.84355,-1,0)
@@ -107,12 +101,8 @@ def innovation(S,put):
         a=Plane(s,f.x,f.z,f.nx,f.nz)
         for u in (-1.971,1.971):
             for i in (1,3):a(u,TOP-f.rise*(i+.5),f.run*i+.011,.209,.056,.029,'3f4343')
-    for x in (-133,-125,-117,-109,-101,-93,-85,-77,-69):
-        s.disk('b1ada2',x,2.262,112.91,.236,3.377,n=18)
-        s.disk('5e5e59',x,.579,112.91,.237,.081,n=18)
-        s.disk('505556',x,.223,112.91,.223,.636,n=18)
-        s.disk('2f3637',x,.052,112.91,.228,.113,n=18)
-        s.disk('888c89',x,.513,112.91,.244,.042,n=18)
+    # Pier feet and sleeves are a single instance in survey37. Retain
+    # the stair nosings here but do not draw a second shaft through it.
     put('fw67IBPiers',s,-112,113)
     s=S()
     a=Plane(s,-126,93,0,-1)
@@ -154,16 +144,23 @@ def library(S,put):
                     a(u,4.484,.827,.086,8.395,.208,'454d4d')
                 continue
             if i<2 and abs(u)<5.866:continue
-            for v in (u,u+.289):
-                a(v,4.568,1.113,.071,8.231,.434,'a4a8a4')
-                a(v+.046,4.568,1.343,.116,8.231,.041,'737b7e' if j%3 else '424c51')
+            # Alternate pairs with a single fold. The survey already
+            # supplies the dark inboard row and the podium sill.
+            if j%3==1:continue
+            bottom=.133 if i!=2 else .374
+            for v in (u,u+.217) if j%3==0 else (u,):
+                a(v,(8.689+bottom)*.5,.876,.043,8.689-bottom,1.204,'b7b7b2')
+                a(v+.031,(8.689+bottom)*.5,1.501,.067,8.689-bottom,.052,'9d9c94' if j%3 else '575d5e')
+                if i==1 and j%3==0:
+                    a(v+.133,4.414,1.445,.212,8.452,.037,'555c60')
         if i<2:
             paving(a,0,6.316,14.368,7.891,.059,1.38,.88,c='bbb9b3')
             for q in (-1,1):
                 a(q*2.18,.061,6.316,.309,.004,7.89,'757779')
                 lo,_,b=a.p(q*5.79,0,2.44)
                 hi,_,e=a.p(q*13.63,0,2.44)
-                hedge(s,(lo,b),(hi,e),.98,.568,977+i+q)
+                hedge(s,(lo,b),(hi,e),1.37,.601,977+i+q,
+                      ('474f29','777c3a','939944','5c672f','7c8535','949b48'))
         if i==0:
             # Match the west entrance apron and the transverse path at x=13.
             paving(a,0,18.899,20.444,17.282,.059,1.38,.88,c='bbb9b3')
@@ -173,8 +170,7 @@ def library(S,put):
             a(0,4.223,.171,62,.109,.243,'484e4f')
             for j in range(10):
                 a((j-4.5)*6.06,8.521,1.591,4.981,.034,.055,'dedacb')
-            for u in (-21,-8,6,21):
-                blades(a,u,1.809,5.776,.856,.374,int(1022+u))
+            # The four discontinuous tree beds and seats share one axis.
         put('fw67Stacks'+str(i),s,x,z,38)
     s=S()
     a=Plane(s,208.83,52.78,-1,0)
@@ -191,29 +187,21 @@ def library(S,put):
 def service(S,put):
     s=S()
     a=Plane(s,26.096,-185.114,1,-.043)
-    a(.549,1.867,1.275,.369,.208,.023,'a6adb1')
-    a(.549,1.867,1.294,.344,.18,.025,'214679')
-    for j in range(2):a(.546,1.902-.069*j,1.316,.254-.047*j,.023,.012,WHITE)
-    for j in range(29):a(-8.08+.163*j,4.063,.822,.092,1.477,.224,'787c7b')
-    curtain(a,-5.806,.779,4.6,6,[4.81,5.529],STEEL)
-    a(-5.814,4.784,1.028,4.731,.084,.689,STEEL)
-    hedge(s,(27.78,-188.1),(27.682,-192.11),.832,.569,1030)
+    from campus69 import utility
+    utility(a)
     put('fw67ServiceBay',s,a.x,a.z,38)
     s=S()
     from survey68 import service as ramp
     ramp(S,put)
     a=Plane(s,26.622,-172.896,1,-.043)
-    for j in range(4):a(5.619,2.096,1.07+j*.469,.077,3.739,.026,STEEL)
-    paving(a,1.442,6.166,8.241,4.56,.052,1.077,.591,c='b9b9b3')
-    blades(a,-5.621,6.75,1.106,1.839,.28,1065)
+    paving(a,1.442,6.517,9.114,4.656,.047,1.14,.943,c='c4c0b7')
+    blades(a,-5.681,6.93,1.137,1.842,.31,1065)
     put('fw67ServiceApron',s,a.x,a.z,28)
     for i in range(4):
         s=S()
         x=151+i*31
-        for j in range(31):
-            box(s,'8d8e87',x-15+j,.112,-240.015,.985,.056,.181)
-            for k in range(5):tile(s,'777369',x-15.43+j+.19*k,.148,-240.03+.053*sin(j*k),.066,.044)
-        box(s,'b9b8ae',x,.057,-229.389,30.992,.107,.139)
+        from north69 import walkway
+        walkway(s,x)
         put('fw67Kerb'+str(i),s,x,-236,28)
 
 

@@ -11,7 +11,7 @@ from survey_parts52 import Plane, quad, tone
 
 # The historic study inventory includes set dressing absent in the field
 # photographs. Offline study exports still catalogue these prototypes.
-RETIRED={'Rill','Team','Commons','South','Hall','Arc','Front','Crest','Dorm','Grad','Plant','Single'}
+RETIRED={'Rill','Team','Commons','South','Hall','Arc','Front','Crest','Dorm','Grad','Plant','Single','Trellis','Span'}
 EMITTERS={'Music','Span','Read','Chalk','Trellis','Rill','Plant','Slot','Shade','Arc','Shore','Commons','Waters'}
 INK='343c3e'
 IRON='636d6e'

@@ -41,6 +41,7 @@ def surfaces41(g,buf,rules):
         lawn.rectangle((uv(x,z),uv(a,c)),255)
         street.rectangle((uv(x,z),uv(a,c)),0)
     for name,x,z,a,c,w in rules['survey37']['segments']:
+        if name=='west-avenue' and x<17:continue
         # Narrower than the slabs so turn-outs preserve the verge right up to
         # the stone edging. It also survives a missing low-detail path batch.
         lw=max(1,round(PPM*(w-.12)))
@@ -66,10 +67,37 @@ def surfaces41(g,buf,rules):
     footprints(lawn,street,uv)
     # Clear the old aerial cutouts in the surveyed streets and forecourts.
     # Surface classification and all kerb seams share world-metre anchors.
+    # Grass continues behind the white trunks in the west approach
+    # and around the parking apron. Keep the main bends over the lawn.
+    for x,z,a,b in ((-374.88,-51.26,-333.,-10.164),(-374.71,-2.131,-334.37,4.61),
+                    (-296.51,-181.37,-223.66,-156.71)):
+        lawn.rectangle((uv(x,z),uv(a,b)),255)
+        street.rectangle((uv(x,z),uv(a,b)),0)
+    for x,z,a,b in ((-277.87,-176.19,-243.17,-159.064),(-277.87,-159.13,-250.6,-157.0),
+                    (-250.44,-160.171,-243.76,-156.754)):
+        lawn.rectangle((uv(x,z),uv(a,b)),0)
+        street.rectangle((uv(x,z),uv(a,b)),255)
     from precincts43 import streets
     streets(lawn,street,uv)
     import ring49
     ring49.footprints(lawn,street,uv)
+    # A parking island is a planting bed inside the asphalt. Outline
+    # the kerbs before the final road-distance test trims street trees.
+    from waters64 import ISLANDS
+    for x in ISLANDS:
+        corners=[(.716,-164.55),(.986,-164.372),(1.3125,-162.93),(1.3125,-159.01)]
+        contour=[uv(x+a,z) for a,z in corners]+[uv(x-a,z) for a,z in reversed(corners)]
+        lawn.polygon(contour,255)
+        street.polygon(contour,0)
+    # No shortcut through the green strip along the west bend. Paint
+    # the two shoulders separately, leaving the real crossing open.
+    r=ring49.Drive()
+    t=r.at(-333,-30)
+    for begin,end in ((184.39,t-1.69),(t+1.69,232.56)):
+        points=[uv(*r.pt(j,-r.width(j)-u,0.)[::2])
+                for u,seq in ((.196,np.arange(begin,end,.33)),(3.72,np.arange(end,begin,-.33))) for j in seq]
+        lawn.polygon(points,255)
+        street.polygon(points,0)
     for x,y,z,k,turn in rules['iris']['campus']['fwRedApron']:
         mid=z+2.17*cos(turn)
         lawn.rectangle((uv(x-4.86,mid-3.87),uv(x+4.86,mid+3.87)),0)
@@ -92,6 +120,24 @@ def surfaces41(g,buf,rules):
     return54.surfaces(lawn,street,uv)
     from campus55 import surfaces
     surfaces(lawn,street,uv)
+    from west69 import footprints as west_forecourt
+    west_forecourt(lawn,street,uv)
+    from westcourt69 import surfaces
+    surfaces(lawn,street,uv)
+    from community69 import surfaces as community_surfaces
+    community_surfaces(lawn,street,uv)
+    from northwalk69 import surfaces as north_verges
+    north_verges(lawn,street,uv)
+    from courtyard69 import surfaces as college_surfaces
+    college_surfaces(lawn,street,uv)
+    import stairwell69
+    stairwell69.surfaces(lawn,street,uv)
+    import trackgarden69
+    trackgarden69.surfaces(lawn,street,uv)
+    import gymcourt69
+    gymcourt69.surfaces(lawn,street,uv)
+    import dcourt69
+    dcourt69.surfaces(lawn,street,uv)
     return grass,roads
 
 def substrate(path,g,buf,rules):
@@ -194,4 +240,4 @@ def substrate(path,g,buf,rules):
     # names bind the same material in Godot and Three without altering the GLB.
     rules['shore']['finish41']={'IBTrim':44,'Atrium':44,'Wing':44,'Guest':44,'Gable':44,'Laboratory':44,
                                   'Terrace':31,'Coping':32,'Meridian':32,'Observatory':24,
-                                  'Quay':25,'Zinc':24}
+                                  'Quay':25}

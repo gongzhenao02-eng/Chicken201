@@ -36,14 +36,17 @@ def line(name,seq):
 line('wood',[q.world(i,0) for i in (-10,14.2)])
 for side,a,c in q.PATHS:
     walk('bank', [q.world(q.path(t,side),t) for t in np.arange(a,c,.057)])
-line('span',[(-157,-22.2),(-186.7,-22.2),(-186.7,-26.73),
-             (-213.55,-26.73),(-213.55,-22.2),(-237.79,-22.2)])
-line('deck',[(-186.7,-22.2),(-186.7,-8.92)])
+for z in (-24.9,-24.1,-23.28):
+    line('span',[(-156.634,-22.391),(-159.22,z),(-237.79,z)])
+line('deck',[(-213.48,-24.1),(-213.48,-15.78),(-210.64,-15.78)])
+for p in ((-186.7,-16.6),(-185.66,-9.64),(-216.56,-15.75),(-188.,-27.),
+          (-203.71,-27.),(-194.,-26.8),(-213.78,-14.)):
+    assert not stand(*p),p
 line('ib',[(-198,114.16),(-67,114.16)])
 line('north',[(-211.45,-88),(-211.45,-24.)])
 for x,y,z0,z1 in [(-263.6,-243.25,-81.12,-88.),(-179.3,-157.4,-81.53,-88.)]:
     line('quay',[(x+2.33,z1),(x+2.33,z0),(y-2.33,z0),(y-2.33,z1)])
-line('threshold',[(-197.352,-27.),(-197.352,-23.92)])
+line('threshold',[(-197.352,-25.835),(-197.352,-23.92)])
 for t in (-75,-54,-23,-5,5,8,32,70,102):
     assert not stand(*q.world(0,t)),t
 for x,z in r['waterfront45']['seats']:
@@ -55,11 +58,21 @@ heights={i+n:mm for i,total,mm in r['cast']['ground'] for n in range(total)}
 def altitude(x,z):
     return heights.get(round(4*x)*8192+round(4*z),0)
 
-# The turn to door 72 must climb from the bridge without a single 437 mm jump.
+# Measure the whole approach, including the former stepped returns.
 for z in (-16.5,-15.75,-15.25):
-    west=[altitude(i/4,z) for i in range(-866,-843)]
-    assert west[0]==93 and west[-1]==530 and all(0<=d<=110 for d in np.diff(west)),west
+    assert all(altitude(i/4,z)==534 for i in range(-856,-843))
+for route in ([(x,-24.5) for x in np.arange(-229.,-213.,.25)],
+              [(x,-24.5) for x in np.arange(-171.,-189.,-.25)]):
+    steps=[altitude(*p) for p in route]
+    assert steps[0]==42 and steps[-1]==534 and all(0<=d<=11 for d in np.diff(steps)),steps
 
+for x in (-212.,-211.5,-211.):
+    run=np.array([altitude(x,z/4) for z in range(-346,-172)])
+    assert max(abs(np.diff(run)))<=14 and run.min()<=4 and run.max()==425,(x,run)
+    assert all(altitude(x,z/4)==425 for z in range(-229,-190))
+north=[altitude(-211.5,z) for z in np.arange(-43.5,-26.,.25)]
+assert north[0]==215 and north[-1]==534 and min(north)==66,north
+assert max(abs(np.diff(north)))<=14 and np.all(np.diff(north[13:])>=0),north
 for sign in (-1,1):
     samples=[altitude(*q.world(sign*t,0)) for t in np.arange(0.,7.5,.024)]
     assert samples[0]==1226 and samples[-1]==148
@@ -72,7 +85,7 @@ for sign in (-1,1):
         assert mm==round(1000*q.flight(u0))
 line('side deck',[q.world(q.path(7,1),7),q.world(3.1,7)])
 assert altitude(*q.world(3.1,7))==148
-for x,z,mm in [(-211.45,-45,215),(-211.45,-72,42),(-187,-15,116),(-204,-27,111),(-165,-81,86)]:
+for x,z,mm in [(-211.45,-45,289),(-211.45,-72,42),(-187,-24,534),(-204,-25,534),(-165,-81,86)]:
     assert altitude(x,z)==mm,(x,z,altitude(x,z))
 
 flora=r['iris']['campus']
@@ -117,9 +130,10 @@ for lane in r['lanes']:
     assert np.linalg.norm(delta-t[:,None]*direction,axis=1).min()>=.81,lane['zone']
 assert len({l['zone'] for l in r['lanes']})==24
 # The five moving formations in the shared water shader track the live rigs.
-for j,(x,z,yaw) in enumerate([(-197.,10.,1.1),(-190.,4.,2.84),(-194.,-37.,.2),(-193.,-57.,1.79),(-160.,95.4,1.)]):
-    for i in range(3):
-        expected=[x-i*.836,.008,z+i*.497,.642 if i else .859,yaw+i*.172]
+for j,(x,z,yaw) in enumerate([(-197.,10.,1.1),(-190.,4.,2.84),(-187.5,-37.,.2),(-193.,-57.,1.79),(-160.,95.4,1.)]):
+    flock=((0.,0.,.781,0.),(-.816,.834,.626,.217),(-1.687,-.253,.594,-.147))
+    for i,(dx,dz,size,turn) in enumerate(flock):
+        expected=[x+dx,.008,z+dz,size,yaw+turn]
         assert np.allclose(flora["duck"][3*j+i],expected,atol=.001)
 for a,c in combinations(r['lookouts'],2):
     distance=(np.array(a['pin'])-c['pin'])*[850,560]

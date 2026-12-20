@@ -232,13 +232,17 @@ def academic_ground(S,put,flat):
         for j in range(5):
             for sig in (-1,1):
                 tile(s,'474838',x+.229*sig+.098*j*sig,.059,z,.036,1.431)
-    # Upper end of 5048, short freestanding metal rail against the pond.
-    # Return the guard at the water edge, before the stair in 5047.
+    # 5046–48. The glass guard is attached to the elevated library
+    # return. The bridge continues, free of rails, to the foot of 5047.
     for i in range(8):
         x=-170.93+i*1.766
-        box(s,'424e51',x,.497,-23.894,.089,.993,.095)
+        box(s,'424e51',x,.995,-26.742,.058,1.045,.071)
         if i:
-            for y in (.294,.588,.937):box(s,'586161',x-.883,y,-23.894,1.795,.033,.032)
+            box(s,'51585b',x-.883,1.505,-26.742,1.773,.039,.041)
+            box(s,'717573',x-.883,.551,-26.742,1.766,.022,.025)
+        for h in (.613,1.348):box(s,'848a89',x,h,-26.7,.105,.036,.043)
+    box(s,'bab9b1',-164.753,.216,-27.035,12.414,.459,1.105)
+    box(s,'c6c6be',-164.753,.467,-27.027,12.449,.047,1.114)
     put('fw49AbWells',s,-139,12,24)
 
 def west_arrival(S,put):
@@ -251,39 +255,40 @@ def west_arrival(S,put):
     # intermediate pier, leaving the full-height glazed corner exposed.
     # The right jamb stops on the projecting canopy. Only the left
     # cheek runs uninterrupted to grade (4127).
-    frame(a,-1.185,2.062,14.248,13.273,4.379,.826)
-    joints(a,-8.722,.016,2.062,.826,4.371,1.45,IVORY,5)
-    a(-8.297,2.192,1.338,.03,4.382,1.312,'a19f95')
-    curtain(a,-1.185,1.128,14.241,9,[4.019,8.135,8.724,13.375],DARK)
-    joints(a,-1.185,13.971,1.258,15.948,.893,2.626,SAND,2,11)
-    joints(a,-1.185,14.855,1.263,15.911,1.37,1.09,IVORY,2,12)
-    a(-1.185,16.239,.413,16.155,.216,2.263,IVORY)
-    curtain(a,-6.471,1.128,3.669,3,[.127,1.792,4.019],DARK)
-    curtain(a,4.485,.642,2.887,2,[.127,2.917,4.048],DARK)
-    joints(a,-3.849,.066,2.37,1.659,3.618,2.28,IVORY,4,2)
-    a(-3.865,1.931,2.396,.622,.419,.043,'574738')
+    from west69 import portal
+    portal(a)
+    joints(a,-3.849,.012,2.37,1.659,3.606,2.28,IVORY,2,1)
+    a(-3.865,1.931,2.388,.622,.419,.032,'473a30')
     for u in (-4.234,-3.524):
         a(u,3.413,2.396,.617,.177,.043,'212623')
         for j in range(6):a(u,3.342+.027*j,2.427,.61,.009,.026,'4c5351')
-    a(-3.74,3.227,2.491,.073,.144,.272,'dbdcd9')
+    a(-3.74,3.218,2.491,.073,.144,.272,'dbdcd9')
     s.disk('dedfda',*a.p(-3.74,3.121,2.599),.102,.099,n=14)
     s.blob('1f2323',a.p(-3.74,3.055,2.599),(.089,.085,.089),9,5)
     a(-3.063,1.793,1.461,.072,3.453,1.609,FRAME)
     a(0,1.906,.272,6.131,3.769,.134,GASKET)
     front(a,'west')
-    joints(a,1.012,3.607,2.506,11.394,.792,2.109,IVORY,1,8)
-    a(1.024,3.552,1.558,11.351,.113,1.979,FRAME)
+    joints(a,1.012,3.633,2.506,11.394,.816,2.222,IVORY,1,9)
+    a(1.024,3.616,1.434,11.351,.049,2.084,'6a6861')
     for j in range(9):
-        a(-4.04+j*1.266,3.481,1.598,1.251,.049,1.81,'c7c9c7')
-    a(.064,.045,1.647,5.956,.021,2.098,'232626')
-    a(0,3.395,.664,6.038,.316,.062,'2c3b42')
-    for j in range(9):a(-2.978+.744*j,3.395,.714,.024,.329,.021,'202727')
+        for h in (0,1):
+            a(-4.073+j*1.269,3.568,.903+1.053*h,1.257,.055,1.043,'d5d4cc')
+    # Enclose the strip above the transom. The mat belongs to the dry
+    # stone course below, separate from the reflective metal frame.
+    a(0,3.183,.749,6.063,.682,.057,'35444f')
+    a(0,3.512,.779,6.067,.039,.048,'1d262a')
+    for j in range(8):a(-3.014+.861*j,3.187,.792,.034,.679,.034,'263134')
+    for side in (-1,1):a(3.012*side,1.442,.789,.043,2.887,.046,'d8d8d1')
+    # One black and white cone appears against the plaque return.
+    a(-3.194,.108,2.627,.261,.076,.265,'292929')
+    for i in range(6):
+        s.disk('383635' if i%2==0 else 'dddcd7',*a.p(-3.194,.178+i*.081,2.627),
+               .114-i*.015,.09,.1-i*.015,n=12)
     # Low directory beside the right jamb.
-    for u in (3.239,3.957):a(u,.614,1.319,.059,1.228,.06,ALU)
-    a(3.598,1.182,1.316,.846,.526,.098,IVORY)
-    a(3.598,1.182,1.372,.781,.471,.04,'194377')
-    for y,w in ((1.271,.391),(1.196,.297),(1.123,.459)):
-        a(3.296+w/2,y,1.395,w,.019,.01,SAND)
+    # Dark blue enamel, thin turned white edge. Avoid the vision
+    # glass profile used for the neighbouring curtain.
+    for u in (3.374,3.91):a(u,.532,1.319,.031,1.068,.037,ALU)
+    a(3.642,1.106,1.316,.633,.424,.053,IVORY)
     put('fw48West',s,WEST_X,WEST_Z,38)
     # Paired slit windows, limestone mullions and three long horizontal
     # string courses are visible in 4134, 4139, 4140.
@@ -298,10 +303,10 @@ def west_arrival(S,put):
         put('fw49WestWing'+str(i),s,x,z,38)
     s=S()
     a=Plane(s,-295.769,-26.682,0,1)
-    bays(a,0,41.977,10,.476,13.179,3,.759,1.274,True)
-    for j in range(11):
-        m=-20.91+j*4.186
-        a(m,2.328,1.564,.764,4.605,1.054,SAND)
+    for j in range(10):
+        west_bay(a,(j-4.5)*4.1977,4.1977,j,-1)
+    # Exposed corner of the four-level return, 4134.
+    joints(a,-21.097,.054,1.448,.442,13.296,1.388,'e2e2da',9)
     b=Plane(s,-317.418,-34.117,-1,.035)
     bays(b,0,14.384,3,.33,13.221,3,.608,1.184,True)
     for u in (-7.281,7.281):
@@ -359,58 +364,35 @@ def northern(S,put):
     start,end=4.214,38.426
     middle=(start+end)*.5
     span=end-start
-    joints(b,middle,0,.623,span,1.083,2.482,SAND,2,24)
-    curtain(b,middle,.698,span,21,[1.04,4.54,8.91,12.715],FRAME)
-    for h in (4.524,12.585):
-        b(middle,h,1.136,span,.399,1.297,IVORY)
-        b(middle,h-.219,1.225,span,.056,1.129,SHADOW)
-    for j in range(11):b(start+(j+.5)*span/11,2.424,1.093,.171,4.458,1.339,'a3acac')
+    b(middle,.191,.421,span,.371,.528,'4e5251')
+    b(middle,.373,.469,span,.14,.743,'909390')
+    curtain(b,middle,.247,span,21,[.419,3.643,4.337],'959d9e')
+    curtain(b,middle,.764,span,21,[4.674,8.916,12.789,15.416],'b6bbba')
+    b(middle,4.516,.705,span,.389,1.023,'bbb9b4')
+    b(middle,4.291,.694,span,.069,1.037,'565958')
+    for j in range(22):
+        u=start+j*span/21
+        b(u,10.074,.907,.042,10.829,.148,'bac2c2')
+        if j%2==0:
+            # Centre the two end fins on the glazing, never over the
+            # jamb. Their full width stays inside the reveal, too.
+            fin=min(end-.061,max(start+.061,u))
+            b(fin,2.324,.647,.117,4.033,.714,'80898a')
+    for j in range(23):
+        b(start+(j+.5)*span/23,4.523,1.215,span/23-.013,.377,.048,'bcbab5')
     for u in (start+.369,end-.369):
-        joints(b,u,.013,1.552,.737,13.634,3.257,SAND,15)
-    b(middle,12.871,-2.37,span,.417,8.517,IVORY)
-    curtain(b,middle,-.274,span,17,[13.,15.794],FRAME)
-    b(middle,16.024,-1.436,span,.516,4.312,STONE)
+        joints(b,u,.013,1.161,.737,15.533,3.04,SAND,17)
+    # Narrow shadow line wraps past the last glass panel.
+    b(middle,15.53,-1.473,span,.254,5.717,'c5c4bd')
+    b(middle,15.378,.793,span,.065,1.091,'4c504f')
+    b(middle,16.024,-1.436,span,.513,4.312,STONE)
+    # Recessed upstand over the hotel portal with a dark vertical slot.
+    joints(b,start+.87,15.557,.24,1.69,1.083,2.991,'c2bdb2',2,2)
+    b(start+.149,16.099,.253,.196,.997,.068,'3e454b')
     put('fw49NorthGlass',s,-251,-34,38)
     s=S()
-    # 4146. Two hedge runs stop at the forecourt of the service bay.
-    # Clear 2 m down the middle, including the west bench and return rail.
-    for start,count in ((-313.1,3),(-286.76,2)):
-        width=4.39*count
-        mid=start+width*.5
-        for j in range(count+1):
-            x=start+4.39*j
-            for sign in (-1,1):
-                z=-58.826+sign*1.644
-                box(s,IVORY,x,1.837,z,.151,3.644,.154)
-                box(s,ALU,x,.136,z,.231,.272,.239)
-                box(s,FRAME,x,3.478,z,.194,.116,.182)
-            box(s,IVORY,x,3.711,-58.826,.197,.243,3.58)
-            box(s,DARK,x,3.576,-58.826,.134,.025,3.256)
-        for i in range(13):
-            edge=i in (0,12)
-            box(s,EDGE,mid,3.733,-60.47+i*.274,width,.082 if edge else .007,.093 if edge else .008)
-        for k in range(count*8):
-            box(s,'8b918d',start+.549*(k+.5),3.742,-58.826,.007,.007,3.278)
-        for j in range(count):
-            x=start+(j+.5)*4.39
-            if not(j==0 and count==3):
-                box(s,REVEAL,x,.203,-57.827,4.252,.387,.596)
-                for v in range(6):box(s,'86563c',x,.421,-58.058+v*.089,4.28,.057,.077)
-                for v in range(13):box(s,DARK,x+(v-6)*.31,.449,-57.835,.011,.006,.521)
-            # The lower hedge is clipped at rail height on the outer side.
-            for side in (-1,1):
-                Z=-60.91 if side<0 else -56.783
-                box(s,'5b604a',x,.201,Z,4.37,.401,.737)
-                box(s,'888575',x,.072,Z+.419,4.376,.145,.099)
-        # Shallow approach step, tactile nosing and a tubular handrail.
-        box(s,'bab4a3',mid,.038,-58.826,width,.076,3.551)
-        for side in (-1,1):box(s,'888374',mid,.084,-58.826+side*1.419,width,.012,.039)
-        for k in range(count*6):
-            box(s,'89877c',start+k*.7317,.078,-58.826,.012,.008,3.517)
-        if start==-313.1:continue
-        for x in (start-.218,start+.712):
-            s.reed(RAIL,(x,.056,-57.358),(x,.923,-57.358),.032,8)
-        s.reed(RAIL,(start-.218,.923,-57.358),(start+.712,.923,-57.358),.033,8)
+    from trellis69 import posts
+    posts(s)
     put('fw49NorthWalk',s,-297,-58.82,24)
 
 def landscape(flat):
@@ -432,7 +414,7 @@ def landscape(flat):
             items[:]=[p for p in items if not (-153<p[0]<-105 and -24<p[2]<72)]
         if key=='fw42Sofa':
             items[:]=[p for p in items if not (-248<p[0]<-237 and -20.75<p[2]<-10.4)]
-        if key.startswith(('fw42Hedge','fw42Light','fw42Portal','fw42Rail','fwBorder','fw42Berry')):
+        if key.startswith(('fw42Hedge','fw42Light','fw42Rail','fwBorder','fw42Berry')):
             items[:]=[p for p in items if not(-248<p[0]<-237 and -20.75<p[2]<-10.4)]
         if key=='grass':
             items[:]=[p for p in items if not (-323<p[0]<-269 and -26<p[2]<4 or -150<p[0]<-104 and -24<p[2]<70)]
@@ -457,6 +439,8 @@ def heights(grid):
                 grid[i*8192+j]=516
 
 def obstacles(mask,x,z):
+    from west69 import obstacles as west_forecourt
+    west_forecourt(mask,x,z)
     # Source vertices use a pre-eroded grid, restore only dry landing areas.
     mask[(x> -304.1)&(x< -271.425)&(abs(z-WEST_Z)<1.96)]=1
     mask[(x> -279.3)&(x< -272.1)&(abs(z-WEST_Z)<2.45)]=1
@@ -471,7 +455,9 @@ def obstacles(mask,x,z):
         mask[(abs(x+112.943)<1.852)&(abs(z-k)<.711)]=0
     mask[(x> -113.012)&(x< -111.896)&(z>AB_Z-12.62)&(z<AB_Z-2.98)]=1
     mask[(x> -115.11)&(x< -111.38)&(abs(z-SIDE_Z)<.882)]=1
-    for x1,x2 in ((-313.1,-299.93),(-286.76,-277.98)):
+    from trellis69 import RUNS,PITCH
+    for x1,n in RUNS:
+        x2=x1+n*PITCH
         span=(x>x1-.66)&(x<x2+.66)
         mask[span&((abs(z+60.91)<1.035)|(abs(z+57.331)<1.061))]=0
         mask[span&(abs(z+59.101)<.738)]=1

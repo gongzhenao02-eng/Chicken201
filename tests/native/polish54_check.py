@@ -14,10 +14,17 @@ import return54
 # the IB north colonnade. Both remaining runs must meet at the bend.
 segments=data['survey37']['segments']
 # The northwest courtyard no longer has a gap from x=72 to x=76.
-# Ten interruptions disappeared with the plaza's retired collision stamps.
-assert len(segments)==240
+# Check both edges of each opening in the paired gym plazas.
+# The two offset paths meet at right angles. Do not reintroduce
+# the old diagonal across the bed, or a gap through the stripe court.
+assert len(segments)==243
+assert [s[1:5] for s in segments if s[0]=='res-north' and s[1]>=148]==[
+    [148.,-187.773,198.,-187.773],[198.,-187.773,198.,-181.863],
+    [198.,-181.863,267.62,-181.863]]
+assert all(s[1]==s[3] or s[2]==s[4] for s in segments if s[0]=='res-central')
 assert [s[1:5] for s in segments if s[0]=='east-avenue']==[
-    [128,15,202,15],[202,15,261,15],[261,15,353,15],[353,15,383,15]]
+    [128,15,202,15],[202,15,261,15],[261,15,274.8,15],
+    [318,15,322,15],[362.8,15,383,15]]
 assert ['res-north',62.4,-179.,97.,-179.,3.4] in segments
 assert [s[1:5] for s in segments if s[0]=='ib-colonnade' and s[1]<-100]==[
     [-193.,113.9,-151.,113.9],[-151.,113.9,-139.6,113.9]]

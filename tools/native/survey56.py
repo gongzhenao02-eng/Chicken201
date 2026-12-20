@@ -30,20 +30,28 @@ def stem(S, poles, low):
     # 3670, 3849, 3925, 3999, 5082. Narrow whitewashed base and dark
     # ties above the paint. Use the crown's origin, yaw and scale at all LODs.
     s = S()
-    n = 9 if low else 12
-    s.skin('a', 'e7e4d9', [(-.045,.215,.213,0,0),(.21,.148,.145,0,0),
-                            (1.09,.129,.129,.009,-.012)], n)
-    if not poles:
-        return s
-    s.disk('433d32', .009, 1.31, -.012, .141, .159, n=n)
-    for i in range(3):
-        t = i * 2*pi/3 + .23
-        x,z = sin(t),cos(t)
-        s.reed('6b5746',(.82*x,-.025,.82*z),(.009+.13*x,1.343,-.012+.13*z),
-               .032, 4 if low else 6)
+    n=8 if low else 13
+    # Brush edge, shallow flare and a narrow band of lime. The lower
+    # stems in both meshes fit just inside the paint, including in winter.
+    s.skin('a','d9d9cd',[(-.049,.218,.211,0,0),(.186,.145,.143,.002,-.004),
+                        (.742,.123,.124,.005,-.009),(1.094,.113,.116,.009,-.012)],n)
     if not low:
-        for y in (1.26,1.30,1.34):
-            s.disk('a38962',.009,y,-.012,.164,.019,n=12)
+        for j,(x,y,z) in enumerate(s.tips):
+            if y>1.03:
+                s.tips[j]=(x,y+.043*sin(43*x+24*z)+.016*cos(61*z-15*x),z)
+                s.dyes[j]*=.89+.09*cos(x*23+z*7)
+    if not poles:return s
+    s.disk('504233',.009,1.307,-.012,.127,.113,n=n)
+    for i in range(3):
+        t=i*2*pi/3+.23
+        x,z=sin(t),cos(t)
+        r=(.823,.768,.893)[i]
+        tip=(.009+.108*x,1.33+.02*sin(t),-.012+.11*z)
+        s.reed(('84644a','786349','6d563e')[i],(r*x,-.026,r*z),tip,
+               .029,4 if low else 6)
+    if not low:
+        for h in (1.278,1.318,1.363):
+            s.disk('927953',.009,h,-.012,.143,.014,n=12)
     return s
 
 
@@ -192,6 +200,12 @@ def planting(S, objects, flat, data):
     from survey37 import TREE_ROWS,WELLS
     for pos in TREE_ROWS+WELLS:
         if pos in roots:assigned[pos]='fw50Wash'
+    for x,z in roots:
+        # 4044–4066. Shallow beds against the sloping wall and the
+        # return seat have no stakes. The painted toe follows each trunk.
+        if (-10.2<z<45. and abs(x+242.39-.222*z-1.271)<.105 or
+            -229.<x<-191. and abs(z-52.716)<.003):
+            assigned[x,z]='fw50Wash'
     assert set(assigned)<=roots
     for name in fittings:
         flat[name]=[row.copy() for i in range(7) for row in flat['canopy'+str(i)]
@@ -200,28 +214,6 @@ def planting(S, objects, flat, data):
 
 
 def sports(S, put):
-    # 3667, 3673, 3687, 3695 and 3705. Folded aluminium lower lip
-    # and a dark ventilated reveal around the two recessed louver banks.
-    for label,left,right,bottom,top,z in (
-        ('West',225.46,318.60,9.08,22.41,-6.48),
-        ('East',324.50,366.81,8.35,19.02,-6.62)):
-        s=S()
-        mid=(left+right)/2
-        span=right-left
-        for sign in (-1,1):
-            x=mid+sign*(span/2-.042)
-            box(s,'49555b',x,(top+bottom)/2,z-.634,.085,top-bottom,1.236)
-            box(s,'aaa9a1',x,(top+bottom)/2,z-.024,.109,top-bottom,.083)
-        for y in (bottom+.085,top-.071):
-            box(s,'4a5359',mid,y,z-.513,span,.12,.897)
-            box(s,'bdbeb9',mid,y,z-.048,span,.145,.052)
-            box(s,'353d43',mid,y-.079,z-.077,span,.025,.122)
-        # Break up the long fascia into individual folded panels.
-        count=round(span/1.55)
-        for j in range(1,count):
-            box(s,'666b69',left+j*span/count,bottom+.091,z-.018,.018,.149,.016)
-        put('fw56Sport'+label,s,mid,z,24)
-
     # 3587–3606 and 3629–3634. Recessed concrete tie holes flanking
     # the raised university name, with a dark reveal just under the lintel.
     s=S()

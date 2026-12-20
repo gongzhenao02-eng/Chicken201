@@ -117,6 +117,8 @@ import sys
 sys.path.insert(0,str(Path('tools/doors').resolve()))
 from registry import patch
 patch(rules,targets)
+from hall69 import align as align_hall
+align_hall(rules,targets)
 from journey import apply as apply_journey
 apply_journey(rules)
 from scenery import make
@@ -228,6 +230,14 @@ from waterside import garden
 garden(pack,rules)
 import waterfront45
 waterfront45.aquatic(rules["iris"]["campus"])
+# The final exclusion of rushes in the navigation channel also changes
+# the number of bank clumps. Report the placed, visible groups.
+flora=rules['iris']['campus']
+rules['vegetation38']['finishPass']={
+    'azaleaBorders':len(flora['v40Azalea']),
+    'wetlandClumps':len(flora['v40Wetland']),
+    'speciesGroundCues':len(flora['ginkgo'])+len(flora['petals']),
+}
 from landscape57 import compile_site
 compile_site(pack,rules)
 from waterside import destinations

@@ -104,7 +104,7 @@ const trips={
   T3:[[19,-226.57],[168,-233.1],[317.79,-233.16],[390.4,-143.28],[390.4,-20],[384,-20.064]],
   T4:[[-237,114.5],[-237,129],[-237,151],[-237,158.1],[-233.86,157.1]],
   T5:[[-318.9913,116.0462],[-319.7257,112.1141],[-320.3416,107.1407],[-319.955,104.0107],[-322.5889,104.5191],[-319.955,104.0107],[-320.2088,96.9305]],
-  T6A:[[-230.2,-21.7],[-211.45,-21.7],[-211.45,-23.25],[-204.34,-23.25],[-187.8,-23.25],[-183.09,-21.7]],
+  T6A:[[-230.2,-21.7],[-211.45,-21.7],[-211.45,-24.25],[-204.34,-24.25],[-187.8,-24.25],[-183.09,-22.68],[-158.36,-23.64]],
   T6B:[[-211.45,-81],[-211.45,-57.15],[-211.45,-50.88],[-207.7,-50.88]],
   T7B:[[-147.8,110.84],[-147.8,105.73],[-147.25,92.23],[-147.25,90.8],[-134.16,90.8]],
   Ring:ring,Link:[ring.at(-1),ring[0]]
@@ -171,6 +171,10 @@ for(const [id,pts] of Object.entries(trips)){
 
 // The direct manual traverse must also work as a sequence of tap targets.
 attempt('T6-guided',trips.T6A);
+// The old end point was on the granite cap at z=-21.726. Reach the
+// opposite bank in both directions while keeping the curb impassable.
+assert.equal(s.clear(...xy(-183.09,-21.7)),false,'east cap');
+assert.equal(s.clear(...xy(-183.09,-22.68)),true,'east walking line');
 for(const [key,row] of Object.entries(res)){
   assert.deepEqual(row.stops,[],key);
   assert.equal(row.legs,roundTrip(key==='T6-guided'?trips.T6A:trips[key]).length,key);

@@ -132,11 +132,18 @@ export function terrain(s,{tower,dome,entry}){
     if(a>dome.outer+.16||c>dome.outer+.16)return;
     const radius=Math.sqrt(a*a+c*c);
     if(radius>dome.outer+.16)return;
-    if(radius>dome.outer-.05)return blend(dome.walk,.025,stepAt(radius-dome.outer,.14));
+    if(radius>dome.outer-.05){
+      if(z<dz&&a<dome.lane+.48)return dome.walk;
+      return blend(dome.walk,.025,stepAt(radius-dome.outer,.14));
+    }
     const q=sat((radius-dome.crest)/(dome.bank-dome.crest));
     const y=blend(dome.base,dome.curb,q*(.44+q*.56));
     const lip=stepAt(radius-dome.bank,.088)*.034*stepAt(a-dome.lane,.08);
-    const inner=y+lip;
+    // At the approach the sill and two adjacent shoulders sit 104 mm
+    // below the tall coping. Follow the grade toward the granite strips.
+    const shoulder=z<dz?1-sat((a-dome.lane-.305)/.665):0;
+    const drop=.104*shoulder*sat((radius-dome.bank)/(dome.edge-dome.bank));
+    const inner=y+lip-drop;
     return blend(inner,dome.walk,stepAt(radius-dome.edge,.174));
   }
   // A short horizontal boom can miss an overhanging arch and the upper

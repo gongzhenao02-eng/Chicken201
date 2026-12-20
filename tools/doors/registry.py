@@ -70,6 +70,17 @@ def compile_registry(d,model):
             axis=(-148.2-a[2])*k+a[0]
             assert abs(axis-x)<.05
             t['poolAxis']={'modelEast':-148.2,'modelNorth':-116.246,'scope':'approach-axis-only'}
+        if i in (66,67):
+            # The shared stand grid follows the two rebuilt Sports Complex
+            # entrances. Use the same sill for returning players and for
+            # the approach check, retaining the old hardware as evidence.
+            from hall69 import SOUTH,WALL,LEFT,WEST
+            X,Z=(SOUTH,WALL) if i==66 else (LEFT,WEST)
+            t['photoAlignment']=dict(previous=[point(x,y)['east'],0,-point(x,y)['north']],
+                                     images=[3690,3691,3693] if i==66 else [3704,3705])
+            t['arrivalAxis']=dict(x=X,z=Z,scope='photo-aligned-game-axis')
+            x=(X-a[2])*k+a[0]
+            y=(Z-a[3])*k+a[1]
         # The pre-eroded stand mask stops the player's centre before the wall.
         # Find the nearest viable contact line. Never carve a hole in the stand mask.
         offset=next(z/4 for z in range(12,29) if all(free(x+u*l/4,y+v*l/4) for l in range(z,29)))
@@ -90,6 +101,9 @@ def compile_registry(d,model):
                  hint='door.'+hints[i] if i in hints else '',replacement=doors[closed[i]-1]['id'] if i in closed else '',
                  conflict='field-vs-legacy' if i in closed else 'ambiguous-bank' if i==6 else '',
                  review='retired' if i in closed else 'aligned' if i in (50,53,57,58,66) else 'pending')
+        if i==66:
+            t['newError']=None
+            t['evidence']['field']='south-forecourt'
     candidates=[]
     for name,scene,modelpart,evidence,why in [
         ('library-west','library',part('LIB'),'F/H/M · S09','西侧有门，尚缺室内对应落点及具体门组'),
@@ -134,7 +148,21 @@ if __name__=='__main__':
     d=read('shared/campus/rules.json');geo=read(ROOT/'geometry/index.json')
     d.update(doors=geo['doors'],scenes=geo['scenes'],gates=geo['gates'],geometryRevision=geo['sourceCommit'],modelHash=geo['modelHash'])
     assert hashlib.sha256(Path('dku-online/assets/dku-campus.glb').read_bytes()).hexdigest()==d['modelHash']
-    obj=compile_registry(d,'build/native/app/campus.bin')
+    # Survey the decoded source, before web-only facade replacements
+    # retire nodes or move window banks. Never write over a release GLB.
+    import subprocess,tempfile,struct
+    from fronts51 import align_community
+    props=dict(row.split('=',1) for row in Path('data/campus-model/library-paving.properties').read_text().splitlines() if '=' in row)
+    with tempfile.TemporaryDirectory() as tmp:
+        library=Path(tmp)/'library.json'
+        library.write_text(json.dumps(dict(d['library'],factor=float(props['library.scale']))))
+        decoded=Path(tmp)/'campus.bin'
+        subprocess.run(['node','tools/native/convert.mjs',str(decoded),str(library)],check=True,stdout=subprocess.DEVNULL)
+        raw=bytearray(decoded.read_bytes())
+        n=struct.unpack_from('<I',raw,12)[0]
+        align_community(json.loads(raw[20:20+n]),raw,n)
+        decoded.write_bytes(raw)
+        obj=compile_registry(d,decoded)
     content=json.dumps(obj,ensure_ascii=False,indent=1,allow_nan=False)+'\n'
     if '--write' in sys.argv:MANIFEST.write_text(content)
     else:assert json.loads(content)==read(MANIFEST),'unreviewed geometry drift'

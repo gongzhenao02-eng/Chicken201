@@ -3,19 +3,27 @@ from math import sin,cos,pi
 from survey_parts52 import Plane,box,quad,tile
 from wayfinding67 import text,logo,arrow
 
-PITS=((265.9,-182),(381.,-185.6),(382.,-92.3))
+# 3748–51: the west shelter is beside the north road across from
+# the tennis court, reached by the spur at the high end of the roof.
+ROAD_PIT=(278.716,-217.541)
+# 3573–75 enters from the ring, 3641 looks north (screen on left).
+# Keep their plan offsets in sync with the ground cutouts in surface.ts.
+SOUTH_PIT=(369.41,-69.002)
+BACK_PIT=(382.196,-123.391)
+PITS=(ROAD_PIT,SOUTH_PIT,BACK_PIT)
 TOP=.036
 RISE=.168
 N=12
 PITCH=.307
 FIRST=-2.29
 
-def gauge(S):
+def gauge(S,road=False,field=False):
     # 132–141. The high end is the approach. Terminate at the visible
     # landing without extrapolating an underground floor plan.
     s=S()
     for j in range(3):
-        box(s,'c6c2bb',0,TOP-.056,-3.17+.351*j,2.611,.112,.348)
+        for q in (-1,0,1):
+            box(s,'c6c2bb',q*.871,TOP-.056,-3.17+.351*j,.867,.112,.348)
     for j in range(4):tile(s,'554f47',0,TOP+.003,FIRST-.066-.031*j,2.46,.012)
     for j in range(N):
         z=FIRST+PITCH*(j+.5)
@@ -26,12 +34,19 @@ def gauge(S):
     box(s,'4b4a46',0,TOP-N*RISE-.066,2.24,2.62,.132,1.705)
     box(s,'151b1d',0,-.857,3.071,2.665,2.31,.138)
     box(s,'3a4141',0,.552,3.09,2.66,.526,.128)
-    a=Plane(s,0,2.996,0,-1)
-    a(0,.412,.041,1.341,.275,.059,'982b27')
-    text(a,0,.412,.081,'人防工程',.992,.183)
+    if not road and not field:
+        a=Plane(s,0,2.996,0,-1)
+        a(0,.412,.041,1.341,.275,.059,'982b27')
+        text(a,0,.412,.081,'人防工程',.992,.183)
     for k in (-1,1):
         x=k*1.34
         box(s,'484e51',x,-.656,0,.16,2.96,6.38)
+        if road:
+            # The first two treads project west from the open landing.
+            s.reed('455155',(x,2.721,-3.087),(x,.877,.712),.069,8)
+            s.reed('525d60',(x,2.352,-1.458),(x,.898,2.678),.052,8)
+            box(s,'aeb5b1',x,1.744,-3.061,.069,1.915,.053)
+            box(s,'414948',x,2.76,-3.088,.172,.127,.197)
         for i in range(6):box(s,'363d40',x-k*.077,.586-i*.431,0,.016,.014,6.36)
         box(s,'989c99',x,.843,0,.183,.061,6.39)
         for j in range(5):
@@ -45,13 +60,38 @@ def gauge(S):
         z=(i-2)*1.55
         box(s,'697576',0,2.071-.216*z,z,2.76,.087,.074)
     s.reed('364447',(0,2.744,-3.136),(0,1.399,3.136),.044,6)
+    if road:
+        for x in (-1.332,1.333):box(s,'4c5557',x,1.361,-4.645,.13,2.746,.14)
+        for j in range(4):box(s,'6e7777',0,2.743,-4.693+.482*j,2.791,.106,.079)
+        for x in (-1.34,0.,1.34):box(s,'50595a',x,2.758,-3.911,.079,.137,1.712)
+        box(s,'586167',1.328,1.038,-3.877,.052,2.113,.097)
+        box(s,'5e6567',0,.176,-4.656,2.726,.346,.091)
+        box(s,'404846',0,1.489,-4.651,2.785,.062,.068)
+        box(s,'b3b3ae',0,-.081,-4.018,2.731,.233,1.374)
+        box(s,'b3b3ae',0,-.09,-2.719,2.676,.185,.812)
+        for j in range(2):
+            x=-1.724+.297*j
+            h=-.251+.136*j
+            box(s,'aeadab',x,h-.093,-3.592,.302,.184,2.136)
+            box(s,'d2d1cc',x,h-.02,-3.592,.309,.041,2.121)
+            for delta in (-.089,-.055,-.018):tile(s,'555553',x+delta,h+.002,-3.592,.013,1.97)
+        return s
+    if field:return s
     for y,w,h,c in [(.032,.296,.417,'a9392b'),(.368,.246,.088,'fffae2')]:
         box(s,c,-1.237,y,-.37,.066,h,w)
+    box(s,'7d807a',-1.201,.077,-.37,.019,.044,.123)
     return s
 
 
-def glazing(S):
+def glazing(S,road=False):
     s=S()
+    if road:
+        quad(s,'96b3b9',[(-1.332,.303,-4.66),(1.332,.303,-4.66),
+                           (1.332,2.742,-4.66),(-1.332,2.742,-4.66)],both=True)
+        quad(s,'96b3b9',[(1.33,.037,-4.659),(1.33,.037,-3.064),
+                           (1.33,2.752,-3.064),(1.33,2.752,-4.659)],both=True)
+        quad(s,'96b3b9',[(-1.34,2.753,-4.706),(1.34,2.753,-4.706),
+                           (1.34,2.753,-3.093),(-1.34,2.753,-3.093)],both=True)
     for j in range(4):
         z=-3.1+j*1.55
         quad(s,'96b3b9',[(x,2.063-.216*v,v) for x,v in
@@ -92,6 +132,12 @@ def tunnel(S):
         side(0,2.113,.065,1.517,.297,.041,'194271')
         arrow(side,-.596,2.11,.099,"left")
         arrow(side,.534,2.11,.099,True)
+        # Only 02 is legible behind the umbrellas in MOV_3635.
+        if sign<0:text(side,1.786,2.012,.061,'02',.291,.146,'55595a')
+        for k in range(6):
+            for y in (.379,1.278,2.307,3.332):
+                d=k*1.931-2.87
+                side.line('878581',(d,y,-.015),(d,y,.012),.018,7)
         for j in range(6):
             a(sign*4.37,.531+.532*j,5.549,1.22,.012,.013,'777573')
             for p in (-.36,.36):
@@ -138,9 +184,16 @@ def tunnel(S):
         for p in (-.797,.797):
             for z in (3.071,3.481):s.reed('515657',(x+p,.048,z),(x+p,.808,z),.025)
             s.reed('515657',(x+p,.799,3.071),(x+p,.799,3.481),.025)
-    box(s,'9da4a4',1.95,.537,3.449,.939,1.013,.53)
+    box(s,'a7aca8',1.95,.537,3.449,.939,1.013,.53)
+    box(s,'5c6364',1.95,.547,3.177,.833,.794,.014)
+    for x in (1.734,2.16):box(s,'858986',x,.543,3.162,.401,.779,.018)
+    for j in range(4):box(s,'474c4b',1.738,.261+.049*j,3.149,.277,.027,.015)
     box(s,'c7cfcf',1.95,1.211,3.683,.931,.53,.065)
-    s.disk('596266',1.95,1.043,3.348,.196,.012,n=16)
+    s.disk('333d3d',1.95,1.052,3.399,.194,.02,n=20)
+    s.torus('d3d8d8',1.95,1.067,3.399,.184,.014,20)
+    s.disk('838a87',1.95,1.065,3.399,.054,.014,n=12)
+    s.reed('eadfca',(1.95,1.337,3.516),(1.95,1.337,3.393),.021,8)
+    s.reed('d1d3cd',(1.95,1.336,3.393),(1.95,1.256,3.393),.021,8)
     s.disk('c4cbc7',1.95,1.193,3.525,.024,.324)
     for j in range(3):
         x=-4.22+j*1.089
@@ -161,11 +214,27 @@ def tunnel(S):
 def back_panel(S):
     s=S()
     for q in (-1,1):
-        quad(s,'a6a8a7',[(6.544,y,q*z) for z,y in
-            [(3.78,.062),(3.798,3.419),(2.311,3.419),(3.574,.062)]],both=True)
-    quad(s,'b9bcb9',[(6.544,y,z) for z,y in [(-2.351,2.77),(2.351,2.77),(2.351,3.408),(-2.351,3.408)]],both=True)
-    for y in (2.769,3.411):box(s,'696c69',6.544,y,0,.074,.045,4.731)
-    for j in range(-2,3):box(s,'656b71',6.544,3.091,.91*j,.07,.621,.041)
+        def side(z,y):return 6.542,y,q*z
+        quad(s,'999c9a',[side(z,y) for z,y in
+             ((3.788,.045),(3.788,3.427),(2.278,3.427),(3.554,.045))],both=True)
+        # Return the perforated sheet along its sloping inner edge and
+        # underneath the soffit. A completely flat triangle loses both
+        # of these faces when walking towards the east exit.
+        a,b=side(3.55,.042),side(2.275,3.424)
+        c,d=(5.516,3.424,q*2.275),(5.516,.042,q*3.55)
+        quad(s,'838786',[a,b,c,d],both=True)
+        for low,high in ((a,b),(b,c),(c,d),(a,d)):
+            s.reed('545751',low,high,.024,5)
+    quad(s,'999b96',[(6.544,y,z) for z,y in ((-2.51,2.85),(2.51,2.85),(2.32,3.418),(-2.32,3.418))],both=True)
+    for j in range(4):
+        v=5.496+.261*j
+        w=2.514
+        quad(s,'838685',[(v,2.852,-w),(v+.26,2.852,-w),(v+.26,2.852,w),(v,2.852,w)],both=True)
+        box(s,'555a5a',v,2.842,0,.028,.039,5.028)
+    for y in (2.851,3.411):box(s,'61635f',6.544,y,0,.074,.045,4.757)
+    for j in range(-2,3):
+        box(s,'505559',6.544,3.131,.91*j,.07,.583,.041)
+        box(s,'676763',6.011,2.848,.91*j,1.093,.036,.033)
     return s
 
 

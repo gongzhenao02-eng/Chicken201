@@ -118,13 +118,13 @@ def atrium(S,put):
         width=15.956
         for level,(lo,hi) in enumerate(zip(levels,levels[1:])):
             lit=level in (1,3)
-            a(mid,(lo+hi)/2,-.093,width,hi-lo,.064,'4a5255' if not lit else '677479')
+            a(mid,(lo+hi)/2,-.093,width,hi-lo,.064,'24282a' if not lit else '383c3e')
             if lit:
                 # Opposite light, jambs, and the exposed slab edge below.
                 opening=width*(.691 if level==1 else .773)
-                a(mid,(lo+hi)/2,-.041,opening,hi-lo-.65,.033,'c2cfcc')
+                a(mid,(lo+hi)/2,-.041,opening,hi-lo-.65,.033,'89938f')
                 for j in range(-6,7):
-                    a(mid+j*opening/12,(lo+hi)/2,.016,.082,hi-lo-.37,.061,'455358')
+                    a(mid+j*opening/12,(lo+hi)/2,.016,.048,hi-lo-.37,.061,'383d3e')
                 for q in (-1,1):
                     a(mid+q*(opening/2+.246),(lo+hi)/2,.081,.489,hi-lo,.313,'404b51')
                 for j in range(-5,6):
@@ -134,9 +134,9 @@ def atrium(S,put):
                 a(mid,lo+.298,.184,width,.057,.382,'3c484d')
                 a(mid,lo+.84,.244,width,.037,.039,'5a6366')
         for j in range(11):
-            a(mid+(j-5)*width/10,10.158,.506,.062,12.024,.153,'aeb6b7')
+            a(mid+(j-5)*width/10,10.158,.506,.044,12.024,.149,'989a98')
         for h in levels:
-            a(mid,h,.484,width,.073,.127,'a2aaab')
+            a(mid,h,.484,width,.049,.127,'8d9391')
         quad(glass,'9badb6',[a.p(mid+u*width/2,h,.451)
              for u,h in ((-1,head),(1,head),(1,15.79),(-1,15.79))])
         put('fw67GuardAtrium'+tag,glass,a.x,a.z,38)
@@ -186,18 +186,23 @@ def lab(S,put):
                     a(u,h,.218,1.55,.53,.07,'657780')
                 if i%2:continue
                 for delta in (-.093,.093):
-                    a(u+delta,10.358,.391,.036,11.132,.449,'b6babc')
-                    a(u+delta,10.358,.621,.061,11.132,.018,'c2c4c4')
+                    a(u+delta,10.358,.391,.028,11.132,.449,'b6babc')
+                    a(u+delta,10.358,.621,.044,11.132,.018,'c2c4c4')
                 for y in (5.08,8.42,12.13,15.66):
                     a(u,y,.421,.267,.094,.448,'5a6064')
             a(0,4.722,.042,19.984,.135,.535,REVEAL)
             a(0,16.245,.064,19.984,.288,.693,'d4d4cd')
             put('fw66Lab'+tag+str(j),s,x,z,38)
     s=S()
+    # 4978–4983. Both wings terminate at the existing soffit line.
+    # The east corner pier is under the lab, not on a freestanding porch.
+    s.disk('a4a5a1',-140.63,2.31,150.309,.332,4.55,n=32)
+    s.disk('565b59',-140.63,.115,150.309,.338,.119,n=24)
+    s.disk('777a76',-140.63,4.51,150.309,.344,.119,n=24)
     # 4983 looking east. Glazing sits well behind the round column line.
     for i in range(10):
         x=-137.1+7.96*i
-        s.disk('8e9191',x,2.31,150.309,.332,4.55,n=20)
+        s.disk('8e9191',x,2.31,150.309,.332,4.55,n=32)
         s.disk('585c5a',x,.109,150.309,.349,.113,n=18)
         s.disk('757875',x,4.516,150.309,.344,.114,n=18)
         box(s,'bcbdb8',x,.432,149.64,7.953,.76,.249)
@@ -205,9 +210,9 @@ def lab(S,put):
     put('fw66SouthColonnade',s,-101,150,24)
     s=S()
     for i in range(14):
-        box(s,('814933','77432f','7e452f')[i%3],-100.96,4.536,149.412+i*.131,79.91,.078,.129)
+        box(s,('814933','77432f','7e452f')[i%3],-100.96,4.536,149.321+i*.118,79.91,.078,.116)
     for i in range(19):
-        s.disk('eee6d4',-135.82+3.846*i,4.491,150.61,.082,.028,n=9)
+        s.disk('eee6d4',-135.82+3.846*i,4.491,150.248,.082,.028,n=9)
     put('fw66SouthOak',s,-101,150,26)
 
 

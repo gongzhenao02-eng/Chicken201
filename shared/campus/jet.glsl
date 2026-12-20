@@ -22,5 +22,7 @@ vec4 spray33(vec3 p){
     float b=sin(168.*p.z+p.y*55.+era28.x*9.+p.x*53.);
     float gleam=smoothstep(.53,.95,a*b);
     vec3 c=mix(mix(vec3(.346,.706,.84),vec3(.194,.49,.812),cap28.w),vec3(.993,.992,1.),.39+.183*a+.191*b+.32*gleam);
-    return vec4(c,.41+.13*a+.11*b+.29*gleam);
+    // 3664. The jets rest between interactions.
+    if(touch33.w<.5||touch33.z>6.)return vec4(0.);
+    return vec4(c,(.41+.13*a+.11*b+.29*gleam)*(1.-smoothstep(4.,6.,touch33.z)));
 }

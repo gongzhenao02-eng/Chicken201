@@ -17,6 +17,7 @@ const vertexShader=`
   precision highp float;
   precision highp int;
   uniform mat4 modelMatrix,viewMatrix,projectionMatrix;
+  uniform vec3 cameraPosition;
   uniform bool instanced26;
   uniform vec4 campus_eye26;
   uniform vec4 profile26;
@@ -25,7 +26,7 @@ const vertexShader=`
   in vec2 uv,detailUv26;
   out vec3 swatch36;
   out vec2 base26,detail26;
-  out vec3 coord26,face26,sight26;
+  out vec3 coord26,face26,sight26,relative36;
   out float depthJade;
   void main(){
     swatch36=color;
@@ -44,6 +45,11 @@ const vertexShader=`
       n=mat3(instanceMatrix)*n;
     }
     coord26=(modelMatrix*p).xyz;
+    // Move the origin before perspective interpolation. On a glazed
+    // bay 200 m from the centre of the map, subtracting adjacent world
+    // positions in the fragment loses enough precision to break up a
+    // reflected light strip as the camera moves.
+    relative36=coord26-cameraPosition;
     vec3 wn=mat3(modelMatrix)*n;
     face26=dot(wn,wn)>1e-15?normalize(wn):vec3(0.,1.,0.);
     vec3 rel=coord26-campus_eye26.xyz;
@@ -59,6 +65,8 @@ const fragmentShader=`
   precision highp sampler2D;
   uniform vec3 cameraPosition;
   uniform ivec4 probeCounts28;
+  uniform int octaves56;
+  #define DKU_DETAIL_OCTAVES octaves56
   in vec3 swatch36;
   uniform vec4 touch33;
   uniform sampler2D site57,relief57;
@@ -67,7 +75,7 @@ const fragmentShader=`
   uniform vec4 profile26,campus_eye26,campus_light26;
   uniform vec3 pigment26;
   in vec2 base26,detail26;
-  in vec3 coord26,face26,sight26;
+  in vec3 coord26,face26,sight26,relative36;
   in float depthJade;
   layout(location=0) out vec4 surfaceColor;
   ${shared}
@@ -76,10 +84,12 @@ const fragmentShader=`
     // treads are authored geometry, separate from the unwalkable pit rim.
     if(coord26.y>-.166 && coord26.y<.031 && (profile26.x==0.||profile26.x==1.||profile26.x==11.)){
         vec2 pos=coord26.xz;
-        bool opening=(pos.x>367.96 && pos.x<381.02 && abs(pos.y+49.58)<1.982)
-            || (abs(pos.x-381.)<1.264 && abs(pos.y+185.231)<2.666)
-            || (abs(pos.x-382.)<1.264 && abs(pos.y+91.931)<2.666)
-            || (abs(pos.x-265.9)<1.264 && abs(pos.y+181.631)<2.666);
+        bool opening=(pos.x>344.35 && pos.x<376.265 && abs(pos.y+54.171)<3.86)
+            || (abs(pos.x-369.041)<2.666 && abs(pos.y+69.002)<1.264)
+            || (pos.x>370.876 && pos.x<376.914 && pos.y> -205.821 && pos.y< -202.77)
+            || (abs(pos.x-382.196)<1.264 && abs(pos.y+124.483)<4.66)
+            || (abs(pos.x-268.862)<1.264 && abs(pos.y+71.435)<2.666)
+            || (abs(pos.x-278.716)<1.264 && abs(pos.y+217.172)<2.666);
         if(opening)discard;
     }
     if(cameraPosition.y<.607 && coord26.y<.606 && abs(coord26.x+66.)<23. && abs(coord26.z-30.)<68.)discard;
@@ -98,10 +108,85 @@ const fragmentShader=`
     vec3 face36=normalize(face26);
     if(profile26.x>=23.){
       dye=pow(max(swatch36,vec3(.0)),vec3(.454545));
-      face36=facet36(coord26,face36);
+      face36=facet36(relative36,face36);
       profile36.x=prop36(dye,profile26.x);
     }
+    #ifdef SPORTS_WINDOW
+    {
+      // Sports hall. The visible columns, recessed luminaires and edge
+      // trims are geometry. The old procedural returns hid them entirely.
+      vec3 p=coord26;
+      vec3 ray=normalize(p-eye28.xyz+vec3(.00001));
+      float facing=abs(dot(face36,ray));
+      vec3 reflected=reflect(ray,face36);
+      vec2 plane=vec2(abs(face36.x)>.5?p.z:p.x,p.y);
+      float span=max(length(fwidth(plane)),.0005);
+      float nearPanel=1.-smoothstep(.025,.162,span);
+      float rim=pow(clamp(1.-facing,0.,1.),3.);
+      float night=cap28.w;
+      if(profile26.w==68.){
+        vec3 sheet=mix(vec3(.249,.26,.273),vec3(.493,.493,.481),smoothstep(.08,.91,facing));
+        surfaceColor=vec4(mist28(tone36((sheet+.057*(field56(plane*.743).r-.5))*(1.-.75*night)),depthJade),1.);
+        return;
+      }
+      float upper=smoothstep(9.,17.,p.y);
+      bool band=(p.z> -9.12 && p.z< -8.89 && p.x>267.7 && p.x<310. &&
+                 ((p.y>4.18 && p.y<4.928)||(p.y>8.15 && p.y<8.97))) ||
+                (p.x<224.5 && p.z> -23. && p.z< -19. && ((p.y>5.485 && p.y<6.965)||(p.y>11.68 && p.y<12.916)));
+      bool top=p.y>19.551 && (p.x>338.3 || (p.z< -47.2 && p.x>326.));
+      vec3 mirror=reflected46(p,reflected,nearPanel*.792);
+      mirror=hallReturn69(p,reflected,mirror,nearPanel,span);
+      float sky=smoothstep(-.017,.32,reflected.y);
+      float shift=.004*(mod(floor(base26.y*.5),6.)-2.5);
+      float shade=1.-smoothstep(3.71,4.75,p.y);
+      if(p.z< -12.63 && p.z> -16. && p.x<267.716)shade=max(shade,.83);
+      vec3 ink=mix(vec3(.151,.19,.224),vec3(.033,.059,.071),shade);
+      vec3 c=mix(ink*(1.-.72*night),mirror,.736+.108*upper+.12*rim-.188*shade)+shift;
+      float opacity=.649+.192*upper+.234*rim+.139*sky+.102*shade;
+      if(band || top){
+        vec2 grid=plane*(top?41.:20.);
+        float stencil=smoothstep(.18,.38,length(fract(grid)-.5));
+        float coverage=mix(.59,stencil,1.-smoothstep(.08,.68,span*(top?41.:20.)));
+        c=mix(c,(top?vec3(.723,.781,.822):vec3(.191,.244,.272))*(1.-.72*night),coverage*(top?.395:.611));
+        opacity+=.27*coverage;
+      }
+      // Fountain elevation, dusk (official view 17) and daylight 3665–73.
+      // Project the glow behind the glass to keep the actual louvres,
+      // opaque sill panels, piers and perimeter caps in silhouette.
+      float evening=max(rim28.w,night);
+      if(evening>.001 && p.z> -10.1 && p.z< -8.8 && abs(face36.z)>.98 &&
+         p.x>338.27 && p.x<381.38 && !top && ray.z< -.01){
+        bool high=p.y>13.45;
+        float travel=min(24.,(high?2.836:1.94)/-ray.z);
+        vec2 q=p.xy+travel*ray.xy;
+        float col=high?min(abs(q.x-348.22),abs(q.x-359.94)):
+                        min(min(abs(q.x-344.111),abs(q.x-352.993)),
+                            min(abs(q.x-361.812),abs(q.x-368.605)));
+        float penumbra=.031+min(.68,span*(1.+travel*.19));
+        float clear=smoothstep(.206-penumbra,.257+penumbra,col);
+        float ceiling=high?20.08:(p.y>5.86?9.867:4.534);
+        float haze=smoothstep(.25,2.87,ceiling-q.y);
+        // The upper band catches the last light from the sky. Its
+        // ceiling line is recessed, so do not light the spandrel.
+        float wash=high?.174:.42;
+        float shadow=smoothstep(.09-penumbra,.168+penumbra,abs(q.y-(ceiling-.271)));
+        float diffuse=mix(.48,1.,haze)*(.26+.74*clear)*(.35+.65*shadow);
+        if(high)diffuse*=.55+.45*smoothstep(.0,.51,ceiling-q.y);
+        float aperture=(high?smoothstep(338.35,359.19,p.x):smoothstep(342.97,356.6,p.x));
+        vec3 lamp=mix(vec3(.947,.81,.589),vec3(1.,.929,.756),haze);
+        vec3 room=mix(vec3(.128,.158,.193),lamp,diffuse*(wash+.51*aperture));
+        float transmission=(.49+.34*facing)*(1.-.71*rim);
+        float bounce=1.-smoothstep(.09,.24+penumbra,abs(q.y-ceiling+.916));
+        room+=lamp*(bounce*.17*clear);
+        c=mix(c,room,evening*transmission);
+        opacity=max(opacity,evening*.875);
+      }
+      surfaceColor=vec4(mist28(tone36(c),depthJade),min(opacity,1.));
+      return;
+    }
+    #else
     surfaceColor=vec4(finish26(dye,coord26,face36,sight,profile36,campus_light26,campus_eye26.w,detailUV),1.);
+    #endif
   }
 `;
 
@@ -164,12 +249,20 @@ export async function surfaces(world,asset,data,renderer,outdoor){
   function material(row){
     const mat=new T.RawShaderMaterial({name:row[0],glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader,
       uniforms:{
-        instanced26:{value:false},probeCounts28:probes,entryLanes,
+        instanced26:{value:false},probeCounts28:probes,octaves56:{value:4},entryLanes,
         ...outdoor,site57:{value:site},relief57:{value:relief},
         campus_eye26:eye,campus_light26:light,
         profile26:{value:new T.Vector4().fromArray(row,1)},pigment26:{value:new T.Vector3().fromArray(row,5)}
       }
     });
+    if(row[0].startsWith('SC | pane ')||row[0]==='SC | blue spandrel'){
+      const glass=row[0]!=='SC | blue spandrel';
+      mat.defines.SPORTS_WINDOW=1;
+      mat.uniforms.profile26.value.w=glass?69:68;
+      mat.transparent=glass;
+      mat.depthWrite=!glass;
+      mat.forceSinglePass=true;
+    }
     mat.onBeforeRender=selectInstances;
     mat.vertexColors=row[1]>=22;
     mat.defaultAttributeValues.detailUv26=[0,0];

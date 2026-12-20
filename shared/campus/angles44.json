@@ -11,7 +11,7 @@
   "moment:library-leaf-window": {"eye":[32.2,1.7,45.7],"at":[41,2.74,59.2],"fov":52,"note":["从门前铺地看向竖窗，石缝与窗框的方向在这里交汇。","Find the meeting of the stone joints and vertical window frames."]},
   "door:administration-building-west-1cx3a7m": {"eye":[198.8,1.73,71.6],"at":[218,6,40],"fov":50,"note":["从西侧转角看过去，竖向遮阳片会慢慢重叠。","Look from the west corner to see the fins overlap."]},
   "door:community-center-e-south-2mh8w3": {"eye":[140,1.81,-0.35],"at":[154,1.65,-7],"fov":50,"note":["沿着浅水池走，玻璃幕墙在水面上又延伸了一层。","Follow the narrow pool and watch the glass facade continue below the water."]},
-  "door:sports-complex-east-rib0o7": {"eye":[375.85,1.61,4.44],"at":[369.41,1.9,-0.78],"fov":51,"note":["从石岸这一角看喷泉，水面与檐口几乎平行。","Look past the fountain to the line of the eaves."]},
+  "door:sports-complex-east-rib0o7": {"eye":[376.911,1.693,0.241],"at":[370.563,1.742,7.034],"fov":51,"note":["从体育馆回望，水面上能看到对面楼群的倒影。","Look across the water from the sports hall toward the residence façades."]},
   "moment:field-last-whistle": {"eye":[364.2,2.02,-162.3],"at":[373.6,3.6,-174.4],"fov":60,"note":["走到看台下，抬头看彩色座椅和两侧扶手。","Look up at the rows of coloured seats from the edge of the track."]},
   "moment:north-gate-departure": {"eye":[354.57,4.7,-229],"at":[334.5,3.28,-202],"fov":53,"note":["沿校园北缘望向场内，找一找转弯处的白色跑道线。","Look into the stadium from the north edge and trace the lane markings."]},
   "moment:residence-evening-window": {"eye":[197,2.22,-138.5],"at":[205.5,7.93,-151.6],"fov":63,"note":["走进宿舍庭院，抬头看红色窗框下的斜撑。","Look up at the diagonal braces under the red window bays."]}

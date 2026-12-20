@@ -6,8 +6,10 @@ X,Z=26.622,-172.896
 K=1/hypot(1,.043)
 U=-3.96
 HEAD,TOE,END=1.29,7.77,8.15
-STAIRS=.549
-RUN=.418
+# 4024/25. Both runs meet along the same diagonal. Exact dimensions
+# are reconciled to the surveyed lobby level and accessible ramp.
+LEFT,RIGHT=-2.66,2.78
+COUNT,RUN=7,.364
 
 
 def local(x,z):
@@ -22,40 +24,60 @@ def rise(d):
 
 
 def heights(grid):
-    for i in range(104,143):
-        for j in range(-705,-666):
+    for i in range(104,147):
+        for j in range(-723,-666):
             u,d=local(i*.25,j*.25)
-            if .06<=d<=HEAD and U-.96<u<STAIRS+1.87:y=.67
+            walk=max(d-HEAD,u-RIGHT)
+            if .06<=d<=HEAD and U-.96<u<RIGHT:y=.67
             elif abs(u-U)<.978 and HEAD<d<=END:y=rise(d)
-            elif abs(u-STAIRS)<1.87 and HEAD<d<HEAD+6*RUN:
-                y=.67*(6-int((d-HEAD)/RUN))/6
+            elif u>=LEFT and d>.21 and 0<walk<COUNT*RUN:
+                y=.67*(COUNT-int(walk/RUN))/COUNT
             else:continue
             grid[i*8192+j]=round(1000*y)
 
 
 def obstacles(mask,x,z):
     u,d=local(x,z)
-    mask[(u>U-.76)&(u<STAIRS+1.78)&(d>.41)&(d<=HEAD)]=1
+    mask[(u>U-.76)&(u<RIGHT)&(d>.41)&(d<=HEAD)]=1
     # The stand grid is ~0.478 m per cell. Reserve the cell on the
     # outside of each rail, keeping the inner 1.1 m clear after rounding.
     mask[(abs(u-U)<.81)&(d>.68)&(d<=END+.32)]=1
-    mask[(abs(u-STAIRS)<1.78)&(d>1.)&(d<4.)]=1
+    mask[(u>LEFT+.14)&(u<RIGHT+COUNT*RUN+.14)&(d>.53)&(d<HEAD+COUNT*RUN+.13)]=1
     mask[(abs(abs(u-U)-1.065)<.255)&(d>HEAD)&(d<TOE)]=0
-    mask[(u>U+.82)&(u<STAIRS-1.873)&(d>HEAD)&(d<HEAD+6*RUN)]=0
+    mask[(u>U+.82)&(u<LEFT+.06)&(d>HEAD)&(d<HEAD+COUNT*RUN+.16)]=0
+    mask[(abs(u-RIGHT-COUNT*RUN-.112)<.24)&(d>.22)&(d<HEAD+COUNT*RUN)]=0
 
 
 def service(S,put):
-    # G26: one level landing ties the ramp and the stairs together.
     stone,metal,glass=S(),S(),S()
     a=Plane(stone,X,Z,1,-.043)
     b=Plane(metal,X,Z,1,-.043)
-    l,r=U-.92,STAIRS+1.863
+    l,r=U-.92,RIGHT
     a((l+r)/2,.335,(.06+HEAD)/2,r-l,.67,HEAD-.06,STONE)
-    for i in range(6):
-        h=.67*(6-i)/6
+    for i in range(COUNT):
+        h=.67*(COUNT-i)/COUNT
         d=HEAD+RUN*(i+.5)
-        a(STAIRS,h/2,d,3.726,h,RUN,'c3bfb3')
-        a(STAIRS,h+.002,d+.163,3.69,.004,.026,'656360')
+        right=r+(i+1)*RUN
+        # Each riser turns through 90 degrees. The side run terminates
+        # against the glass kerb, without double-covered top faces.
+        a((LEFT+right)/2,h/2,d,right-LEFT,h,RUN,'b7b5ad')
+        a(right-RUN/2,h/2,(d-RUN*.5+.208)/2,RUN,h,d-RUN*.5-.208,'b7b5ad')
+        a((LEFT+right)/2,h+.002,d+.139,right-LEFT-.039,.004,.023,'585650')
+        a(right-.043,h+.002,(d+.352)/2,.023,.004,d-.076,'585650')
+        a((LEFT+right)/2,h-.043,d+.184,right-LEFT,.015,.007,'77746c')
+        for j in range(1,int((right-LEFT)/1.054)):
+            a(LEFT+1.058*j,h+.002,d,.008,.004,RUN,'86817a')
+    a(r+COUNT*RUN+.112,.362,(HEAD+COUNT*RUN+.203)/2,.222,.722,HEAD+COUNT*RUN-.203,'a7a79f')
+    a(r+COUNT*RUN+.112,.736,(HEAD+COUNT*RUN+.203)/2,.23,.032,HEAD+COUNT*RUN-.191,'c0bfb5')
+    # Sloped stone cheek on each side, continuous with the landing.
+    for u in (U-1.023,U+1.023):
+        for j in range(2):
+            d,e=((HEAD,HEAD+COUNT*RUN),(HEAD+COUNT*RUN,TOE))[j]
+            for q in (-1,1):
+                quad(stone,'70726e',[a.p(u+.078*q,y,z) for y,z in
+                     ((rise(d)+.041,d),(rise(e)+.041,e),(.004,e),(.004,d))],both=True)
+            quad(stone,'888982',[a.p(u+x,rise(z)+.041,z) for x,z in
+                     ((-.078,d),(.078,d),(.078,e),(-.078,e))],both=True)
     for d,e in ((HEAD,TOE),(TOE,END)):
         quad(stone,'c1bbaf',[a.p(U+u,rise(v),v) for u,v in
              ((-.92,d),(-.92,e),(.92,e),(.92,d))],both=True)
@@ -100,13 +122,11 @@ def setbacks(doc,raw,n):
             # Leave node references intact without drawing a post in the approach.
             node.pop('mesh',None)
             continue
-        bank=name=='SC | East hall frame | projecting blade banks'
+        library_fin=name=='LIB | Podium | layered vertical fins'
+        glass_cap=name=='AB | East curtain wall | mullions and caps'
         side=name and name.startswith('VC | Limestone |')
-        belt=name=='SC | Concourse | projecting architectural belt'
-        strip=name in ('SC | Concourse | ceiling lights behind glass',
-                       'SC | Upper halls | ceiling lights behind glass')
-        colonnade=name=='SC | West forecourt | slender colonnade'
-        if not (name in cuts or bank or side or belt or strip or colonnade):continue
+        undercroft=name in ('Ground-floor common rooms.003','15D | ground-level curtain wall')
+        if not (library_fin or glass_cap or name in cuts or side or undercroft):continue
         for prim in meshes[node['mesh']]['primitives']:
             idx=prim['attributes']['POSITION']
             if uses[idx]!=1:raise ValueError('shared geometry: '+name)
@@ -118,73 +138,59 @@ def setbacks(doc,raw,n):
             origin=np.array(node.get('translation',[0.]*3))
             w=p*scale+origin
             x,y,z=w.T
-            if colonnade:
-                # 0334-0336. Only the three end supports lie in the
-                # parking recess. Carry them behind its stone lining.
-                z[x>316.45]-=1.74
-            elif strip:
-                # 0254/0323. The rectangular loop was wider than both
-                # curtain walls, so the fixtures floated outside the corner.
-                limit=.94 if name.startswith('SC | Upper') else .92
-                x[:]=302.45+(x-302.45)*.982
-                z[:]=-28.15+(z+28.15)*limit
+            if undercroft:
+                # 3787–89. Set both the infill and its framing behind the
+                # two round supports. Keep the next entry stair on its axis.
+                front=(x<208.61)&(z<-223.86)
+                z[front]+=2.196
+            elif library_fin:
+                b=w.reshape(-1,24,3)
+                mid=b.mean(axis=1,keepdims=True)
+                north=mid[:,0,2]<28.5
+                # 023 has wider open intervals between narrow fins.
+                b[north,:,0]=mid[north,:,0]+(b[north,:,0]-mid[north,:,0])*.63
+                b[north,:,2]=28.322+(b[north,:,2]-28.322)*.754
+                # Keep the bottom clear within both entrance surrounds.
+                for xx,zz in ((40.47,52.86),(121.10,51.88)):
+                    front=(abs(mid[:,0,0]-xx)<.67)&(abs(mid[:,0,2]-zz)<5.48)
+                    start=6.197 if xx<60. else 3.669
+                    b[front,:,1]=np.maximum(start,b[front,:,1])
+            elif glass_cap:
+                # Each extruded member in the source has six unshared
+                # quads. Keep the glazing axes, reduce heavy black caps.
+                b=w.reshape(-1,24,3)
+                size=np.ptp(b,axis=1)
+                mid=b.mean(axis=1,keepdims=True)
+                vertical=size[:,1]>1.
+                assert vertical.sum()==81 and len(b)==1067, 'AB curtain extrusion layout'
+                b[vertical,:,2]=mid[vertical,:,2]+.53*(b[vertical,:,2]-mid[vertical,:,2])
+                b[vertical,:,0]=mid[vertical,:,0]+.65*(b[vertical,:,0]-mid[vertical,:,0])
+                b[~vertical,:,1]=mid[~vertical,:,1]+.58*(b[~vertical,:,1]-mid[~vertical,:,1])
+                # Three slab joints formerly duplicated the rail above.
+                # They are short point fixings on the mullions in 4959.
+                for y0 in (4.95,10.25,15.4):
+                    m=(abs(mid[:,0,1]-y0)<.01)&(~vertical)
+                    start=np.argmin(b[m,:,2],axis=1)
+                    end=np.argmax(b[m,:,2],axis=1)
+                    left=b[m][np.arange(m.sum()),start,2]
+                    right=b[m][np.arange(m.sum()),end,2]
+                    frac=np.clip(.058/(right-left),0.,1.)
+                    zz=left[:,None]+(b[m,:,2]-left[:,None])*frac[:,None]
+                    b[m,:,0]+=.001584*((zz-7.89)**2-(b[m,:,2]-7.89)**2)+.031
+                    b[m,:,2]=zz
             elif name in cuts:
                 # Do not leave folded caps from the two removed western bays.
                 if name=='Rounded perimeter arcade':
                     x[:]=np.maximum(x,cuts[name])
                 else:
                     x[x<cuts[name]]=219.81
-            elif bank:
-                x[:]=324.48+(x-324.48)*((357.8-324.48)/(366.83-324.48))
             elif side:
                 # Recess only the last two limestone bays at the glazed corner.
                 z[x<214.21]=np.minimum(136.11,z[x<214.21])
                 x[z>129.55]=np.maximum(211.67,x[z>129.55])
-            elif belt:
-                # Clear the former horizontal fascia under the inclined gallery.
-                z[x<254.45]=np.minimum(z[x<254.45],-10.18)
             p[:]=(w-origin)/scale
             attr['min']=p.min(axis=0).tolist()
             attr['max']=p.max(axis=0).tolist()
-
-
-def athletics(S,put):
-    s=S()
-    a=Plane(s,225.46,-10,0,1)
-    span=28.96
-    def sill(t):return 5.26-4.07*t/span
-    for i in range(20):
-        u,v=span*i/20,span*(i+1)/20
-        p,q=sill(u),sill(v)
-        quad(s,'617e8e',[a.p(t,h,1.93) for t,h in [(u,p),(v,q),(v,8.8),(u,8.8)]],both=True)
-        quad(s,'60676a',[a.p(t,h-.27,d) for t,h,d in
-                [(u,p,2.06),(v,q,2.06),(v,q,-.14),(u,p,-.14)]],both=True)
-        quad(s,'cccfc9',[a.p(t,h,d) for t,h,d in
-                [(u,p,2.07),(v,q,2.07),(v,q-.27,2.07),(u,p-.27,2.07)]],both=True)
-        a(u,(8.88+p)/2,1.997,.069,8.88-p,.144,STEEL)
-        if i%2==0:a(u,p/2,.18,.32,p-.12,.35,DARK)
-    a(span/2,8.884,1.41,span,.232,2.831,'cccfc9')
-    for h in (6.76,8.61):a(span/2,h,2.025,span,.065,.093,STEEL)
-    # Return the sloping sill around the west corner.
-    b=Plane(s,224.61,-7.97,-1,0)
-    curtain(b,-8.56,.84,17.12,12,[5.26,6.76,8.61,8.81])
-    for h in (5.12,8.89):b(-8.55,h,.2,17.12,.277,1.7,STONE)
-    for start in (11.66,15.91):
-        for j in range(5):
-            y=start+.345*j
-            b(-9.32,y,.564,19.34,.112,1.61,'515960')
-            b(-9.32,y,1.384,19.34,.059,.043,STEEL)
-            a(-.465,y,1.657,3.57,.112,1.46,'515960')
-            a(-.465,y,2.404,3.57,.059,.043,STEEL)
-    put('fw68Gallery',s,238,-10,38)
-    s=S()
-    # Narrow coping and a dark upstand around the existing jet array.
-    for q in (-1,1):
-        box(s,'252c30',371.95,.137,-.32+q*3.57,13.99,.27,.152)
-        box(s,'444e50',371.95,.28,-.32+q*3.57,14.06,.034,.216)
-        box(s,'252c30',371.95+q*6.953,.137,-.32,.152,.27,6.991)
-        box(s,'444e50',371.95+q*6.953,.28,-.32,.216,.034,6.937)
-    put('fw68Basin',s,372,0,28)
 
 
 def public(S,put):
@@ -207,37 +213,42 @@ def public(S,put):
     for i in range(17):a((i-8)*1.245,4.4,.14,.119,8.56,.437,'555d5f')
     a(0,8.714,-3.11,20.41,.138,7.18,STEEL)
     put('fw68Reading',s,123,68,38)
-    s=S()
-    a=Plane(s,179.28,-10.52,0,1)
-    for q in (-1,1):
-        a(q*3.159,4.263,2.372,.566,8.276,2.401,STONE)
-        a(q*2.878,4.263,1.586,.042,8.276,.146,DARK)
-    a(0,8.321,2.36,6.899,.468,2.514,STONE)
-    for j in range(13):a(0,8.068,1.569+j*.157,5.76,.053,.151,'a97d56')
-    a(-8.2,22.699,2.592,59.86,.528,2.981,'d9d7ce')
-    for q in (-1,1):a(-8.2+q*29.686,16.086,2.592,.49,12.729,2.981,'d9d7ce')
-    put('fw68Portal',s,171,-9,28)
-    s=S()
-    for j in range(12):
-        for k in range(5):
-            box(s,'f4f4eb',119.4+(j+.5)*.876,10.254,-25.25+(k+.5)*2.21,.863,.034,2.195)
-    put('fw68Link',s,124,-19,28)
 
 
 def academic(S,put):
     s=S()
     box(s,WHITE,-58.71,19.961,7.89,1.84,.775,128.49)
+    # 4959 / 4960. Broad radial beams divide the bays. Narrower
+    # purlins run parallel to the frontage beneath the opal infill.
+    # Close the variable-width space over the curved glazing at its head.
+    batten='5d6061'
+    def root(z):return -75.2+.001584*(z-7.89)**2-.094
+    edge=-59.596
     for i in range(17):
         z=-55.91+i*7.98
-        box(s,'dddcd4',-65.481,19.608,z,11.85,.296,.388)
-    # Continuous opal glazing above the transverse bars, below the open sky.
-    for j in range(16):
-        z=-55.91+(j+.5)*7.98
-        box(s,'e2e6e6',-65.481,19.691,z,11.851,.042,7.978)
-        for i in range(1,5):
-            box(s,'757d7f',-65.481,19.598,z+(i-2.5)*1.596,11.85,.152,.103)
-    for i in range(1,5):
-        box(s,'a3aaa9',-59.585-2.37*i,19.646,7.89,.061,.052,127.63)
+        a=root(z)
+        box(s,'848584',(a+edge)/2,19.562,z,edge-a,.403,.626)
+        if i==16:continue
+        t=z+7.98
+        # The lower face alone is luminous. The original roof closes
+        # the top, with the existing fascia continuing around both ends.
+        quad(s,'dde0dd',[(root(d) if r else edge,19.67,d) for r,d in
+             ((1,z),(1,t),(0,t),(0,z))],both=True)
+        for j in range(1,10):
+            d=z+.798*j
+            a=root(d)
+            box(s,'a3a4a2',(a+edge)/2,19.651,d,edge-a,.031,.025)
+        for j in range(1,7):
+            x=edge-j*2.021
+            # Clip each support at the actual perimeter curve.
+            if x<=min(root(z),root(t))+.23:continue
+            start,end=z+.293,t-.293
+            if x<root(start)+.14 or x<root(end)+.14:
+                from math import sqrt
+                limit=sqrt(max(0.,(x+75.154)/.001584))
+                start=max(start,7.89-limit)
+                end=min(end,7.89+limit)
+            if end-start>.18:box(s,batten,x,19.582,(start+end)/2,.178,.296,end-start)
     box(s,WHITE,-64.305,19.979,71.73,9.61,.765,.718)
     box(s,STONE,-68.778,.614,73.252,.214,.073,4.243)
     put('fw68AB',s,-64,8,28)
@@ -261,6 +272,7 @@ def academic(S,put):
 
 
 def install(S,put):
-    athletics(S,put)
+    from gymcourt69 import basin
+    basin(S,put)
     public(S,put)
     academic(S,put)

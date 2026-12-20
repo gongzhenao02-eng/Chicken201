@@ -21,13 +21,25 @@ def water_mask():
     rows=[v.split('\t') for v in Path('data/campus-model/plans.tsv').read_text().splitlines() if v.startswith('G\t')]
     for k,tone in [('water',255),('boardwalk',0),('pavilion_deck',0)]:
         for _,name,kind,loops in rows:
-            if kind==k:water.paste(tone,(0,0,w,h),mask([path(r) for r in loops.split('|')]))
+            if kind!=k:continue
+            if name in ('SC | East plaza | modeled water surface',
+                        'Fountain | Reflective water and expanding ripples'):
+                from gymcourt69 import POOL_X,POOL_Z,POOL_RX,POOL_RZ
+                ring=[pixel(POOL_X+i*(POOL_RX-.125),-POOL_Z+j*(POOL_RZ-.175))
+                      for i,j in ((-1,1),(1,1),(1,-1),(-1,-1))]
+                water.paste(tone,(0,0,w,h),mask([ring]))
+            else:water.paste(tone,(0,0,w,h),mask([path(r) for r in loops.split('|')]))
     brush=ImageDraw.Draw(water)
     for x,right in [(-190.2,-152.2),(-144.6,-74.)]:
         brush.rectangle((pixel(x,-93),pixel(right,-109.5)),fill=255)
-    for width,points in [(3.16,[(-211.45,20.9),(-211.45,86.35)]),(4.6,[(-238.2,21.9),(-154.8,21.9)]),
-                     (4.4,[(-211.3,15.7),(-216.6,15.7),(-216.6,21.9)]),(5,[(-196.2,21.8),(-196.2,28.1)])]:
-        brush.line([pixel(*p) for p in points],fill=0,width=round(3*width),joint='curve')
+    # The pavilion and east-west crossing are above water. Under the
+    # thin deck only its supports reach the pond. Match fronts51.
+    brush.polygon([pixel(*p) for p in ((-238.0,27.),(-238.0,23.44),
+                   (-169.6,23.65),(-169.6,27.))],fill=255)
+    brush.polygon([pixel(*p) for p in ((-235.99,22.11),(-158.94,22.57),
+                   (-158.88,18.4),(-187.2,16.7),(-187.2,7.71),
+                   (-212.79,7.71),(-213.12,18.7),(-235.99,18.7))],fill=255)
+    brush.line([pixel(-211.45,40.08),pixel(-211.45,86.35)],fill=0,width=9)
     from creek45 import ribbon
     brush.polygon([pixel(x,-z) for x,z in ribbon()],fill=255)
     return water,sum(row[2]=='water' for row in rows)+2

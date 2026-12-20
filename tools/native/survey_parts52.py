@@ -112,7 +112,7 @@ def stairs(a,u,width,rise,n,at,tread,rails):
             a.line(RAIL,(pos,top,at+n*tread),(pos,top,at+n*tread+.32),.029)
 
 BUSH=('384e2b','51683b','698140','384f34','485f38','73894b')
-def hedge(s,start,end,w,h,seed,palette=BUSH):
+def hedge(s,start,end,w,h,seed,palette=BUSH,low=False):
     """A continuous clipped crown. Folded leaf tips break the silhouette.
     Randomness is in object space. No change of phase at a camera cut.
     """
@@ -121,32 +121,40 @@ def hedge(s,start,end,w,h,seed,palette=BUSH):
     length=math.dist(start,end)
     dx,dz=(end[0]-x)/length,(end[1]-z)/length
     def p(u,v,y):return x+u*dx-v*dz,y,z+u*dz+v*dx
-    shape=[(-.35,.018),(-.481,.262),(-.497,.812),(-.416,.95),
-           (-.222,.992),(.237,1.),(.419,.962),(.495,.832),(.469,.251),(.35,.017)]
-    n=round(length/.233)
+    shape=[(-.33,.018),(-.478,.246),(-.498,.745),(-.43,.911),
+           (-.211,.986),(.193,1.),(.431,.916),(.497,.72),(.469,.251),(.35,.017)]
+    n=max(1,round(length/(1.162 if low else .233)))
+    def colours(i):
+        a,b=tone(palette[3],1.),tone(palette[1],1.)
+        return [(a+(b-a)*(.5+.21*sin(.632*i+seed+.32*t)+.071*cos(i*1.67-t)))*shade
+                for t,shade in enumerate((.43,.68,.839,.931,1.02,1.,.97,.852,.668,.41))]
     for i in range(n+1):
+        current=colours(i)
         u=i/n*length
-        jitter=rng.uniform(-.028,.032)
+        jitter=.043*sin(2.19*u+seed)+.019*cos(u*4.79)+rng.uniform(-.021,.027)
+        jitter*=min(1.,h*2.56)
         section=[p(u,v*w+rng.uniform(-.019,.02),y*h+jitter*y) for v,y in shape]
         if i:
             for j in range(9):
-                c=rng.choice((0,3,4,1)) if j not in (0,8) else 0
-                quad(s,palette[c],[prev[j],section[j],section[j+1],prev[j+1]],
-                    (.52,.74,.87,1.01,1.05,1.,.94,.75,.52)[j],True)
+                # Interpolate through the bends, not nine stacked blocks.
+                s.facet([prev[j],section[j],section[j+1],prev[j+1]],
+                        [last[j],current[j],current[j+1],last[j+1]],
+                        [(0,1,2),(0,2,3),(2,1,0),(3,2,0)])
         if i in (0,n):
             for j in range(4):quad(s,palette[3],[section[j],section[j+1],section[-j-2],section[-j-1]],.84,True)
-        prev=section
+        last,prev=current,section
+        if low:continue
         for j in range(19):
             side=rng.choice((-1,1))
             yy=rng.uniform(.292,.96)
-            zz=side*((.472 if yy<.86 else .411)*w)
+            zz=side*((.491 if yy<.76 else .481-.486*(yy-.76))*w)
             if j<8:
                 yy=.978
                 zz=rng.uniform(-.413,.413)*w
             point=p(u+rng.uniform(-.09,.09),zz,h*yy+jitter*yy)
-            angle=math.atan2(dz,dx)+side*1.57+rng.uniform(-1.24,1.24)
-            s.leaf(rng.choice(palette),point,angle,rng.uniform(.061,.144),
-                   rng.uniform(-.037,.087),rng.uniform(.026,.054),rng.uniform(-.032,.034))
+            angle=math.atan2(dz,dx)+side*1.57+rng.uniform(-1.36,1.36)
+            s.leaf(rng.choice(palette),point,angle,rng.uniform(.049,.113),
+                   rng.uniform(-.051,.082),rng.uniform(.015,.038),rng.uniform(-.017,.029))
 
 def cloud(s):
     # IMG_3972. Elliptical caps rise directly out of the lawn. Store analytic

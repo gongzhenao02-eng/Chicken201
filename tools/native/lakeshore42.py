@@ -13,7 +13,7 @@ from planting66 import hedge, verge
 OCCLUSION={
     'Verge':(1.36,.48,.21),'Sofa':(1.25,.39,.63),'Lip':(1.36,.51,.34),'Hedge':(1.22,.45,.63),
     'Green':(1.34,.67,.49),'Berry':(1.25,.48,.83),'Ring':(.53,.47,.36),
-    'Light':(.118,.118,3.4),'Portal':(.33,.31,3.4),'Column':(.37,.37,4.58),
+    'Light':(.118,.118,3.4),'Column':(.37,.37,4.58),
     'Lakeshore':(.405,.24,.88),'Innovation':(.405,.24,.88),
     'Litter':(.63,.194,.91),'Lock':(.415,.069,.81),'Planter':(1.96,.53,.47),
     'Trellis':(.072,1.99,2.96),'Beam':(2.01,.07,.08),'Stone':(1.33,.36,.41),
@@ -160,9 +160,11 @@ ALPHA={
 # Five rows of five points in base 36. Layout is x, baseline height.
 def plate(S,label,low=False):
     s=S()
-    profile=[(-.294,.008),(-.294,.88),(-.253,.908),(.222,.746),(.254,.714),(.268,.646),(.268,.021)]
+    profile=[(-.294,.008),(-.294,.88),(-.253,.908),(.207,.751),
+             (.232,.739),(.247,.724),(.259,.702),(.266,.676),(.268,.646),(.268,.021)]
     for j,((a,b),(c,d)) in enumerate(zip(profile,profile[1:])):
-        quad(s,'c5c7c2' if j==2 else '969e9e',[(-.445,b,a),(.445,b,a),(.445,d,c),(-.445,d,c)],1.,True)
+        steel=('747b7b','9fa4a1','cacdc7','bcc1be','c6c9c6','b5bab9','a7aead','a0a4a1','878e8c')
+        quad(s,steel[j],[(-.445,b,a),(.445,b,a),(.445,d,c),(-.445,d,c)],1.,True)
     for x in (-.443,.443):
         box(s,'969b97',x,.36,0,.014,.686,.544)
         quad(s,'a5acab',[(x,.698,-.28),(x,.889,-.28),(x,.741,.244),(x,.692,.244)],1.,True)
@@ -202,18 +204,6 @@ def plate(S,label,low=False):
             return point((-.066 if label=="LAKESHORE" else -.373)+k*.05+(i%5)*.0095,.173+(i//5)*.033)
         for stroke in ALPHA[char].split(':'):
             for a,b in zip(stroke,stroke[1:]):s.reed('192e40',pos(a),pos(b),.0033,4)
-    return s
-
-def pier(S,low=False):
-    s=S()
-    # Rectangular ivory fins with reveal, return and intermediate steel tabs.
-    box(s,'e0dfd4',0,2.42,0,.384,4.84,.379)
-    box(s,'929b99',0,.112,.0,.437,.224,.461)
-    if not low:
-        for x in (-.216,.216):box(s,'697779',x,2.462,-.065,.044,4.589,.167)
-        for y in (.864,1.681,2.491,3.316,4.151):
-            box(s,'929b9b',0,y,.19,.386,.011,.009)
-        box(s,'c9cbbf',0,4.683,0,.565,.144,.483)
     return s
 
 def col(S,low=False):
@@ -443,7 +433,7 @@ def install(S,objects,add,layout,data):
             data['relief36'][tag]=material
     for name,fn,mat in [
         ('Sofa',seat,26),('Lip',lip,24),('Ring',ring,27),('Rail',rail,24),
-        ('Light',lamp,40),('Drain',slit,24),('Portal',pier,24),('Column',col,24),
+        ('Light',lamp,40),('Drain',slit,24),('Column',col,24),
         ('Ceiling',ceiling,41),('Trellis',trellis,24),('Beam',beam,24),
         ('Guard',guard,24),('Sleeve',sleeve,26),('Fan',fan,24),
         ('Fascia',fascia,24),('Entry',set_back,40),
@@ -477,14 +467,17 @@ def install(S,objects,add,layout,data):
     a=pi*.5+atan(.222)
     def side(z,dist):return -242.39+.222*z+dist
     # 4042-4061. Open up a turning space at every change of level.
-    for z in [-17.1,-13.2,-3.3,1.5,12.45,16.7,20.3,25.3,30.45,38.2,42.5]:
-        trees(4,side(z,1.242),z,rng.uniform(.586,.712))
-    for z in [-15.3,6.68,2.93,14.12,27.95,40.24]:
+    for z in [-17.1,-13.2,-3.3,.837,12.047,16.7,20.3,25.3,30.45,38.2,42.5]:
+        scale=rng.uniform(.789,.934)
+        yaw=rng.random()*pi*2
+        if z<-11.:continue
+        add('canopy4',side(z,1.934),z,scale,yaw)
+        add('fw50Wash',side(z,1.934),z,scale,yaw)
+    # 4044. A single fine trunk emerges from the wall-side bed.
+    add('canopy4',side(-8.93,1.934),-8.93,.811,2.78)
+    add('fw50Wash',side(-8.93,1.934),-8.93,.811,2.78)
+    for z in [6.68,2.93,14.12,27.95,40.24]:
         place('Sofa',side(z,2.118),z,a)
-    for z in (-17.88,-15.24,-12.60,-5.61,-2.97,-.33,2.31,11.91,14.55,17.19,19.83,24.15,26.79,29.43,32.07,37.32,39.96,42.6):
-        place('Hedge',side(z,.684),z,a,1.072)
-    for z in (-18.2,-9.45,-3.3,5.6,11.34,18.,24.1,31.98,38.3,44.1):
-        place('Portal',side(z,.295),z,a)
     for z in (.14,18.94,32.11,43.18):
         place('Light',side(z,1.427),z,a)
     for z in (-11.4,-.6,10.2,21.,31.8,42.6):
@@ -492,23 +485,27 @@ def install(S,objects,add,layout,data):
     for z in (5.39,9.93):
         place('Rail',side(z,1.881),z,a+pi*.5,.942)
     for z in (22.36,35.04):place('Green',side(z,.708),z,a,.865)
-    place('Lakeshore',side(21.86,1.037),21.86,a)
+    place('Lakeshore',side(21.86,1.729),21.86,a)
     # 4061-4067. The long seat wall stops on both sides of the passage.
     # The local glass surface is z=54.2 and the seat faces north.
     for left,n in [(-228.28,4),(-207.1,4)]:
         for j in range(n):
             x=left+j*4
             if left==-228.28 and j==1:continue  # separate stair at the corner
-            place('Planter',x,52.43,pi)
             # The clipped hedge shares the profile of the seat wall in waters64.
-            trees(5,x,53.435,rng.uniform(.618,.73))
-    for x in [-211.11,-208.95,-192.31]:
-        place('Rail',x,52.72,pi*.5,.931)
+            scale=rng.uniform(.854,1.012)
+            yaw=rng.random()*2*pi
+            # Keep the foot behind the seat, forward of the screen.
+            add('canopy0',x,52.716,scale,yaw)
+            add('fw50Wash',x,52.716,scale,yaw)
+    # The tubed rails are integral to the two stair runs. The space
+    # along the timber edge stays open on both sides of the landing.
     for x in [-228.4,-218.7,-202.38,-189.4]:
         place('Light',x,51.02)
     for z in (56.,62.7,69.4,76.1,82.8):
         trees(4,-184.77,z,.68)
-        place('Light',-184.22,z+1.752)
+        # 065 has one street light at the curved kerb. Leave the
+        # space between the stone returns and the trees unobstructed.
         if z<80:place('Hedge',-184.91,z+3.35,pi*.5,1.16)
     for z in (55.9,58.5,61.1,63.7,66.3,72.61,75.21,77.81,80.41):
         place('Green',-177.99,z,pi*.5,1.105)
@@ -541,7 +538,7 @@ def install(S,objects,add,layout,data):
         x=-197.25+4*i
         place('Ceiling',x,151.952,y=4.638)
         place('Fascia',x,154.645,y=4.612)
-    for x in (-199.238,-159.242):place('Fascia',x,151.99,pi*.5,1.336,4.617)
+    for x in (-199.238,-157.242):place('Fascia',x,151.99,pi*.5,1.336,4.617)
     for i in range(14):
         x=-189.21+2.65*i
         place('Green',x,150.802,0.,1.069)

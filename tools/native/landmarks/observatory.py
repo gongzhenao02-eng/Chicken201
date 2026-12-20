@@ -28,8 +28,9 @@ def shelter():
     skin=Batch("Observatory.Shutters","dome","body",CENTER)
     hardware=Batch("Observatory.Hardware","dome","detail",CENTER)
     skin.part("Drum")
-    skin.lathe((0,0,0),UP,[(R+.018,RIDGE-.083,None,None),
-        (R+.018,RIDGE+.042,FIXTURE,(144,141,135)),(R,RIDGE+.048,GASKET,LEAD),
+    skin.lathe((0,0,0),UP,[(R+.049,RIDGE-.083,None,None),
+        (R+.049,RIDGE+.052,FIXTURE,(134,132,125)),(R+.044,RIDGE+.067,EDGE,(158,156,149)),
+        (R+.014,RIDGE+.072,EDGE,(159,156,149)),(R,RIDGE+.076,GASKET,LEAD),
         (R,AXIS,CERAMIC,WHITE)],96)
     # Meridian is the horizontal axis passing through both mechanical pivots.
     half=pi/2
@@ -61,36 +62,38 @@ def shelter():
         # on each side of the central track. All seals terminate in the hubs.
         skin.part(name+" swept sill")
         belt(skin,sign,[(0,R,None,None,1.),(5,R,CERAMIC,WHITE,1.),
-                        (10,R,CERAMIC,WHITE,.94),(13,R,CERAMIC,WHITE,.65)],.055)
+                        (10,R,CERAMIC,WHITE,.94),(13,R,CERAMIC,WHITE,.795)],.055)
         for index,(first,last,r) in enumerate([(13,36,2.496),(36,61,2.555),(61,90,2.616)]):
             skin.part(name+" leaf "+str(index+1))
             lower=r-.059 if index else R
             start=(first,lower,None,None,.62)
             stop=last if index<2 else (89.62 if sign==-1 else 90.38)
-            bands=[start,(first,r-.036,GASKET,SEAL,.65),
-                   (first+.39,r+.008,SPINDLE,LEAD,.76),(first+.69,r,CERAMIC,WHITE,.94)]
+            bands=[start,(first,r-.042,GASKET,(110,110,109),.79),
+                   (first+.16,r-.009,SPINDLE,(169,168,161),.84),
+                   (first+.34,r+.003,CERAMIC,(221,220,214),.95),
+                   (first+.52,r,CERAMIC,WHITE,.98)]
             for j in range(1,7):
-                t=lerp(first+.69,stop,j/6)
-                shade=1 if j<6 or index==2 else .67
+                t=lerp(first+.52,stop,j/6)
+                shade=1 if j<6 or index==2 else .797
                 bands.append((t,r,CERAMIC,tint(WHITE,1-index*.003),shade))
             belt(skin,sign,bands,.055)
             # Hairline longitudinal joint down the middle of the front elevation.
             hardware.part(name+" expansion seal")
             for k in range(7):
-                t0,t1=[lerp(first+.28,stop,k2/7)*pi/180 for k2 in (k,k+1)]
+                t0,t1=[lerp(first+.65,stop-.22,k2/7)*pi/180 for k2 in (k,k+1)]
                 hardware.face([point(u,t,r+.004,sign) for u,t in [(-.0013,t0),(.0013,t0),
-                      (.0013,t1),(-.0013,t1)]],SPINDLE,(184,184,181),normal(0,t0,sign))
+                      (.0013,t1),(-.0013,t1)]],SPINDLE,(199,200,197),normal(0,t0,sign))
     skin.part("Crown cover flashing")
     belt(skin,-1,[(88.69,2.609,None,None,.63),(88.76,2.63,GASKET,SEAL,.86),
-                  (89.18,2.658,SPINDLE,(101,101,97),.95),(90.82,2.658,SPINDLE,(202,200,195),1.),
+                  (89.18,2.651,SPINDLE,(159,159,153),.95),(90.82,2.651,SPINDLE,(220,220,215),1.),
                   (91.24,2.63,SPINDLE,LEAD,.94),(91.31,2.609,GASKET,SEAL,.74)],.046)
     for sign in [-1,1]:
         skin.part(("East" if sign>0 else "West")+" hinge")
         c=(sign*(R-.016),AXIS,0)
         # End cheeks close the thin slot underneath the centre track.
         skin.lathe(c,(sign,0,0),[(.154,-.02,None,None),(.169,.1,GASKET,SEAL),
-                    (.168,.185,SPINDLE,(156,155,149)),(.15,.207,SPINDLE,(178,176,168)),
-                    (.13,.21,SPINDLE,(151,149,145)),(0,.21,SPINDLE,(159,156,152))],8,pi*.125)
+                    (.168,.185,SPINDLE,(114,114,106)),(.15,.207,SPINDLE,(137,135,129)),
+                    (.13,.21,SPINDLE,(106,105,99)),(0,.21,SPINDLE,(124,122,116))],8,pi*.125)
         hardware.part("Lock pins")
         hardware.lathe(c,(sign,0,0),[(.171,.108,None,None),(.176,.111,GASKET,SEAL),
                       (.174,.153,SPINDLE,(97,99,98)),(.164,.167,GASKET,LEAD)],32)
@@ -117,15 +120,17 @@ def shelter():
     for i in range(16):
         a=(i+.5)*tau/16
         r=R+.004
-        low=AXIS+.362 if .22 < -r*cos(a) < .85 and sin(a)<0 else RIDGE+.046
-        point1=polar(r,a-.00135,low);point2=polar(r,a+.00135,low)
+        low=AXIS+.366 if .22 < -r*cos(a) < .85 and sin(a)<0 else RIDGE+.076
+        point1=polar(r,a-.00109,low);point2=polar(r,a+.00109,low)
         high=AXIS+.535*abs(sin(a))-.004
         hardware.face([point1,point2,(point2[0],high,point2[2]),(point1[0],high,point1[2])],
-                      SPINDLE,(179,177,171),polar(r,a,0))
-    for n,x0 in enumerate((-.046,.008,.031)):
-        for j in range(3):
-            y0=AXIS-.061-j*.072-n*.014
-            plate(x0,x0+.008+.001*n,y0-.069,y0,.008,CERAMIC,(192+9*j,193+9*j,191+9*j))
+                      SPINDLE,(198,197,191),polar(r,a,0))
+    # IMG 5133. Water fades from the narrow joint onto the enamel.
+    for n,x0 in enumerate((-.048,.008,.039)):
+        for j in range(5-n):
+            y0=AXIS+.401-j*.125-n*.041
+            x=x0+.003*sin(1.67*j+n)
+            plate(x,x+.012-.0017*j,y0-.123,y0,.006,CERAMIC,(198+7*j,200+7*j,199+7*j))
     hardware.part('Latch and inspection hatch')
     for k in range(8):
         l=.23+.077*k
@@ -140,14 +145,14 @@ def shelter():
     plate(.276,.356,RIDGE+.516,RIDGE+.531,.032,SPINDLE,(140,139,135))
     hardware.part('Adjustable floodlights')
     for nx,nz in [(.01,-1),(.06,1)]:
-        x=nx*2.595;z=nz*2.595
-        hardware.box(x,RIDGE+.021,z,.298,.036,.224,SPINDLE,(120,121,117),('bottom',),.009)
+        x=nx*2.572;z=nz*2.572
+        hardware.box(x,RIDGE+.021,z,.231,.034,.168,SPINDLE,(120,121,117),('bottom',),.009)
         for s in (-1,1):
-            hardware.box(x+s*.107,RIDGE+.127,z,.012,.193,.027,GRILLE,(79,80,76))
+            hardware.box(x+s*.095,RIDGE+.115,z,.011,.184,.021,GRILLE,(69,70,65))
         axis=unit((0,.79,-nz*.61))
-        hardware.lathe((x,RIDGE+.213,z),axis,[(0,-.097,None,None),(.077,-.088,FIXTURE,REVEAL),
-                   (.105,-.043,FIXTURE,(75,76,70)),(.119,.088,FIXTURE,(68,68,66)),
-                   (.109,.102,FIXTURE,(90,91,86)),(.09,.102,GRILLE,REVEAL),(0,.099,GLOW,(193,188,172))],16)
+        hardware.lathe((x,RIDGE+.189,z),axis,[(0,-.076,None,None),(.066,-.071,FIXTURE,REVEAL),
+                   (.091,-.038,FIXTURE,(72,73,67)),(.096,.067,FIXTURE,(65,65,62)),
+                   (.091,.084,FIXTURE,(83,84,79)),(.077,.084,GRILLE,REVEAL),(0,.082,GLOW,(193,188,172))],16)
 
 def lawn_height(r):
     # Curvature fitted to the height bands of the grass in the walkaround.
@@ -199,10 +204,10 @@ def walk():
             current=[]
             for pos,_ in ring(r,y):
                 x,h,z=pos
-                if z<0 and abs(x)<LANE+1.44 and h>TOE:
-                    # The coping tapers at the two shoulders; the lane and
-                    # contact surface retain the same analytic elevation.
-                    h=TOE+(h-TOE)*min(1.,max(.18,(abs(x)-LANE)/1.44))
+                if z<0 and abs(x)<LANE+.97 and h>.052:
+                    # Low shoulders return to the full-height circular wall.
+                    f=clamp((abs(x)-LANE-.305)/.665)
+                    h-=clamp((r-BANK)/(EDGE_R-BANK))*clamp((h-.052)/.199)*.104*(1.-f)
                 current.append((x,h,z))
             if prev is not None:
                 for j in range(52):
@@ -233,7 +238,7 @@ def walk():
         for i in range(14):
             a=lerp(CREST,BANK,i/14)
             b=lerp(CREST,BANK,(i+1)/14)
-            mid=lerp(a,b,.374)
+            mid=lerp(a,b,.429)
             if sign<0:
                 band(edge(a),lawn_height(a),edge(mid),lawn_height(mid),RAMP,(189,185,174),2,True)
                 for t in (.16,.32,.48,.64,.80):
@@ -246,9 +251,10 @@ def walk():
             else:
                 # The back approach is turf in the reverse-angle walkaround.
                 band(edge(a),lawn_height(a),edge(b),lawn_height(b),GRASS,(138,148,86),1,True)
-        band(edge(BANK),TOE,edge(EDGE_R)-.011,TOE,STONE,COPING,3,True)
-        band(edge(EDGE_R)-.011,TOE,edge(EDGE_R),TOE-.011,EDGE,WARM)
-        band(edge(EDGE_R),TOE-.011,edge(EDGE_R),.047,STONE,COPING,3)
+        sill=TOE-.104 if sign==-1 else TOE
+        band(edge(BANK),TOE,edge(EDGE_R)-.011,sill,STONE,COPING,3,True)
+        band(edge(EDGE_R)-.011,sill,edge(EDGE_R),sill-.011,EDGE,WARM)
+        band(edge(EDGE_R),sill-.011,edge(EDGE_R),.047,STONE,COPING,3)
         band(edge(EDGE_R),.047,edge(DRAIN_R),.047,AGGREGATE,(68,65,57))
         band(edge(DRAIN_R),.047,edge(DRAIN_R),WAY,STONE,COPING)
         band(edge(DRAIN_R),WAY,edge(DRAIN_R+.17),WAY,EDGE,COPING)
@@ -282,6 +288,13 @@ def walk():
         a=rng.random()*tau
         rgb=rng.choice([(138,119,93),(94,84,78),(125,118,104),(160,152,137),(77,73,66)])
         leaf(r,a,.057,rng.uniform(.027,.072),AGGREGATE,rgb,.004)
+    debris.part('Dry leaves along the toe')
+    for sign in (-1,1):
+        for i in range(47):
+            angle=-pi/2+sign*rng.uniform(.081,.302)
+            # Both ends touch the gravel channel, separate from the grass.
+            leaf(rng.uniform(EDGE_R+.031,DRAIN_R-.034),angle,.062,
+                 rng.uniform(.027,.068),AGGREGATE,rng.choice(((131,88,53),(156,104,61),(93,72,53))),.006)
     debris.part('Loose leaves')
     for i in range(208):
         a=rng.random()*tau;r=rng.uniform(4.,10.88)
@@ -289,6 +302,16 @@ def walk():
         leaf(r,a,lawn_height(r)+.01,rng.uniform(.019,.046),INSET,
              rng.choice([(148,112,68),(176,126,71),(140,114,75)]),.004)
     debris.part('Fine fescue')
+    # Only a few tips reach the edge of the rough aggregate, primarily on
+    # the lower half. They are planted outside the two granite shoulders.
+    for sign in (-1,1):
+        for i in range(57):
+            x=sign*(LANE+rng.uniform(.009,.045))
+            z=-rng.uniform(4.23,10.61)
+            y=lawn_height(sqrt(x*x+z*z))-.01
+            for j in range(3):
+                debris.face([(x,y,z-.01),(x,y,z+.01),(x-sign*rng.uniform(.017,.082),
+                     y+rng.uniform(.025,.081),z+.005*j)],GRASS,(153,156,93),(0,.1,0))
     for i in range(1130):
         a=rng.random()*tau;r=rng.uniform(3.,10.91)
         if abs(r*cos(a))<LANE+.04:continue

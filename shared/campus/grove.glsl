@@ -43,7 +43,13 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
             // waxy evergreen shoots and the cooler, drooping willow skirt.
             summer=mix(summer,vec3(.47,.83,.51)*v,.14*(1.-lift));
             if(family41==2.)summer*=vec3(.88,1.015,.93);
-            if(family41==6.)summer*=vec3(.85,.947,.909);
+            if(family41==6.)summer*=vec3(.722,.877,.868);
+            if(family41==1.)summer*=vec3(.842,.954,.938);
+            if(family41==4.)summer*=vec3(1.138,1.059,.79);
+            if(family41==7.)summer*=vec3(.761,.898,.944);
+            bool redLeaf=family41==3. && origin.x>49. && origin.x<121.
+                         && origin.z>79. && origin.z<89.;
+            if(redLeaf)summer=mix(summer,v*vec3(1.47,.683,.441),.82);
             c=summer*(.84+.14*seed);
             if(era28.y==0.)c=mix(c,vec3(.825,1.226,.534)*v,.26+.31*lift);
             if(era28.y==2.){
@@ -56,7 +62,13 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
                 else if(family41==2. || family41==3.)c=mix(c,ochre*v,.11+.42*turn);
                 else c*=vec3(1.09,.92,.817);
             }
-            if(era28.y==3.)c=mix(c*vec3(.71,.757,.813),vec3(.86,.773,.415)*v,family41<.5?.52:.091);
+            if(era28.y==3.){
+                c=mix(c*vec3(.71,.757,.813),vec3(.86,.773,.415)*v,family41<.5?.52:.091);
+                if(family41==2.&&origin.x< -293.&&origin.z>28.&&origin.z<170.){
+                    float tint=clamp(.54+.24*lift+.27*sin(origin.x+4.*seed),.0,1.);
+                    c=mix(c,v*vec3(1.16,1.077,.521),.52*tint);
+                }
+            }
             c*=mix(vec3(.49,.651,.767),vec3(1.163,1.097,.937),.41*lift+.59*sunFace);
             c+=vec3(.031,.032,.005)*sunFace*sunlit*(.55+seed)*(1.+rim28.w);
             c+=vec3(.038,.026,.002)*sunlit*lift*edge43*shoot43;
@@ -95,6 +107,20 @@ vec3 fauna28(vec3 p,vec3 origin,float specimen){
         p.xz=vec2(p.x*v-p.z*u,p.x*u+p.z*v);
         p+=vec3(10.6*v,.91*sin(a*2.3),10.6*u);
     }else if(specimen==3.){
+        if(abs(origin.z+37.)<1.){
+            // Undo the instance yaw for a common moving centre. Keep
+            // the beaks tangent to the arc and the group in open water.
+            float yaw=origin.x> -187.9?.2:(origin.x> -188.8?.417:.053);
+            float size=origin.x> -187.9?.781:(origin.x> -188.8?.626:.594);
+            float turn=t*.063;
+            vec2 arc=vec2(6.383*cos(turn),2.438*sin(turn));
+            float theta=atan(6.383*sin(turn),2.438*cos(turn))+yaw;
+            float ca=cos(theta),sa=sin(theta);
+            p.xz=vec2(ca*p.x-sa*p.z,sa*p.x+ca*p.z);
+            p.xz+=vec2(arc.x*cos(yaw)-arc.y*sin(yaw),arc.x*sin(yaw)+arc.y*cos(yaw))/size;
+            p.y+=.019*sin(2.131*t+seed);
+            return p;
+        }
         float u=sin(a), v=cos(a);
         p.xz=vec2(p.x*v-p.z*u,p.x*u+p.z*v);
         p+=vec3(.866*v,.018*sin(3.2*t+seed),.866*u);

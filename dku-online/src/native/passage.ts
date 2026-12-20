@@ -29,7 +29,9 @@ export function address(data,o,v,exact){
   if(place)return {place};
   if(!(floor>0&&floor<1600))return null;
   const x=o.x+floor*v.x,z=o.z+floor*v.z;
-  const row=data.banks[Math.round(z)]||[],jet=x>=364&&x<=380&&z>=-4.2&&z<=3.5;
+  const pool=data.sportsPool;
+  const row=data.banks[Math.round(z)]||[];
+  const jet=!!pool&&Math.abs(x-pool.x)<pool.rx-.1&&Math.abs(z-pool.z)<pool.rz-.1;
   if(jet||row.filter(a=>x>=a-.5).length%2)return {water:true,x,z,jet};
   const [u,b,e,q]=data.anchor;
   return {kind:'LANDMARK',scene:'campus',x:u+(x-e)*data.meterScale,y:b+(z-q)*data.meterScale};

@@ -42,7 +42,7 @@ def compile_lanes(data):
     for key,items in data['iris']['campus'].items():
         if key.startswith('canopy') or key in ['bench','planter','posters','lantern','rack','parcel','bicycle','bicycleOchre','bins','vending','bed0','bed1','bed2']:
             for x,_,z,k,_ in items:exclude((x-e)*scale+u,(z-s)*scale+v,2 if key.startswith('canopy') else 3)
-        elif key.startswith('fwBorder') or key in ('fw42Hedge','fw42Green','v38Hedge','fw42Sofa','fw42Light','fwWhiteLamp','fwSeatEdge'):
+        elif key.startswith('fwBorder') or key in ('fw42Hedge','fw42Green','v38Hedge','fw42Sofa','fw42Light','fwWhiteLamp','fw69CollegeLamp','fw69TrackLamp','fwSeatEdge'):
             # Keep turns and bicycle handlebars clear of the ends of clipped beds.
             for x,_,z,k,t in items:
                 for offset in (-.8,0.,.8):
@@ -50,27 +50,17 @@ def compile_lanes(data):
                             (z-k*offset*math.sin(t)-s)*scale+v,2)
     # Stadium axes fitted to the pitch and running oval in plans.tsv.
     # Distance samples share a start line on the west straight, heading north.
-    def lap(radius):
-        curve=math.pi*radius
-        perimeter=156+2*curve
+    from oval69 import guide,INNER,WIDTH
+    def lap(lane):
+        loop,perimeter=guide(INNER+(lane-.5)*WIDTH)
         samples=[]
-        for step in range(400):
-            f=step*perimeter/400
-            if f<39:x,z=-radius,-f
-            elif f<39+curve:
-                a=(f-39)/radius
-                x,z=-radius*math.cos(a),-39-radius*math.sin(a)
-            elif f<117+curve:x,z=radius,f-78-curve
-            elif f<117+2*curve:
-                a=(f-117-curve)/radius
-                x,z=radius*math.cos(a),39+radius*math.sin(a)
-            else:x,z=-radius,perimeter-f
-            a=u+(317.09+x-.017*z-e)*scale
-            b=v+(-140+z+.017*x-s)*scale
-            assert walkable[round(b),round(a)],(radius,step)
+        for index,(x,z) in enumerate(loop):
+            a=u+(x-e)*scale
+            b=v+(z-s)*scale
+            assert walkable[round(b),round(a)],(lane,index)
             samples.append([round(a,4),round(b,4)])
         return samples,perimeter
-    line,_=lap(38.715)
+    line,_=lap(4)
     data['startLine']=dict(id='track',scene='campus',kind='VIEW',x=line[0][0],y=line[0][1],path=line)
     spawn=data['spawn']
     for dx,dz,_,_,_ in data['travel']['platforms']:exclude(spawn['x']+scale*dx,spawn['y']+scale*dz,3)
@@ -90,7 +80,7 @@ def compile_lanes(data):
     for zone,cx,cy,roles in zones:
         for index,role in enumerate(roles):
             if zone=='track' and role=='r':
-                loop,metres=lap([37.77,38.715,41.095][index])
+                loop,metres=lap([2,4,6][index])
                 lanes.append(dict(zone=zone,look=['club:badminton','npc:field_1','npc:sports_1'][index],
                                   role=role,loop=loop,length=round(metres*scale,3),speed=[3.54,3.26,3.7][index],
                                   modes=['mist','gold','neutral','noon']+(['night'] if index==0 else []),

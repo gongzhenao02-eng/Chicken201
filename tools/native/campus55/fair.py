@@ -794,7 +794,10 @@ def metadata(d):
     for no,x,z,nx,nz,half in [(52,121.38,SIDE_Z,1,0,.773),(27,-213.23,-120.16,0,1,1.044)]:
         door=next(p for p in d['doors'] if p['no']==no)
         doors.append(dict(id=door['id'],nx=nx,nz=nz,half=half*k,point=at(x+nx*1.47,z+nz*1.47),**at(x,z)))
-    return dict(clubs=clubs,passages=doors)
+    from . import places
+    # These are the only normally absent solids in this corner of the quad.
+    temporary=solids()+[p for p in places.solids if -37<p[0]<13 and -53<p[1]<-15]
+    return dict(clubs=clubs,passages=doors,temporary=temporary)
 
 
 def front(a,i,h,e):

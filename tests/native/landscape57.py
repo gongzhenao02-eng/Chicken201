@@ -18,7 +18,7 @@ def site(x,z):
 def above(x,z):
     return heights.getpixel((floor(1280+3*x),floor(960+3*z)))
 assert data['vegetation38']['crownCounts']==[len(positions['canopy'+str(i)]) for i in range(7)]
-assert sum(data['vegetation38']['crownCounts'])==catalog['trees']==1782
+assert sum(data['vegetation38']['crownCounts'])==catalog['trees']==1983
 assert catalog['residenceTrees']==5
 for x,z in [(-26,-31),(-31.2,-25),(-20.92,-45),(-201,-113),(118.25,-46.61)]:
     assert site(x,z)[0]>240 and site(x,z)[1]<20,(x,z)

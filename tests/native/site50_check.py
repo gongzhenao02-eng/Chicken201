@@ -50,9 +50,27 @@ anchor=np.array(doors[4]['localAnchor'])
 north=(points('fw49NorthGlass')-anchor)@tangent
 assert north.min()>4.16, north.min()
 hardware=points('fw50Hardware')
-for i,count in ((1,4),(4,6),(5,4)):
-    a=doors[i]['localAnchor']
-    assert (np.linalg.norm(hardware[:,[0,2]]-np.array(a)[[0,2]],axis=1)<4.).sum()>100*count
+# Check the upper and lower corners on each pull, in the plane of
+# its leaf. Fixed panes and the two sliding leaves share the plane
+# but must not acquire a pull through the old rectangular proxy.
+from west_axes import LANDINGS
+from panels52 import BANKS,FRONTS
+for key,i,n,manual in (('west',1,(-1,1/6),1),('lake',4,(1,-.222),2),
+                       ('academic',5,(-1,0),4)):
+    a,b=LANDINGS[i]
+    nx,nz=np.array(n)/np.linalg.norm(n)
+    relative=hardware-[a,0,b]
+    along=relative[:,0]*nz-relative[:,2]*nx
+    depth=relative[:,0]*nx+relative[:,2]*nz
+    span,base,head,_,d,offset=FRONTS[key]
+    low,high=(.634,1.514) if i==5 else (.315,2.181)
+    match=(abs(depth-d-.2525)<.001)&(abs(along-offset)<span/2)
+    pulls=[x+(w-.139 if r=='R' else .139) for r,x,w in BANKS[key].spans(span,offset) if r in 'LR']
+    assert len(pulls)==manual
+    ends=sorted(round(x+side,3) for x in pulls for side in (-.023,.023))
+    for h in (base+low,base+high):
+        actual=np.unique(along[match&(abs(relative[:,1]-h)<.001)].round(4))
+        assert len(actual)==manual*2 and np.allclose(actual,ends,atol=.0012), (key,actual,ends)
 assert len(points('fw49WestFrames'))>1000
 water=points('fw49BlackWater')
 assert abs(water[:,1]-.468).max()<.001

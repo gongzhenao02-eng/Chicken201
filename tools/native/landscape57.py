@@ -58,6 +58,7 @@ def plant(rules,grass,road,ao,roof,water):
         # The terrain pack replaces this entire circular apron. The new
         # west drive and parking area cover grass in the original atlas.
         if (x+237)**2+(z-170.8)**2<14.36**2:return
+        if abs(x+237.)<7.83 and 110.<z<157.5:return
         if -376<x<-333 and -10.45<z<-1.86:return
         if -278<x<-243 and -176.68<z<-145.31:return
         if any((x-u)**2+(z-v)**2<10.24 for u,v in doors):return
@@ -81,15 +82,6 @@ def plant(rules,grass,road,ao,roof,water):
                 t=theta+.242*j+rng.uniform(-.086,.086)
                 d=r+rng.uniform(-.24,.43)
                 scatter(x+cos(t)*d,z+sin(t)*d,family if j%2==0 else 0,rng.uniform(.72,1.12))
-    # Mown centre aisle, narrow bands of sorrel behind the booths.
-    for x in (-32.872,-18.951):
-        for i in range(84):
-            z=-48.84+i*.361
-            scatter(x+.128*sin(i*1.78),z,1 if i%6==0 else 0,rng.uniform(.7,.957))
-    for z in (-49.595,-17.893):
-        for i in range(34):
-            x=-32.81+i*.449
-            if abs(x+26.09)>2.44:scatter(x,z+.129*sin(i),int(i%3==0),rng.uniform(.7,1.))
     for x,z,_,_ in RESIDENCE[2:]:
         for j in range(10):
             scatter(x+1.15*cos(j*.628),z+.89*sin(j*.628),2 if j%4==0 else 0,.902)
@@ -101,9 +93,8 @@ RESIDENCE = [(-213.546-5.781, -122.53+d, 2.41, 7.24) for d in (4.667,9.392)]
 RESIDENCE += [(-191.21+x,-113.,1.5,4.49) for x in (-9.831,-2.891,13.228)]
 
 def contacts(imprint):
-    from campus55 import fair
-    for x,z,rx,rz in fair.solids():
-        imprint(x,z,rx,rz,0.,215,2.44)
+    # Temporary stalls use the same visibility switch as their shadows.
+    # There must be no fixed stall silhouettes in the diffuse contact map.
     for x,z,r,h in RESIDENCE:
         imprint(x,z,.32,.32,0.,253,1.36)
     for z in (-36.96,-42.59):

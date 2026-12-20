@@ -2,7 +2,7 @@ import {Travel} from './travel.mjs';
 type Point={x:number,y:number};
 type Door={id:string,dx:number,dy:number,trigger:Point,width:number,inside:Point,outside:Point,scene:string};
 type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
-type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
+type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[],temporary?:number[][]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
 export class Motion {
   private returnVia:SideExit|null=null;
   pendingSites=false;
@@ -46,7 +46,14 @@ export class Motion {
     // Online prediction must use the same grid as the authoritative server.
     if(!this.fair&&!network&&scene==='campus'){
       const [east,south]=this.world(x,y);
-      if(south>=-50.5&&south<=-17.65&&(Math.abs(east+31.23)<2||Math.abs(east+20.95)<2))return true;
+      if(east>-34&&east<7&&south>-53&&south<-17){
+        // Round each corner just as in campus55.obstacles. Never clear a
+        // corridor through the rest of the scene for a hidden fixture.
+        for(const [a,b,w,h] of this.data.commons55?.temporary??[]){
+          const u=Math.max(0,Math.abs(east-a)-w),v=Math.max(0,Math.abs(south-b)-h);
+          if(u*u+v*v<.83*.83)return true;
+        }
+      }
     }
     const grid=network&&scene==='campus'&&this.terrain?this.terrain.original:this.grids[scene];
     return !!(grid[i>>3]&(1<<(i&7)));

@@ -101,7 +101,7 @@ def surface(S,low):
         quad(s,'3d6f63',q)
     return s
 
-PLANKS=['754f3c','835c4e','775649','795949','907262','87685a','694b3e','987966']
+PLANKS=['724a3a','785447','765147','715249','886c5d','876c5f','663e38','977f71']
 def spar(s,a,b,w,h,colour):
     x,y,z=a;X,Y,Z=b
     k=w*.5/hypot(X-x,Z-z)
@@ -125,28 +125,56 @@ def bridge(S,low):
     rng=random.Random(5127)
     # The centreline, joists and guard rails all sample the same arch.
     # End bearings land on the original boardwalk at either bank.
-    cuts=np.linspace(-BRIDGE,BRIDGE,41 if low else 83)
+    # 5127 at 56–59s, 5128 in profile. There are seven short visible
+    # treads at either end. The fascia stays continuously arched.
+    inner=BRIDGE-STEPS*TREAD
+    cuts=np.linspace(-inner,inner,27 if low else 53)
     for u,w in zip(cuts,cuts[1:]):
-        y,h=flight(u),flight(w)
         def edge(t,z,level):return (t,flight(t)+level,z)
         quad(s,rng.choice(PLANKS),[edge(u,-1.072,0),edge(u,1.072,0),
              edge(w-.005,1.072,0),edge(w-.005,-1.072,0)],1.,True)
+        if not low:
+            for q in (-1,1):s.disk('473126',u+.012,flight(u)+.002,.83*q,.009,.009,n=5)
+    for sign in (-1,1):
+        for j in range(STEPS):
+            # Sample each tread at its centre. At the crown the last
+            # riser is even with the first board of the continuous arch.
+            u=sign*(BRIDGE-TREAD*(j+.5))
+            h=flight(u)
+            d=h-flight(u+sign*TREAD)+.087
+            box(s,'4a3328',u,h-.033-d/2,0,TREAD-.002,d,2.07)
+            for k in (-1,1):
+                box(s,rng.choice(PLANKS),u+k*TREAD*.25,h-.021,0,TREAD*.5-.005,.042,2.144)
+            if not low:
+                box(s,'aa8b79',u+sign*(TREAD*.5-.012),h-.004,0,.017,.009,1.963)
+                for k in (-1,1):
+                    s.disk('553b32',u,h+.002,k*.861,.012,.007,n=6)
+    cuts=np.linspace(-BRIDGE,BRIDGE,33 if low else 65)
+    for u,w in zip(cuts,cuts[1:]):
+        y,h=flight(u),flight(w)
+        # Recessed dark underside closes the reveal between the joists.
+        quad(s,'392821',[(u,y-.102,-1.019),(w,h-.102,-1.019),
+                         (w,h-.102,1.019),(u,y-.102,1.019)],.73,True)
         for q in (-1,1):
-            for dy,width,height,c in ((-.148,.218,.274,'50352b'),(.59,.062,.077,'694033'),(1.01,.115,.081,'895443')):
+            for dy,width,height,c in ((-.148,.218,.274,'452f27'),(.543,.063,.074,'623e31'),(1.019,.105,.073,'654234')):
                 spar(s,(u,y+dy,q*1.012),(w,h+dy,q*1.012),width,height,c)
             if not low:
-                s.disk('473126',u+.012,y+.006,.83*q,.009,.009,n=5)
+                spar(s,(u,y+1.061,q*1.012),(w,h+1.061,q*1.012),.117,.022,'946e54')
+                spar(s,(u,y-.25,q*1.119),(w,h-.25,q*1.119),.016,.041,'3a2a22')
     for i in range(-4,5):
         u=BRIDGE*i/4
         y=flight(u)
         for q in (-1,1):
             v=q*1.012
-            box(s,'603b2e',u,y+.497,v,.144,1.313,.144)
-            box(s,'7d4a39',u,y+1.155,v,.183,.044,.183)
-            if abs(i)>=3:box(s,'45332a',u,y*.5-.141,v*.913,.196,y+.25,.196)
+            box(s,'54372b',u,y+.481,v,.142,1.341,.142)
+            box(s,'694537',u,y+1.155,v,.171,.044,.171)
+            if not low:
+                box(s,'402a22',u,y+.012,v,.182,.225,.182)
+                box(s,'402922',u,y+1.119,v,.157,.02,.157)
+            if abs(i)>=3:box(s,'403128',u,y*.5-.141,v*.913,.192,y+.25,.195)
             if not i%2:
-                for r,dy in ((.087,1.225),(.055,1.334)):
-                    s.blob('6e4032',(u,y+dy,v),(r,r*1.06,r),7 if low else 10,5)
+                for r,dy in ((.084,1.219),(.061,1.328),(.038,1.404)):
+                    s.blob('57392c',(u,y+dy,v),(r,r*1.06,r),7 if low else 10,5)
     for u,w in ((-9.91,-BRIDGE),(BRIDGE,14.16)):
         box(s,'3e3128',(u+w)*.5,DECK-.138,0,w-u,.18,2.09)
         n=round((w-u)/(.365 if low else .155))
@@ -181,29 +209,53 @@ def trail(S,side,begin,end,low):
                               at(w-.023,left+.019,DECK+.002),at(v+.031,left+.046,DECK+.002)])
         if not low:
             t=(w+v)/2
-            h=rng.uniform(-.28,.05)
-            quad(s,'93745f',[at(t-.018,h,DECK+.001),at(t+.018,h,DECK+.001),
-                            at(t+.009,h+.488,DECK+.001),at(t-.015,h+.579,DECK+.001)])
+            h=rng.uniform(-.49,.083)
+            for j in range(rng.randrange(1,4)):
+                k=t+rng.uniform(-.037,.037)
+                w0=rng.uniform(.003,.019)
+                length=rng.uniform(.109,.542)
+                quad(s,'a48b77',[at(k-w0,h,DECK+.001),at(k+w0,h,DECK+.001),
+                            at(k+.003,h+length,DECK+.001),at(k-.005,h+length+.051,DECK+.001)])
+                h-=.079
+            if int(v*6)%7==0:
+                b=side*(.816+.042*sin(7*v))
+                a=at(t-.107,b,DECK+.009);c=at(t+.069,b+.043,DECK+.009)
+                s.reed('66432c',a,c,.005,3)
+                s.reed('806343',at(t-.043,b+.016,DECK+.009),at(t+.012,b-.037,DECK+.01),.004,3)
             for j in range(rng.randrange(1,5)):
                 h=rng.uniform(-.89,.89) if rng.random()<.081 else rng.choice([-.853,.853])+rng.uniform(-.119,.119)
                 leaf(s,rng,path(t,side)+h,DECK+.0025,rng.uniform(v,w))
-    def guard(posts):
-        for x,v in posts:
+    def guard(posts,returns=False):
+        for x,v in (posts[1:-1] if returns else posts):
             box(s,'5f382c',x,.665,v,.128,1.121,.128)
             box(s,'402c26',x,1.194,v,.158,.031,.158)
             box(s,'915b43',x,1.228,v,.171,.047,.171)
         for (x,v),(X,w) in zip(posts,posts[1:]):
             for y in (.417,.79,1.136):
-                spar(s,(x,y,v),(X,y,w),.072,.074,'764332')
+                spar(s,(x,y,v),(X,y,w),.072,.074,'6c4536')
+            if not low:spar(s,(x,1.178,v),(X,1.178,w),.087,.022,'926b54')
     if side>0:
         cuts=np.linspace(5.12,9.02,25)
         for a,b in zip(cuts,cuts[1:]):
             quad(s,rng.choice(PLANKS),[(2.42,DECK,a), (2.42,DECK,b-.005),
                 at(b-.005,-1.06,DECK),at(a,-1.06,DECK)],1.,True)
-        guard([(path(5.12,1)-.993,5.12),(2.48,5.12),(2.48,7.07),(2.48,9.02),(path(9.02,1)-.993,9.02)])
+        guard([(path(5.12,1)-.993,5.12),(2.48,5.12),(2.48,7.07),(2.48,9.02),(path(9.02,1)-.993,9.02)],True)
+        # Solid edge, dark bearing and the two short return ends.
+        for v in (5.131,9.004):
+            inner=path(v,1)-.993
+            box(s,'453229',(2.42+inner)/2,.08,v,inner-2.42,.123,.096)
+        box(s,'473329',2.483,.08,7.07,.133,.138,3.888)
         for i in range(24):
-            def loop(j):return (2.588,.821+.317*sin(pi*j/12),8.361+.317*cos(pi*j/12))
+            def loop(j):return (2.599,.818+.317*sin(pi*j/12),8.361+.317*cos(pi*j/12))
             s.reed('b36441' if i%6==0 else 'e1d6ba',loop(i),loop(i+1),.063,7)
+            if i in (5,7):
+                x,y,z=loop(i)
+                s.reed('9a835e',(x,y,z),(2.475,1.182,z),.012,5)
+            if not low:
+                a,b=loop(i),loop(i+1)
+                def grip(p):return (p[0]+.016,.818+1.24*(p[1]-.818),8.361+1.24*(p[2]-8.361))
+                s.reed('b8a27e',grip(a),grip(b),.008,4)
+                if not i%3:s.reed('b8a27e',a,grip(a),.008,4)
     for a,b in ((begin,-1.081),(1.081,end)):
         guard([at(v,side*.994,0)[::2] for v in np.linspace(a,b,round((b-a)/1.94)+1)])
     for a,b in [(begin,-1.081)]+([(1.081,5.12),(9.02,end)] if side>0 else [(1.081,end)]):
@@ -218,12 +270,15 @@ def trail(S,side,begin,end,low):
                 box(s,'4d3a2f',x,.053,v,.202,.35,.181)
         for v,w in zip(nodes,nodes[1:]):
             for t in (-1.038,1.038):
-                spar(s,at(v,t,.124),at(w,t,.124),.088,.167,'5d3c30')
+                spar(s,at(v,t,.064),at(w,t,.064),.088,.167,'533f30')
             for y,d in ((1.135,.072),(.786,.055),(.419,.055)):
                 spar(s,at(v,-side*.993,y),at(w,-side*.993,y),d,.071,'6b4435')
             if not low:
                 spar(s,at(v,-side*.993,1.178),at(w,-side*.993,1.178),.087,.022,'94654d')
             quad(s,'463224',[at(v,-1.07,.111),at(w,-1.07,.111),at(w,1.07,.111),at(v,1.07,.111)])
+    if side>0:
+        for a,b in zip(cuts,cuts[1:]):
+            quad(s,'433124',[(2.42,.101,a),(2.42,.101,b),at(b,1.066,.101),at(a,1.066,.101)])
     return s
 
 def verge(S,low):
@@ -239,22 +294,40 @@ def verge(S,low):
 def rock(S,low):
     s=S()
     r=random.Random(961)
-    for i in range(4):
-        h=r.uniform(.14,.323)
+    for i in range(3):
+        h=r.uniform(.137,.214)
         k=r.uniform(.197,.351)
-        s.blob(r.choice(['6e665a','817461','645e50','96907c']),(.114*sin(i*3),h*.371,(i-1.5)*.458),
-               (k*1.27,h,k*1.43),7 if low else 11,4 if low else 6,i*2.743,p=.95)
+        s.blob(r.choice(['514639','5e5043','534734','716454']),(.114*sin(i*3),h*.371,(i-1)*.572),
+               (k*1.708,h,k*1.61),7 if low else 11,4 if low else 6,i*2.743,p=.95)
         if not low and i%2:
-            s.blob('69723b',(.114*sin(i*3),h*1.21,(i-1.5)*.458),(k*.69,h*.126,k*.73),6,3,0.)
+            s.blob('69723b',(.114*sin(i*3),h*1.21,(i-1)*.572),(k*.69,h*.126,k*.73),6,3,0.)
     return s
 
 def roots(S,low):
-    from landscape41 import blades
     s=S()
     r=random.Random(611)
     for i in range(6):
         x,z=r.uniform(-.31,.31),(i-2.5)*.351
-        blades(s,r,x,.025,z,7 if low else 24,r.uniform(1.18,2.09))
+        # Each clump has a drooping upper third. Lighter, narrower
+        # blades in the core, with the outer ones close to the bank.
+        for j in range(7 if low else 24):
+            a=j*2.399+x+.67*z
+            h=r.uniform(.201,.576)
+            w=r.uniform(.008,.025) if not low else .033
+            reach=r.uniform(.112,.485)
+            rgb=r.choice(('b2b441','99a636','838734','6e802b','c0ad5e','a39f56'))
+            vs=[];dyes=[];tri=[]
+            for t in ((.0,.637,1.) if low else (.0,.334,.621,.853,1.)):
+                d=reach*t*t
+                k=len(vs)
+                for q in (-1,1):
+                    side=w*(1.-.968*t**3)*q
+                    vs.append((x+cos(a)*d-sin(a)*side,.014+h*(2.932*t-2.16*t*t),
+                               z+sin(a)*d+cos(a)*side))
+                    dyes.append(tone(rgb,.55+.53*t+.067*q))
+                if k:
+                    for face in ((k-2,k-1,k),(k-1,k+1,k)):tri.extend((face,face[::-1]))
+            s.facet(vs,dyes,tri)
         if not low:
             for j in range(4):leaf(s,r,x+r.uniform(-.35,.35),.043,z+r.uniform(-.23,.23))
     return s
@@ -343,11 +416,8 @@ def install(S,objects,add,layout,data):
         for u in (10.03,12.64):
             add('v38Hedge',*world(u,side*1.62),.816,ANGLE+(.014 if u<10 else 0.))
             add('v38Ground',*world(u,side*2.26),1.216,ANGLE)
-    for i in range(10):
-        v=-48.+11.*i
-        if abs(v)<3.:continue
-        add('v38Hedge',*world(12.84,v),.948,ANGLE-pi*.5)
-        add('v38Ground',*world(12.81,v+2.4),1.08,ANGLE-pi*.5)
+    # The low, alternating beds and the side opening are fitted last
+    # to avoid overlap with the other road-edge instances.
     clear_planting(flat,objects)
     data["lakeshore42"]["instances"]={key:len(v) for key,v in flat.items() if key.startswith("fw42")}
     data['vegetation38']['crownCounts']=[len(flat['canopy'+str(i)]) for i in range(7)]

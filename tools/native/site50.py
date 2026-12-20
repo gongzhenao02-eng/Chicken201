@@ -174,7 +174,9 @@ def gardens(S,put):
             s.blob(rng.choice(('908775','776957','554f42','938f79','4d5149')),
                    (x,.106,z),(.052,.041,.082),5,3,rng.random()*6.)
     put('fw50Gravel',s,-114.6,51,52)
-    for i,(x,length) in enumerate(((-313.1,13.17),(-286.76,8.78))):
+    from trellis69 import RUNS as GALLERY,PITCH as MODULE
+    for i,(x,n) in enumerate(GALLERY):
+        length=n*MODULE
         s=S()
         for j,z in enumerate((-60.91,-56.783)):
             hedge(s,(x,z),(x+length,z),.797 if j==0 else .884,1.023 if j==0 else .798,4146+i*2+j)

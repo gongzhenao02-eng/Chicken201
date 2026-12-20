@@ -13,7 +13,7 @@ def install(S,put,flat,data):
     # Remove only the intervening trees, their blanching, support and
     # grass instances. Keep the framing trees along both courtyards.
     for i,slot in enumerate((0,1,3,5,6,7)):
-        flat['fwScoot'+str(i%4)].append([79.86+slot,.034,-37.7,.95,.063*(i%3-1)])
+        flat['fwScoot'+str(i%4)].append([79.86+slot,.039,-42.219,.95,.063*(i%3-1)])
     roots=[]
     for k,rows in flat.items():
         if not k.startswith(('v38','v40','v41','canopy','fw43Root','fwFineTree','fwLime','grass','ginkgo','fwBorder')):continue
@@ -57,12 +57,17 @@ def surfaces(lawn,street,uv):
     rect(-263.52,-115.59,-253.02,-107.42)
     rect(-232.6,-116.61,-229.6,-106.66)
     rect(-288.94,-78.25,-274.41,-62.45)
-    rect(-33.4,-50,-16.2,-17.3,255)
+    # North, central and south greens share a straight edge. The narrow
+    # crosswalks at -13.3 and +26.5 are visible between them in 027/4952.
+    rect(-49.74,-53.7,13.42,66.1)
+    rect(-36.29,-52.03,12.62,-15.36,255)
+    rect(-36.29,-11.14,29.25,24.36,255)
+    rect(-36.29,28.52,12.62,64.38,255)
 
 def footprints():
     from . import fair,places,passage
     return [(118.25,-46.61,.65,.28),(114.15,-36.96,5.24,.41),(114.15,-42.59,5.24,.41),
-            (127.68,-22,2.36,7.92),(119.8,passage.SIDE_Z,.33,1.17),
+            (passage.POOL_X,passage.POOL_Z,2.36,passage.HALF+.024),(119.8,passage.SIDE_Z,.33,1.17),
             (-220.26,-120.67,1.15,.54),(-205,-121.86,1.99,.64),
             (-186,-110.1,4.22,1.29),(-166.78,-109.67,2.43,.71),
             (-284.98,-63.69,1.61,.28),(-279.37,-63.69,1.69,.28),
@@ -76,8 +81,8 @@ def obstacles(mask,x,z):
     mask[(x>120.18)&(x<122)&(z>-26)&(z<-21.8)]=1
     mask[(abs(x-60)<3.17)&(z>-51)&(z<-36.68)]=1
     mask[(abs(x-69.6)<2.81)&(z>-12.08)&(z<-3.71)]=1
-    for lo,hi in ((50.74,57.42),(64,89.96)):
-        mask[(x>lo)&(x<hi)&(z<-36.04)&(z>-39.221)]=0
+    # The new rack is on the planting side of the circulation aisle.
+    # Its posts and supports are stamped with the other walkway features.
     # Ground-level passage is open under the two raised links.
     for u,v in [(-175.42,-117),(-249.87,-117)]:
         mask[(abs(x-u)<4.4)&(abs(z-v)<2.34)]=1

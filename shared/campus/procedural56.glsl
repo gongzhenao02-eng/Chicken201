@@ -14,7 +14,13 @@ float noise56(vec2 p){
 float fbm56(vec2 p){
     float v=0.,a=.53;
     mat2 turn=mat2(vec2(1.67,1.21),vec2(-1.21,1.67));
+    // Keep the same four iterations on every target. On Metal, a dynamic
+    // bound avoids expanding every invocation in the large surface program.
+    #ifdef DKU_DETAIL_OCTAVES
+    for(int i=0;i<DKU_DETAIL_OCTAVES;i++){
+    #else
     for(int i=0;i<4;i++){
+    #endif
         v+=a*noise56(p);
         p=turn*p+vec2(7.13,3.71);
         a*=.47;

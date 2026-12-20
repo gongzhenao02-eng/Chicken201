@@ -10,20 +10,20 @@ from survey_parts52 import Plane, box, quad, tile
 # facades46. Ends are cropped at the returns, stairs and red study bays.
 # 3765/3795/3882 show white round piers under a dark, open slat ceiling.
 WINGS = {
-    'A':(-71.50, 1,((164,194),(224,248))),
+    'A':(-71.50, 1,((160.231,187.663),(190.122,205.051),(224,248))),
     'B':(-136.31,-1,((175,201),(222,252))),
-    'C':(-153.74,1,((177,201),(212,224),(236,260))),
-    'D':(-224.54,-1,((166,198),(224,246))),
-    'E':(-64.62,1,((48,80),(98,129))),
+    'C':(-153.74,1,((177,201),(212,224),(236,263.659))),
+    'D':(-224.385,-1,((158.85,188.681),(234.86,250.38))),
+    'E':(-64.62,1,((44.107,81.923),(92.973,104.989),(107.36,134.921))),
     'F':(-128.40,-1,((42,76),(97,119))),
     'G':(-144.10,1,((48,80),(104,129))),
-    'H':(-214.50,-1,((92,132),)),
+    'H':(-214.50,-1,((97.174,132),)),
 }
 
 def residences(S,put,flat,data):
     # Use a common survey axis for the roof, fascia, underside and columns.
     doors=[d['localAnchor'][::2] for d in data['doors'] if d['active']]
-    trees=[(p[0],p[2]) for i in range(7) for p in flat['canopy'+str(i)]]
+    doors.append((102.071,-63.21))
     for letter,(z,n,spans) in WINGS.items():
         s=S()
         for left,right in spans:
@@ -36,13 +36,31 @@ def residences(S,put,flat,data):
             a(0,4.65,1.92,w,.044,.18,'ebe7db')
             a(0,4.169,.91,w,.102,1.97,'222629')
             for i in range(12):
-                a(0,4.099,.12+i*.153,w,.138,.042,'535757')
+                a(0,4.099,.12+i*.153,w,.138,.042,'323436' if letter=='D' else '535757')
+            if letter=='D' and left<166:
+                a(0,4.188,-1.164,w,.184,2.417,'242728')
+                for i in range(15):a(0,4.049,-.043-.156*i,w,.152,.046,'292c2d')
+                # The exposed end is on the west side, hence positive U.
+                a(w*.5,4.377,.183,.155,.523,4.301,'d2cfc8')
+            if letter in ('A','E'):
+                a(0,4.031,.915,w,.049,2.002,'202426')
+                a(0,3.994,1.844,w,.039,.121,'383c3f')
+                for i in range(max(1,int(w/.713))):
+                    a(-w*.5+.247+.713*i,4.001,.963,.018,.042,1.88,'636565')
             count=round(w/5.85)
             step=w/count
             for j in range(count+1):
                 u=(j-count*.5)*(w-.89)/count
+                # In 3882 the last two piers flank the stepping walk
+                # and line up with those behind them. None in its axis.
+                if letter=='C' and left==236 and j>=count-1:
+                    u=(257.447 if j==count-1 else 262.337)-x
+                if letter=='D' and left<166:
+                    # Coordinate the two columns either side of the
+                    # stepping path with the actual slope and walk mask.
+                    if j==count-1:u=x-165.981
                 cx,_,cz=a.p(u,0,1.437)
-                if min(hypot(cx-p,cz-q) for p,q in doors+trees)<1.31:continue
+                if min(hypot(cx-p,cz-q) for p,q in doors)<1.31:continue
                 s.disk('c8c7c2',cx,2.057,cz,.266,4.112,n=22)
                 for h,r,d,c in [(.079,.285,.158,'969995'),(.164,.274,.014,'5e6260'),
                                 (4.04,.292,.096,'777a74')]:
@@ -107,19 +125,17 @@ def quay(S,put):
         # deeper limestone piers, with the dark ribbon visible behind.
         for j in range(8):
             u=(j-3.5)*pitch
-            a(u,8.04,.793,.13,14.546,.169,'eeeae0')
-            a(u+.065,8.04,.793,.017,14.546,.158,'858b8b')
-            for y in (1.24,4.704,8.251,11.756,15.365):
-                a(u,y,.611,.109,.094,.374,'757977')
+            if k and j==7:break
+            a(u,8.04,1.091,.081,14.546,.043,'ebe9e0')
+            a(u+.044,8.04,1.088,.012,14.546,.034,'86898a')
             if j==7:continue
             for side in (-1,1):
                 v=u+pitch/2+side*(pitch-.631)*.334
                 for h in (7.94,11.41,15.084):
                     a(v,h-.064,.39,1.058,.092,.202,'50565a')
                     a(v,h-.115,.48,1.064,.018,.085,'b7b8b4')
-        for h in (4.704,8.251,11.756,15.365):
-            a(0,h,.782,span,.139,.197,'e5e4dc')
-            a(0,h-.071,.783,span,.022,.159,'767877')
+        a(0,15.365,.782,span,.139,.197,'e5e4dc')
+        a(0,15.292,.783,span,.022,.159,'767877')
         put('fw59Quay'+str(k),s,a.x,z,24)
 
 def install(S,put,flat,data):

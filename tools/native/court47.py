@@ -97,9 +97,11 @@ def walkgrid(mask,x,z):
     mask[(abs(x+149.547)<4.69)&(z>150.47)&(z<160.97)]=1
     mask[(abs(x+145.65)<1.66)&(abs(z-153.)<.57)]=1
     mask[(abs(z+20.064)<1.58)&(x>381.39)&(x<387.51)]=1
-    # Visible below-grade approach, no playable basement.
-    mask[(x>367.6)&(x<381.35)&(abs(z+49.58)<2.51)]=0
-    mask[(abs(x-339.409)<1.81)&(z> -8.9)&(z< -4.3)]=1
+    from hall69 import SOUTH as hall
+    mask[(abs(x-hall)<1.81)&(z> -8.9)&(z< -4.3)]=1
+    # 4980, 4983. Round pier at the corner and the south colonnade.
+    for a in [-140.63]+[-137.1+i*7.96 for i in range(10)]:
+        mask[(x-a)**2+(z-150.309)**2<.54**2]=0
     for a,b,w,d in [(-157.89,157.38,1.29,.51),(-155.74,154.53,.57,3.76),
                     (-143.32,154.55,.41,1.83),(-137.93,153.45,1.54,.694),
                     (-116.1,15.7,1.31,1.31),(-116.1,27.72,1.31,1.31),
@@ -115,18 +117,22 @@ def walkgrid(mask,x,z):
     # Cut only through the original planter, with a lateral exit at the head.
     for x0 in (-87.05,-85.941,-84.13):
         mask[(abs(x-x0)<.46)&(abs(z-77.16)<.82)]=0
+    # The cut-through is at the head of the two separate planted beds.
+    mask[(x> -79.69)&(x< -77.62)&(z>74.52)&(z<79.14)]=0
     mask[(abs(x-RAMP_X)<.74)&(z>73)&(z<81.43)]=1
     mask[(x>RAMP_X-.64)&(x<-78.64)&(z>73)&(z<74.45)]=1
     mask[(abs(abs(x-RAMP_X)-.91)<.244)&(z>74.56)&(z<80.98)]=0
 
 def level(x,z):
     if abs(x-RAMP_X)<=1 and 72.75<=z<=81:return ramp_level(z)
+    if -79.61<x<-77.74 and 74.55<z<=79.05:return None
     if RAMP_X<x<-79.1 and 72.75<=z<=75.36:return DECK
     # D07 and 3691. Only the inset entry mats stand above the flush paving.
     if abs(x-179.28)<2.605 and -9.05<z< -7.38:return .017
     if abs(x+149.547)<=5.96 and 149.38<=z<=157.47:
         return .68 if z<154.77 else max(.045,.68-.106*(1+int((z-154.77)/.45)))
-    if abs(x-339.409)<2.705 and -9.83<z< -7.73:return .017
+    from hall69 import SOUTH as hall
+    if abs(x-hall)<2.705 and -9.83<z< -7.73:return .017
     if -73.47<=x<=OUT and -33.2<=z<=SIDE:return DECK
     if OUT<x<=OUT+5.6 and -31.66<z<START:
         if z<-26.61:return DECK-.60*(x-OUT)/5.6
@@ -217,7 +223,7 @@ def flight(s,x,z,wide,depth,south=False):
     for i in range(4):
         v=depth*(i+.5)
         top=DECK-(i+1)*.15
-        width=wide+(.32 if south else .035)*i
+        width=wide+(.106 if south else .035)*i
         centre=0. if south else -.0175*i
         rect(centre,top/2,v,width,top,depth-.004,'aba99f')
         rect(centre,top-.021,v,width+.021,.044,depth+.013,STONE)
@@ -342,8 +348,11 @@ def lobby(s):
 def south(s):
     box(s,'aca99c',-74.16,.302,73.24,10.89,.601,4.245)
     tile(s,'d3cdbb',-74.16,DECK,73.24,10.89,4.245)
-    for i in range(10):tile(s,'8d897f',-78.83+i*1.04,.643,73.24,.015,4.24)
-    flight(s,-74.16,75.36,10.89,.70,True)
+    for i in range(10):
+        tile(s,'8d897f',-78.83+i*1.04,.643,73.24,.015,4.24)
+    # IMG_4963–65. Fix the edge by the water, stop before the
+    # planted return on the stair side of the accessible route.
+    flight(s,-73.226,75.36,8.982,.70,True)
     doors(s,SOUTH,71.678,4.26,4.612,'southAB',True)
     for i in [-1,1]:
         u=SOUTH+i*2.646
@@ -386,19 +395,7 @@ def south(s):
         box(s,IRON,x,5.82,72.443,.03,6.45,.096)
     for y in (4.95,7.05):
         box(s,IRON,-81.28,y,72.433,.561,.047,.04)
-    # The low wall ends before the return. The original planting block
-    # obstructed the entire slope; leave a narrow strip beside the handrail.
-    for z,length in [(73.59,2.14),(76.13,2.81)]:
-        box(s,'b6b1a6',-82.35,.315,z,1.72,.607,length)
-        for j in range(4):
-            for q in (-1,1):
-                box(s,'88867f',-82.35+q*.861,.151*(j+1),z,.009,.011,length)
-                box(s,'88867f',-82.35,.151*(j+1),z+q*length/2,1.72,.011,.009)
-                box(s,'93928c',-82.35+q*(.314-.147*(j%2)),.075+j*.151,z+length/2,.012,.145,.009)
-        tile(s,'625d46',-82.35,.624,z,1.59,length-.134)
-        for q in (-1,1):
-            box(s,'ccc9b9',-82.35+q*.821,.641,z,.106,.103,length)
-            box(s,'ccc9b9',-82.35,.641,z+q*(length-.097)/2,1.61,.103,.097)
+    # The two planted shoulders are built together in quadrangle69.
     box(s,'bcb7aa',RAMP_X,.315,73.625,1.788,.623,1.75)
     tile(s,'d3cdbb',RAMP_X,DECK,73.625,1.788,1.75)
     x0,x1=RAMP_X-.894,RAMP_X+.894
@@ -458,6 +455,10 @@ def install(S,objects,add,layout,data):
     data['court47']=dict(retire=RETIRED,level=WATER,edge=OUT,span=[START,END],
                          portalZ=[NORTH,ISLAND],returnX=SOUTH)
     def put(key,part,x,z,profile=24):
+        # Reusing the same palette key for two different meshes silently
+        # places the last mesh at every earlier anchor with that name.
+        if key.removeprefix('far').startswith('fw69') and key in objects:
+            raise ValueError('Duplicate exterior mesh '+key)
         # Vertices are authored in station coordinates. Localize each
         # culling sphere before exporting to the shared instance buffer.
         shade=part.shade
@@ -505,6 +506,25 @@ def install(S,objects,add,layout,data):
     public67.install(S,put)
     import innovation65
     innovation65.install(S,put)
+    import quadrangle69
+    quadrangle69.install(S,put,flat)
+    import study69
+    study69.install(S,put,flat)
+    import north69
+    north69.install(S,put,flat)
+    from lakeside69 import wing
+    wing(S,put,flat)
+    from west69 import garden
+    garden(S,put,flat)
+    from basin69 import north_trees,bank_plots
+    north_trees(flat)
+    bank_plots(S,put)
+    from meridian69 import layout as meridian_layout
+    meridian_layout(flat)
+    import brook69
+    brook69.install(S,put,flat)
+    from westcourt69 import sides
+    sides(S,put,flat)
     data["site50"]["verges"]["wash"]=len(flat["fw50Wash"])
     data["vegetation38"]["crownCounts"]=[len(flat["canopy"+str(i)]) for i in range(7)]
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)

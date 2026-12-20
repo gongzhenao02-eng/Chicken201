@@ -20,7 +20,7 @@ survey=d['lakeshore42']
 assert survey['instances']=={k:len(v) for k,v in props.items() if k.startswith('fw42')}
 assert len(props['fw42Lakeshore'])==len(props['fw42Innovation'])==1
 assert len(props['fw42Trellis'])==len(props['fw42Beam'])+2
-assert len(props["fw42Sofa"])==11 and len(props['fw42Lock'])==16
+assert len(props["fw42Sofa"])==8 and len(props["fw55Dock"])==1 and len(props['fw42Lock'])==16
 assert all(not (-234<x<-176 and 42<z<54) for x,y,z,*_ in props['fwPath255'])
 assert d['vegetation38']['crownCounts']==[len(props['canopy'+str(k)])for k in range(7)]
 raw=(out/'iris.bin').read_bytes()

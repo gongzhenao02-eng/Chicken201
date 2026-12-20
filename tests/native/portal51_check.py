@@ -18,7 +18,7 @@ assert len(registry)==66 and len(data['exteriorPortals46'])==20
 assert set(profiles)==set(BANKS)
 # Positions are in left-to-right order viewed from outside.
 for key,sequence in {
-    'academic':'FRLFRLF','pool':'FRL','west':'FFSSRL','lake':'FFSSFFRL',
+    'academic':'FRLFRLF','pool':'FRL','west':'FFSSFR','lake':'FFSSFFRL',
     'eastAB':'RLFRL','island':'RL','southAB':'RLRL','gym':'FRLF',
     'court':'FRLRLF','ibS':'FRFSSSSFLF','ibN':'FRFSSSSFLF',
     'passage':'RL','red':'RL','corner':'FRLF','dorm':'RL',
@@ -122,7 +122,12 @@ check_pulls('fw51Sport',(239.84,-46.313),(0,-1),'court',6.088,.322,2.987,.512)
 assert len(mesh('fw51Rear'))>300
 rear=mesh("fw51Rear")
 assert len(rear[(rear[:,0]>378.26)&(rear[:,1]<.20)&(rear[:,1]>.09)])>=12
-assert len(layout['fwScreenAccess'])==1 and len(layout['fwScreen'])==5
+assert sorted(v[2] for v in layout['fwScreenAccess'])==[-126.5,-109.5]
+assert len(layout['fwScreen'])==4 and not any(p[2]==-170.5 for p in layout['fwScreenAccess'])
+assert set(round(z,1) for _,_,z,*_ in layout['fwScreen']+layout['fwScreenAccess'])=={
+    -187.5,-170.5,-153.5,-126.5,-109.5,-92.5}
+for z in (-126.5,-109.5):
+    assert len(rear[(abs(rear[:,2]-z)<4.26)&(rear[:,0]>378.26)])>170
 outer=glb(root/'app/campus.bin')
 for group,(x,z,angle,w) in CANTILEVERS.items():
     suffix='ABCDEFGH'.index(group[-1])

@@ -54,8 +54,6 @@ def academic(S,put,flat):
                        ('fwScoot3',-84.13,.136)):
         flat[key].append([x,.055,77.16,.927,turn])
     hedge(s,(-91.1,74.95),(-83.34,74.95),.98,.771,4964)
-    hedge(s,(-82.35,72.72),(-82.35,74.5),1.443,1.07,4963)
-    hedge(s,(-82.35,74.91),(-82.35,77.33),1.443,1.105,4965)
     put('fw63South',s,-77,76,28)
     from frontage66 import masonry
     s=S()
@@ -125,11 +123,15 @@ def public(S,put):
         s=S()
         a=Plane(s,x,z,nx,nz)
         if i==0:
-            surround(a,0,.061,10.287,6.463,.519,2.179,'c6c9c5')
+            surround(a,0,.061,10.287,5.97,.316,1.766,'b7bcb8')
+            # A recessed fixed light to either side of two operable pairs.
+            for q in (-1,1):
+                curtain(a,q*3.674,.524,2.724,2,[.143,3.162,5.87],'838986')
+            curtain(a,0,.453,4.619,4,[4.332,5.87],'787e7d')
             glass(a,'twoPairs',4.589,.133,2.927,4.316,.683)
         if i in (0,1):
-            a(0,3.576,1.161,9.261,.131,2.164,'b6bbba')
-            for j in (-1,1):a(j*4.507,1.792,2.161,.087,3.529,.087,'888f8e')
+            a(0,3.339 if i else 3.364,.968,8.284,.103,1.814,'b6bbba')
+            for j in (-1,1):a(j*4.026,1.708,1.827,.065,3.302,.109,'787c7c')
         # 326–328. The upper curtain wall steps back from the podium.
         # Its horizontal caps follow the reading floors, not the entrance.
         a(0,8.81,1.102,w,.163,2.786,'838d90')
@@ -149,32 +151,21 @@ def public(S,put):
                 hedge(s,(85+u-5,79.147),(85+u+5,79.147),1.08,.754,222+u)
         if i==3:
             for u in (-21,-8,6,21):
-                a(u,.176,2.818,5.821,.355,.586,'aca89e')
-                for j in range(5):a(u,.396,2.607+j*.105,5.795,.064,.096,'997051')
+                a(u,.213,2.818,5.821,.372,.586,'625d54')
+                for j in range(5):a(u,.424,2.607+j*.105,5.795,.052,.096,'6b4631')
         put('fw63Library'+str(i),s,x,z,38)
-    s=S()
-    a=Plane(s,208.83,52.78,-1,0)
-    surround(a,0,0,7.314,8.581,.572,2.384)
-    for j in range(-12,13):
-        u=j*1.991
-        # Long uprights, suspended high bank and recessed lower wing.
-        if j==5:continue
-        base=8.85 if -4<=j<=4 else .064
-        high,depth=(16.64,1.84) if j>4 else (24.477,2.791)
-        a(u,(base+high)/2,depth/2,.229,high-base,depth,'d3d2cb')
-        a(u+.099,(base+high)/2,depth,.031,high-base,.021,'91989a')
-    a(0,8.84,1.417,16.181,.192,2.824,'c8c9c6')
-    a(17.92,16.652,.977,12.213,.212,1.921,'c8c9c6')
-    put('fw63Admin',s,a.x,a.z,38)
+    # The administration recess shares the actual blades in study69.
     s=S()
     a=Plane(s,26.096,-185.114,1,-.043)
-    for q in (-1,1):a(q*1.263,1.832,.671,.476,3.591,1.212,'214583')
-    a(0,3.573,.72,2.967,.289,1.236,'28487c')
-    joints(a,-5.263,.174,.667,7.423,4.636,.714,'d1cab8',8,5)
-    for j in range(14):a(-5.768,1.663+.137*j,.752,3.417,.066,.203,'657070')
-    a=Plane(s,26.622,-172.896,1,-.043)
-    a(0,4.391,1.179,12.24,.783,3.77,'d9d6ca')
-    for j in range(14):a((j-6.5)*.843,4.38,3.071,.019,.785,.041,'a29e8e')
+    # 4023: only the left return is blue. Stone panels turn in on
+    # the other side, and the head above the small canopy is pale.
+    for u,w in ((-2.327,1.426),(2.094,2.126)):
+        joints(a,u,.087,.976,w,3.145,.766,'d5d0c5',6,2)
+    joints(a,0,3.156,.976,6.314,3.839,.807,'d5d0c5',7,5)
+    a(-1.328,1.589,.705,.674,2.963,.578,'233d83')
+    a(-1.064,1.608,.47,.172,2.935,.822,'1f3371')
+    a(-1.328,1.589,1.012,.638,2.963,.044,'2543a3')
+    a(-1.638,1.589,.853,.056,2.967,.346,'233b91')
     put('fw63Service',s,27,-178,28)
     s=S()
     from wayfinding67 import junction
@@ -183,15 +174,9 @@ def public(S,put):
     for i in range(4):
         s=S()
         x=151+31*i
-        hedge(s,(x-15.5,-241.074),(x+15.5,-241.074),1.133,1.381,i+3757)
-        box(s,'b4b2aa',x,.067,-240.296,31,.133,.303)
-        for j in range(16):
-            tile(s,'454947',x+(j-8)*1.927,.136,-240.299,.047,.253)
-        for j in range(5):
-            tile(s,'323837',x+j*.09,.142,-240.296,.061,.246)
-        tile(s,'bbbcb4',x,.02,-228.43,30.98,1.951)
-        # No evenly spaced light poles on the building-side footpath.
-        put('fw63Ring'+str(i),s,x,-236,28)
+        from north69 import outer_hedge
+        outer_hedge(s,x,i)
+        put('fw63Ring'+str(i),s,x,-236,51)
 
 def install(S,put,flat):
     academic(S,put,flat)

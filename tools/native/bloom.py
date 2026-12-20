@@ -133,6 +133,9 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
     wood=['685343','615244','705543','716044','8b806d','6b5742','765343'][seed]
     trunk=[(-.09,.38,.35,0,0),(.21,.237,.227,0,0),(1.48,.161,.18,.02,-.03),
            (2.21,.132,.146,lean*.46,.076),(3.33,.082,.096,-lean,.18),(4.41,.021,.04,.04,0)]
+    if seed==2:
+        trunk=[trunk[0],trunk[1],(1.08,.137,.128,.016,-.018),
+               (1.841,.084,.09,.1,.056),(2.56,.051,.049,.29,.17),(3.76,.023,.024,.44,.25)]
     s.skin('a',wood,[trunk[0],trunk[2],trunk[4]] if ridge else trunk,3 if ridge else (5 if low else 10))
     if not low:
         bark=('584335','957556') if seed!=4 else ('a79a81','6f6758','c2b89e','817866')
@@ -158,9 +161,10 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
                 u=a+j*1.0472
                 s.leaf(('33583c','487246','638b4b','8eaa62')[(i+j)%4],
                        (x,.018,z),u,.22+.11*sin(a+u),.175+.104*cos(3*a-u),.044)
-    broad=(1.035,1.08,.97,.77,1.073,.747,.66)[seed]
-    lobes=(15,12,11,12,11,17,15)[seed]
-    leaf_scale=(.72,.58,.66,.52,.64,.43,.35)[seed]
+    broad=(1.13,1.17,.94,.80,1.12,.78,.77)[seed]
+    lobes=(16,14,11,13,13,15,17)[seed]
+    leaf_scale=(.42,.36,.349,.36,.49,.337,.28)[seed]
+    from branch69 import broad_fork,underside
     for i in range(lobes):
         h=i/(lobes-1)
         u=i*2.4+seed*.83+form.uniform(-.14,.14)
@@ -171,8 +175,18 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
         depth=r*(.693 if seed!=1 else .735)*(.959+.081*cos(u*1.71))
         # Keep the same scaffold at all distances. Height, branching angle
         # and mass distribution distinguish the avenues even in silhouette.
-        if seed==3:  # upright ginkgo, high shoulders
-            reach*=.55+1.14*h
+        if seed==2:
+            # Low fork with a spread of stems, wider than its height.
+            y=2.26+1.5*h+.189*sin(4*u)
+            reach*=1.21-.13*h
+            depth*=.84
+        elif seed==5:
+            # Compact, dark evergreen accent in a low planting strip.
+            y=1.918+1.84*h+.13*sin(u)
+            reach*=.85
+            depth*=1.176
+        elif seed==3:  # upright ginkgo, high shoulders
+            reach*=.532+.986*h
             y+=.30*h
             depth*=1.26
         elif seed==6:  # taper from a wide skirt to one spire
@@ -185,14 +199,21 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
             y+=.14-.27*(1.-h)*abs(sin(u))
             depth*=1.04+.16*(1.-h)
         elif seed==4:  # the plane-tree alleys need headroom
-            y+=.29*(1-h)
+            y+=.39*(1-h)+.186*sin(2.*u+.38)
             reach*=.91+.21*sin(u+1.56)
         elif seed==0:
-            y+=.16*cos(3*u)+.12
-            reach*=.96+.13*cos(u-.38)
+            # Outer branches spread just above the first fork. The
+            # upper clusters form a domed crown with no narrow leader.
+            reach*=.93+.49*sin(h*pi)-.161*h
+            depth*=1.147
+            y+=.17*cos(3*u)+.277-.304*h
+            reach*=.983+.102*cos(u-.38)
         x,z=reach*cos(u),reach*sin(u)
-        if not ridge and (i<(4 if skyline else 7) or not low):
-            s.skin('a',wood,[(1.47+h*1.29,.106,.115,lean*.76,.02),
+        if not skyline and seed in (0,5):
+            broad_fork(s,trunk,(x,y,z),u,h,i,wood,low)
+        elif not ridge and (i<(4 if skyline else 7) or not low):
+            base=(1.028,.089,.081,.016,-.018) if seed==2 else (1.44+h*1.24,.098,.102,lean*.56,.017)
+            s.skin('a',wood,[base,
                     (y-.42,.067,.063,x*.53-.08*sin(u),z*.56+.08*cos(u)),
                     (y,.031,.028,x,z)],3 if low else 5)
             if not low and i<7:
@@ -210,16 +231,20 @@ def crown(seed,low,flowers=False,skyline=False,ridge=False):
             waterside.outline(s,x,y,z,r,depth,u,colors,j,seed,i,ridge)
             continue
         waterside.fronds(s,x,y,z,r,depth,u,colors,j,low,seed,i)
-        s.bough((x,y,z),r*.39,depth*.425,colors[0],colors[j],colors[j+2],u,low)
+        core=(.365,.424,.473,.467,.438,.391,.528)[seed]
+        if seed in (0,5):
+            underside(s,x,y,z,r,depth,u,colors,j,low,i)
+            if low:core+=.069
+        s.bough((x,y+depth*.104,z),r*core,depth*(core-.063),colors[0],colors[j],colors[j+2],u,low)
         if low:
             if i%2==0:
-                s.leaf(colors[j+2],(x+.75*r*cos(u),y,z+.68*r*sin(u)),u,.337,-.152,.18,.06)
+                s.leaf(colors[j+2],(x+.75*r*cos(u),y,z+.68*r*sin(u)),u,.223,-.142,.084,.032)
             continue
         for side in (-1,1):
             a=u+side*.81
             s.bough((x+.407*r*cos(a),y+depth*.21,z+.412*r*sin(a)),r*.298,depth*.269,
                     colors[j-1],colors[j+1],colors[j+2],a,True)
-        leaf_count=(12,9,10,11,10,15,12)[seed]
+        leaf_count=(10,8,8,8,10,12,9)[seed]
         for k in range(leaf_count):
             a=u+2.4*k
             b=a+rnd.uniform(-.6,.6)
@@ -518,7 +543,8 @@ def make(path,source,data):
             add('bed'+str(rnd.randrange(3)),px,pz,.968,yaw,.384)
         fixture={'BICYCLE':'bicycle','RACK':'rack','PARCEL_SHELF':'parcel','BIN_PAIR':'bins','NOTICE':'posters','REEDS':'rushes'}.get(kind)
         if fixture:add(fixture,px,pz,1.,yaw)
-        if kind=='BENCH':add('bench',px,pz,1,yaw)
+        # 4983 and 4988 show uninterrupted paving beside the south lawn.
+        if kind=='BENCH' and not (-131<px<-128 and 157<pz<159):add('bench',px,pz,1,yaw)
         if kind in ('PATHLIGHT','STREETLIGHT'):add('lantern',px,pz,.91)
     # Lamp posts and portals use the old coordinates. The collision source
     # and every door trigger are intentionally left untouched.
@@ -543,11 +569,14 @@ def make(path,source,data):
             if room=='library' or item['kind']=='SEAT':
                 for side in [-1,1]:add('shelf',a+side*1.65,b-2.69,.977,room=room)
             else:add('pennant',a-2.187,b-1.645,.77,room=room)
-    # Twelve low observation inlays connect environment art to actual content.
-    # They are flush with the floor and therefore do not invent new collision.
+    # Keep observation inlays flush with the floor.
     for i,item in enumerate(data.get('moments',{}).values()):
         a=east+(item['x']-u)/k
         b=south+(item['y']-v)/k
+        if item['id']=='moment:water-pavilion-frame':
+            # The observation remains interactive. No raised disc beside
+            # the low rail in the bridge photographs.
+            continue
         add('memory',a,b,.88,TAU*i/12,y=.012)
     for _ in range(16):rnd.random()
     for j,door in enumerate(data['doors']):
@@ -646,10 +675,12 @@ def make(path,source,data):
         xyz,col,faces=mesh.shade()
         if hasattr(mesh,'fans'):
             xyz,col,faces,uv=waterside.inject_fans(mesh,xyz,col,faces)
-        if hasattr(mesh,'tree_family'):
+        # Flexible leaves follow many different roots in a planter.
+        # Tapering the batch would pull them toward the group origin.
+        if hasattr(mesh,'tree_family') and not name.startswith('v41Growth57'):
             tree_profile(xyz,mesh.tree_family)
-        elif name in ('bare','farbare','ridgebare'):
-            tree_profile(xyz,4)
+        elif name.startswith(('bare','farbare','ridgebare')):
+            tree_profile(xyz,int(name[-1]) if name[-1].isdigit() else 4)
         assert len(xyz)<65536
         attrs=dict(POSITION=vec(xyz,'VEC3',5126,'<f4',True),COLOR_0=vec(np.round(255*np.c_[col,np.ones(len(col))]),'VEC4',5121,'u1'))
         if hasattr(mesh,'fans'):attrs['TEXCOORD_0']=vec(uv,'VEC2',5126,'<f4')

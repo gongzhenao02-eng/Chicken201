@@ -252,13 +252,10 @@ def install(S,objects,add,layout,data):
             occupied.add(key)
             braced+=1
 
-    # Seasonal ground cues are sparse and tied to the matching species.
-    # The clients reveal these only in autumn or spring respectively.
-    for i,row in enumerate(flat['canopy3']):
-        if i%4==0:add('ginkgo',row[0],row[2],min(1.18,row[3]*.68),row[4],row[1]+.012)
-    for row in flat['canopy2']:
-        add('petals',row[0],row[2],min(1.05,row[3]*.61),row[4],row[1]+.012)
-
+    # Build the seasonal ground cues from the final approved roots after
+    # the last placement pass in clearance67.
+    flat['petals']=[]
+    flat['ginkgo']=[]
     data['vegetation38']={
         'state':'December survey structure with season-responsive foliage',
         'speciesFamilies':[
@@ -272,7 +269,7 @@ def install(S,objects,add,layout,data):
         ],
         'crownCounts':counts,
         'newBracedTrees':braced,
-        'finishPass':{'azaleaBorders':6,'wetlandClumps':6,'speciesGroundCues':len(flat['canopy3'])//4+len(flat['canopy2'])},
+        'finishPass':{},
         'evidence':[
             ['sports and residence roads','IMG_3579, IMG_3652, IMG_3735, IMG_3943'],
             ['academic courts','IMG_4954–IMG_4975'],

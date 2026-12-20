@@ -146,7 +146,7 @@ def cone(s,r,j,u):
 def sections(r):
     # Metered stops without painted strokes across branching intersections.
     return [(r.at(x,z),b)for x,z,b in [
-        (-330,3,7.83),(-331,-6,4.74),(-332,-21,4.7),(-344,-59,3.46),(-247,-154,3.46),
+        (-330,3,7.83),(-331,-6,6.05),(-332,-21,4.7),(-344,-59,3.46),(-247,-154,3.46),
         (-126,-156,4.63),(-51,-158,5.48),(-49,-189,4.1),(32,-233,3.94),
         (148,-233,5.48),(267,-233,4.38),(363,-229,5.98),(390,-54,4.39),
         (390,0,6.61),(390,88,3.86),(256,168,4.76),(200,158,5.25),
@@ -157,7 +157,7 @@ def road_mesh(S,put,r):
     crosses=[r.at(x,z) for x,z in [(-333,-30),(-128,-155),(-49,-169),(148,-233),(351,-233),
                       (390,-56),(390,9),(209,158),(122,158),(-49,176),(-149,175)]]
     slows=[r.at(x,z) for x,z in [(-335,-44),(-195,-155),(88,-233),(390,-121),(287,169),(17,177),(-92,175)]]
-    roundels=[r.at(*p) for p in [(-328,23),(-91,-156),(190,-233),(390,-93),(324,170),(-10,177)]]
+    roundels=[r.at(*p) for p in [(-328,23),(-91,-156),(390,-93),(324,170),(-10,177)]]
     arrows=[r.at(*p) for p in [(-349,-72),(-77,-157),(329,-233),(390,-163),(230,158),(-119,175)]]
     start=0.;n=math.ceil(r.length/1.26)
     distance=r.length/n
@@ -179,7 +179,11 @@ def road_mesh(S,put,r):
                 if sign==1 and -276.3<r.pt(m,0,0)[0]<-245.7 and r.pt(m,0,0)[2]<-150:continue
                 def hem(col,inner,outer,y,Y=None,e=0.):
                     ribbon(s,r,col,t+e,T-e,sign*(w+inner),sign*(w+outer),sign*(W+inner),sign*(W+outer),y,Y)
-                hem('88877d',-.171,.003,.065)
+                north=137.<r.frame(m)[0]<269. and r.frame(m)[1]<-232.
+                if north:
+                    hem('7f807e',-.372,-.348,.068)
+                    hem('b4b2a6',-.348,-.008,.069,.065,.005)
+                else:hem('88877d',-.171,.003,.065)
                 # Drop the upstand across the zebra crossing. Keep the
                 # bevel at both ends, never a kerb through the crossing.
                 if min(abs(m-c) for c in crosses)<1.87:
@@ -190,9 +194,16 @@ def road_mesh(S,put,r):
                 hem('d5d2c4',.006,.029,.169,.186,.009)
                 hem(CURB,.029,.207,.186,None,.009)
                 hem('797671',.207,.212,.186,.006)
-                if 755<m<1100 or 1640<m<1753:
+                if not north and (755<m<1100 or 1640<m<1753):
                     hem(PORCELAIN,-.341,-.247,INK)
             if i%16==8:gully(s,r,m,(w-.204)*(-1 if i%32==8 else 1))
+        drain=r.at(221.836,-233.14)
+        if start<=drain<end:
+            v=-r.width(drain)+.188
+            gully(s,r,drain,v)
+            for sign in (-1,1):
+                mark(s,r,'a3987c',drain+.546*sign,.36,v-.139,v+.142,.071)
+                mark(s,r,'b2ab90',drain+.987*sign,.518,v-.118,v+.144,.071)
         for i in range(math.ceil(start/6.75),math.ceil(end/6.75)):
             j=i*6.75
             if j<3 or j>r.length-3 or any(abs(j-x)<h+1.64 for x,h in cuts):continue

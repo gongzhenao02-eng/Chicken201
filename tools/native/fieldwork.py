@@ -14,10 +14,11 @@ BANKS=(-187.5,-170.5,-153.5,-126.5,-109.5,-92.5)
 # Three connected bays on each side of the players' tunnel (IMG_3626).
 SHELTER_GROUPS=((-185.,),(-169.,),(-156.,),(-124.,),(-114.,),(-97.,-90.86))
 SHELTERS=tuple(z for group in SHELTER_GROUPS for z in group)
-MASTS=((278,-205),(351,-211),(276,-75),(360,-74))
+from oval69 import WEST_MAST,EAST_MAST
+MASTS=((278,-205),(351,-211),WEST_MAST,EAST_MAST)
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
-PAINT=('11387d','185243','76a264','76a264','185243','11387d')
+PAINT=('0c3281','1e5e48','659e56','659e56','1e5e48','0c3281')
 # High-contrast white seats on the six coloured blocks. Top row first.
 MONO={
     'D':('11110','10001','10001','10001','10001','10001','11110'),
@@ -65,6 +66,8 @@ def bake():
     # footprints before applying the current entrance and planter masks.
     for a,c in ((215.,-196.),(84.,-92.7)):
         mask[(abs(x-a)<=2.55)&(abs(z-c)<=.81)]=1
+    # 4988. The removed seat lay on the hardscape east of the approach.
+    mask[(abs(x+129.454)<=1.34)&(abs(z-157.995)<=.733)]=1
     # Seats are solid. The roof across the central opening is high enough to walk under.
     dead=(x>=363.6)&(x<=378.8)&(abs(z+140)>=4.7)&(abs(z+140)<56.4)
     for a,c in MASTS:
@@ -107,6 +110,24 @@ def bake():
     innovation65.obstacles(mask,x,z)
     import survey68
     survey68.obstacles(mask,x,z)
+    import study69
+    study69.blocks(mask,x,z)
+    import north69
+    north69.blocks(mask,x,z)
+    import community69
+    community69.blocks(mask,x,z)
+    import northwalk69
+    northwalk69.obstacles(mask,x,z)
+    northwalk69.solids(mask,x,z)
+    import courtyard69
+    courtyard69.blocks(mask,x,z)
+    import trackgarden69
+    trackgarden69.blocks(mask,x,z)
+    # The four lost stamps at the C walk and the shifted post in front
+    # of B do not belong to the same row. Preserve solid pole bases.
+    for cx,cz in survey37.POLES:
+        if -180<cz<-72 and cx>264:
+            mask[(x-cx)**2+(z-cz)**2<.443**2]=0
     mask[(x>365.18)&(x<378.07)&(abs(z+140.)<=3.03)]=1
     assert mask[(x>357)&(x<381)&(abs(z+142.5)<.45)].all()
     # IMG_3619. Solid raised planters leave an open passage to the
@@ -131,12 +152,17 @@ def bake():
     mask[(x>173.2)&(x<194)&(z> -5.45)&(z<=-1.95)]=1
     mask[(abs(x-179.28)<2.22)&(z> -9.25)&(z<=-5.45)]=1
     mask[(x>141.94)&(x<172.85)&(z> -10.39)&(z< -2.27)]=0
-    mask[(abs(x-339.41)<2.23)&(z> -9.1)&(z<-.8)]=1
+    from hall69 import SOUTH as hall
+    mask[(abs(x-hall)<2.23)&(z> -9.1)&(z<-.8)]=1
     mask[(x>130.5)&(x<201.25)&(z>-.9)&(z<32.4)]=1
     mask[(x>201.2)&(x<364.1)&(z>-.9)&(z<23.7)]=1
     mask[(x>364)&(x<379.8)&(z>4.35)&(z<23.7)]=1
     mask[(x>221)&(x<362)&(z> -4.1)&(z<=-.9)]=1
     mask[(x>215)&(x<218.85)&(z> -48)&(z<-.85)]=1
+    import gymcourt69
+    gymcourt69.blocks(mask,x,z)
+    import dcourt69
+    dcourt69.blocks(mask,x,z)
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']
     assert old==hashlib.sha256(path.read_bytes()).hexdigest()
@@ -164,8 +190,11 @@ def grandstand(S,i,far):
     for j in range(10):
         x=-3.63+j*.94
         y=2.38+j*.373
-        box(s,'aba496' if j%2 else 'b5afa4',x,(y+2.04)/2,0,.94,y-2.04,14.9)
-        box(s,'8d867a',x-.48,y-.074,0,.033,.15,14.92)
+        box(s,'91887c' if j%2 else '968f84',x,(y+2.04)/2,0,.94,y-2.04,14.9)
+        box(s,'70685e',x-.478,y-.062,0,.026,.121,14.9)
+        # The shadow is under the shell, no bar crosses the seat.
+        if not far:
+            tile(s,'5d564c',x-.217,y+.004,0,.481,14.34)
         for sign in (-1,1):
             for h in range(2):
                 top=y-(1-h)*.1865
@@ -174,11 +203,11 @@ def grandstand(S,i,far):
                 box(s,'aaa79e',x+(h-.5)*.47,(top+2.04)/2,sign*7.975,.47,top-2.04,1.05)
                 if not far:
                     mid=x+(h-.5)*.47
-                    box(s,'655f56',mid-.237,top-.087,sign*7.975,.01,.155,1.05)
-                    tile(s,'e3e1d6',mid-.203,top+.004,sign*7.975,.059,1.05)
+                    box(s,'756d61',mid-.237,top-.087,sign*7.975,.01,.155,1.05)
+                    tile(s,'bdb5aa',mid-.203,top+.004,sign*7.975,.049,1.05)
                     tile(s,'80796f',mid+.208,top+.003,sign*7.975,.037,1.05)
                     if i==2 and sign<0 and j in (2,3,5,8):
-                        v=sign*(7.79+.064*(j%4))-.014*h
+                        v=sign*(7.805+.064*(j%4))-.014*h
                         tile(s,'c8c2b7',mid,top+.006,v,.469,.147+h*.068)
                         box(s,'9a938a',mid-.244,top-.071,v,.006,.143,.146+h*.068)
         row=[]
@@ -189,17 +218,22 @@ def grandstand(S,i,far):
                 white=(j<=1 and 6<=q<=17 or
                        j==2 and (5<=q<=8 or 15<=q<=18) or
                        3<=j<=8 and (4<=q<=6 or 17<=q<=19))
-            row.append('e9e6dc' if white else PAINT[i])
+            row.append('e9e5da' if white else PAINT[i])
         if far:
             start=0
             for end in range(1,25):
                 if end==24 or row[end]!=row[start]:
-                    box(s,row[start],x-.196,y+.321,(start+end-24)*.2964,.58,.548,(end-start)*.5928-.008)
+                    l=start+(1 if j==9 and i==3 and start==0 else 0)
+                    r=end-(1 if j==9 and i==2 and end==24 else 0)
+                    if r>l:box(s,row[start],x-.196,y+.289,(l+r-24)*.2964,.571,.537,(r-l)*.5928-.011)
                     start=end
             continue
         for q,c in enumerate(row):
             z=(q-11.5)*.6
-            if i==2 and q==0:z+=.033
+            if i==2 and q==0:z+=.067
+            if i==3 and q==23:z-=.067
+            # An open landing between the wall and the end chair.
+            if i in (2,3) and j==9 and q==(23 if i==2 else 0):continue
             from precincts43 import shell
             shell(s,x-.218,y,z*.988,c,(i*137+j*43+q))
     return s
@@ -406,7 +440,7 @@ def install(S,objects,add,layout,data,g,raw):
     objects['fwShelter']=shelter(S)
     from revisions60 import meet
     objects['fwMeet']=meet(S)
-    add('fwMeet',363.71,-174.8)
+    add('fwMeet',363.727,-162.31)
     for z in SHELTERS:add('fwShelter',362.81,z)
     for low in (False,True):
         prefix='farfw' if low else 'fw'
@@ -417,7 +451,7 @@ def install(S,objects,add,layout,data,g,raw):
     windows(S,objects,add,g,raw)
     objects['fwCourt']=paving(S)
     # The northwest POI remains, but its pavers now span the entire forecourt.
-    for x,z in COURTS[1:]:add('fwCourt',x,z)
+    for x,z in COURTS[2:]:add('fwCourt',x,z)
     objects['fwFineTree']=stakes(S)
     for kind in range(4):
         for i,(x,y,z,k,a) in enumerate(layout['campus']['canopy'+str(kind)]):
@@ -425,7 +459,6 @@ def install(S,objects,add,layout,data,g,raw):
                 add('fwFineTree',x,z,min(1.1,max(.81,k)),a,y)
     for x in range(-136,-63,8):add('fwEave',x,114.41,y=4.72)
     for x in range(135,198,8):add('fwFin',x,-10.51,y=4.48)
-    for x in range(229,378,8):add('fwFin',x,-10.,y=4.48)
     for z in range(-50,69,8):
         # The academic curtain wall bows west by six metres at its midpoint.
         # Follow the fitted arc and omit the recessed entrance canopy.
@@ -435,6 +468,7 @@ def install(S,objects,add,layout,data,g,raw):
     # Render slots are shared by the two clients and include far variants.
     def style(key):
         if key=='fw67PortalScreen':return 29
+        if key.startswith('fwTier') or key=='fwTunnel':return 59
         if key=='fwCourt':return 37
         if key.startswith(('fwRed','fwFineReveal','fwFin','fwMast','fwShelter')):return 24
         if key=='fwEave':return 25
@@ -481,11 +515,11 @@ STOPS=(
     ('lake-north',-201,-52,'北岸花阶','North bank steps','向南看湖岸和亭子。','Face south towards the shoreline and pavilion.'),
     ('south-lawn',166,213,'南门草坪','South gate lawn','沿中轴向北走向校园中心。','Follow the central lawn north into campus.'),
     ('cct-walk',201,-3,'社区中心廊前','Community Center promenade','向东走可到体育馆。','Walk east towards the Sports Complex.'),
-    ('spc-walk',308,-5,'体育馆南廊','Sports south walk','沿着遮阳片往东走。','Walk east along the sunshades.'),
+    ('spc-walk',308,-1.71,'体育馆南廊','Sports south walk','沿着遮阳片往东走。','Walk east along the sunshades.'),
     ('lib-south',90,80,'图书馆南径','Library south path','转向北面看图书馆。','Turn north to face the library.'),
     ('willow-bridge',-327.46,98.33,'西溪木桥','West creek footbridge','两段木阶横跨林间小河。向西下桥，沿木栏向北可到柳树下的河湾。','Cross the stepped footbridge and turn north on the west bank for the bend beneath the willows.'),
     ('willow-walk',-338.68,66.91,'柳岸栈道','Willow boardwalk','沿着木栏向南走到路口，左转上桥。','Follow the rail south and turn left at the junction to cross the creek.'),
-    ('teahouse',-186.54,-14.81,'水亭露台','Pavilion terrace','折伞旁留有一条通道，可以回到水亭北入口。','Walk along the glazing beside the folded parasols to return to the north entrance.'),
+    ('teahouse',-180.986,-23.633,'湖心亭东桥','Pavilion east bridge','沿石桥往西走，亭子北门就在桥边。','Follow the stone bridge west to the north doors of the pavilion.'),
     ('field-edge',336,-228,'田径场北径','Athletics north path','沿北侧外圈步道走向看台。','Follow the outer path towards the east stand.'),
 )
 
@@ -505,7 +539,7 @@ def destinations(rules):
         if slug=='stand-passage':names.extend(['东看台','看台通道','运动场看台','grandstand'])
         if slug=='willow-bridge':names.extend(['木桥','小木桥','栈桥','西河','wooden bridge','creek'])
         if slug=='willow-walk':names.extend(['木栈道','河边','柳树','栈道','boardwalk'])
-        if slug=='teahouse':names.extend(['湖心亭','水亭','露台','terrace'])
+        if slug=='teahouse':names.extend(['湖心亭','水亭','东桥','bridge'])
         if slug=='bay-walk':names.extend(['红框','宿舍连廊'])
         if slug=='ib-arcade':names.append('水廊')
         rules['targets'][key]=dict(id=key,kind='LANDMARK',scene='campus',title=en,

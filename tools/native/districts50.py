@@ -219,19 +219,6 @@ def observatory(S,put):
         a(.121,1.411,2.64,.063,.034,.027,'515354')
         for i in range(4):a(0,1.269+.043*i,2.628,.32,.017,.016,'777e80')
     put('fw50Observatory',s,-237.,170.8,52)
-    s=S()
-    rng=random.Random(5133)
-    for x0 in (-240.17,-233.83):
-        for z0 in (117.,123.,129.,135.,141.,147.,153.):
-            for j in range(11):
-                phi=j*math.tau/11.
-                x=x0+.581*math.sin(phi)
-                z=z0+.581*math.cos(phi)
-                s.blob(rng.choice(BUSH[:4]),(x,.133,z),(.378,.248,.335),6,3)
-                for i in range(9):
-                    s.leaf(rng.choice(BUSH),(x,.162,z),rng.random()*6.28,.247+rng.random()*.187,
-                           rng.uniform(.09,.273),.045,.031)
-    put('fw50DomeGrass',s,-237,136.,51)
 
 def install(S,put,flat,data):
     innovation(S,put)

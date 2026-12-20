@@ -1,6 +1,7 @@
 """Site-specific entrance details. Z runs south. Measurements are estimates.
 Use shared geometry for Godot and Web. No photo is included in the game."""
 import math
+from hall69 import SOUTH as HALL
 from fieldwork import box,tile,quad
 from court47 import SILVER, MILK, STONE, IRON, BLACK
 
@@ -14,11 +15,12 @@ def directory(s,x,y,z,word,east=False,lower='BUILDING',west=False):
         return (x+d,y+h,z-u) if east else (x+u,y+h,z+d)
     def b(c,u,h,d,w,v,t):
         box(s,c,*p(u,h,d),t if east else w,v,w if east else t)
+    centre,half=(.991,.922) if word=='CONFERENCE' else (1.258,.656)
     for a in (-1,1):
-        b('392f2e',a*.939,.978,0,.087,1.912,.123)
-        b('d5d5cb',a*.883,1.258,.076,.013,1.316,.009)
-        b('d5d5cb',0,1.258+.656*a,.076,1.781,.013,.009)
-    b('162944',0,1.258,.01,1.817,1.331,.123)
+        b('392f2e',a*.939,.978,0,.113 if word=='CONFERENCE' else .087,1.912,.123)
+        b('d5d5cb',a*.883,centre,.076,.013,half*2,.009)
+        b('d5d5cb',0,centre+half*a,.076,1.781,.013,.009)
+    b('162944',0,centre,.01,1.817,half*2+.019,.123)
     quad(s,MILK,[p(-.109,1.659,.083),p(-.011,1.815,.083),p(.009,1.815,.083),p(.109,1.659,.083)],1.,True)
     for i in range(6):b('d5d5cb',.031*(i-2.5),1.622,.083,.014,.047,.004)
     b(MILK,0,1.572,.083,.212,.014,.005)
@@ -84,19 +86,6 @@ def innovation(s):
             s.disk(BLACK,u,.519,152.98+j*.94,.037,.884,n=8)
             s.disk(SILVER,u,.947,152.98+j*.94,.054,.117,n=8)
         box(s,'1a3761',-137.93,.871,152.98+j*.94,2.656,.063,.023)
-    # 4980 shows the round corner column and an unbroken timber soffit.
-    for u in (-157.753,-141.061):
-        s.disk('989d96',u,2.29,152.618,.363,4.58,n=23)
-        s.disk('595e5a',u,4.54,152.618,.374,.114,n=23)
-    for u,width in [(-139.195,9.078),(-157.198,4.088)]:
-        box(s,'969893',u,4.69,151.99,width,.268,5.12)
-        box(s,'d4d0c6',u,4.819,154.59,width,.535,.172)
-        for k in (-1,1):
-            box(s,'d5d2cc',u+k*(width/2-.05),4.823,152.02,.101,.531,5.219)
-        for i in range(23):
-            box(s,'976044' if i%3 else '925a3e',u,4.522,149.54+.2174*i,width,.061,.212)
-        for j in range(round(width/2.4)):
-            s.disk('ffe4af',u-width/2+1.12+2.4*j,4.479,153.69,.093,.032,n=10)
     directory(s,-157.851,.038,157.734,'INNOVATION')
 
 def mat(s,x,z,w,d,h=.081):
@@ -128,7 +117,7 @@ def west(s):
 def sports(s):
     # IMG_3690. Black entrance runner with a steel divider between paired
     # leaves and an open bay. The central opening is free to the trigger.
-    x=339.409
+    x=HALL
     mat(s,x,-8.78,5.41,2.103,.017)
     box(s,IRON,x,.106,-9.56,5.32,.178,.123)
     for dx in (-2.389,-1.199,0.,2.383):
@@ -219,29 +208,10 @@ def red(s):
         box(s,'938f87',205.5,.062,-150.944+j*.584,5.064,.009,.017)
 
 def community(s):
-    # 072. The east lobby is the narrow projecting bay of two offset
-    # rectangular limestone frames. Keep the surveyed central aisle free.
-    for x,w,h,z,d in [(179.28,8.62,11.77,-8.419,4.173),
-                       (193.83,18.10,13.47,-9.142,2.789)]:
-        t=.697 if w<10 else 1.21
-        for side in (-1,1):
-            a=x+side*(w-t)*.5
-            box(s,'dedace',a,.5*h,z,t,h,d)
-            box(s,'9d9c94',a-side*(t*.5+.024),.5*h,z,.06,h,d-.088)
-            for q in range(int(h/.886)):
-                box(s,'a9aaa3',a,.636+q*.886,z+d*.5+.004,t,.016,.014)
-        box(s,'eee8dc',x,h,z,w,t,d)
-        box(s,'666e70',x,h-.5*t-.052,z,w-2*t,.117,d-.075)
-        for q in range(1,round(w/1.22)):
-            box(s,'acaca4',x+w*(q/round(w/1.22)-.5),h,z+d*.5+.01,.018,t,.02)
-        for q in range(1,round(w/1.8)):
-            s.disk('ffe7c1',x+w*(q/round(w/1.8)-.5),h-.5*t-.12,z+.738,.087,.041,n=8)
-    for j in range(-2,3):
-        box(s,'43596c',179.28+j*1.362,7.459,-8.287,1.345,7.56,.065)
-        box(s,'50616b',179.28+j*1.362,7.459,-8.164,.075,7.564,.074)
-    for h in (3.66,5.855,7.978,10.1):
-        box(s,'53616a',179.28,h,-8.186,7.91,.075,.139)
+    from community69 import portal
+    portal(s)
     mat(s,179.28,-8.217,5.21,1.68,.017)
+
 
 def install(S,put,flat):
     for k in ('fw42Berry','fw43Root1'):
@@ -260,13 +230,10 @@ def install(S,put,flat):
     # The 42 surround used to stand across the WDR forecourt, over six
     # metres ahead of the actual doors. Return it to the glazed facade.
     for p in flat['fw42Entry']:p[2]=154.19
-    for k in ('fwBorder0','fw43Edge','fw43Root0','fw43Root1'):
-        for p in flat[k]:
-            if 337.89<p[0]<341.099 and -7.3<p[2]<-4.8:p[0]-=6.36
     for name,func,x,z,material in [
         ('Community',community,186,-8.76,44),
         ('IB',innovation,-149.547,154,26),('West',west,-110,22,24),
-        ('SC',sports,339.41,-9.38,38),('WDR',wdr,-11.69,153,38),
+        ('SC',sports,HALL,-9.38,38),('WDR',wdr,-11.69,153,38),
         ('Library',library,122,52,24),('Residence',red,205.5,-152,24)]:
         s=S()
         func(s)

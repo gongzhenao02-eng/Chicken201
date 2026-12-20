@@ -10,7 +10,7 @@ HEADER = struct.Struct('<3fHHII')
 # Colours are interpreted from the field photographs in sRGB. Positions and
 # topology come from the audited exterior, not from the photographs.
 TONES = {
-    'sport': '367cae 414e5a b25640 fdf9e9 245695 f1bd42 a0c6cd fff9e9 fffff3 e05229 f8f5e9 fcc546 - - - - 205764 396266 335d5d 596876 384854 ffeabb',
+    'sport': '52575d - - - - - - - - - - - - - - - 224e43 2a5348 244c42 646f72 384854 ffeabb',
     'nets': '- - e1dfce',
     'entry': '555858 8b908e b5aa9b c5c8c2 a9adaa d2cfc5 43463e',
     'north': '9ca4a3 d5cbb8 b4afa0 786957',
@@ -20,9 +20,9 @@ TONES = {
     'shrubs': '584733 867463 b7b4a4 355332 689047', 'shore': '62914c'
 }
 # Only detail meshes need separate distance models. Never remove the
-# silhouettes of the baskets, the stone kerbs or the pool at a distance.
-KEEP = {'sport':{0,1,2,3,4,5,6,7,8,9,11,16,19,20}, 'shrubs':{0,1,2,3}}
-OFFSET = {'north':.028, 'south':.018, 'arrival':.021, 'jet':.033, 'shrubs':.033}
+# silhouettes of the fence posts, stone kerbs or pool at a distance.
+KEEP = {'sport':{0,16,19,20}, 'shrubs':{0,1,2,3}}
+OFFSET = {'north':.028, 'south':.018, 'arrival':.021, 'jet':0, 'shrubs':.033}
 
 def court(x,z):
     dx,dz=x+276.045,z-128.975
@@ -31,8 +31,8 @@ def court(x,z):
 def court_grid(mask,x,z):
     # Small window on the world bitmask. Use the same oblique basis as the
     # deck and the gate cutouts, including the player body's clearance.
-    cols=np.flatnonzero(abs(x.ravel()+276.045)<20)
-    rows=np.flatnonzero(abs(z.ravel()-128.975)<24)
+    cols=np.flatnonzero(abs(x.ravel()+276.045)<30)
+    rows=np.flatnonzero(abs(z.ravel()-128.975)<28)
     patch=mask[np.ix_(rows,cols)]
     a,b=court(x.ravel()[None,cols],z.ravel()[rows,None])
     u,v=abs(a),abs(b)
@@ -40,16 +40,31 @@ def court_grid(mask,x,z):
     patch[(abs(u-13.78)<.74)&(v<19.2)]=0
     patch[(abs(v-18.53)<.76)&(u>.71)&(u<14.32)]=0
     patch[(u<=.71)&(v<19.94)]=1
-    patch[(abs(u-7.1)<1.29)&(abs(v-16.53)<1.04)]=0
+    # The unobstructed centre aisle links the two gates. Clear the old
+    # stanchion stamps but keep the nets and their feet impassable.
+    from westcourt69 import centres
+    for xu,zv in centres():
+        patch[(abs(a-xu)<.576)&(abs(b-zv)<3.82)]=0
+    patch[(abs(u-7.1)<1.29)&(abs(v-16.53)<1.04)]=1
     patch[(u>12.41)&(u<13.9)&(abs(v-15.03)<1.37)]=0
+    patch[(u<1.168)&(v>19.35)&(v<21.77)]=1
+    from westcourt69 import verge_grid
+    verge_grid(patch,a,b)
     mask[np.ix_(rows,cols)]=patch
 
 def heights(grid):
-    for a in range(-1180,-1028):
-        for b in range(427,606):
-            u,v=map(abs,court(a*.25,b*.25))
+    for a in range(-1222,-1000):
+        for b in range(405,623):
+            x,z=court(a*.25,b*.25)
+            u,v=abs(x),abs(z)
             if u<14.34 and v<19:
                 grid[8192*a+b]=130 if v<14.06 else 124
+            elif u<1.42 and v<20.61:
+                grid[8192*a+b]=round(124-74*(v-19.)/1.61)
+            elif (17.132<u<19.994 and v<20.55) or (u<19.994 and 20.55<=v<22.621):
+                grid[8192*a+b]=50
+            elif -24.61<x< -19.99 and 20.55<v<22.621:
+                grid[8192*a+b]=round(50*(x+24.61)/4.62)
 
 def read_parts(key,zone):
     packed=(SOURCE/(key+'.bin')).read_bytes()
@@ -70,10 +85,9 @@ def read_parts(key,zone):
     assert sum(len(p[2]) for p in parts)==zone['triangles']
     return parts
 
-def open_gates(points,faces,part):
+def open_gates(points,faces):
     # The drawing shows the sliding leaves shut. Hold them clear at both
-    # ends and move the boundary wires to the jambs; don't leave a walkable
-    # invisible wall. Preserve the overhead beam.
+    # ends and move their posts to the jambs. Preserve the overhead beam.
     x,y,z=points.T
     u,v=court(x,z)
     jamb=(abs(v)>18.25)&(abs(u)<1.31)&(y<3.05)
@@ -106,12 +120,11 @@ def sculpture(S,key,parts,origin,low):
                 k=np.maximum(0,1-((z-cz)/2.804)**2)
                 x[subset]+=side*(f*k*(.341*np.sin(r*np.pi)+.05*np.sin(5*r*np.pi)))[subset]
                 y[subset]-=(k*f*r*.126)[subset]
-        if key=='sport' and 16<=part<=18:
-            faces=open_gates(pos,faces,part)
-        if key=='sport' and part>=19:
-            # In the original layered files the floodlights penetrated
-            # the shallow pitched roof. Seat them below its low tie beam.
-            pos[:,1]=np.where(pos[:,1]>4.,pos[:,1]-1.51,pos[:,1])
+        # Preserve the deck footprint, upright fencing and four corner
+        # lamps. 5127 shows movable low nets instead of basketball goals.
+        if key=='sport' and (1<=part<=11 or part in (17,18)):continue
+        if key=='sport' and part==16:
+            faces=open_gates(pos,faces)
         if not len(faces):continue
         x,y,z=pos.T
         # Broad spatial changes continue across neighbouring pieces. Do
@@ -126,7 +139,9 @@ def sculpture(S,key,parts,origin,low):
         color=light[:,None]*pigment(TONES[key].split()[part])
         pos-=origin
         s.facet(pos,color,faces)
-    if key=='sport':roof_frame(s,low)
+    if key=='sport':
+        from westcourt69 import markings
+        markings(s,low)
     return s
 
 def install(S,objects,add,layout,data,g):
@@ -138,13 +153,17 @@ def install(S,objects,add,layout,data,g):
         points=np.vstack([p for _,p,_ in parts])
         origin=np.round((points.max(0)+points.min(0))*.5,3)
         origin[1]=0.
+        if key=='jet':
+            from gymcourt69 import POOL_X,POOL_Z,basin_apron
+            origin=np.array((POOL_X,0.,POOL_Z))
         name=('fwFine44' if key in ('nets','shore') else 'fw44')+key.capitalize()
         for low in ([False,True] if key in KEEP else [False]):
             variant=('far' if low else '')+name
-            objects[variant]=sculpture(S,key,parts,origin,low)
+            objects[variant]=basin_apron(S) if key=='jet' else sculpture(S,key,parts,origin,low)
             data['relief36'][variant]={'shore':35,'shrubs':36,'nets':24,'sport':43}.get(key,42)
         add(name,float(origin[0]),float(origin[2]),y=OFFSET.get(key,0.))
-        report['zones'][key]=[name,len(parts),len(objects[name].panels)]
+        count=len(objects[name].shade()[2]) if key=='jet' else len(objects[name].panels)
+        report['zones'][key]=[name,len(parts),count]
     flat=layout['campus']
     for kind in ('lantern','bench'):
         def inside(row):
@@ -198,33 +217,6 @@ def supports(S,flat,objects):
     return duplicates
 
 
-def roof_frame(s,low):
-    # Follow the measured six pairs of posts. A tie and two pitched rafters
-    # bear on each pair. Roof lights stay clear between the longitudinal runs.
-    def P(x,y,z):
-        return (.9845*x+.2018*z,y,-.174*x+.9794*z)
-    def beam(a,b,w,c='96a8ae'):
-        s.reed(c,P(*a),P(*b),w,5 if low else 6)
-    def eave(x):return 9.395-.1146*abs(x)
-    for z in (-18.05,-10.66,-3.46,3.78,11.06,18.05):
-        beam((-13.86,7.59,z),(13.86,7.59,z),.11,'80929e')
-        for side in (-1,1):
-            beam((0,9.39,z),(13.86*side,7.79,z),.121,'b4c6ca')
-            if low:continue
-            for i in range(5):
-                a=2.37*i*side
-                b=a+1.185*side
-                beam((a,7.58,z),(b,eave(b),z),.048)
-                beam((a+2.37*side,7.58,z),(b,eave(b),z),.048)
-            beam((10.85*side,7.6,z),(13.86*side,6.43,z),.088,'88979f')
-            for u in (4.9,10.5):
-                beam((u*side-1.,7.45,z),(u*side+1.,7.45,z),.089,'fff5d3')
-    if low:return
-    for x in range(-12,13,3):
-        beam((x,eave(x)+.025,-18.95),(x,eave(x)+.025,18.95),.059)
-    for x in (-14.31,14.31):
-        beam((x,7.87,-19.),(x,7.87,19.),.116,'697d89')
-
 def tennis(S,objects,add,data):
     # Keep the asymmetrical gates on the survey outlines. The visual net
     # curves down in the middle and is supported at the actual endpoints.
@@ -268,7 +260,7 @@ def tennis(S,objects,add,data):
                 if abs(x)>10 or abs(z)>19:continue
                 dx,dz=(np.ptp(a)/2,0) if np.ptp(a)>np.ptp(b) else (0,np.ptp(b)/2)
                 net=kind=='net'
-                if not net and i==1 and abs(x+cx-266.62)<1.12 and dz>dx:continue
+                if not net and i==1 and abs(x+cx-266.127)<1.12 and dz>dx:continue
                 def p(u,h):
                     return (x+dx*u,h,z-dz*u)
                 def top(u):
@@ -281,6 +273,14 @@ def tennis(S,objects,add,data):
                     for j in range(n):
                         u,v=2*j/n-1.,2*(j+1)/n-1.
                         s.reed('f3f1d8' if net else '345952',p(u,top(u)*h),p(v,top(v)*h),.034 if h==1. else .018,5)
+                # At the north tennis corner keep the survey posts, top
+                # and lower rails. A dark scrim and a fine diagonal mesh
+                # replace the old heavy square grid on the two exposed runs.
+                if i==0 and not net and (dx>7. and z< -17. or dz>17. and x>7.):
+                    for j in range(n):
+                        u,v=2*j/n-1.,2*(j+1)/n-1.
+                        s.reed('194539',p(u,1.823),p(v,1.823),.031,6)
+                    continue
                 if low or dx+dz<.25:continue
                 count=round((dx+dz)*15)
                 for j in range(1,count):

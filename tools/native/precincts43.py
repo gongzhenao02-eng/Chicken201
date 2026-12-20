@@ -29,8 +29,8 @@ def streets(lawn, street, uv):
     plane(377.8,-202,386.9,-46.7)
     plane(267.3,-223.8,270.42,-58.)
     plane(379.48,-220.35,386.27,-50.65,1)
-    for x in (232,252,276,295,314,339,361):
-        plane(x-1.,-7.22,x+10.76,-5.06,2)
+    for left,right in ((217.22,271.076),(294.04,381.394)):
+        plane(left,-9.64,right,-3.11,2)
     # 3753–3800. Uninterrupted north carriageway, paved verges, crossing.
     plane(31.8,-237.8,276.1,-228.53)
     plane(31.8,-236.57,276.1,-229.71,1)
@@ -51,42 +51,59 @@ def streets(lawn, street, uv):
 
 
 def shell(s,x,y,z,c,i,bench=False):
-    # One drawn bucket in section. Each end curls up towards the raised side
-    # lip. Connecting the seat and back eliminates the gap in a two-box seat.
+    # 3591, 3593, 3595. Moulded seat, one recessed fastener and a
+    # rounded top. The broad steel channel stays under the lip. Only the
+    # shorter substitutes' bench has a dark horizontal grip.
     if not bench:
         y-=.237
-        box(s,'454c4b',x+.04,y+.246,z,.257,.047,.26)
-    box(s,'35434f',x+.03,y+.281,z,.272,.042,.419)
-    rings=[(-.273,.307,.203),(-.248,.359,.261),(-.129,.341,.269),
-           (.116,.332,.267),(.193,.386,.262),(.242,.601,.257),
-           (.289,.784,.248),(.287,.824,.192),(.317,.805,.189)]
+    box(s,'383e3d',x-.03,y+.272,z,.284,.069,.361)
+    # x / height / half width / light at the centre of the section.
+    rings=((-.282,.294,.215,.52),(-.304,.301,.239,.79),(-.318,.317,.251,.96),
+           (-.313,.344,.262,1.07),(-.296,.357,.268,1.14),(-.238,.356,.273,1.04),
+           (-.126,.331,.274,.98),(.026,.32,.273,.935),(.103,.323,.271,.932),
+           (.151,.342,.269,.896),(.18,.39,.268,.871),(.209,.525,.263,.919),
+           (.247,.696,.26,.982),(.255,.781,.25,1.027),(.248,.819,.221,1.13),
+           (.25,.824,.212,1.084),(.267,.817,.214,.943),(.273,.782,.244,.694))
     pts=[];cols=[];faces=[]
-    base=tone(c,.968+.014*sin(i*4.385))
-    for j,(lx,ly,w) in enumerate(rings):
-        if bench:ly=min(ly,.45)+max(0,ly-.45)*.6
-        for v in (-1.,-.71,0.,.71,1.):
+    base=tone(c,.984+.017*sin(i*3.773))
+    axis=(-1.,-.863,-.637,-.118,0.,.118,.637,.863,1.)
+    for j,(lx,ly,w,gain) in enumerate(rings):
+        if bench:ly=min(ly,.45)+max(0,ly-.45)*.618
+        for v in axis:
             q=v*v
-            # A06/A07: a rolled lip, rounded shoulders and a shallow
-            # spine pressed into the back. The dugout has a shorter shell.
-            front=(.047,.038,.012)[j] if j<3 and not bench else 0.
-            spine=.013 if v==0 and 4<=j<=6 and not bench else 0.
-            corner=.036*q*q if j in (6,7) and not bench else 0.
-            pts.append((x+lx-front+spine-(.044*q if j>3 else 0),
-                        y+ly+(.053*q if j<5 else -.026*q*q)-corner-(.009 if v==0 and j<5 else 0),z+w*v))
-            cols.append(base*((.774 if v==0 else .86)+.098*q+(.192 if j in (1,7) else 0.)+(.131 if j==6 else 0.)))
-        if not j: continue
-        for k in range(4):
-            n=(j-1)*5+k
-            faces.extend(((n,n+5,n+1),(n+1,n+5,n+6)))
+            edge=q*q
+            spine=v==0 and 6<=j<=14
+            # Press the central seat rib into the bowl and turn it up into
+            # the seat back. The edge curl is strongest at the shoulders.
+            dx=.037*edge if j<6 else -.044*q
+            dy=.048*q-.007*edge if j<=9 else -.012*q
+            if 11<=j<=17:dy-=(.021 if j<=12 else .042)*edge
+            if spine:
+                dx+=.009 if j>=9 else 0.
+                dy-=.006 if j<=9 else 0.
+            pts.append((x+lx+dx,y+ly+dy,z+w*v))
+            cols.append(base*(gain+.055*q-.131*edge-(.106 if spine else 0.)))
+        if not j:continue
+        for k in range(8):
+            p=(j-1)*9+k
+            faces.extend(((p,p+9,p+1),(p+1,p+9,p+10)))
     s.facet(pts,cols,faces)
-    s.disk('263134',x+.069,y+.328,z,.021,.012,n=7)
-    s.disk('a4a8a0',x+.069,y+.335,z,.009,.004,n=6)
+    # One circular recess. A fan rather than a complete hidden cylinder
+    # keeps the six banks within the 16-bit index budget.
+    pts=[(x+.067,y+.321,z)];cols=[tone('a7a79e',1.)];faces=[]
+    for j,r in enumerate((.009,.011,.022)):
+        for k in range(8):
+            a=k*pi/4
+            pts.append((x+.067+r*cos(a),y+(.322,.321,.323)[j],z+r*sin(a)))
+            cols.append(tone(('b2b2a8','2e3130','454748')[j],.945+.251*sin(a)))
+            idx=1+j*8+k
+            p=1+j*8+(k+1)%8
+            if j:faces.extend(((idx-8,p-8,idx),(idx,p-8,p)))
+            else:faces.append((0,p,idx))
+    s.facet(pts,cols,faces)
     if not bench:return
-    y-=.129
-    quad(s,'223445',[(x+.262,y+.743,z-.072),(x+.267,y+.762,z-.057),
-                     (x+.267,y+.762,z+.057),(x+.262,y+.743,z+.072)])
-    for sign in (-1,1):
-        tile(s,'415457',x+.06,y+.354,z+.158*sign,.019,.022)
+    quad(s,'1a3140',[(x+.21,y+.591,z-.072),(x+.212,y+.615,z-.058),
+                     (x+.212,y+.615,z+.058),(x+.21,y+.591,z+.072)],both=True)
 
 
 def sash(s,w,h):
@@ -103,7 +120,8 @@ def sash(s,w,h):
         box(s,'d4d2c8',0,y,.532,w+.298,.129,.029)
     # Separate the shadow under the head from the sill drip. Neither
     # crosses the central vertical or the opening section of the sash.
-    box(s,'434b4d',0,h*.5-.077,.192,w-.008,.153,.268)
+    box(s,'434b4d',0,h*.5-.077,.192,w-.129,.153,.268)
+    box(s,'292e30',0,h*.5-.136,.332,w-.153,.024,.024)
     box(s,'9fa09a',0,-h*.5+.009,.316,w+.019,.031,.421)
     box(s,'7c817d',0,-h*.5-.124,.494,w+.234,.021,.056)
 
@@ -263,10 +281,10 @@ def install(S,objects,add,layout,data):
     # library approaches, stairs and wheelchair ramps remain intact.
     for x,y,z,k,a in flat['fwSeatEdge']:
         add('fw43SeatPlinth',x-.64*sin(a),z-.64*cos(a),k,a,.002)
-    for x in (232,252,276,295,314,339,361):
-        for i in range(4):
-            add('fw43Edge',x+.46+i*3,-5.93 if x in (276,295) else -5.04)
-        for i in range(7):plant(x+1.62*i,-6.89,i%2,.88)
+    # Short sill edging between planting and the foot of the low windows.
+    for i in range(9):
+        add('fw43Edge',344.512+i*3,-9.159)
+        plant(344.364+i*2.98,-8.455,i%2,.873)
     for x in (-135,-131,-127,-123,-119,-115,-111,-107,-103,-99,-95,-91,-87,-83,-79,-75,-71):
         add('fw43Down',x,114.97,1.,0.,4.535)
     # 4050–56, 4064–67. Secondary leaf layer under the long sheltered facade.
@@ -297,8 +315,6 @@ def install(S,objects,add,layout,data):
                 for s in (-1,1):plant(x+.53*s,z+.36,1 if z< -145 else 0,.74)
             elif -340<x< -260 and -170<z< -60 and k>.81:
                 plant(x-.53,z-.42,3,.84)
-    for x,z in [(-216.65,-46.65),(-216.65,-55.1),(-206.42,-46.65),(-206.42,-55.1)]:
-        for a in (.25,.75,1.25,1.75):plant(x+.78*cos(pi*a),z+.78*sin(pi*a),2,.78,.65)
     for x,z in [(44,-49),(184,-107),(88,-175),(22,-88),(206,-106.8),(-134,87.9),(-24,-43),(-300,-91)]:
         for i in range(7):plant(x+i*1.68,z+.494,1 if x>40 else 0,.93)
     for i in range(16):plant(265.1,-171+5.32*i,i%2,1.05)
@@ -306,14 +322,13 @@ def install(S,objects,add,layout,data):
         for s in (-1,1):plant(-237+s*5.,z,2,.96)
     # Slotted channels extend along the straight portions rather than
     # cutting over the kerb on the curve of the track.
-    for x,z,n,a in [(270.26,-98.,37,pi/2),(379.,-97.,16,pi/2),(379.,-154.,17,pi/2),
-                     (-53.28,146.1,21,pi/2),(-160.1,153.07,15,pi),
+    for x,z,n,a in [(-53.28,146.1,21,pi/2),(-160.1,153.07,15,pi),
                      (-177.8,-89.57,42,pi),(-325.,-150.14,13,0.),(148.18,-55.14,29,0.),
                      (34.98,-16.,26,pi/2),(22.1,-87.42,6,0.),(145.1,-190.83,9,pi/2)]:
         for i in range(n):add('fw43Slot',x+2.401*i*cos(a),z-2.401*i*sin(a),1.,a)
     # Accent the outer edge of existing E/W and N/S paths at the basins.
     for x,z,n,a in [(-147.12,16.,10,-pi/2),(-182.32,48.,15,pi),
-                    (-210.12,-64.,7,pi/2),(-190.,112.89,15,0.)]:
+                    (-190.,112.89,15,0.)]:
         for i in range(n):add('fw43Coping',x+3.*i*cos(a),z-3.*i*sin(a),1.,a)
     data['precincts43']={'relocatedNorthTrees':0,'clearedNorthTrees':cleared,
         'components':{k:len(rows)for k,rows in flat.items()if k.startswith('fw43')},

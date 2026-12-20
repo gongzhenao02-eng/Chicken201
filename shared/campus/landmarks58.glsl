@@ -279,7 +279,7 @@ vec3 landmark58(vec3 cameraPosition,bool isOrthographic,vec3 viewAxis){
         float arc=atan(p.z,p.x)*15.2788745;
         col*=1.-.333*strip(abs(fract(arc+.5)-.5)*.74,.003,span);
       }else if(k==13.){
-        col*=1.-.32*strip(abs(p.x),.003,span);
+        col*=1.-.274*strip(abs(p.x),.0026,span);
       }
     }else if(k==8.){
       // Pale enamel. Soft sky fill, a narrow hot spot and a broad reflected lawn.
@@ -288,7 +288,12 @@ vec3 landmark58(vec3 cameraPosition,bool isOrthographic,vec3 viewAxis){
       float dirt=mineral58(vec2(q.x*.32,q.y*.05)).g-.5;
       col*=.914+.086*base+.025*dirt+.02*g.g;
       // Less skylight where the next leaf overlaps the lower one.
-      col*=.80+.20*smoothstep(.61,.98,ao);
+      col*=.855+.145*smoothstep(.607,.98,ao);
+      // The thin sheen on the rolled shell follows the top arc.
+      float topArc=abs(length(p.xy-vec2(0.,2.12))-2.617);
+      float gleam=(1.-smoothstep(.019,.063+span,topArc))*
+                  smoothstep(3.36,4.719,p.y)*(1.-smoothstep(.36,.742,abs(p.z)));
+      col+=vec3(.127,.129,.134)*gleam*(1.-cloud*.563);
       col+=vec3(.14,.128,.107)*(pow(spec,132.)+.45*pow(spec,16.))*(1.-cloud);
       col*=mix(vec3(1.),vec3(.952,.965,1.01),.75-.75*direct);
     }else if(k==11.){
@@ -329,6 +334,12 @@ vec3 landmark58(vec3 cameraPosition,bool isOrthographic,vec3 viewAxis){
       float tree=smoothstep(1.7,5.2,32.*bank28(worldPos.xz+sun.xz*3.1/max(.35,sun.y),1.).g);
       occlusion=max(occlusion,tree*(.88+.41*g.b));
       col*=.792+.208*smoothstep(2.41,2.99,radius);
+      if(p.z<0.&&abs(p.x)<.74&&radius<3.24){
+        vec2 base=vec2(.026,-2.572);
+        vec2 stem=base-sun.xz*.185/max(.4,sun.y);
+        occlusion=max(occlusion,.77*segment28(p.xz,base,stem,.094));
+      }
+      if(radius>11.47&&radius<11.72&&p.y<.064)col*=.694;
     }
     float runner=0.;
     if(campus_eye26.w>0.&&n.y>.36)runner=runner28(worldPos,sun);

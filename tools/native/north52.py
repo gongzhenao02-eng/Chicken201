@@ -58,7 +58,7 @@ def walkgrid(mask,x,z):
     mask[(abs(x-10.04)<.98)&(abs(z+104.94)<.97)]=1
     solid(*SIGN,.144,.128)
     solid(.92,-87.85,.19,.19)
-    solid(-164.755,-23.894,6.183,.04)
+    solid(-164.755,-26.742,6.183,.04)
     # Pier and the dry stone approach. The adjacent water stays closed.
     mask[(abs(x+157.58)<.44)&(z>-56.28)&(z<-53.09)]=1
     solid(-155.78,-54.096,.353,.705)

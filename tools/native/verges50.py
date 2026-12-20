@@ -29,6 +29,8 @@ def segment(s,r,idx,lo,hi,side,h):
     for i in range(n+1):
         t=lo+(hi-lo)*i/n
         height=h+rng.uniform(-.041,.043)
+        if side<0 and 135.5<=r.frame(t)[0]<=259.5 and r.frame(t)[1]<-232.:
+            height=.16+.049*math.sin(t*1.56)+rng.uniform(-.018,.029)
         def at(d,y):return local(r,t,side,d,y)
         jitter=rng.uniform(-.042,.044)
         row=[at(.457,.056),at(.347+jitter,height*.658),at(.47+jitter,height*.961),

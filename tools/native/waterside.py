@@ -84,40 +84,50 @@ def fronds(mesh,x,y,z,r,h,angle,colors,band,low,seed,idx,skyline=False):
     """Cutout branch fans on a solid inner canopy. Identical outer rim at both LODs."""
     if not hasattr(mesh,'fans'):mesh.fans=[]
     rnd=random.Random(711*seed+idx)
-    # Offset the second twig across alternate lobes. The rest of the rim is
-    # already described by the shoulders, at under half the prior LOD budget.
-    angles=((0,6) if idx%2 else (0,)) if skyline else range(8 if low else 18)
+    # Use smaller overlapping sprays instead of sheets sprouting in
+    # five repeated directions. The first eight carry the same silhouettes
+    # through both street LODs. Ridge trees keep their solid proxy.
+    angles=((0,5) if idx%2 else (0,)) if skyline else range(8 if low else 27)
     for i in angles:
-        a=angle+TAU*i/5+.56*sin(i*4.01)
+        a=angle+i*2.39996+.33*sin(2.97*i+idx)
         dx,dz=cos(a),sin(a)
-        rise=(.53+.39*rnd.random()) if i%2==0 else (-.76+.52*rnd.random())
-        if seed==1 and i%2:rise=-1.12
-        vx,vz=1.05*r*dx,1.05*r*dz
-        if i>=5:
-            a+=.77
-            dx,dz=cos(a),sin(a)
-            vx,vz=.918*r*dx,.918*r*dz
-            rise=.1+1.09*sin(i*1.3)
-        if i in (5,6,7,14,15,16,17):
-            a=angle+TAU*(i-5)/3+.334*idx
-            dx,dz=cos(a),sin(a)
-            vx,vz=.674*r*dx,.674*r*dz
-            rise=-1.07-.093*sin(3.2*i+idx)
-        w=(.78 if skyline else .669 if low else .583)*r
-        if seed==1 and i%3!=0:
-            # Narrow willow sprays hang below the crown under their own weight.
-            vx*=.799
-            vz*=.799
-            rise=-1.27-.276*sin(i*1.84+idx)
-            w*=.713
-        if seed==6:w*=.714
-        p=(x+dx*r*.13,y+h*(.1 if rise>=0 else -.08),z+dz*r*.13)
-        # Opposed roll angles present leaf-bearing surfaces at street and aerial scales.
-        roll=.808*sin(i*2.16+angle)
+        t=rnd.uniform(.16,.39)
+        reach=rnd.uniform(.883,1.153)
+        lift=rnd.uniform(.56,1.08) if i%3==0 else rnd.uniform(-.913,.42)
+        half=r*(.61 if skyline else .546 if low else .432)*rnd.uniform(.81,1.12)
+        if seed in (0,5):
+            lift=.67*lift-.048+.17*sin(3.26*idx+i)
+            reach=.905*reach+.094
+            t=.31+.23*rnd.random()
+            half*=.901
+        elif seed==1 and i%4!=0:
+            # A short arched shoulder leads to a thin pendant twig.
+            t=.51+rnd.random()*.163
+            reach=t+rnd.uniform(.085,.323)
+            half*=.316+.046*sin(i*1.39+idx)
+            lift=-1.754+.271*sin(i*1.12+idx)
+        elif seed==6:
+            lift=.26-.61*(i%3)
+            half*=.63
+        elif seed==3:
+            lift+=.22
+            half*=.876
+        elif seed==4:
+            lift+=.183*cos(a)
+        p=(x+dx*r*t,y+h*(.121 if lift>=0 else -.124),z+dz*r*t)
+        if seed==1 and lift<0:
+            # Keep the willow tips long by the water but keep a standing
+            # person clear beneath the lower scaffold on the boardwalk.
+            bottom=1.589+.136*sin(2.733*i+idx)+.083*cos(1.73*idx)
+            lift=max(lift,(bottom-p[1])/h)
+        vx,vz=(reach-t)*r*dx,(reach-t)*r*dz
+        roll=.678*sin(i*2.175+angle+.24*idx)
         def corner(k,t):
-            return (p[0]+t*vx-k*w*dz,p[1]+t*h*rise+k*w*roll,p[2]+t*vz+k*w*dx)
-        tone=pigment(colors[min(5,band+int(rise>0)+(i%3==0))])*(.91+.34*rnd.random())
+            return (p[0]+t*vx-k*half*dz,p[1]+t*h*lift+k*half*roll,p[2]+t*vz+k*half*dx)
+        color=colors[min(5,band+int(lift>.15)+(i%3==0))]
+        tone=pigment(color)*(.81+.342*rnd.random())
         mesh.fans.append(([corner(-1,0),corner(1,0),corner(1,1),corner(-1,1)],tone))
+
 
 def inject_fans(mesh,xyz,col,faces):
     fans=mesh.fans
@@ -142,20 +152,13 @@ def pavilion(S):
                            ([1,2,6,5],.97),([2,3,7,6],.76),([3,0,4,7],.88)]:
             # Exterior and underside remain legible through the glass.
             s.facet([pts[j] for j in face],[pigment(c)*shade]*4,[(0,1,2),(0,2,3),(2,1,0),(3,2,0)])
-    brass='927648'
-    ink='2f4544'
-    beam('80533e',0,.558,0,20.93,.075,11.77)
-    for side in (-1,1):
-        beam('334041',0,2.94,side*5.927,21.07,.118,.084)
-        for j in range(-7,8):
-            beam('374749',j*1.318,2.494,side*5.927,.053,3.86,.073)
+    brass='494646'
+    ink='252e2f'
+    beam('423c33',0,.556,0,20.962,.055,11.796)
     for i in range(40):
-        beam(('805e45','89684e','845f45')[i%3],(i-19.5)*.519,.599,0,.509,.016,11.67)
+        beam(('484239','52483c','453e36')[i%3],(i-19.5)*.519,.59,0,.512,.013,11.67)
     for bay in range(4):
         x=(bay-1.5)*5.255
-        for k in range(-11,12):
-            h=4.42+.827*(k/11)**2
-            beam(('5b4940','645245','493935')[k%3],x+.224*k,h,0,.154,.108,11.81)
         for side in (-1,1):
             for t in (-1,0,1):
                 z=side*(3.97+.04*sin(bay))
@@ -163,34 +166,24 @@ def pavilion(S):
                 b=3.32+.16*cos(7*bay+t)
                 s.reed(ink,(a,b,z),(a,4.84,z),.013,5)
                 s.disk(brass,a,b+.117,z,.071,.17,n=9)
-                s.blob('736957',(a,b-.05,z),(.124,.164,.124),10,6)
-                s.torus('8f754e',a,b-.052,z,.186,.012,16)
+                s.blob('514e47',(a,b-.05,z),(.094,.108,.094),10,6)
+                s.torus('574e42',a,b-.052,z,.186,.012,16)
             # Keep the window clear at the bridge end of the room.
             if bay==3 and side==-1:continue
-            beam('5f4134',x,1.35,z,3.58,.091,1.03)
-            beam('866342',x,1.392,z,3.65,.036,1.062)
+            beam('3c3530',x,1.35,z,3.58,.091,1.03)
+            beam('51473c',x,1.392,z,3.65,.036,1.062)
             for leg in (-1,1):
                 beam(ink,x+1.51*leg,.962,z,.09,.738,.897)
                 for offset in [-.64,.64]:
                     xx=x+leg*.87
                     zz=z+offset
-                    beam('74573d',xx,1.02,zz,.49,.061,.46)
-                    beam('614832',xx,1.31,zz+.214*(1 if offset>0 else -1),.49,.342,.046)
+                    beam('433a31',xx,1.02,zz,.49,.061,.46)
+                    beam('47392e',xx,1.31,zz+.214*(1 if offset>0 else -1),.49,.342,.046)
                     for delta in [-.18,.18]:
                         beam(ink,xx+delta,.804,zz,.036,.421,.335)
             for j in range(5):
                 beam(('f5e7c4','42636a','945133','eed798','436858')[j],x-.6,1.43+.036*j,z,.41,.034,.28)
             beam('608279',x+.83,1.49,z,.14,.164,.14)
-        for a in [-1,1]:
-            # Brushed brass handrail inboard of the mullions
-            beam('d7b070',x,1.046,a*5.73,5.25,.042,.068)
-            for k in [-2,0,2]:
-                beam('9b7b54',x+k, .810,a*5.73,.03,.48,.03)
-    for x,z in [(-3.46,3.08),(4.34,-2.83)]:
-        s.disk('9f6743',x,.91,z,.275,.598,.418,12)
-        for k in range(24):
-            a=2.4*k
-            s.leaf(['4f7955','699151','395940','85a042'][k%4],(x,1.17,z),a,.47+.16*sin(k),.46+.93*(k%5)/4,.116,.15)
     return s
 
 def lotus(S,seed,low=False):

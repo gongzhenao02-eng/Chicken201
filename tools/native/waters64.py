@@ -24,7 +24,7 @@ def rise(v):
 
 
 def pond_step(offset):
-    # Clear the 367 mm bed edging and the original 215 mm terrace.
+    # Two intermediate treads between the high walk and the lower quay.
     return 425 if offset<2.89 else 388 if offset<3.51 else 309 if offset<4.13 else 215
 
 
@@ -37,11 +37,10 @@ def heights(grid):
             v,d=local(i*.25,j*.25)
             if (2.36<v<13.9 and 2.02<d<3.96) or (2.36<v<3.72 and 1.02<d<=2.02):
                 grid[i*8192+j]=round(1000*rise(v))
-    for i in range(-872,-820):
-        offset=abs(i*.25+211.45)
-        if offset>4.78:continue
-        for j in range(-211,-196):
-            grid[i*8192+j]=pond_step(offset)
+    import gate69
+    gate69.heights(grid)
+    from basin69 import grades
+    grades(grid)
     for i in range(-903,-890):
         for j in range(207,217):
             grid[i*8192+j]=117*min(4,max(1,j-206))
@@ -49,7 +48,8 @@ def heights(grid):
 
 def obstacles(mask,x,z):
     v,d=local(x,z)
-    mask[(abs(x+211.45)<6.78)&(abs(z+50.88)<1.37)]=1
+    from basin69 import clear
+    clear(mask,x,z)
     mask[(x>WELL_X+1.56)&(x<QUAY_EDGE+.19)&(abs(z-WELL_Z)<2.18)]=0
     mask[(abs(x+224.28)<1.012)&(z>50.75)&(z<53.79)]=1
     mask[(v>1.61)&(v<3.69)&(d>1.08)&(d<3.62)]=1
@@ -59,6 +59,7 @@ def obstacles(mask,x,z):
     mask[(x-TURN[0])**2+(z-TURN[1])**2<2.65**2]=0
     mask[(x>-374.6)&(x<-333.66)&(z>-9.19)&(z<-3.06)]=1
     mask[(x>-277.6)&(x<-243.57)&(z>-175.88)&(z<-158.84)]=1
+    for j in (4,10):mask[(x-(-277.25+2.574*j))**2+(z+176.957)**2<.496**2]=0
     mask[(x<-355.1)&(x>-362.9)&(abs(z+.49)<2.41)]=0
     mask[(x<-351.9)&(x>-365.6)&(abs(z+10.9)<1.67)]=0
     for cx in ISLANDS:
@@ -74,8 +75,8 @@ def ramp(S,put):
         quad(s,c,[pt(v,d,dy),pt(w,d,dy),pt(w,e,dy),pt(v,e,dy)],1,True)
     # The last turn sits beside, and level with, the top tread.
     a(-3.026,.282,2.64,1.311,.546,2.663,PAVING)
-    for i in range(6):
-        for j in range(6):s.disk('d6c7a9',*pt(2.847+.064*i,2.82+.064*j,.006),.018,.012,n=6)
+    for i in range(7):
+        for j in range(7):s.disk('bfbbae',*pt(2.817+.063*i,2.79+.063*j,.008),.021,.014,n=7)
     for i in range(21):
         v=3.65+i*.5125
         w=v+.5125
@@ -85,9 +86,10 @@ def ramp(S,put):
             quad(s,'948e80',[pt(v,d),pt(w,d),a.p(-w,.01,d),a.p(-v,.01,d)],1,True)
             ribbon(v,w,d-.052,d+.052,.017,'d6d4ca')
         if i>=4:
-            for j in range(6):
-                d=2.846+.055*j
-                ribbon(v+.021,w-.021,d,d+.028,.008,'d6c7a9')
+            ribbon(v+.009,w-.009,2.738,3.239,.002,'b6b2a6')
+            for j in range(7):
+                d=2.774+.065*j
+                ribbon(v+.021,w-.021,d,d+.033,.011,'cecabc')
     for i in range(6):
         for j in range(6):s.disk('d6c7a9',*pt(5.26+.064*i,2.82+.064*j,.006),.018,.012,n=6)
     stone=s
@@ -102,12 +104,15 @@ def ramp(S,put):
         for j in range(8):
             def end(t):return pt(13.86+.151*sin(t),d,.761+.151*cos(t))
             s.reed(ALU,end(j*pi/8),end((j+1)*pi/8),.026)
+    from lakeside69 import rail_turn
+    rail_turn(s,a)
     put('fw68QuayRail',s,-241,-8,24)
     s=S()
     for lo,hi,d in ((5.3,9.7,1.46),(9.7,13.6,1.46),(6.1,12.89,4.52)):
         x,_,z=pt(lo,d)
         u,_,w=pt(hi,d)
-        hedge(s,(x,z),(u,w),.79,.585,round(lo*808))
+        from study69 import OCHRE
+        hedge(s,(x,z),(u,w),.697,.694+.028*cos(hi),round(lo*808),OCHRE)
     put('fw68QuayHedge',s,-241,-8,27)
     put('fw64Ramp',stone,-241,-8,28)
 
@@ -134,12 +139,19 @@ def gallery(S,put):
         s.reed(ALU,(x,.104,51.75),(x,.976,51.75),.026)
         s.reed(ALU,(x,.456,52.64),(x,1.33,52.64),.026)
         s.reed(ALU,(x,.976,51.75),(x,1.33,52.64),.032)
+        s.reed(ALU,(x,1.33,52.64),(x,1.33,53.731),.032)
+        s.reed(ALU,(x,.461,53.731),(x,1.33,53.731),.023)
+        for z in (52.642,53.731):s.disk(ALU,x,.477,z,.08,.043,n=11)
         for i in range(10):
             def tip(t):return x,.863+.113*cos(t),51.75-.113*sin(t)
             s.reed(ALU,tip(i*pi/10),tip((i+1)*pi/10),.032)
     s.disk('a4aaa9',-227.48,2.392,53.13,.214,4.778,n=20)
-    for x0,x1 in ((-222.26,-214.44),(-208.93,-191.31)):
-        hedge(s,(x0,52.487),(x1,52.487),.891,1.145,int(-x0))
+    for x0,x1 in ((-222.26,-214.323),(-209.073,-191.31)):
+        hedge(s,(x0,52.487),(x1,52.487),.964,1.218,int(-x0))
+        for x in (x0,x1):
+            quad(s,'8d8b81',[(x,.046,51.587),(x,.046,52.009),
+                             (x,.48,52.009),(x,.48,51.397)],1.,True)
+        box(s,'533a32',(x0+x1)*.5,.479,51.435,x1-x0,.062,.04)
         n=round((x1-x0)/1.48)
         for i in range(n):
             w=(x1-x0)/n
@@ -150,7 +162,10 @@ def gallery(S,put):
                 quad(s,('909088','96968e','8a8b87','99988d')[j],
                      [(x+u*(w-.007),h,51.602-h*.421) for u,h in
                       [(-.5,y),(.5,y),(.5,y+.101),(-.5,y+.101)]],1.,True)
-            for j in range(5):box(s,'724333',x,.502,51.48+j*.104,w-.012,.052,.098)
+            for j in range(5):
+                box(s,('67392f','724131','6a3a2f','804b3c')[(j+3*i)%4],x,.502,51.48+j*.104,w-.012,.052,.098)
+            for y in (.219,.366):
+                box(s,'646461',x,y,51.595-y*.421,w-.017,.009,.021)
     put('fw64Corner',s,-210,52,26)
 
 
@@ -160,44 +175,17 @@ def tree(flat,x,z,size):
 
 def forecourt(S,put,flat):
     x,z=TURN
-    tree(flat,x,z,1.185)
+    from study69 import add_tree
+    add_tree(flat,4,x,z,1.446,1.15,'fw50Wash')
     s=S()
-    s.disk('d6d5c7',x,.812,z,.203,1.317,.167,n=12)
-    for i in range(16):
-        t=pi*i/8
-        s.reed('ccc9b9',(x+.158*cos(t),1.385,z+.158*sin(t)),
-               (x+.146*cos(t),1.497+.046*sin(3.54*i),z+.146*sin(t)),.024,5)
-    s.reed('655244',(x,1.394,z),(x,3.667,z-.15),.154,10)
-    for q in (-1,1):s.reed('635345',(x,2.18,z),(x+q*1.369,3.976+.45*q,z+.453*q),.091)
-    s.disk('594938',x,.112,z,2.14,.202,n=44)
-    for i in range(52):
-        a=i*pi/26
-        def p(r,h,t=0):return (x+r*cos(a+t),h,z+r*sin(a+t))
-        for j in range(4):
-            r=2.04+j*.197
-            h=.224 if j==0 else .074
-            quad(s,PAVING,[p(r,h),p(r+.191,h),p(r+.191,h,.117),p(r,h,.117)],1+.068*sin(i*5+j),True)
-            if not j:quad(s,'8f9087',[p(r+.191,h),p(r+.191,.035),p(r+.191,.035,.118),p(r+.191,h,.118)],1.,True)
-        if not i%3:
-            s.blob('576732',p(1.09,.423),(.669,.482,.624),8,4)
-        s.reed('554330',p(1.394,.157),p(1.623,.356,.062),.018,5)
-        s.blob('485b32',p(1.82,.241),(.19,.104,.184),6,3)
-        for j in range(3):
-            s.blob(('a3453b','cd9185','bd655e')[(j+i)%3],
-                   p(1.864+.052*sin(i*2.2+j),.341+.032*cos(i+j),j*.037),(.042,.034,.046),5,2)
-    s.disk(ALU,x+1.85,1.271,z,.049,2.542,n=9)
-    s.reed('848888',(x+1.794,2.53,z),(x+1.896,2.53,z),.357,24)
-    for y in (2.33,2.68):box(s,DARK,x+1.91,y,z,.049,.061,.404)
+    from west69 import island
+    plant=S()
+    island(s,plant,x,z)
+    put('fw69TurnGarden',plant,x,z,51)
     put('fw64Turn',s,x,z)
     s=S()
-    for i in range(14):
-        x=-313.86+1.77*i
-        box(s,'c4c6c1',x,3.278,-58.8,.078,.104,3.51)
-        box(s,'858a87',x,3.219,-58.8,.054,.015,3.476)
-        if i%3==0:
-            for q in (-1,1):
-                box(s,'d3d4ce',x,1.662,-58.8+q*1.653,.126,3.249,.126)
-    for q in (-1,1):box(s,IVORY,-302.355,3.172,-58.8+q*1.653,23.15,.151,.122)
+    from trellis69 import wire
+    wire(s)
     put('fw64Pergola',s,-302,-59)
 
 
@@ -212,43 +200,12 @@ def lamp(s,x,z):
 def gate(S,put,flat):
     from ring49 import Drive,stencil
     s=S()
-    # Long slabs stop against the edge of the intact ring road.
-    for j in range(24):
-        z=-9.94+j*.327
-        for i in range(31):
-            x=-374.49+1.337*i+.666*(j%2)
-            tile(s,('858583','777978','83827d','777975')[(i*7+j*3+i*j)%4],x,.084,z,1.329,.321)
-    tile(s,'606160',-354.45,.079,-6.18,41.6,7.966)
-    for q in (-1,1):
-        box(s,PAVING,-345,.097,-6.18+q*4.106,19.9,.168,.229)
-        for j in range(3):box(s,ALU,-365.5,.428+j*.31,-6.18+q*4.556,16.036,.052,.056)
-        for x in (-373.48,-369.5,-365.5,-361.5,-357.48):
-            box(s,'cccac0',x,.557,-6.18+q*4.556,.227,1.097,.217)
+    import gate69
+    gate69.approach(s)
     put('fw64Drive',s,-354,-6)
     s=S()
-    x,z=-359.,-.49
-    box(s,'bcbdb5',x,1.74,z,6.811,3.422,3.311)
-    box(s,'737773',x,3.512,z,7.222,.166,3.679)
-    for a,w in ((Plane(s,x+3.411,z,1,0),3.322),(Plane(s,x,z-1.658,0,-1),6.811),
-                (Plane(s,x-3.41,z,-1,0),3.322)):
-        for i in range(8):a(0,.39+i*.404,.002,w,.015,.02,'777c79')
-        width=.823 if a.nx>0 else w*.814
-        u=.847 if a.nx>0 else 0
-        a(u,1.854,.028,width,1.903,.056,'424d50')
-        a(u,1.854,.062,width-.094,1.766,.027,'426070')
-        for j in range(1,round(width)):a(u+(j/round(width)-.5)*width,1.854,.092,.044,1.759,.04,'a2aaa9')
-        a(u,.901,.083,width+.134,.082,.211,IVORY)
-    # Round nose of the divider, set clear of the travel lane.
-    for cx in (-363.88,-353.49):s.disk(PAVING,cx,.126,-10.95,1.196,.241,n=28)
-    box(s,PAVING,-358.685,.126,-10.95,10.39,.241,2.392)
-    hedge(s,(-363.9,-10.95),(-354.6,-10.95),1.72,.736,442)
-    for j in range(38):
-        a=2.4*j
-        s.leaf('b2b470',(-353.39+.49*cos(a),.237,-10.96+.53*sin(a)),a,.31,.361+.21*cos(5*a),.053,.08)
-    s.disk('999d99',-352.96,1.48,-10.84,.052,2.624,n=10)
-    s.reed('ededdf',(-353.,2.736,-10.84),(-352.884,2.736,-10.84),.429,36)
-    s.reed('bf372d',(-352.88,2.736,-10.84),(-352.858,2.736,-10.84),.405,36)
-    box(s,'fffdee',-352.844,2.736,-10.84,.028,.127,.584)
+    gate69.hut(s)
+    gate69.nose(s)
     lamp(s,-353.61,-1.52)
     lamp(s,-365.22,-1.09)
     a=Plane(s,-351.49,-1.84,1,0)
@@ -261,27 +218,38 @@ def gate(S,put,flat):
     # Three pairs of transverse slow lines end at s_crossing-6.656.
     # The upstream roundel has a 1.594 m semi-axis on this same lane.
     stencil(s,r,r.at(-333,-30)-9.6,-1)
-    for z in (-21,-39):
+    for z in (-15.82,-39):
         t=r.at(-333,z)
         x,_,z=r.pt(t,4.073,0)
-        lamp(s,x,z)
+        s.disk('e5e6df',x,2.828,z,.059,5.641,.046,n=10)
+        s.reed('d5d7d1',(x,5.16,z),(x-1.129,5.318,z),.043)
+        s.blob('777977',(x-1.335,5.332,z),(.348,.083,.129),9,5)
+        s.blob('f1e9cc',(x-1.335,5.29,z),(.308,.059,.119),9,4)
         box(s,'203f62',x+.465,3.167,z,.763,1.606,.052)
+        for h in (2.36,3.977):
+            box(s,'747978',x+.441,h,z,.909,.027,.047)
+            s.disk('898c8a',x,h,z,.077,.079,n=10)
         box(s,'6289ae',x+.465,2.445,z,.764,.163,.054)
         for i in range(4):box(s,IVORY,x+.234+.113*i,3.224,z+.031,.055,.341+.147*i,.018)
-    hedge(s,(-327.11,-26),(-326.28,-17),1.044,.791,441)
-    hedge(s,(-328.55,-43),(-328.03,-35),1.236,.858,444)
-    put('fw64WestBend',s,-332,-31)
+    # The exit in 4133 turns onto the street, with no hedge across it.
+
+    put('fw64WestBend',s,-332,-31,50)
 
 
 def parking(S,put,flat):
-    from ring49 import Drive,stencil,cone
+    from ring49 import Drive,stencil,cone,cushion
     r=Drive()
     s=S()
     # The entry aligns with the opening in the ring-road curb at x=-247.
     tile(s,'565956',-260.48,.076,-167.62,34.618,17.03)
     tile(s,'555655',-247.1,.079,-158.45,6.723,3.38)
     for i in range(12):
-        box(s,'c8a84a' if i%2 else '333736',-250.14+.552*i,.115,-158.445,.536,.078,.407)
+        x=-250.14+.552*i
+        for a,b,y,h in ((-.219,-.099,.082,.152),(-.099,.099,.152,.152),(.099,.219,.152,.082)):
+            quad(s,'c8a84a' if i%2 else '333736',[(x+u,y1,-158.445+v)
+                 for u,y1,v in ((-.266,y,a),(-.266,h,b),(.266,h,b),(.266,y,a))],1.,True)
+        for side in (-1,1):
+            box(s,'32322d',x+side*.246,.115,-158.445,.039,.073,.245)
     for i in range(14):
         x=-277.25+2.574*i
         tile(s,'ebe9dd',x,.082,-173.245,.073,5.125)
@@ -323,13 +291,23 @@ def parking(S,put,flat):
     # Interrupt the raised kerb at the opening between the two planted islands.
     for l,end in ((-277.871,-263.42),(-258.457,-250.649)):
         box(s,PAVING,(l+end)*.5,.146,-158.79,end-l,.143,.214)
-    from detail67 import paving
-    paving(Plane(s,-261,-158.5,0,1),0,0,4.915,1.635,.089,.763,.189,True,c='a2a39f')
-    for x in (-273.1,-257.16):lamp(s,x,-176.42)
-    put('fw64Parking',s,-260,-166)
+    # The complete return is generated by gate69.parking_walk.
+    # 055 and 5118 at 31–46 seconds. Small tapered heads behind
+    # the line of spaces. No double-arm street lights in the asphalt.
+    for j in (4,10):
+        x=-277.25+2.574*j
+        z=-176.957
+        s.disk('dddfd9',x,2.32,z,.072,4.656,.046,n=12)
+        s.disk('969e9d',x,.177,z,.094,.354,n=10)
+        s.disk('84928e',x,4.553,z,.104,.134,.144,n=10)
+        s.disk('dedbcc',x,4.714,z,.139,.233,.268,n=14)
+        s.disk('595f61',x,4.85,z,.292,.063,.234,n=14)
+        s.disk('777b77',x,4.907,z,.232,.063,.06,n=14)
+    put('fw64Parking',s,-260,-166,50)
     s=S()
     t=r.at(-276,-153)
-    stencil(s,r,t-6.3,1)
+    cushion(s,r,t-14.646)
+    stencil(s,r,t-3.921,1)
     # Parallel lay-by on the opposite side of the drive.
     for j in range(5):
         lo=t+6*j
@@ -341,17 +319,18 @@ def parking(S,put,flat):
         patch('b9b9b1',lo,lo+6,5.91,7.726,.084)
     patch('f1ede1',t+29.92,t+30,3.39,5.812,.094)
     cone(s,r,t+.424,3.797)
-    x,_,z=r.pt(t+17,-4.366,0)
+    x,_,z=r.pt(t-3.872,-4.823,0)
     s.disk(ALU,x,1.305,z,.051,2.6,n=8)
     a=Plane(s,x,z,-1,0)
     a(0,2.27,0,1.015,.796,.103,'254f82')
     a(-.186,2.27,.059,.068,.516,.018,IVORY)
     for y in (2.49,2.27):a(-.043,y,.059,.31,.055,.018,IVORY)
     a(.092,2.38,.059,.058,.221,.018,IVORY)
+    x,z=-289.67,-159.079
     s.disk('a53429',x+2,.396,z,.128,.716,n=11)
     s.disk('bf4937',x+2,.751,z,.174,.138,.071,n=12)
     s.reed('93392c',(x+2,.523,z-.224),(x+2,.523,z+.224),.086)
-    put('fw64Bays',s,-261,-152)
+    put('fw64Bays',s,-261,-152,50)
     from clearance67 import discard_sites
     def blocked(x,z):
         if -373<x<-334 and -9.96<z<-2.03:return True
@@ -360,6 +339,8 @@ def parking(S,put,flat):
         v,d=local(x,z)
         return 4.3<v<14.58 and 1.87<d<4.08
     discard_sites(flat,blocked)
+    import gate69
+    gate69.border(S,put,flat)
 
 
 def install(S,put,flat):
@@ -376,106 +357,48 @@ def install(S,put,flat):
 
 
 def shore(S,put):
-    # Separate bridge bearings. The water plane remains visible between them.
+    from pavilion69 import enclosure
+    from bridge69 import substructure,shelf
+    put('fw69Shoal',shelf(S),-200,-20,52)
+    enclosure(S,put)
+    put('fw64Span',substructure(S),-200,-21)
     s=S()
-    for j in range(6):
-        x=-212.74+j*4.945
-        box(s,'636561',x,-.095,-28.846,4.914,.391,.211)
-        for z in (-28.566,-24.145):box(s,'5c5e58',x,-.442,z,.302,.642,.352)
-    for q in (-1,1):
-        a=Plane(s,-200.09+10.589*q,-15.78,q,0)
-        a(0,3.867,.043,12.086,.229,.181,'d1d3cb')
-        for j in range(39):a(-5.896+.31*j,5.12,.027,.019,.421,.037,'4c5352')
-        for u in (-5.96,-2.98,0,2.98,5.96):
-            a(u,2.223,.025,.132 if u else .197,3.364,.117,'b9bdb9')
-        a(0,.515,.11,12.184,.082,.194,'888781')
-        a(0,.422,.091,12.135,.049,.154,'384346')
-        a=Plane(s,-200.09,-15.78+q*6.228,0,q)
-        for i in (-1,0,1):
-            mid=i*5.259
-            a(mid,3.416,0,3.824,.08,.096,'b7c3bf')
-            a(mid,3.094,0,3.463,.052,.087,'858a8a')
-            for side in (-1,1):
-                a.line('bfc1bb',(mid,4.769,.032),(mid+side*.519,4.203,.032),.022)
-            for k in range(14):
-                def p(t):return (mid+t*1.977,3.51+1.425*(1-t*t),.012)
-                a.line('9baba8',p(k/7-1),p((k+1)/7-1),.044)
-        for j in range(4):
-            a((j-1.5)*5.259,.646,.029,.613,.094,.328,'686966')
-    put('fw64Span',s,-200,-21)
-    s=S()
-    for i in range(80):
-        z=-11.8+i*.431
+    from random import Random
+    rng=Random(4047)
+    for i in range(160):
+        z=-11.8+i*.2155
         x=-231.57+.222*z
         def p(j,d,h):return (x+.222*j+d,h,z+j)
-        for q in (0,1):
-            def tip(t,f):return p(.431*t,f*(1.17+.33*sin(2.72*(i+t))+.16*cos(.59*(i+t))),.032-.041*f)
-            quad(s,'867451' if q==0 else '61523c',[tip(0,q*.5),tip(1,q*.5),tip(1,.5+q*.5),tip(0,.5+q*.5)],1.,True)
-        if i%5:
-            for j in range(6):
-                s.leaf('98875d',p(.195+.017*j,.32+.215*sin(i),.021),i+j*2.4,.187,.142+.124*sin(j*4),.014)
+        def tip(t,f):
+            w=i+t
+            outer=1.16+.256*sin(.235*w)+.18*cos(.371*w)+.063*sin(1.11*w)
+            return p(.2155*t,f*outer,.038-.044*f+.008*cos(.499*w)*f)
+        for q,c in enumerate(('99855d','806941','66523a','514130')):
+            quad(s,c,[tip(0,q*.25),tip(1,q*.25),tip(1,.25+q*.25),tip(0,.25+q*.25)],1.,True)
+        for j in range(5):
+            v=rng.random()
+            f=rng.random()**1.27
+            t=tip(v,f)
+            if .04<f<.77 and i%7!=1:
+                s.leaf(rng.choice(('908056','a58f59','806847','a89769')),t,rng.random()*6.28,.141,.037+.08*rng.random(),.015)
+            elif f>.67:
+                s.leaf(rng.choice(('746141','524331','54412c')),t,rng.random()*6.28,.078,.015,.029)
+    a=Plane(s,-231.57+.222*5.44,5.44,1,-RIVER)
+    for j in range(29):
+        a((j-14)*1.196,.081,-.067,1.19,.159,.231,'b6b4a8')
+        a((j-14)*1.196,.164,-.077,1.192,.036,.295,'d3ccbd')
     s.disk('797c70',-217.17,.015,5.77,.531,.143,n=24)
-    for i in range(20):box(s,'856852',-230.56,.081,3.414+.154*i,2.474,.095,.148)
+    for i in range(20):box(s,'856852',-230.56,.084,3.414+.154*i,2.474,.079,.148)
+    for z in (3.54,6.182):
+        box(s,'524338',-230.571,.015,z,2.393,.089,.095)
+        for x in (-231.29,-229.796):box(s,'4b4139',x,-.146,z,.137,.323,.151)
+    box(s,'624735',-229.336,.071,4.879,.048,.102,3.066)
     put('fw64Shelf',s,-231,4,26)
+    from basin69 import terrace, dock, frame
     s=S()
-    for q in (-1,1):
-        for j in range(12):
-            z=-84.05+2.12*j
-            x=-211.45+q*1.278
-            box(s,'a1a195',x,.163,z,.118,.225,2.104)
-            box(s,'d0cec2',x,.289,z,.148,.041,2.115)
-        for z in (-46.65,-55.1):
-            x=-211.535+q*5.115
-            for i in (-1,1):
-                box(s,'6c675b',x+i*1.968,.388,z,.062,.323,3.886)
-            # IMG_5082. Each foot lands in soil rather than on the stone lip.
-            for dx,dz in ((-1.301,-.918),(.176,1.409),(1.279,-.764)):
-                s.reed('737773',(x+dx,.645,z+dz),(x+dx*.092,3.038,z+dz*.092),.034,7)
-                s.reed('444440',(x+dx,.657,z+dz),(x+dx*.95,.782,z+dz*.95),.041,7)
-            for y in (2.976,3.046):
-                s.disk('363a36',x,y,z,.183,.053,n=12)
-            for j in range(7):
-                box(s,'8e8b7c',x-1.749+.491*j,.387,z+1.945,.022,.42,.034)
-    for i in range(9):
-        z=-58.8+i*2.03
-        tile(s,'797d78',-211.45,.221,z,5.512,.214)
+    terrace(s)
     wood=S()
-    # Transverse flights run out from the central axis between the wells.
-    for q in (-1,1):
-        for i,(a,b) in enumerate(((0,2.89),(2.89,3.51),(3.51,4.13))):
-            offset=(a+b)*.5
-            x=-211.45+q*offset
-            y=pond_step(offset)/1000
-            box(s,'b5b4ac',x,y-.122,-50.88,b-a,.244,3.944)
-            for j in range(3):
-                tile(s,'7c7f7c',x,y+.004,-52.21+j*1.247+.297*(i%2),b-a,.017)
-            tile(s,'d1cec2',x+q*((b-a)*.5-.056),y+.004,-50.88,.069,3.936)
-        for z in (-46.65,-55.1):
-            x=-211.535+q*5.115
-            # E11. Recess the foot and flare the stone face below the
-            # timber edge. Stop the wood short of the grey stone ends.
-            for j in range(4):
-                a=z-1.709+j*.855
-                b=a+.843
-                quad(s,'908e85',[(x-q*u,h,k) for u,h,k in
-                    ((1.892,.216,a),(1.892,.216,b),(2.116,.654,b),(2.116,.654,a))],1.,True)
-            box(s,'646159',x-q*1.804,.419,z,.181,.439,3.419)
-            for j in range(5):
-                u=x-q*(1.801+j*.092)
-                c=('553b31','614334','5a3e31')[j%3]
-                box(wood,c,u,.706,z,.086,.074,3.397)
-                for sign in (-1,1):
-                    box(wood,c,u,.601,z+sign*1.669,.086,.139,.053)
-    for j in range(40):
-        for k in range(3):
-            tile(s,('afa99e','b7b3a8','b3afa5')[(j*7+k)%3],-211.45+(k-1)*.914,
-                 .066,-85.193+j*.618,.908,.612)
+    frame(s,wood)
     put('fw64North',s,-211,-65,28)
     put('fw68Seats',wood,-211,-51,25)
-    s=S()
-    for i in range(50):
-        x=-182.77+i*.616
-        box(s,'695446',x,.089,-80,.604,.084,.11)
-        if i%7==0:box(s,'423d32',x,-.081,-80,.152,.34,.194)
-    hedge(s,(-174.036,-84.23),(-164.15,-84.23),1.161,.607,5093)
-    put('fw64Dock',s,-168,-81,26)
+    dock(S,put)

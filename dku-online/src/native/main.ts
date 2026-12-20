@@ -673,6 +673,9 @@ async function start(){
   function lapPage(){
     const best=bestTime(j);
     const course=card('mission-overview',title('place:soccer-field'),tr('trackGuide'));
+    if(new URLSearchParams(location.search).get('jumps')==='on'){
+      line(say('沙坑与助跑道（方案示意）','Sand pit and runway (proposal)'));
+    }
     if(best)line(tr('trackBest')+'    '+timeLabel(best));
     if(lap.result)line(tr('trackFinish')+'    '+timeLabel(lap.result));
     if(lap.active){
