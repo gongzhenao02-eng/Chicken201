@@ -78,8 +78,16 @@ def portal(s):
         a(q*3.573,5.731,1.964,.073,11.412,2.34,'656967')
         a(q*3.556,5.713,3.106,.054,11.379,.094,'c5c6c0')
     cap(a,-4.264,4.264,11.611,.56,3.223)
+    # 074. Closed return boards behind the silver lip. Leave the clear
+    # opening and the lower sliding bank on their own surveyed axes.
+    a(0,11.30,1.687,7.061,.052,2.759,'47352b')
     for j in range(14):
-        a(0,11.254,.423+.195*j,7.04,.061,.181,'625b50')
+        a(0,11.254,.423+.195*j,7.04,.061,.181,('855e43','916b4d','896344')[j%3])
+    for q in (-1,1):
+        a(q*3.507,5.738,1.924,.044,11.039,2.407,'92948e')
+        for j in range(1,13):
+            a(q*3.481,.163+.904*j,1.924,.014,.013,2.406,'686a67')
+        a(q*3.469,5.748,.742,.057,11.052,.062,'545958')
     # The vertical framing from the high glass continues down either
     # side of the door bank. Keep a clear, symmetrical return at both jambs.
     w=4.351

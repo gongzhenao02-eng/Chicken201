@@ -59,8 +59,8 @@ def floor(s):
         mid=start+w/2
         a=Plane(s,mid,Z,0,1)
         a(0,.081,0,w,.187,3.163,'908d84')
-        paving(a,0,0,w,3.115,DECK,.915,.777,True,'a6a6a1')
-        # Five transverse joints per pair of slabs, offset every other row.
+        paving(a,0,0,w,3.115,DECK,1.123,.635,True,'969994')
+        # Five offset courses, with the two edges inside the post line.
         for side in (-1,1):
             a(0,.134,side*1.622,w+.081,.233,.138,'aca99e')
         # Flush ramp across the service opening, returning to the same

@@ -209,6 +209,17 @@ def trail(S,side,begin,end,low):
                               at(w-.023,left+.019,DECK+.002),at(v+.031,left+.046,DECK+.002)])
         if not low:
             t=(w+v)/2
+            # IMG_5127. Dark fastener recesses at the two ends of each
+            # board. Draw only the six-sided face on the near trail.
+            for inset in (-.857,.857):
+                x,y,z=at(t,inset,DECK+.0035)
+                pts=[(x+.014*cos(i*pi/3),y,z+.014*sin(i*pi/3)) for i in range(6)]
+                for i in (0,2):
+                    quad(s,'362d26',[pts[0],pts[i+3],pts[i+2],pts[i+1]],1.,True)
+            # The riparian edge is always the one facing the centre.
+            a,b=sorted((-.947*side,-(.893+.031*sin(v*1.42))*side))
+            quad(s,'50392b',[at(v+.003,a,DECK+.002),at(w-.003,a,DECK+.002),
+                 at(w-.003,b,DECK+.002),at(v+.003,b,DECK+.002)])
             h=rng.uniform(-.49,.083)
             for j in range(rng.randrange(1,4)):
                 k=t+rng.uniform(-.037,.037)

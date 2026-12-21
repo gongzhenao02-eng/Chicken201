@@ -1506,6 +1506,37 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         result=mist28(result,depthJade);
     }
     result=material36(result,point,face,coord,kind,span,soak*cloud28.z,openness36);
+    // 5075 / O30, only the folded edge and the inside of the pavilion.
+    // Same 5.786 m pitch and 7.362 m return as pavilion69.enclosure.
+    // prop36 resolves the mixed batch to stone or metal before this pass.
+    if(night>.001 && point.y>.43 && point.y<6.17 && abs(point.x+200.09)<11.59 && abs(point.z+15.78)<7.39){
+        vec2 local71=abs(point.xz+vec2(200.09,15.78));
+        float arch71=abs(fract(local71.x/5.786)-.5)*2.;
+        float drop71=point.y-4.648-1.227*arch71*arch71;
+        float lamp71=1.-smoothstep(.028,.131,abs(drop71-.044));
+        float edge71=smoothstep(7.316,7.357,local71.y);
+        float soffit71=exp(-abs(drop71+.018)*6.)*abs(face.y)*(1.-.6*edge71);
+        float wash71=exp(-1.58*abs(local71.y-6.512)-.93*abs(point.y-.77)-arch71*5.);
+        float reveal71=(1.-smoothstep(.025,.153,abs(local71.y-5.922)))*smoothstep(.48,1.53,point.y);
+        result+=night*vec3(1.,.693,.318)*(1.29*lamp71*edge71+.51*soffit71+.66*wash71+.347*reveal71);
+    }
+    // 4146, 3838, 4979: local finish corrections. Restrict them to
+    // the actual slab, slit and runner instead of retinting all props.
+    if(point.x< -277.9 && point.x> -313.96 && abs(point.z+58.826)<1.565 && point.y<.221){
+        if((point.x< -299.929 || point.x> -286.761) && point.y>.099 && abs(face.y)>.92)
+            result*=vec3(.858,.905,.961);
+        if(abs(point.x+313.534)<.019 && abs(point.z+59.457)<.165 && abs(point.y-.159)<.044)
+            result+=vec3(.77,.56,.292)*night;
+    }
+    if(abs(point.z+174.385)<1.1 && point.y>4.23 && point.y<19.061 && abs(point.x-129.888)<5.012){
+        if(abs(point.x-129.888)<.397 && point.z> -173.484 && kind==9.){
+            float level71=floor((point.y-4.25)/3.73);
+            result=result*vec3(.427,.572,.621)+vec3(.011,.017,.029)*(level71+1.)*(1.-night);
+        }else if(kind==5. && point.z< -174.36 && abs(face.z)>.94)
+            result*=vec3(1.094,1.015,.931)*(1.-.047*noise56(point.xy*vec2(12.6,.68)));
+    }
+    if(abs(point.x+149.547)<4.80 && abs(point.z-151.384)<.842 && abs(point.y-.695)<.003)
+        result*=vec3(.549,.416,.364);
     if(kind==40.)result=mix(result,vec3(1.,.86,.623),.39+.58*night);
     if(exterior && level && night<.5){
         // A separate contact term remains legible on the dappled paving.

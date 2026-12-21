@@ -577,7 +577,10 @@ def south_beds(S,put):
             thicket(s,a,z,b,z,rise,r,h,seed,pal,low,other)
         for i,(start,end) in enumerate(((224.739,245.978),(245.978,266.622))):
             s=S()
-            row(start,end,-6.049,1.06,.247,61+i,INK,SHRUB)
+            # Warm fine tips on the low front; retain the darker green
+            # second row and the original tree positions and random streams.
+            tips=('55452b','745434','946b3b','786035','aa8543','b09451')
+            row(start,end,-6.049,1.06,.247,61+i,tips,SHRUB)
             row(start,end,-7.016,1.081,.197,28+i,INK,SHRUB)
             row(start,end,-9.281,1.22,.576,31+i,INK,SHRUB)
             row(start,end,-12.674,1.073,.38,69+i,SHRUB,INK)

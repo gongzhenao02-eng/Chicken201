@@ -163,6 +163,8 @@ def bake():
     gymcourt69.blocks(mask,x,z)
     import dcourt69
     dcourt69.blocks(mask,x,z)
+    import courts67
+    courts67.portal_feet(mask,x,z,data['doors'])
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']
     assert old==hashlib.sha256(path.read_bytes()).hexdigest()

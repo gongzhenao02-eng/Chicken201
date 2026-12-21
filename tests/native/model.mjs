@@ -128,12 +128,25 @@ async function inspect(path,source,web=false){
   // Baselines include instance multiplicity. The excluded shells are
   // replaced separately in iris.bin, not drawn on top of their originals.
   assert.equal(meshes,source?report.drawnPrimitives:5897);
-  // The web shell has 44,842 fewer triangles than the authoring GLB.
+  // The 74fcf51 shell had 44,842 fewer triangles than the authoring GLB.
+  // Both sports hall meshes pick up the sloping drip and the paired pier
+  // caps. Pin the change to those nodes so unrelated growth cannot pass.
+  const details71 = new Map([
+    ['SC | Concourse | visible structure',8552],
+    ['SC | West hall frame | individually jointed cladding',3140]
+  ]);
+  const perNode71=220, added71=details71.size*perNode71;
   // Count the sports hall and both paired staff wings independently so
   // an accidental return to the sealed facade cannot pass on totals.
-  assert.equal(triangles,source?report.drawnTriangles:1199644);
+  assert.equal(triangles,source?report.drawnTriangles:1199644+added71);
   if(!source){
-    for(const [prefix,count] of [['SC | ',29958],['OC | 07D | ',16812],['OC | 07F | ',26712],
+    for (const [name,previous] of details71){
+      const count=doc.nodes.filter(n=>n.name===name && n.mesh!==undefined)
+        .flatMap(n=>doc.meshes[n.mesh].primitives)
+        .reduce((sum,p)=>sum+doc.accessors[p.indices].count/3,0);
+      assert.equal(count,previous+perNode71,name);
+    }
+    for(const [prefix,count] of [['SC | ',29958+added71],['OC | 07D | ',16812],['OC | 07F | ',26712],
                                 ['15D | ',18434],['15H | ',22220]]){
       let total=0;
       for(const node of doc.nodes){

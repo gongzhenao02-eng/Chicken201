@@ -56,7 +56,11 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
                 float turn=clamp(.49*seed+.35*lift+.16*sin(1.47*p.z+1.3*p.y),0.,1.);
                 vec3 ochre=mix(vec3(1.59,.805,.148),vec3(1.99,1.34,.231),turn);
                 vec3 russet=mix(vec3(1.126,.51,.162),vec3(1.76,.444,.098),turn);
-                if(family41==4.)c=ochre*(v+.043);
+                // 049/3699, the existing retained oaks beside the long
+                // sport-hall window. canopy4 uses family 5 in both clients. Change the blades only, never the stems.
+                if(family41==5. && origin.x>225. && origin.x<267. && origin.z> -6.1 && origin.z< -5.3)
+                    c=mix(vec3(.469,.193,.108),vec3(.945,.265,.122),turn)*(v+.051);
+                else if(family41==4.)c=ochre*(v+.043);
                 else if(family41==5.)c=mix(c,russet*(v+.041),.52+.46*turn);
                 else if(family41==7.)c=russet*(v+.038);
                 else if(family41==2. || family41==3.)c=mix(c,ochre*v,.11+.42*turn);

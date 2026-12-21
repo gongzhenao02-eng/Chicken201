@@ -1,5 +1,5 @@
 // 5075 and 5085. Distinguish the neutral folded metal from the pale
-// ceramic ribs at their branch. Backlight leaves no luminous trim.
+// ceramic ribs at their branch. The lights follow the return and the feet of the forks.
 vec3 frame33(vec3 raw,vec3 n,vec3 p){
     vec3 sun=normalize(sun28.xyz);
     float lit=max(.0,dot(n,sun));
@@ -26,6 +26,12 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
         if(p.y<2.)c=vec3(.258,.296,.304);
     }
     vec3 night=c*vec3(.317,.382,.474)+vec3(.061,.041,.026)*(1.-cap);
+    // O30. Light on the ceramic, strongest near the sockets, falls off
+    // before the cold upper skin. Keep the sunlit material unchanged.
+    float socket=exp(-1.47*abs(p.y-.73));
+    float reveal=1.-smoothstep(.05,.36,abs(p.y-y+.084));
+    if(rib)night+=vec3(.72,.441,.19)*(.69+.65*socket+.21*abs(n.z)+.19*reveal);
+    else night+=vec3(1.,.648,.265)*cap*reveal*(.48+.42*abs(n.z));
     vec3 out33=mix(c,night,cap28.w);
     return out33*(1.-.127*cloud28.x)*(.986+.014*sin(dot(p,vec3(22.37,9.18,18.1))));
 }

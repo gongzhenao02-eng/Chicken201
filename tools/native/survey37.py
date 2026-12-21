@@ -337,10 +337,18 @@ def basin(S,low):
     # dark, capped divider walls. This is a water feature, not a bridge.
     s=S()
     for x in [-6,-2,2,6]:
-        box(s,'343f45',x,.114,0,.374,.65,10.35)
+        # The sluices in commons63 sit on this cap. Two staggered
+        # charcoal courses and a wetted toe replace the blue monolith.
+        box(s,'343633',x,.114,0,.36,.65,10.35)
         for j in range(8):
-            box(s,'959791',x,.475,(j-3.5)*1.297,.426,.069,1.284)
-        box(s,'636467',x,.33,0,.394,.04,10.35)
+            box(s,'86857e',x,.475,(j-3.5)*1.297,.426,.069,1.284)
+        for row,(lo,hi) in enumerate(((-.084,.064),(.074,.247),(.257,.438))):
+            offset=.5*(row%2)
+            for i in range(8+row%2):
+                a=max(0,i-offset)
+                b=min(8,i+1-offset)
+                c='363934' if not row else ('52534f','565550','5b5c57')[(i+row)%3]
+                box(s,c,x,(lo+hi)*.5,(a+b-8)*.646875,.393,hi-lo,(b-a)*1.29375-.012)
     # IMG_5012. Looking south, +X is on the viewer's left. The steps
     # descend into the shallow gravel bed, beside three parallel stone ribs.
     for x in (-4,0,4):
@@ -351,8 +359,13 @@ def basin(S,low):
         for j in range(5):
             top=(.075,.053,.031,.009,-.036)[j]
             z=-4.909+j*.477
-            box(s,'aca79a',x+1.077,top-.128,z,1.393,.256,.472)
-            box(s,'ccc7b9',x+1.077,top-.011,z+.223,1.394,.025,.028)
+            box(s,('aaa99e','98968c','89877a','747164','625f55')[j],x+1.077,top-.128,z,1.393,.256,.472)
+            box(s,'b4b0a5' if j<2 else '817f73',x+1.077,top-.011,z+.223,1.394,.025,.028)
+            if not low:
+                box(s,'797970',x+1.077,top-.027,z+.237,1.387,.013,.014)
+        # Diagonal mitre on the head stone, flush with the coping.
+        if not low:
+            s.reed('696960',(ridge-.118,.266,-5.13),(ridge+.117,.266,-4.931),.006,5)
         for j in range(3):
             u=x-1.457+j*.667
             top=.125-.049*j
@@ -365,6 +378,12 @@ def basin(S,low):
                         for t in range(5):
                             box(s,'66645e',u+.263*q,top-.066-.021*(t%3),z-.656+.326*t,.012,.052,.059+.026*(t%2))
         if not low:
+            rubble=random.Random(5012+x)
+            for i in range(26):
+                u=x-1.78+i*.14
+                v=4.93+rubble.uniform(-.11,.13)
+                s.blob(rubble.choice(('524e48','564f46','4d4944')),
+                       (u,-.021,v),(.112,.069,.151),5,3)
             rng=random.Random(137+x)
             for i in range(145):
                 u=x+rng.uniform(.477,1.682)

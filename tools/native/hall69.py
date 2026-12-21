@@ -462,6 +462,16 @@ def concrete_rake(w,a,b,p,q,d0,d1,rise):
     for face,finish in (((0,1,2,3),COOL),((5,4,7,6),SOFFIT),((4,5,1,0),IVORY),
                         ((7,4,0,3),PIER),((5,6,2,1),PIER),((6,7,3,2),JOINT)):
         w.g.face(finish,[v[i] for i in face])
+    # 049 / 3699, the exposed lip has two parallel light-catching
+    # arrises and a dark recessed drip. Follow the exact sloped plate,
+    # including the end where the horizontal entrance canopy takes over.
+    if d1>3.3:
+        for lo,hi,d,col in ((-.071,-.012,.033,IVORY),(-rise+.036,-rise+.071,.018,JOINT),
+                            (-rise,-rise+.036,.026,PIER)):
+            w.g.face(col,[w.p(u,h+s,d1+d) for u,h,s in
+                          ((a,p,lo),(b,q,lo),(b,q,hi),(a,p,hi))])
+        w.g.face(JOINT,[w.p(u,h-rise-.006,d) for u,h,d in
+                        ((a,p,d1-.123),(a,p,d1-.078),(b,q,d1-.078),(b,q,d1-.123))])
     n=round((b-a)/1.342)
     for j in range(1,n):
         u=a+(b-a)*j/n
@@ -506,7 +516,9 @@ def rake(w,a,b,p,q,head,n,d,cap,back,base=False):
             if 227.6<u<261.954 and (u<245.47 or i%2==0):
                 # IMG_3699 looks between these tall, narrow piers. The
                 # same piers line the raked ceiling over the planted bank.
-                w.stone(u-.211,u+.211,.012,y0+.077,-4.584,-3.517,round(y0/.79),1)
+                w.stone(u-.211,u+.211,.012,y0,-4.584,-3.517,round(y0/.79),1)
+                w.block(u-.247,u+.247,y0-.141,y0,-4.594,-3.476,PIER)
+                w.block(u-.245,u+.245,y0-.158,y0-.141,-4.592,-3.476,JOINT)
     w.seam(a,b,head,d,.072,.047)
 
 

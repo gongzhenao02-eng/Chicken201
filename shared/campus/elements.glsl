@@ -190,13 +190,16 @@ vec3 arcade32(vec3 ref,vec3 p,vec3 ray){
     float night=cap28.w;
     float dusk44=rim28.w*(1.-night);
     vec3 trim=mix(vec3(.386,.395,.386),vec3(.494,.424,.361),dusk44);
-    trim=mix(trim,vec3(.175,.201,.212),night);
+    trim=mix(trim,vec3(.94,.659,.324),night);
     if(near44>.001 && near44<horizon32 && all(lessThan(abs(edge44),eave44+vec2(.012)))){
         bool short44=shell44.x>shell44.y;
         float low44=short44?5.04:roof44-.264;
         float top44=short44?6.248:roof44+.441;
         if(high44>low44 && high44<=top44){
             vec3 zinc44=vec3(.091,.111,.12)*(1.-.64*night);
+            // Ray height on the folded hem, not a stripe on the water.
+            if(!short44)zinc44+=night*vec3(1.37,.936,.435)*
+                (1.-smoothstep(.054,.183,abs(high44-roof44-.044)));
             return mix(ref,mix(zinc44,trim,.16*(1.-smoothstep(.0,.107,high44-low44))),.94);
         }
     }
@@ -238,7 +241,11 @@ vec3 arcade32(vec3 ref,vec3 p,vec3 ray){
         panes*=1.-.225*mull;
     }
     panes+=vec3(.127,.069,.024)*dusk44;
-    panes=mix(panes,vec3(.128,.097,.071),.73*night);
+    float u71=end33?hit.y:hit.x;
+    float rail71=min(abs(up-2.877),abs(up-3.709));
+    float spill71=.34+.118*cos(u71*1.086)+.168*exp(-rail71*3.)+.29*exp(-abs(up-.73)*2.4);
+    panes+=vec3(1.,.676,.327)*night*spill71*(.83+.17*cos(u71*7.241));
+    trim+=vec3(.29,.194,.105)*night*exp(-abs(up-.73)*1.91);
     panes*=.39+.61*smoothstep(.271,.54,up);
     return mix(ref,mix(panes,trim,frame),.942-.0012*t);
 }

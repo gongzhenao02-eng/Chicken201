@@ -138,6 +138,7 @@ def surfaces41(g,buf,rules):
     gymcourt69.surfaces(lawn,street,uv)
     import dcourt69
     dcourt69.surfaces(lawn,street,uv)
+    ring49.finish_margins(lawn,street,uv,r,rules['iris']['campus'])
     return grass,roads
 
 def substrate(path,g,buf,rules):

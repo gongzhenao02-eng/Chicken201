@@ -113,6 +113,44 @@ def plaque(a,u,d,cn,en,letter=''):
     text(a,u-.061,1.097,d+.115,cn,.486,.088,'163560')
     text(a,u+.245,.941,d+.116,en,1.204,.063,'183859',True)
 
+# 3826. Only the south-facing projection of door 47. Do not replicate
+# this on the existing angled lounges or the other red-framed entrances.
+FOOT_SPAN=2.91
+FOOT_OUT=3.89
+def portal_feet(mask,x,z,doors):
+    door=next(d for d in doors if d['id']=='door:undergraduate-student-residence-courtyard-i-south-1h6ymxn')
+    sill=door['sill']
+    mask[(abs(abs(x-sill['east'])-FOOT_SPAN)<.464)&(abs(z+sill['north']-FOOT_OUT)<.514)]=0
+
+def court_a(a):
+    from random import Random
+    rnd=Random(3826)
+    # Recessed seam, folded lower return, continuous side cheeks.
+    a(0,4.474,3.447,6.676,.467,2.329,'982332')
+    a(0,4.242,3.446,6.639,.038,2.319,'73232c')
+    for i in range(-4,5):
+        a(i*.721,4.218,3.444,.013,.012,2.324,'48272a')
+    for j in (-1,0,1):
+        a(j*1.673,4.467,4.618,.014,.452,.014,'672129')
+    for q in (-1,1):
+        u=q*FOOT_SPAN
+        a(u,.087,FOOT_OUT,1.081,.066,1.08,'4d4a43')
+        for _ in range(83):
+            t=rnd.uniform(-.495,.495)
+            d=rnd.uniform(-.48,.49)
+            if d*d+t*t<.071:continue
+            a.s.blob(rnd.choice(('67645e','4b4743','837970','5b544c')),
+                     a.p(u+t,.122,FOOT_OUT+d),(.039,.021,.032),5,3,rnd.random()*6.)
+        for y,r,h,c in ((.146,.269,.052,'514c44'),(.198,.238,.052,'9c9384')):
+            a.s.disk(c,*a.p(u,y,FOOT_OUT),r,h,n=18)
+        for t in (-1,1):
+            # Back joint stops outside the door mullion plane at d=2.583.
+            head=(u+q*(.194 if t>0 else -.671),4.227,FOOT_OUT-.31+t*.78)
+            a.line('aa9f8c',(u,.2,FOOT_OUT+t*.054),head,.148,16)
+            a.s.disk('73695c',*a.p(*head),.183,.058,n=16)
+        for j in range(8):
+            a.s.bloom(*a.p(q*(3.68+.29*j),.535+.041*cos(j),3.236),.055,'d9b945')
+
 def portals(S,put,flat,data):
     # Door 47 has a continuous upper curtain wall. A redundant outward
     # reveal in the legacy window bank cuts across the red return.
@@ -124,6 +162,7 @@ def portals(S,put,flat,data):
         if i not in entrances:continue
         x,_,z=item['localAnchor'];nx,nz=item['normal']
         s=S();a=Plane(s,x,z,nx,nz)
+        if i==47:court_a(a)
         if i in (34,38):
             from stairwell69 import plate
             plate(a,i)

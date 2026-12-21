@@ -285,9 +285,21 @@ def parking(S,put,flat):
             flat[key].append([x,0,-161.834,.967,1.15])
     # Asphalt spur between the islands. Stop the brick walk flush with
     # the spur, clear of the gutter and of the north row of parking bays.
-    tile(s,'515454',-261,.088,-161.90,5.17,5.178)
+    # 055 shows a dark spur, not a five-metre field of pale bricks.
+    # Clip each course to the gap in the kerb. Bridge the former .64 m
+    # bare strip to the brick walk with a two-course flush stone threshold.
+    lo,hi=-263.42,-258.457
+    mid=(lo+hi)*.5
+    tile(s,'515454',mid,.088,-161.90,hi-lo-.23,5.178)
     for side in (-1,1):
-        tile(s,'8b8c83',-261+2.515*side,.09,-161.90,.116,5.178)
+        for j in range(8):
+            tile(s,('898b82','95968c','8a8b81')[j%3],mid+((hi-lo)/2-.058)*side,
+                 .09,-164.489+(j+.5)*.64725,.115,.64)
+    for j in range(2):
+        for i in range(7+j):
+            a,b=max(0,i-j*.5),min(7,i+1-j*.5)
+            tile(s,('96988f','a5a59b','979891')[(i+j)%3],lo+(a+b)*(hi-lo)/14,
+                 .092,-159.311+(j+.5)*.32,(b-a)*(hi-lo)/7-.008,.311)
     # Interrupt the raised kerb at the opening between the two planted islands.
     for l,end in ((-277.871,-263.42),(-258.457,-250.649)):
         box(s,PAVING,(l+end)*.5,.146,-158.79,end-l,.143,.214)

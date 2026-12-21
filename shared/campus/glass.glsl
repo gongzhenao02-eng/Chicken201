@@ -37,6 +37,13 @@ vec4 pavilion33(vec3 p, vec3 normal33){
         film=mix(film,vec3(.442,.451,.439)*(.632+.023*cos(p.z*79.)),.672*shade);
         alpha+=.213*shade;
     }
-    film=mix(film,vec3(.047,.073,.102),night*.552);
-    return vec4(film,clamp(alpha-.146*night,.17,.93));
+    // Amber spill between real stiles. The blind, framing, and contents
+    // remain visible. The 2.877 m / 3.709 m rails break up the reflection.
+    float u71=abs(n.x)>.91?p.z+15.78:p.x+200.09;
+    float bay71=.5+.5*cos(u71*1.086);
+    float rail71=min(abs(p.y-2.877),abs(p.y-3.709));
+    float lamps71=.42+.28*bay71+.25*exp(-rail71*3.1)+.26*exp(-abs(p.y-.75)*2.);
+    vec3 room71=vec3(1.,.737,.419)*lamps71*(.88+.12*cos(u71*7.241));
+    film=mix(film,room71+film*.241,night*(.96-.31*grazing));
+    return vec4(film,clamp(alpha+night*.123,.17,.93));
 }

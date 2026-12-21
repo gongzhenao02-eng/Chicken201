@@ -281,3 +281,46 @@ def footprints(lawn,street,uv):
                  [(-326,-26.7),(-269,-26.7),(-264,9.0),(-291,7.),(-326,13.)],
                  [(-340,-63),(-246,-63),(-246,-50),(-337,-50)]]:
         for brush in (lawn,street):brush.polygon([uv(*p)for p in area],0)
+
+
+def finish_margins(lawn,street,uv,r,trees):
+    """Trace outer grass and inner paving separately in road coordinates.
+
+    Work after all building polygons, using the final stable tree centres.
+    Keep junctions, crossings, endpoints and other bank vegetation intact.
+    """
+    cuts=sections(r)
+    def strip(start,end,side,near,far,green):
+        steps=math.ceil((end-start)/.28)
+        def pair(t):
+            return [uv(*r.pt(t,side*(r.width(t)+d),0.)[::2]) for d in (near,far)]
+        prev=pair(start)
+        for j in range(steps):
+            t=start+(j+1)*(end-start)/steps
+            curr=pair(t)
+            if all(abs(t-v)>w+.62 for v,w in cuts):
+                poly=prev+curr[::-1]
+                lawn.polygon(poly,255 if green else 0)
+                street.polygon(poly,0)
+            prev=curr
+    # R14B and R16B: isolated wedges on the planted, outer bank.
+    strip(635,654,-1,.24,4.19,True)
+    strip(708,754,-1,.24,4.44,True)
+    # R23 and R31: trace the curving inner footpath before restoring
+    # the actual tree wells. Do not continue past the turns or over a spur.
+    for start,end,width in ((1070,1091,2.54),(1103,1137,3.02),(1492,1537,2.55)):
+        strip(start,end,1,.215,width,False)
+        strip(start,end,1,width,4.29,True)
+    for key,items in trees.items():
+        if not key.startswith('canopy'):continue
+        for x,_,z,*_ in items:
+            if x<315:continue
+            t=r.at(x,z)
+            if not (1070<t<1137 or 1492<t<1537):continue
+            X,Z,dx,dz=r.frame(t)
+            d=(z-Z)*dx-(x-X)*dz-r.width(t)
+            if not .83<d<3.93:continue
+            ring=[uv(x+u*dx-v*dz,z+u*dz+v*dx) for u,v in
+                  ((-.66,-.61),(.66,-.61),(.66,.61),(-.66,.61))]
+            lawn.polygon(ring,255)
+            street.polygon(ring,0)

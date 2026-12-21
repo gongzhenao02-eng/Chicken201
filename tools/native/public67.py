@@ -66,11 +66,18 @@ def innovation(S,put):
         for q in (-1,1):
             a(.37*normal+q*7.926,10.011,.437,.072,11.469,.075,'394447')
         if normal>0:
-            for j in range(15):
-                for i in range(21):
-                    if (i-10)**2+(j-7)**2<9:continue
-                    a(6.189+i*.084,1.525+j*.094,.491,.019,.019,.009,'d5d7cf')
-            a(0,3.697,.941,10.381,.052,.411,'614839')
+            # 4979. Preserve the single run of four printed circles on
+            # leaf 7 (panels52). The larger motif belongs entirely on the
+            # outer fixed glass between the 7.05 and 8.34 m mullions.
+            axis=7.674
+            for j in range(18):
+                for i in range(15):
+                    if ((i-7)/5.1)**2+((j-8)/4.7)**2<1.:continue
+                    a(axis+(i-7)*.077,1.32+j*.093,.471,.022,.022,.006,'e4e5dc')
+            for i in range(10):
+                a((i-4.5)*1.037,3.697,.941,1.031,.052,.411,('614839','70503d','644435')[i%3])
+            a(0,3.649,1.061,.263,.07,.144,'343734')
+            a(0,3.648,1.136,.179,.041,.011,'1b2427')
             # 0881. Silhouette on the fixed pane right of the sliding doors.
             for line in (
                 [(-.77,.09),(-.49,.16),(-.39,.22),(-.3,.234),(-.18,.193),(-.097,.103),
@@ -80,9 +87,9 @@ def innovation(S,put):
                 [(.037,-.214),(.018,-.323),(.103,-.451)],
                 [(.165,-.202),(.188,-.371),(.143,-.463)]):
                 for (u,y),(v,h) in zip(line,line[1:]):
-                    a.line('f4f2e6',(7.017+u,2.268+y,.518),(7.017+v,2.268+h,.518),.009,5)
-            text(a,7.016,2.985,.518,'Save',.546,.164,'ebebe6')
-            text(a,7.016,2.778,.518,'Birds',.582,.158,'ebebe6')
+                    a.line('f4f2e6',(axis+u*.754,2.15+y,.479),(axis+v*.754,2.15+h,.479),.011,6)
+            text(a,axis,3.219,.479,'Save',.546,.164,'ebebe6')
+            text(a,axis,3.012,.479,'Birds',.582,.158,'ebebe6')
         else:
             for q in (-1,1):
                 a(q*5.764,3.688,1.073,.149,.097,.246,'65696a')

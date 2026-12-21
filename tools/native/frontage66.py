@@ -147,7 +147,8 @@ def atrium(S,put):
         # 4982: single small round camera at the right corner of the
         # south reveal, not repeated at every entrance.
         if sign==1:
-            a(5.87,3.98,1.058,.138,.197,.302,REVEAL)
+            a(5.87,3.982,1.064,.138,.198,.329,'cdcec6')
+            a(5.87,3.931,1.128,.171,.066,.219,'e1e0d9')
             s.disk('ecebe4',*a.p(5.87,3.842,1.151),.131,.116,n=12)
             s.blob('21282a',a.p(5.87,3.774,1.151),(.106,.106,.106),10,5)
         put('fw66Atrium'+tag,s,-149,z,38)

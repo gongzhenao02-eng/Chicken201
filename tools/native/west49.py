@@ -72,9 +72,27 @@ def academic(S,put):
         a(q*9.22,2.811,-2.589,.83,5.622,6.81,SAND)
     frame(a,3.67,1.79,17.86,13.428,.55,1.056)
     curtain(a,3.67,.898,17.874,13,[4.311,6.348,10.728,13.475],ALU)
-    curtain(a,7.892,.899,9.541,7,[.525,3.267,4.312],ALU)
-    a(-.928,4.227,1.306,8.99,.476,1.506,IVORY)
-    a(-.928,3.972,1.34,8.907,.055,1.393,DARK)
+    # 028, 5028. Thin fixed lights to the right, uninterrupted up to
+    # the frame. End the small lintel on the inner edge of the jamb.
+    start,end=3.427,12.598
+    a((start+end)/2,2.418,.784,end-start,3.787,.108,'343d42')
+    pitch=(end-start)/7
+    for i in range(7):
+        u=start+i*pitch
+        a(u+pitch/2,2.417,.896,pitch-.028,3.767,.063,'526c7c')
+        a(u,2.417,.929,.032,3.787,.081,'374344')
+    a((start+end)/2,.569,.96,end-start,.088,.084,'888a85')
+    for i in range(6):
+        a(-4.831+i*1.476,4.221,1.097,1.464,.469,1.069,IVORY)
+    a(-1.141,4.196,.962,8.856,.454,.721,'a8a9a3')
+    a(-1.141,3.972,1.085,8.831,.048,1.111,DARK)
+    a(-1.141,4.012,1.644,8.828,.034,.018,'666966')
+    for j in range(7):
+        a(-5.167+.113*j,2.246,.693,.046,3.395,.544,'523f34')
+    for side in (-5.242,12.558):
+        a(side,8.947,1.33,.046,8.79,.831,'898884')
+        for k in range(1,9):
+            a(side+.021,4.435+.975*k,1.323,.026,.016,.834,'595b57')
     a(-.98,2.14,.07,8.983,4.201,.088,SHADOW)
     front(a,'academic')
     for u in (-4.555,2.902):
@@ -83,7 +101,7 @@ def academic(S,put):
     for u in (-5.,3.264):
         a(u,2.244,1.032,.326,3.521,1.46,IVORY)
         a(u,1.808,1.787,.172,.258,.026,BRONZE)
-    for i in range(6):a(-4.69+i*1.449,3.934,1.653,.174,.04,.079,LAMPS)
+    for i in range(6):a(-4.69+i*1.449,3.934,1.381,.174,.04,.079,LAMPS)
     # Set-back upper storey and corner stairwell on the left.
     joints(a,3.67,14.42,.676,19.925,1.076,1.341,SAND,2,13)
     curtain(a,3.67,.462,19.926,14,[15.486,18.969],DARK)

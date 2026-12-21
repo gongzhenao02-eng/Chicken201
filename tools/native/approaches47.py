@@ -47,8 +47,10 @@ def innovation(s):
     tile(s,'b4b1a6',x,.671,152.08,11.91,5.387)
     for j in range(-7,8):tile(s,'888a83',x+j*.798,.674,152.08,.009,5.376)
     for j in range(1,10):tile(s,'888a83',x,.674,149.386+j*.538,11.91,.008)
-    box(s,'231f1d',x,.685,151.384,9.594,.018,1.68)
-    for j in range(28):tile(s,'332f2a',x,.696,150.574+j*.06,9.55,.018)
+    box(s,'271e1a',x,.685,151.384,9.594,.018,1.68)
+    for q in (-1,1):
+        box(s,'191817',x+q*4.769,.695,151.384,.057,.009,1.678)
+    for j in range(28):tile(s,'382c26',x,.696,150.574+j*.06,9.465,.018)
     # The stair itself stops at 157.47. Seven courses reach the plaza,
     # covering the complete lawn seam in the south approach.
     from detail67 import Plane,paving
