@@ -97,18 +97,26 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
 // Budget elapsed time, not refreshes. One slow upload or a background tab
 // cannot repeatedly resize the framebuffer. Leave explicit presets untouched.
 export function frameBudget(){
- let slow=0,fast=0,hold=0,level=3;
+ let slow=0,fast=0,hold=0,level=3,blocked=false;
  const scales=[.70,.79,.92,1,1.18];
  return (dt,quality,active=true)=>{
    if(quality!=='dynamic'||!active||dt<=0||dt>1000){
-     slow=fast=hold=0;
+     slow=fast=hold=0;blocked=false;
      return quality==='high'?1.5:quality==='low'?.68:scales[level];
    }
    const elapsed=Math.min(dt,100);
    if(hold>0){hold-=elapsed;return scales[level];}
+   // One shader upload, map open or GC pause is not sustained GPU load.
+   // Wait for a second long frame before reallocating the framebuffer and
+   // switching detail bands. Sustained overload still skips two steps.
+   if(dt>88&&blocked&&level>0){
+     level=Math.max(0,level-2);slow=fast=0;hold=650;blocked=false;
+     return scales[level];
+   }
+   blocked=dt>88;
    slow=dt>24?slow+elapsed:Math.max(0,slow-elapsed*1.4);
    fast=dt<19?fast+elapsed:Math.max(0,fast-elapsed*6);
-   if(level>0&&slow>=350){level--;slow=fast=0;hold=450;}
+   if(level>0&&slow>=240){level--;slow=fast=0;hold=520;blocked=false;}
    else if(level<4&&fast>=3500){level++;slow=fast=0;hold=450;}
    return scales[level];
  };

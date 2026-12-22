@@ -154,7 +154,7 @@ func setup(sim,journal):
     paving_overrides(state)
     landscape(state)
     model_count=stage.find_children("*","MeshInstance3D",true,false).size()
-    districts.setup(stage,s.data,asset,finishes)
+    districts.setup(stage,s.data,asset,finishes,state)
     add_shore()
     var obsolete=[]
     for node in stage.find_children("*","MeshInstance3D",true,false):

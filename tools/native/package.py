@@ -45,7 +45,7 @@ webpaths[Path('walk.html')]=redirect
 manifest=r/'campus-files.json'
 manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest
-for launcher in ('Start-DKU.cjs','Start-DKU.txt'):
+for launcher in ('Start-DKU.cjs','Start-DKU.txt','Open-Campus.cjs','启动DKU校园.cmd'):
     webpaths[Path(launcher)]=Path('tools/native')/launcher
 archive('DKU-Web-26.zip',webpaths)
 app=r/'app'

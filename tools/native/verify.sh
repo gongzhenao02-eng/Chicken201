@@ -25,7 +25,7 @@ node tests/language/check.mjs | tee "$root/language.log"
 node tests/language/gate.mjs | tee "$root/gate.log"
 python3 tests/native/visitor_test.py
 for script in dku-online/native/*.mjs dku-online/native/sw.js; do node --check "$script"; done
-for script in model replay save offline orbit travel elements atelier moments lookouts passage; do node "tests/native/$script.mjs" | tee "$root/$script.log"; done
+for script in model replay save offline orbit travel elements render-visibility vegetation-stream atelier moments lookouts passage; do node "tests/native/$script.mjs" | tee "$root/$script.log"; done
 cp tests/native/{replay,smoke,orbit_test,travel_test,elements_test,atelier_test,moments_test,lookouts_test,passage_test,solo,framing}.gd "$root/app/"
 cp tests/native/textureless56.gd "$root/app/"
 cp tests/cast/stride.gd "$root/app/"
@@ -85,13 +85,19 @@ python3 tests/native/conference_check.py
 python3 tests/native/west_check.py
 python3 tests/native/site50_check.py
 python3 tests/native/portal51_check.py
+python3 tests/native/fieldwalk75.py
 python3 tests/native/alignment52_check.py
 python3 tests/native/polish53_check.py
 python3 tests/native/polish54_check.py
 python3 tests/native/campus55_check.py
 node tests/native/campus55.mjs
 node tests/native/landmarks.cjs
+node tests/native/integration76.mjs
+node tests/native/ab-tour.mjs
+node tests/native/ab-routes.mjs
+node tests/native/characters.mjs
 node tests/native/npc-director.mjs
+node tests/native/npc-retarget.mjs
 engine_test landmarks58 --path "$root/app" -s "$PWD/tests/native/landmarks58.gd"
 grep -q "PASS Godot V58" "$root/landmarks58.log"
 engine_test campus55-godot --path "$root/app" -s "$PWD/tests/native/campus55.gd"

@@ -8,6 +8,7 @@ from random import Random
 from detail67 import Plane, box, quad, tile, rail, blades, paving, curtain, panel
 from survey_parts52 import hedge, joints
 from panels52 import glass
+from frontage75 import front_lite, east_return, link_details, lined_ceiling
 
 EAST=179.28
 FACE=-10.52
@@ -70,7 +71,7 @@ def shade(a,left,right,lo,pitch,count,d,span=.578):
 
 
 def portal(s):
-    # 074, vertical silvery outer lip and a continuous high shadow box.
+    # 072, vertical silvery outer lip and a continuous high shadow box.
     # The two pairs of doors are at the established No. 53 threshold.
     a=Plane(s,EAST,FACE,0,1)
     for q in (-1,1):
@@ -78,7 +79,7 @@ def portal(s):
         a(q*3.573,5.731,1.964,.073,11.412,2.34,'656967')
         a(q*3.556,5.713,3.106,.054,11.379,.094,'c5c6c0')
     cap(a,-4.264,4.264,11.611,.56,3.223)
-    # 074. Closed return boards behind the silver lip. Leave the clear
+    # 072. Closed return boards behind the silver lip. Leave the clear
     # opening and the lower sliding bank on their own surveyed axes.
     a(0,11.30,1.687,7.061,.052,2.759,'47352b')
     for j in range(14):
@@ -102,14 +103,7 @@ def portal(s):
     a(0,3.426,.494,7.041,.037,.244,'464c4c')
     # Behind a thin exterior lite stand the deeper vertical members.
     # No yellow head light or shelf across the clear middle.
-    curtain(a,0,.195,7.127,5,[3.582,10.521,11.249],'8c969b')
-    for i in range(6):
-        u=-3.521+i*7.042/5
-        a(u,7.385,.546,.095,7.735,.588,'8b9190')
-        a(u,7.385,.854,.053,7.735,.041,'d3d8d6')
-    for q in (-1,1):
-        a(q*3.467,7.382,.924,.134,7.704,.097,'373e41')
-    a(0,10.582,.868,7.072,.046,.076,MULL)
+    front_lite(a)
 
 
 def south_east(S,put,flat):
@@ -123,8 +117,12 @@ def south_east(S,put,flat):
     pier(a,141.34,.921,3.411,23.18,4.425)
     pier(a,144.732,3.802,3.543,22.98,3.631)
     cap(a,140.873,165.176,3.784,.458,3.579)
-    pier(a,164.87,.655,3.76,15.117,3.567)
+    pier(a,164.87,.655,3.76,15.117,3.745)
     cap(a,164.538,202.031,15.171,.462,3.745)
+    # The mid-level slab turns back to the stone wall. The visible
+    # soffit is a set of recessed bays, not an open black slot.
+    lined_ceiling(a,164.56,202.01,14.854,.085,3.71,26,3,'c4b8a4')
+    lined_ceiling(a,140.79,202.05,23.013,.08,4.62,43,4,'b5b2ac')
     # Silver-grey spandrel above the row of four continuous blades.
     panel(a,174.118,21.861,.438,54.928,2.501,36,2,'a19f9a')
     curtain(a,174.11,.422,54.892,37,[15.476,16.313,19.593,20.617],'667075')
@@ -139,10 +137,14 @@ def south_east(S,put,flat):
     curtain(a,153.049,.161,23.861,17,[.243,3.564],'697376')
     for l,r in ((165.217,175.008),(183.554,184.819)):
         curtain(a,(l+r)*.5,.219,r-l,round((r-l)/1.406),[.153,3.591,10.71,14.89],'808a8a')
-    curtain(a,183.548,.185,36.639,24,[11.994,14.932],'626b6e')
+    # Split the narrow head light at the portal. The former full span
+    # passed through both adjoining curtains and doubled their mullions.
+    curtain(a,179.28,.219,8.514,6,[11.925,14.87],'79858b')
+    curtain(a,193.383,.218,17.13,11,[13.81,14.87],'727b80')
     # Secondary frame is both taller and slightly further back than
     # the door surround. It has a solid end wall and two window strips.
     cap(a,184.817,201.961,13.446,.673,2.766)
+    lined_ceiling(a,185.565,197.49,13.02,.827,2.751,9,2,'e3d2b4')
     pier(a,185.186,.728,.024,13.196,2.772)
     pier(a,199.277,3.496,.021,13.142,2.77)
     pier(a,201.759,.402,.026,13.421,2.742)
@@ -151,11 +153,11 @@ def south_east(S,put,flat):
     curtain(a,191.54,.529,11.958,8,[5.912,6.755,8.961,10.811],'818989')
     for y,h in ((4.929,1.924),(11.948,2.259)):
         panel(a,191.54,y,.791,11.956,h,8,2,'aaa8a2')
-    for j in range(4):
-        a(191.542,6.677+1.12*j,1.114,11.91,.064,.784,'475058')
+    shade(a,185.592,197.484,6.702,1.069,4,1.529,.817)
     # Outer narrow lights at both ends terminate inside the returns.
     curtain(a,201.29,.65,.51,1,[.72,5.387,10.157,13.108])
     curtain(a,142.321,.65,.993,1,[4.052,9.173,14.181,19.55,23.003])
+    east_return(s)
     put('fw62East',s,172,-10,44)
     s=S()
     for j in range(4):
@@ -164,10 +166,11 @@ def south_east(S,put,flat):
         s.disk('d8d7ca',x,.637,-2.08,.085,.065,n=9)
     put('fw69PoolEdge',s,163,-2,24)
     s=S()
-    for i in range(5):
-        x=EAST-3.521+1.4084*i
-        quad(s,'698696',[(x+u,h,FACE+.889) for u,h in
-             ((.033,3.532),(1.373,3.532),(1.373,11.223),(.033,11.223))])
+    # Four reflections in front of the three shared intermediate caps.
+    for i in range(4):
+        x=EAST-2.84+1.42*i
+        quad(s,'698696',[(x+u,h,FACE+.716) for u,h in
+             ((.024,3.591),(1.396,3.591),(1.396,10.936),(.024,10.936))])
     put('fw67GuardAtriumCenter',s,EAST,FACE,38)
 
 
@@ -345,12 +348,8 @@ def link(S,put):
     pier(b,-22.178,8.061,.271,10.174,.328,.04,'c7c4b9')
     curtain(b,-16.148,.183,3.921,3,[.373,3.123,4.313,9.844,10.184],'9da4a3')
     b(-18.148,5.224,.407,.101,9.879,.208,'d5d5cb')
-    # Folded rails at the wall. Lower ends enter the water at its surface.
-    for k in range(4):
-        x=128.971+k*.062
-        z=-18.356+k*.563
-        s.reed('bdc2bd',(x,.264,z),(x-.085,1.202,z-.341),.037,8)
-        s.reed('b4b9b5',(x-.085,1.202,z-.341),(x+.027,.264,z-.697),.034,8)
+    # 074, two separate elements. Keep the handrail by the wall.
+    link_details(s)
     s.reed('d2d2cd',(129.556,.798,-16.162),(128.91,.798,-15.774),.031)
     s.reed('b2b4b2',(128.91,.798,-15.774),(128.31,.798,-16.946),.031)
     s.reed('b2b4b2',(128.31,.798,-16.946),(128.31,.264,-16.946),.031)
@@ -359,9 +358,10 @@ def link(S,put):
     # and one just below the cap. They never extend into the plaza.
     s=S()
     for z in (-14.173,-25.284):
-        for i in range(8):
-            x=119.43+1.307*(i+.5)
-            for y,h in ((11.205,.638),(14.556,.424)):
-                quad(s,'909ea2',[(x+v,y+t*h,z) for v,t in
-                     ((-.627,-.5),(.627,-.5),(.627,.5),(-.627,.5))],both=True)
+        # Ten bays, matching the modelled silver noses on the link.
+        for i in range(10):
+            x=119.404+1.0512*(i+.5)
+            for y,h in ((11.03,.525),(14.571,.506)):
+                quad(s,'9ba5a8',[(x+v,y+t*h,z) for v,t in
+                     ((-.492,-.5),(.492,-.5),(.492,.5),(-.492,.5))],both=True)
     put('fw67LinkMask',s,124.65,-19.72,29)

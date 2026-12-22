@@ -290,11 +290,23 @@ p=mesh('fw62East')
 for i in range(4):
     row=p[abs(p[:,1]-(16.38+1.053*i+.0385))<.001]
     assert np.isclose(row[:,0].min(),146.728,atol=.002)
-    assert np.isclose(row[:,0].max(),201.523,atol=.002)
+    # The east return meets the south edge at 201.523 without overlap.
+    assert np.isclose(row[:,0].max(),202.331,atol=.002)
+    for x in (201.523,202.331):
+        z=row[np.isclose(row[:,0],x,atol=.002,rtol=0),2]
+        assert np.allclose([z.min(),z.max()],[-12.6925,-8.974],atol=.002)
 assert not any(134<x<199 and abs(z+10.51)<.12 for x,_,z,*_ in layout['fwFin'])
 p=mesh('fw47Community')
 assert 11.87<p[:,1].max()<11.91
-assert len(mesh('fw67GuardAtriumCenter'))==20
+# 072. Four clear lites share three intermediate mullions.
+# Check actual horizontal intervals and head heights, not just vertex count.
+lites=mesh('fw67GuardAtriumCenter').reshape(-1,4,3)
+assert len(lites)==4
+assert np.allclose(lites[:,:,0].mean(1),179.28+np.arange(-1.5,2,1)*1.42,atol=.001)
+assert np.allclose(np.ptp(lites[:,:,0],axis=1),1.372,atol=.001)
+assert np.allclose(lites[:,:,1].min(1),3.591,atol=.001)
+assert np.allclose(lites[:,:,1].max(1),10.936,atol=.001)
+assert np.allclose(lites[:,:,2],-9.804,atol=.001)
 for key in layout:
     if key.startswith('fw67') and layout[key]:
         assert np.all(np.isfinite(verts(key)))

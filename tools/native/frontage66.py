@@ -117,26 +117,48 @@ def atrium(S,put):
         levels=(head,5.31,8.62,9.61,12.53,13.49,15.79)
         width=15.956
         for level,(lo,hi) in enumerate(zip(levels,levels[1:])):
-            lit=level in (1,3)
-            a(mid,(lo+hi)/2,-.093,width,hi-lo,.064,'24282a' if not lit else '383c3e')
+            # 087 / 5019 / 4979. The top bay opens to a roof light,
+            # not another opaque spandrel. Fit all returns inside the
+            # 0.45 m pocket, behind the separate clear outer plane.
+            roof=level==5
+            lit=level in (1,3,5)
+            a(mid,(lo+hi)/2,-.093,width,hi-lo,.064,'22292b' if not lit else '303839')
             if lit:
-                # Opposite light, jambs, and the exposed slab edge below.
-                opening=width*(.691 if level==1 else .773)
-                a(mid,(lo+hi)/2,-.041,opening,hi-lo-.65,.033,'89938f')
+                opening=width*(.832 if roof else (.691 if level==1 else .773))
+                a(mid,(lo+hi)/2,-.041,opening,hi-lo-(.26 if roof else .65),.033,'cadad6')
                 for j in range(-6,7):
-                    a(mid+j*opening/12,(lo+hi)/2,.016,.048,hi-lo-.37,.061,'383d3e')
+                    a(mid+j*opening/12,(lo+hi)/2,.016,.051,hi-lo-.21,.061,'293336')
                 for q in (-1,1):
-                    a(mid+q*(opening/2+.246),(lo+hi)/2,.081,.489,hi-lo,.313,'404b51')
-                for j in range(-5,6):
-                    a(mid+j*1.016,hi-.383,.179,.103,.195,.449,'3c4548')
-                a(mid,hi-.172,.089,width,.271,.316,'303b3e')
-                a(mid,lo+.141,.164,width,.236,.361,'a9b2b1')
-                a(mid,lo+.298,.184,width,.057,.382,'3c484d')
-                a(mid,lo+.84,.244,width,.037,.039,'5a6366')
+                    a(mid+q*(opening/2+.246),(lo+hi)/2,.081,.489,hi-lo,.313,'384446')
+                if roof:
+                    # Deep ribs in front of the high light and its two
+                    # narrow cross rails, not painted on the outside lite.
+                    for j in (-2,-1,0,1,2):
+                        a(mid+j*opening/5,(lo+hi)/2,.142,.154,hi-lo,.285,'283333')
+                    for h in (lo+.787,hi-.563):
+                        a(mid,h,.106,opening,.068,.141,'435455')
+                else:
+                    for j in range(-5,6):
+                        a(mid+j*1.016,hi-.383,.176,.103,.195,.419,'323c3e')
+                    a(mid,hi-.172,.089,width,.271,.316,'303b3e')
+                    a(mid,lo+.141,.164,width,.236,.361,'b9c4c2')
+                    a(mid,lo+.298,.184,width,.057,.382,'343f43')
+                    a(mid,lo+.84,.244,width,.037,.039,'506064')
+                    for j in range(-4,5):
+                        a(mid+j*width/10,lo+.566,.236,.027,.514,.031,'576165')
+            else:
+                # Storey stop and its recessed shadow joint.
+                a(mid,hi-.083,.188,width,.079,.217,'454e4e')
+                a(mid,lo+.061,.124,width,.071,.212,'141b1e')
+        # Dark rubber shoulder behind each anodised cap. Keep a single
+        # uninterrupted sheet so reflections do not reset at each bay.
         for j in range(11):
-            a(mid+(j-5)*width/10,10.158,.506,.044,12.024,.149,'989a98')
+            a(mid+(j-5)*width/10,(head+15.79)/2,.414,.093,15.79-head,.042,'263233')
+        for j in range(11):
+            a(mid+(j-5)*width/10,(head+15.79)/2,.506,.046,15.79-head,.149,'b1b8b6')
         for h in levels:
-            a(mid,h,.484,width,.049,.127,'8d9391')
+            a(mid,h,.417,width,.089,.038,'202c2e')
+            a(mid,h,.484,width,.049,.127,'aab3b2')
         quad(glass,'9badb6',[a.p(mid+u*width/2,h,.451)
              for u,h in ((-1,head),(1,head),(1,15.79),(-1,15.79))])
         put('fw67GuardAtrium'+tag,glass,a.x,a.z,38)

@@ -1,0 +1,412 @@
+import * as T from 'three';
+import g from './plan.mjs';
+import {stepHeight} from './floor.mjs';
+const shaderHeader=`
+varying vec3 abP;
+varying vec3 abN;
+uniform float abNight;
+float abHash(vec2 p){
+ vec3 x=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));x+=dot(x,x.yzx+33.33);
+ return fract((x.x+x.y)*x.z);
+}
+float abGrain(vec2 uv,float freq){
+ vec2 p=uv*freq;
+ float d=max(length(dFdx(p)),length(dFdy(p)));
+ return (abHash(floor(p))-.5)*(1.-smoothstep(.54,2.75,d));
+}
+float abSeam(float q,float wid){
+ float delta=length(vec2(dFdx(q),dFdy(q)))+.0001;
+ return (1.-smoothstep(wid,wid+delta,abs(fract(q+.5)-.5)))*min(1.,wid*2./delta);
+}
+`;
+// Directional carpet squares with alternating stripe widths, and cut terrazzo joints.
+const finishes={
+ Stripe:`
+ vec2 st=abP.xz/.54;
+ vec2 cell=floor(st);
+ float phase=abHash(cell);
+ float l=fract(st.x+phase)*10.5;
+ float stripe=abHash(vec2(floor(l),phase));
+ float val=(stripe-.43)*.956+phase*.29-.105;
+ val*=1.-smoothstep(.85,2.8,length(fwidth(st))*7.);
+ outgoingLight*=vec3(.695,.725,.763)*(.837+val+.14*abGrain(abP.xz,267.)-.08*(abSeam(st.x,.004)+abSeam(st.y,.004)));
+ `,
+ Check:`
+ vec2 c=abP.xz/.947;
+ float ck=mod(floor(c.x)+floor(c.y),2.);
+ outgoingLight*=vec3(.805,.829,.867)*(.846+.28*ck+.13*abGrain(abP.xz,91.));
+ `,
+ Panel:`
+ vec2 uv=abP.xz/vec2(.632,.638);
+ if(abs(abN.y)>.9)outgoingLight*=1.-.27*max(abSeam(uv.x,.0043),abSeam(uv.y,.0043));
+ `,
+ Terrazzo:`
+ vec2 st=abP.xz;
+ vec3 ray=normalize(abP-cameraPosition);
+ float seam=max(abSeam(st.x/1.6,.00098),abSeam(st.y/1.6,.00098));
+ float n=abGrain(st,338.)+.42*abGrain(st,87.);
+ if(abN.y>.89){
+  outgoingLight*=.84+.12*n-.387*seam;
+  vec3 fres=reflect(ray,abN);
+  vec2 hit=st+fres.xz*min(22.,3.54/max(.098,fres.y));
+  vec2 delta=abs(fract(hit/vec2(4.01,3.93)+.5)-.5)*vec2(3.99,3.93);
+  float spec=exp(-dot(delta*vec2(1.1,3.7),delta*vec2(1.1,3.7)));
+  outgoingLight+=vec3(1.,.96,.87)*spec*.182*(1.-smoothstep(.09,.46,length(fwidth(hit))));
+  if(abP.y>9.9&&abs(abP.x)<1.326&&abP.z< -11.17){
+   vec2 tile=abs(fract(hit/vec2(2.73,5.498)+.5)-.5)*vec2(2.73,5.498);
+   float glow=1.-smoothstep(.09,.258,length(tile*vec2(.32,1.1)));
+   outgoingLight+=vec3(.37,.385,.432)*glow;
+  }
+  outgoingLight+=vec3(.035,.043,.057)*pow(1.-max(0.,dot(-ray,abN)),3.);
+ }
+ `,
+ Wall:`
+ outgoingLight*=.91+abGrain(abP.xy+abP.zy,174.)*.036;
+ float dark=1.-smoothstep(1.22,1.8,abs(abP.x));
+ if(abP.y>10.24&&abP.z< -11.24&&abP.z> -45.7)outgoingLight*=1.-.4*dark;
+ `,
+ Rug:`
+ outgoingLight*=.92+.17*abGrain(abP.xz,189.);
+ `,
+ Walnut:`
+ outgoingLight*=.88+.14*abGrain(vec2(abP.x+abP.z,abP.y*12.),16.);
+ `
+};
+const windows=`
+ // A layered, distant campus silhouette behind the façade responds to the viewing angle and the game clock.
+ vec3 ray=normalize(abP-cameraPosition);
+ float sx=abs(abN.x)>.7?abP.z+ray.z*16.:abP.x+ray.x*16.;
+ float sy=abP.y+ray.y*16.;
+ float h=5.+abHash(vec2(floor(sx/7.),2.))*8.5;
+ vec3 sky=mix(vec3(.52,.634,.69),vec3(.014,.027,.052),abNight);
+ vec3 facade=mix(vec3(.215,.26,.26),vec3(.009,.019,.027),abNight);
+ vec2 uv=vec2(sx/1.93,sy/2.96);
+ vec2 p=fract(uv);
+ float mask=step(.157,p.x)*step(.13,p.y)*step(p.x,.935)*step(p.y,.812);
+ float t=abHash(floor(uv));
+ float w=mask*step(.74,t);
+ vec3 shade=mix(facade,sky,smoothstep(h-.12,h+.05,sy));
+ shade=mix(shade,mix(vec3(.066,.146,.179),vec3(.515,.385,.215),w*abNight),mask*(1.-smoothstep(h-1.,h,sy))*.62);
+ shade=mix(shade,mix(vec3(.092,.143,.134),vec3(.011,.024,.029),abNight),1.-smoothstep(-1.,1.9,sy));
+ vec3 ref=reflect(ray,abN);
+ vec2 q=vec2(dot(ref.xz,vec2(1.2,.86)),ref.y);
+ float strip=pow(max(0.,cos((q.y+abP.y*.07)*28.)),51.)*.029;
+ outgoingLight=shade*.716+vec3(.025,.03,.035)+strip+pow(1.-abs(dot(ray,abN)),3.)*vec3(.115,.115,.099);
+`;
+const localShade=`
+ vec3 normal=normalize(abN);
+ vec3 a=normalize(vec3(-.35,.838,.34)),b=normalize(vec3(.761,.61,-.43));
+ vec3 ray=normalize(abP-cameraPosition);
+ float att=.527+.455*max(0.,dot(normal,a))+.289*max(0.,dot(normal,b))+.124*normal.y;
+ float back=1.-smoothstep(0.,1.18,7.-abs(abP.z));
+ if(abP.z< -6.8&&abP.z> -7.32&&abs(abP.x)<8.2){
+  float d=min(abs(abP.y-5.-.48*(abP.x-8.1)),abs(abP.y-4.95+.5*(abP.x-8.1)));
+  att*=.67+.31*smoothstep(.0,2.75,d);
+ }
+ outgoingLight*=att*(1.+.053*abGrain(vec2(abP.x+abP.z,abP.y),355.));
+`;
+// A low-resolution planar reflection for polished stone only. The buffer is local
+// to AB. Carpet, window images and the external campus renderer remain independent.
+function floorReflection(r,s,root,night){
+ const mirror=new T.PerspectiveCamera(),forward=new T.Vector3(),up=new T.Vector3(),target=new T.Vector3();
+ const plane=new T.Plane(),cp=new T.Vector4(),corner=new T.Vector4();
+ const previous=new T.Matrix4(),outside=[];
+ const surface={value:0},amount={value:0},matrix={value:new T.Matrix4()},texture={value:null};
+ const uniforms={abReflection:texture,abSurface:surface,abAmount:amount,abProject:matrix};
+ let buffer=null,frameStamp=-1,sky=-1,season=null,dirty=true,level=-1,drops=0;
+ const lowPower=()=>s.prefs.quality==='low'||window.matchMedia('(pointer: coarse)').matches&&s.prefs.quality!=='high';
+ function dispose(){buffer?.dispose();buffer=null;texture.value=null;amount.value=0;dirty=true}
+ function reflect(cam,clock,dt){
+  if(!root.visible||!cam.isPerspectiveCamera||lowPower()||drops>44){
+   amount.value=0;dirty=true;return;
+  }
+  const point=s.ab.here();
+  if(!point||point.k>2||point.k===0&&point.x< -8.06&&point.y>7.53){
+   dirty=true;amount.value=0;return;
+  }
+  const y=[0,g.H,g.K][point.k];
+  const high=s.prefs.quality==='high';
+  const size=high?704:432,rows=Math.max(104,Math.round(size/cam.aspect));
+  if(cam.position.y-y<.08){amount.value=0;dirty=true;return;}
+  // Tile patches well inside carpeted wings have no polished floor in view.
+  if(point.k===2&&(point.y>15&&Math.abs(point.x)>2.2||point.y< -16.9&&point.x<6)||
+    point.k===1&&(point.y>12.12||point.y< -12.5&&point.x<6.72)){
+    amount.value=0;dirty=true;return;
+  }
+  if(!high&&dt>0)drops=Math.max(0,drops+(dt>.033?1:-.35));
+  if(!buffer){
+   buffer=new T.WebGLRenderTarget(size,rows,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,depthBuffer:true});
+   buffer.texture.generateMipmaps=true;buffer.texture.name='AB stone reflection';
+   texture.value=buffer.texture;
+  }
+  if(buffer.width!==size||buffer.height!==rows){buffer.setSize(size,rows);dirty=true;}
+  if(y!==level||night.value!==sky||season!==s.ab.field.eventOn)dirty=true;
+  amount.value=high?1:.865;
+  if(!dirty&&clock-frameStamp<1/(high?29:18))return;
+  cam.updateMatrixWorld();
+  if(!dirty&&previous.equals(cam.matrixWorld)&&cam.fov===mirror.fov)return;
+  level=y;surface.value=y;sky=night.value;season=s.ab.field.eventOn;
+  mirror.fov=cam.fov;mirror.aspect=cam.aspect;mirror.near=.035;mirror.far=140;
+  mirror.position.copy(cam.position);mirror.position.y=2*y-cam.position.y;
+  cam.getWorldDirection(forward);forward.y=-forward.y;
+  up.set(0,1,0).applyQuaternion(cam.quaternion);up.y=-up.y;
+  mirror.up.copy(up);mirror.lookAt(target.copy(mirror.position).add(forward));
+  mirror.updateMatrixWorld();mirror.updateProjectionMatrix();
+  matrix.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
+  // Oblique near plane clips everything below the active storey.
+  plane.normal.set(0,1,0);plane.constant=-y-.002;
+  plane.applyMatrix4(mirror.matrixWorldInverse);
+  cp.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
+  const e=mirror.projectionMatrix.elements;
+  corner.set((Math.sign(cp.x)+e[8])/e[0],(Math.sign(cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
+  const d=cp.dot(corner);
+  if(!(d>.001)){amount.value=0;dirty=true;return}
+  cp.multiplyScalar(2/d);
+  e[2]=cp.x;e[6]=cp.y;e[10]=cp.z+1;e[14]=cp.w;
+  mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
+  const saved=r.getRenderTarget();
+  // All materials sampling this texture are hidden during the reflection pass.
+  try{
+   for(const m of outside)m.visible=false;
+   r.setRenderTarget(buffer);r.render(root,mirror);
+   previous.copy(cam.matrixWorld);dirty=false;frameStamp=clock;
+  }finally{
+   r.setRenderTarget(saved);
+   for(const m of outside)m.visible=true;
+  }
+ }
+ return {uniforms,reflect,dispose,exclude:o=>outside.push(o)};
+}
+const reflectionDeclarations=`
+uniform sampler2D abReflection;
+uniform float abSurface;
+uniform float abAmount;
+uniform mat4 abProject;
+`;
+const reflectionFragment=`
+ if(abN.y>.94&&abAmount>0.&&abs(abP.y-abSurface)<.026){
+  vec4 clip=abProject*vec4(abP,1.);
+  vec2 tc=clip.xy/max(.001,clip.w)*.5+.5;
+  vec2 border=min(tc,vec2(1.)-tc);
+  float fade=smoothstep(.0,.115,min(border.x,border.y));
+  vec3 toEye=normalize(cameraPosition-abP);
+  float facing=max(.0,toEye.y);
+  float graze=pow(1.-facing,3.);
+  float v=abGrain(abP.xz,296.);
+  vec3 stoneImage=textureLod(abReflection,tc+vec2(v*.003),1.35+.78*facing).rgb;
+  outgoingLight=mix(outgoingLight,stoneImage,min(.317,.104+.278*graze)*abAmount*fade);
+ }
+`;
+function shade(o,night,grounds,reflection){
+ const old=o.material,k=old.name,tag=k.replace(/^Event\./,'');
+ const pos=!!old.map,lit=k.startsWith('Lit.'),matType=lit?k.slice(4):tag;
+ const mirror=k==='Lit.Terrazzo'||k==='Lit.Slab';
+ if(mirror||tag==='Glass')reflection.exclude(o);
+ const c=g.palette[tag];
+ const cfg={vertexColors:!!o.geometry.attributes.color,color:c?new T.Color(...c[0]):old.color.clone(),side:T.FrontSide,toneMapped:false};
+ let modify='',material;
+ if(lit){
+  cfg.map=old.map;cfg.map.anisotropy=4;cfg.color=new T.Color(.865,.865,.874);
+  modify=(finishes[matType]||'')+'\noutgoingLight*=mix(vec3(1.),vec3(.737,.696,.638),abNight);';
+ }else if(tag==='Glass'){
+  material=new T.MeshPhongMaterial({color:0x9bbec1,transparent:true,opacity:.088,depthWrite:false,shininess:92,specular:0x8c9b99,side:T.DoubleSide});
+  material.forceSinglePass=true;o.renderOrder=5;
+ }else if(tag==='Frit'||tag==='CobaltGlass'){
+  // Filter the repeated dot masks analytically so they stay stable during a walk.
+  cfg.transparent=true;cfg.opacity=tag==='Frit'?.49:.56;cfg.depthWrite=false;
+  cfg.side=T.FrontSide;
+  o.renderOrder=tag==='Frit'?7:6;
+  modify=tag==='Frit'?`
+   vec2 p=vec2(abs(abN.x)>.55?abP.z:abP.x,abP.y);
+   vec2 f=p/vec2(.0172,.0149);f.x+=.5*mod(floor(f.y),2.);
+   float r=length(fract(f)-.5);
+   float delta=length(fwidth(p/.017));
+   float dots=mix(1.-smoothstep(.21,.272+min(.097,delta*.45),r),.227,smoothstep(.225,1.17,delta));
+   float xy=abs(abN.z);
+   bool square=abP.y>5.2&&abP.y<8.1&&abs(abP.z-11.419)<.04;
+   bool etch=abP.y<3.32&&abs(abP.x-8.35)<.08;
+   vec2 m=p*vec2(2.31,2.31);
+   m.x+=mod(floor(m.y),2.)*.5;
+   float pattern=max(abSeam(m.x,.046),abSeam(m.y,.046));
+   diffuseColor.a=etch?.56:square?.36+.294*pattern:.39+.306*dots;
+   outgoingLight=etch?vec3(.793,.812,.8):square?mix(vec3(.193,.315,.274),vec3(.677,.719,.661),pattern):vec3(.638,.646,.63)*(.97-.66*dots);
+   outgoingLight*=1.-abNight*.142;
+  `:`
+   vec3 r=reflect(normalize(abP-cameraPosition),normalize(abN));
+   float band=pow(max(0.,cos(21.*r.y)),37.);
+   outgoingLight=vec3(.012,.041,.282)+vec3(.076,.13,.23)*band+vec3(.032,.062,.129)*abs(r.y);
+  `;
+ }else if(pos){
+  cfg.map=old.map;cfg.map.anisotropy=8;
+  cfg.color=new T.Color(...(tag==='Banners'?[.785,.763,.754]:[.911,.911,.911]));
+ }else if(tag==='Glow'||tag==='GoldLight'){
+  cfg.color.setHex(tag==='Glow'?0xfff7e6:0xffce71);
+ }else if(tag==='Vista'){
+  modify=windows;
+  if(grounds)modify+=`
+   // Environment capture taken at each of the original campus thresholds.
+   // Blend two heights to keep views stable along the stairs and through the lift lobbies.
+   float side=abP.x>0.?1.:-1.;
+   float right=side*ray.z,front=side*ray.x;
+   float at=side*(abP.z-(side<0.?1.2:2.6));
+   if(abs(abN.z)>.72){right=ray.x;front=abs(ray.z);at=abP.x-20.03;}
+   float a=atan(right+clamp(at*.024,-.277,.277),max(.006,front));
+   float vert=atan(ray.y,max(length(ray.xz),.004));
+   float u=clamp(.5+a/3.351032,.008,.992);
+   float upper=smoothstep(2.58,5.93,cameraPosition.y);
+   float loc=clamp((cameraPosition.y-mix(1.777,8.48,upper))*.033,-.11,.11);
+   float v=clamp(.5-(vert+loc)/1.850049,.007,.993);
+   vec2 t0=(vec2(u+(side>0.?1.:0.),v))*vec2(.5,.25);
+   vec3 day=mix(texture2D(abSky,t0).rgb,texture2D(abSky,t0+vec2(0.,.25)).rgb,upper);
+   vec3 dusk=mix(texture2D(abSky,t0+vec2(0.,.5)).rgb,texture2D(abSky,t0+vec2(0.,.75)).rgb,upper);
+   vec3 campus=mix(day*vec3(.78,.843,.87),dusk*.65,abNight);
+   float grazing=pow(1.-clamp(abs(dot(ray,abN)),0.,1.),3.);
+   float rim=smoothstep(1.28,1.608,abs(a))*.58+smoothstep(.824,1.15,abs(vert))*.59;
+   outgoingLight=mix(campus,outgoingLight,min(.83,.124+.23*grazing+rim));
+   outgoingLight+=vec3(.014,.022,.022)+vec3(strip*.68+grazing*.061);
+  `;
+ }else{
+  modify=localShade;
+  if(['Oak','Amber','Honey','Cognac','Walnut'].includes(tag))modify+=`
+   float ripple=sin(dot(abP,vec3(2.,73.,1.))+sin(abP.x*2.4));
+   outgoingLight*=.951+.085*abGrain(vec2(abP.x+abP.z,abP.y*22.),16.)+.033*ripple;
+  `;
+  if(['Steel','Alloy','Bronze','Gold','Copper'].includes(tag))modify+=`
+   vec3 v=reflect(ray,normal);
+   float spec=pow(max(0.,dot(v,a)),39.)+.34*pow(max(0.,dot(v,b)),19.);
+   outgoingLight*=.58+.28*abs(v.y)+.19*pow(1.-abs(dot(ray,normal)),3.);
+   outgoingLight+=vec3(.574,.56,.51)*spec;
+  `;
+  if(['Navy','Ocean','Saffron','Ink','Lime','Moss','Pine','Sage','Linen'].includes(tag))modify+=`
+   outgoingLight*=.966+.14*abGrain(abP.xz+abP.yy,226.);
+   outgoingLight+=vec3(.058)*pow(1.-max(0.,dot(-ray,normal)),4.);
+  `;
+  if(tag==='Mosaic')modify+=`
+   vec2 uv=vec2(abP.x+abP.z,abP.y)/.0324;
+   float v=abHash(floor(uv));
+   v=mix(v,.655,smoothstep(.53,1.2,length(fwidth(uv))));
+   float tile=mix(.116,1.048,smoothstep(.029,.714,v));
+   float seam=max(abSeam(uv.x,.026),abSeam(uv.y,.026));
+   outgoingLight=vec3(.73,.652,.536)*mix(tile,.744,seam);
+  `;
+  if(tag==='Stripe')modify+=finishes.Stripe;
+  if(tag==='Tread')modify+='outgoingLight*=.834+.048*abGrain(abP.xz,264.);';
+  modify+='outgoingLight*=mix(vec3(1.),vec3(.82,.786,.73),abNight);';
+ }
+ material=material||new T.MeshBasicMaterial(cfg);material.name=k;o.material=material;
+ if(modify){
+  // Different palette entries often have exactly the same shader. Their
+  // colours and texture bindings stay on the material, outside the program.
+  const codeKey=[lit,mirror,tag==='Vista'&&!!grounds,modify].join('|');
+  material.customProgramCacheKey=()=>codeKey;
+  material.onBeforeCompile=p=>{
+   p.uniforms.abNight=night;
+   if(mirror){Object.assign(p.uniforms,reflection.uniforms);p.fragmentShader=reflectionDeclarations+p.fragmentShader;}
+   if(tag==='Vista'&&grounds){
+    p.uniforms.abSky={value:grounds};
+    p.fragmentShader='uniform sampler2D abSky;\n'+p.fragmentShader;
+   }
+   p.vertexShader='varying vec3 abP; varying vec3 abN;\n'+p.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n abP=(modelMatrix*vec4(transformed,1.)).xyz; abN=normalize(mat3(modelMatrix)*normal);');
+   if(lit)p.fragmentShader=p.fragmentShader.replace('#include <map_fragment>',`
+    float lod=log2(max(1.,max(length(dFdy(vMapUv)*4096.),length(dFdx(vMapUv)*4096.))));
+    diffuseColor*=textureLod(map,vMapUv,clamp(lod,.95,3.00));`);
+   p.fragmentShader=shaderHeader+p.fragmentShader.replace('#include <opaque_fragment>',modify+(mirror?reflectionFragment:'')+'\n#include <opaque_fragment>');
+  };
+ }
+ old.dispose();
+}
+// Boom sweep in authoring coordinates. It includes the underside of both ramps and every gallery slab.
+function cameraBoxes(){
+ const boxes=g.obstructions.slice();
+ for(const [i,y] of [[0,g.Y1],[1,g.Y2]]){
+  for(let j=0;j<48;j++){
+   const x=g.start+j*(g.A-g.start)/48;
+   const z=stepHeight(x,i+3);
+   boxes.push([x,y-1.058,z-.58,x+.234,y+1.058,z+.172]);
+  }
+ }
+ for(const b of g.blocks[0].slice(0,51)){
+  if(b.length===3)boxes.push([b[0]-b[2],b[1]-b[2],0,b[0]+b[2],b[1]+b[2],.885]);
+  else if(b[0]>-7.4&&b[2]<7.4&&b[1]>-5&&b[3]<1.5)boxes.push([b[0],b[1],0,b[2],b[3],.913]);
+ }
+ boxes.push([-17.4,-2.72,0,-17.334,.32,14.9],[27.917,-4.14,0,28,-1.06,9.8],[-13.15,g.Y,g.H,-12.95,7.52,g.H+1.09],[-13.15,g.Y,g.K,-12.95,7.52,g.K+1.09],[13,-7.2,g.H,13.13,4.15,g.H+1.09]);
+ return boxes;
+}
+function boomLength(boxes,cam,sin,cos,a,reach){
+ const start=[cam.x,-cam.z,cam.y],dir=[sin*Math.cos(a),-cos*Math.cos(a),Math.sin(a)];
+ for(let index=0;index<boxes.length;index++){
+  const b=boxes[index];
+  if(b[0]>start[0]+reach+.21||b[3]<start[0]-reach-.21||b[1]>start[1]+reach+.21||b[4]<start[1]-reach-.21||b[2]>start[2]+reach+.21||b[5]<start[2]-reach-.21)continue;
+  let low=0,high=reach;
+  for(let j=0;j<3;j++){
+   const v=start[j],u=dir[j];
+   if(Math.abs(u)<1.e-6){if(v<b[j]-.102||v>b[j+3]+.102){high=-1;break;}continue;}
+   const t=(b[j]-.102-v)/u,r=(b[j+3]+.102-v)/u;
+   low=Math.max(low,Math.min(t,r));high=Math.min(high,Math.max(t,r));
+   if(high<low)break;
+  }
+  if(low<=high&&high>.06)reach=Math.max(.018,low-.082);
+ }
+ return reach;
+}
+export async function mount(world,loader,s,r,chase,ab,mirrorTarget){
+ const tree=[],night={value:0},boxes=cameraBoxes();
+ const file=new URL('academic.glb',import.meta.url);
+ const [result,grounds]=await Promise.all([
+  loader.loadAsync(file.href),
+  new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).catch(()=>null)
+ ]);
+ if(grounds){grounds.colorSpace=T.SRGBColorSpace;grounds.flipY=false;grounds.anisotropy=2;}
+ const root=result.scene;root.name='AB · Academic Building';
+ const reflection=floorReflection(r,s,root,night),pickable=[];
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  shade(o,night,grounds,reflection);
+  if(o.material.name.startsWith('Event.'))tree.push(o);
+  if(!['Glass','Frit','CobaltGlass'].includes(o.material.name))pickable.push(o);
+ });
+ root.visible=false;world.add(root);root.updateMatrixWorld(true);
+ let seasonal=true;
+ const marker=[.1-1.12,-2.17-1.12,0,.1+1.12,-2.17+1.12,6.1];
+ boxes.push(marker);
+ function toggle(on){
+  if(on===seasonal)return;
+  seasonal=on;for(const o of tree)o.visible=on;
+  if(on)boxes.push(marker);else boxes.pop();
+ }
+ function pick(ray){
+  if(!ab.active()||!root.visible)return null;
+  for(const hit of ray.intersectObjects(pickable,false)){
+   if(!hit.object.visible)continue;
+   const {x,z,y}=hit.point,tag=hit.object.material.name;
+   if(!hit.face)continue;
+   if(hit.face.normal.y<.5&&tag!=='Tread')return null;
+   if(!['Lit.Terrazzo','Lit.Slab','Lit.Rug','Lit.Stripe','Lit.Check','Tread','Stripe','Lit.Wall','Stone','Graphite','Floor'].includes(tag))return null;
+   let best=null,delta=.229;
+   for(let k=0;k<5;k++){
+    const q=ab.field.point(x,-z,k);
+    if(!q||Math.abs(q.z-y)>=delta)continue;
+    delta=Math.abs(q.z-y);best=q;
+   }
+   if(!best)return null;
+   return {scene:'academic-building',...ab.xy(x,-z),abLevel:best.k};
+  }
+  return null;
+ }
+ // Prevent the first indoor draw from synchronously linking every room and
+ // mirror material. Compile the two targets in sequence as they share meshes.
+ if(r.extensions.has('KHR_parallel_shader_compile')){
+  await r.compileAsync(root,chase,world);
+  if(mirrorTarget&&s.prefs.quality!=='low'){
+   const previous=r.getRenderTarget();
+   let ready;
+   try{r.setRenderTarget(mirrorTarget);ready=r.compileAsync(root,chase);}
+   finally{r.setRenderTarget(previous);}
+   await ready;
+  }
+ }
+ ab.ready=true;
+ return {root,pick,reflect:reflection.reflect,dispose:()=>{grounds?.dispose();reflection.dispose()},update(active,mode){
+  root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
+ },boom:(aim,sin,cos,a,want)=>boomLength(boxes,aim,sin,cos,a,want)};
+}

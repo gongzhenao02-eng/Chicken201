@@ -117,12 +117,12 @@ const fragmentShader=`
       // trims are geometry. The old procedural returns hid them entirely.
       vec3 p=coord26;
       vec3 ray=normalize(p-eye28.xyz+vec3(.00001));
-      float facing=abs(dot(face36,ray));
+      float facing=clamp(abs(dot(face36,ray)),0.,1.);
       vec3 reflected=reflect(ray,face36);
       vec2 plane=vec2(abs(face36.x)>.5?p.z:p.x,p.y);
       float span=max(length(fwidth(plane)),.0005);
       float nearPanel=1.-smoothstep(.025,.162,span);
-      float rim=pow(clamp(1.-facing,0.,1.),3.);
+      float rim=pow(1.-facing,4.);
       float night=cap28.w;
       if(profile26.w==68.){
         vec3 sheet=mix(vec3(.249,.26,.273),vec3(.493,.493,.481),smoothstep(.08,.91,facing));
@@ -134,21 +134,40 @@ const fragmentShader=`
                  ((p.y>4.18 && p.y<4.928)||(p.y>8.15 && p.y<8.97))) ||
                 (p.x<224.5 && p.z> -23. && p.z< -19. && ((p.y>5.485 && p.y<6.965)||(p.y>11.68 && p.y<12.916)));
       bool top=p.y>19.551 && (p.x>338.3 || (p.z< -47.2 && p.x>326.));
+      // 3690/3699. Intersect the reflected sightline with the outer lip
+      // of each soffit in hall69. The shadow crosses mullions as one band.
+      float soffit=0.;
+      if(reflected.z>.01 && abs(face36.z)>.98 && p.z> -15. && p.x<310.01){
+        bool arcade=p.z< -12.63;
+        bool entry=!arcade && p.y<3.75;
+        bool west=p.x<273.176;
+        float lip=arcade?3.372:(entry?2.59:(west?3.719:3.377));
+        vec2 hit=p.xy+reflected.xy*((lip-9.994-p.z)/reflected.z);
+        float head=arcade?mix(6.849,3.865,clamp((hit.x-223.584)/44.125,0.,1.)):
+                   (entry?3.715:(west?12.321:9.206));
+        float blur=.092+span;
+        float edge=min(hit.x-(arcade||west?223.584:276.916),(arcade?267.709:(west?273.176:310.007))-hit.x);
+        soffit=step(p.y,head)*smoothstep(-blur,blur,min(hit.y-head,edge));
+      }
       vec3 mirror=reflected46(p,reflected,nearPanel*.792);
-      mirror=hallReturn69(p,reflected,mirror,nearPanel,span);
+      mirror=hallReturn69(p,reflected,mirror,nearPanel*mix(.61,1.,rim),span);
       float sky=smoothstep(-.017,.32,reflected.y);
-      float shift=.004*(mod(floor(base26.y*.5),6.)-2.5);
+      // 3665. The lower lights reveal columns through a darker coating.
+      // Desaturate only the reflected daylight, keeping the dusk lamps warm.
+      float shift=.0025*(mod(floor(base26.y*.5),6.)-2.5);
       float shade=1.-smoothstep(3.71,4.75,p.y);
       if(p.z< -12.63 && p.z> -16. && p.x<267.716)shade=max(shade,.83);
+      mirror=mix(mirror,vec3(dot(mirror,vec3(.23,.68,.09))),.27*sky*(1.-night));
+      mirror=mix(mirror,vec3(.18,.19,.205)*(1.-.79*night),.86*soffit);
       vec3 ink=mix(vec3(.151,.19,.224),vec3(.033,.059,.071),shade);
-      vec3 c=mix(ink*(1.-.72*night),mirror,.736+.108*upper+.12*rim-.188*shade)+shift;
-      float opacity=.649+.192*upper+.234*rim+.139*sky+.102*shade;
+      vec3 c=mix(ink*(1.-.72*night),mirror,mix(.71+.123*upper-.19*shade,.969,rim))+shift;
+      float opacity=mix(.565+.116*upper+.086*sky-.072*shade-.087*soffit,.967,rim);
       if(band || top){
         vec2 grid=plane*(top?41.:20.);
         float stencil=smoothstep(.18,.38,length(fract(grid)-.5));
         float coverage=mix(.59,stencil,1.-smoothstep(.08,.68,span*(top?41.:20.)));
         c=mix(c,(top?vec3(.723,.781,.822):vec3(.191,.244,.272))*(1.-.72*night),coverage*(top?.395:.611));
-        opacity+=.27*coverage;
+        opacity=mix(opacity,.97,.72*coverage);
       }
       // Fountain elevation, dusk (official view 17) and daylight 3665–73.
       // Project the glow behind the glass to keep the actual louvres,
@@ -179,7 +198,7 @@ const fragmentShader=`
         float bounce=1.-smoothstep(.09,.24+penumbra,abs(q.y-ceiling+.916));
         room+=lamp*(bounce*.17*clear);
         c=mix(c,room,evening*transmission);
-        opacity=max(opacity,evening*.875);
+        opacity=max(opacity,evening*(high?.774:.811));
       }
       surfaceColor=vec4(mist28(tone36(c),depthJade),min(opacity,1.));
       return;
@@ -189,6 +208,109 @@ const fragmentShader=`
     #endif
   }
 `;
+
+// Use the same procedural fields, footprint and weather on the first
+// frame. Keep the full outdoor program out of the critical path.
+const arrivalSurface=`// The spawn plaza is in the foreground from the first frame. Keep the stone
+// pattern identical when the glass and water finish compiling.
+vec3 plaza26(vec3 dye,vec2 coord,vec3 thread,float span,float fade,bool bridge){
+    vec2 stone=coord*(bridge?vec2(1.472,2.94):vec2(1.19,2.38));
+    float faceTone=hash26(floor(stone+vec2(.5*mod(floor(stone.y),2.),0.)));
+    vec3 result=mix(dye,vec3(.825,.805,.739),bridge?.29:.524);
+    result+=vec3(.058,.023,-.029)*(faceTone-.5)*fade;
+    float mortar=bond26(stone,.007,.5);
+    float chip=smoothstep(.12,.32,-thread.r);
+    float speckle=.0;
+    if(span<.046)speckle=(proceduralTexture56(coord.yx*.422).r-.5)*(1.-smoothstep(.016,.046,span));
+    return result*mortar*(1.0+.236*thread.r+.071*thread.g+.171*speckle-.086*chip);
+}
+// Keep the original meshes, field maps, cutaway, light and contact shadows
+// while the detailed facade/water program links on the driver. No extra pass.
+vec3 finish26(vec3 dye,vec3 p,vec3 n,vec3 sight,vec4 profile,vec4 light,float radius,vec2 uv){
+    float k=profile.x;
+    float edge=0.;
+    if(radius>0. && k!=12. && p.y>.135 && sight.z>-.035){
+        vec2 l=sight.xy*vec2(1.,.875)/radius;
+        float d=dot(l,l);
+        if(d<1.)discard;
+        edge=1.-smoothstep(1.,1.15,d);
+    }
+    vec3 side=abs(n);
+    vec2 q=side.y>.675?p.xz:(side.x>side.z?p.zy:p.xy);
+    float span=max(length(dFdx(q)),length(dFdy(q)));
+    vec3 g=(proceduralTexture56(q/4.7).rgb-.5)*(1.-smoothstep(.071,.101,span));
+    bool outside=era28.z>=0.;
+    bool ground=side.y>.67 && p.y<1.49;
+    vec3 sun=normalize(sun28.xyz);
+    vec4 field=ground&&outside?texture(site57,p.xz*vec2(2.5/2048.,2.5/1536.)+.5):vec4(0.);
+    vec3 c=dye;
+    if(outside && (k==21. || (ground && p.y<.148 && (k<=4. || k==11.) && bank28(p.xz,0.).b>.59))){
+        float fres=1.-abs(normalize(p-eye28.xyz).y);
+        vec3 water=mix(vec3(.135,.31,.351),rim28.rgb,.23+.52*fres*fres)+.051*g.g;
+        return mist28(water*light.rgb,depthJade);
+    }
+    if(k==1. && p.y>1.35)k=7.;
+    if(k==1. || k==2.){
+        float lawn=k==2.?1.:smoothstep(.47,.53,field.r);
+        float road=smoothstep(.48,.54,field.g);
+        if(entryLanes && p.z>161.53 && p.z<217.7){
+            float flank=abs(p.x-166.1);
+            if(p.z>192.06)road*=smoothstep(60.,77.,flank);
+            else if(flank<43.8)road=0.;
+            if(flank<42.6 && p.z>193.9 && p.z<212.3)lawn=smoothstep(42.4,42.6,flank);
+        }
+        vec3 stone=paver41(q,vec2(.788,.394),vec3(.731,.737,.716),q,span,g,.5);
+        vec3 grass=vec3(.362,.498,.273)+.19*g.b+.11*g.r;
+        if(era28.y==0.)grass*=vec3(1.05,1.092,.966);
+        if(era28.y==2.)grass*=vec3(1.243,.975,.839);
+        if(era28.y==3.)grass=grass*vec3(.877,.62,.692)+vec3(.267,.203,.152);
+        c=mix(mix(stone,vec3(.342,.371,.383)*(1.+.36*g.r),road),grass,lawn);
+        if(p.x>271. && p.x<364. && p.z< -58. && p.z> -221.)c=dye;
+    }else if(k==13. || k==16.){
+        c=plaza26(dye,q,g,span,1.-smoothstep(.038,.21,span),k==16.);
+    }else if(k==18.){
+        c=courtJade(uv,g,span);
+    }else if(k==9. && outside){
+        vec3 ray=reflect(normalize(p-eye28.xyz),n);
+        vec3 sky=mix(vec3(.21,.3,.33),mix(rim28.rgb,cap28.rgb,smoothstep(.0,.75,ray.y)),smoothstep(-.21,.2,ray.y));
+        c=mix(dye,sky,.51);
+        c*=.81+.19*bond26(uv,.014,.0);
+    }else if(k==23. || k==3.){
+        c=paver41(k==23.?uv.yx*.5+vec2(0.,1.5):q,vec2(.759,.375),k==23.&&dye.r<.689?dye:vec3(.702,.715,.712),q,span,g,.5);
+    }else if(k==4. || k==11.){
+        c*=bond26(q*vec2(.786,1.57),.003,.5);
+    }else if(k==6. || k==12.){
+        c=mix(c,vec3(.772,.52,.296),k==12.?.29:.18)*bond26(q*vec2(.413,2.45),.004,.5)*(1.+.357*g.g+.07*g.r);
+    }else if(k==33.){
+        c=vec3(.91,.912,.891);
+    }else if(k==8.){
+        return tone36(mix(c,vec3(1.,.84,.49),.47+.25*light.w));
+    }else c*=1.+.144*g.r+.068*g.g;
+    float exposure=1.;
+    c*=mix(vec3(.75,.815,.886),vec3(1.052,1.03,.992),.5+.49*dot(n,sun));
+    if(ground && k!=12. && k!=14.){
+        float projected=max(0.,texture(relief57,p.xz*vec2(3./2560.,3./1920.)+.5).a*2.-1.004);
+        float shadow=projected*(1.-smoothstep(.18,1.22,p.y))*.86;
+        if(era28.z==0. && span<.19)shadow=mix(shade28(p,sun),shadow,.204);
+        shadow*=1.-.747*cloud28.x;
+        exposure=1.-shadow;
+        c*=mix(vec3(1.),vec3(.502,.604,.723),shadow*(1.-.84*light.w));
+        if(outside)c*=1.-field.b*(1.-smoothstep(.16,.79,p.y))*vec3(.389,.343,.309);
+    }
+    if(side.y<.6 && k!=12.)c*=.774+.226*smoothstep(.0,1.62,p.y);
+    if(outside && side.y<.67 && k!=10.)c*=mix(vec3(.79,.876,.99),vec3(1.105,1.049,.961),abs(dot(n,sun)));
+    c=mix(c,vec3(.713,.827,.905),.224*smoothstep(33.,167.,depthJade))*light.rgb;
+    if(outside)c=mist28(c*(1.-.152*cloud28.x),depthJade);
+    c=material36(c,p,n,q,k,span,ground?cloud28.z:0.,exposure);
+    if(ground && outside && light.w<.5)c*=mix(vec3(1.),vec3(.374,.488,.647),.8*runner28(p,sun)*(1.-.89*cloud28.x));
+    return mix(c,vec3(.092,.273,.314),edge*.79);
+}
+`;
+// Reuse the common GLSL declarations and helpers. Only the general outdoor
+// program needs a cheaper finish. Sports glass has a separate fragment path.
+const finishStart=shared.indexOf('vec3 finish26(');
+const initialShader=finishStart<0?fragmentShader:
+  fragmentShader.replace(shared,()=>shared.slice(0,finishStart)+arrivalSurface);
 
 // Read the two per-pane streams without expanding the campus mesh twice.
 // The loader retains the original source mesh and primitive on each child.
@@ -239,15 +361,49 @@ export async function surfaces(world,asset,data,renderer,outdoor){
   // Preserve the authored sample counts, but keep the driver from expanding
   // the nested reflection searches into hundreds of copies at link time.
   const probes={value:new Int32Array([13,16,5,6])},entryLanes={value:false};
+  const query=new URLSearchParams(location.search);
+  const parallel=renderer.extensions.has('KHR_parallel_shader_compile');
+  const safe=query.get('safe')==='1';
+  let ready=!safe&&query.get('detail')==='full';
+  let pin=null;
+  let closed=false;
+  async function primeMaps(){
+    for(const map of [site,relief]){
+      if(closed||renderer.getContext().isContextLost())return;
+      renderer.initTexture(map);
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+  }
+  // Compile one proxy for the shared program across all palette rows.
+  // Never query a pending program during a visible draw. Retain the proxy
+  // until disposal so Three.js cannot release its program between frames.
+  async function refine(camera){
+    if(closed||safe||!parallel||ready||pin)return false;
+    const gl=renderer.getContext();
+    if(gl.isContextLost())return false;
+    const mat=material(['CampusDetail',0,0,0,0,1,1,1],true);
+    pin=new T.Mesh(new T.BufferGeometry(),mat);
+    await renderer.compileAsync(pin,camera,world);
+    if(closed||gl.isContextLost())return false;
+    const program=renderer.properties.get(mat).currentProgram?.program;
+    ready=!!program&&!!gl.getProgramParameter(program,gl.LINK_STATUS);
+    return ready;
+  }
   function selectInstances(renderer,scene,camera,geometry,object){
+    if(ready&&this.fragmentShader!==fragmentShader){
+      this.fragmentShader=fragmentShader;
+      this.needsUpdate=true;
+    }
     const flag=this.uniforms.instanced26, instanced=!!object.isInstancedMesh;
     if(flag.value!==instanced){
       flag.value=instanced;
       this.uniformsNeedUpdate=true;
     }
   }
-  function material(row){
-    const mat=new T.RawShaderMaterial({name:row[0],glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader,
+  function material(row,prime=false){
+    const sports=row[0].startsWith('SC | pane ')||row[0]==='SC | blue spandrel';
+    const detail=prime||ready||(sports&&!safe);
+    const mat=new T.RawShaderMaterial({name:row[0],glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader:detail?fragmentShader:initialShader,
       uniforms:{
         instanced26:{value:false},probeCounts28:probes,octaves56:{value:4},entryLanes,
         ...outdoor,site57:{value:site},relief57:{value:relief},
@@ -255,9 +411,9 @@ export async function surfaces(world,asset,data,renderer,outdoor){
         profile26:{value:new T.Vector4().fromArray(row,1)},pigment26:{value:new T.Vector3().fromArray(row,5)}
       }
     });
-    if(row[0].startsWith('SC | pane ')||row[0]==='SC | blue spandrel'){
+    if(sports){
       const glass=row[0]!=='SC | blue spandrel';
-      mat.defines.SPORTS_WINDOW=1;
+      if(detail)mat.defines.SPORTS_WINDOW=1;
       mat.uniforms.profile26.value.w=glass?69:68;
       mat.transparent=glass;
       mat.depthWrite=!glass;
@@ -323,8 +479,10 @@ export async function surfaces(world,asset,data,renderer,outdoor){
     }
   }
   function dispose(){
+    closed=true;
+    if(pin){pin.geometry.dispose();pin.material.dispose();}
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
-  return {update,furnishing,dispose,eye,light,entryLanes,relief57:{value:relief},relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
+  return {update,furnishing,primeMaps,refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
 }

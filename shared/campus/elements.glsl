@@ -394,10 +394,10 @@ vec3 water28(vec3 p,float depth,float px){
     }
     vec3 ref=mirror28(p,ray,sun,a.r+b.r);
     if(covered69){
-        // 073. The nearest reflected ray hits the soffit, the short
+        // 074. The nearest reflected ray hits the soffit, the short
         // limestone return or the glazed passage. Honour both open ends.
         float wall=(ray.x>.0?129.587-q.x:119.59-q.x)/(ray.x+1.e-6);
-        float ceiling=(10.172-p.y)/max(.001,ray.y);
+        float ceiling=(10.24-p.y)/max(.001,ray.y);
         vec3 hit=p+ray*min(wall,ceiling);
         float gap=abs(mod(hit.y+.368,.736)-.368);
         float seam=1.-smoothstep(.005,.017+px,gap);
@@ -407,7 +407,11 @@ vec3 water28(vec3 p,float depth,float px){
             float post=abs(mod(hit.z+14.243,1.307)-.6535);
             reflected=mix(vec3(.134,.171,.184),vec3(.38,.42,.421),1.-smoothstep(.024,.064+px,post));
         }
-        if(ceiling<wall)reflected=vec3(.165,.173,.171);
+        if(ceiling<wall){
+            vec2 cell=abs(fract((hit.xz-vec2(119.43,-25.23))/vec2(1.046,1.37625)+.5)-.5);
+            float panel=smoothstep(.003,.016+px,min(cell.x,cell.y));
+            reflected=vec3(.516,.527,.513)*(.77+.23*panel);
+        }
         if(hit.z> -25.34 && hit.z< -14.11)
             ref=mix(ref,reflected*(1.-.78*cap28.w),.841);
         base=vec3(.082,.101,.108)*(1.-.63*cap28.w);
@@ -653,13 +657,6 @@ float trim28(float q,float halfWidth){
 }
 // Rectilinear lighting probes, captured looking OUT from the facade. The
 // camera-relative ray intersects a virtual plane 32 m from each capture.
-// Keep the analytical sky beyond the cone and during the night transition.
-vec3 projected46(vec3 p,vec3 n,vec3 ray,vec3 base,float quality){
-    // Local probe photographs are gone. The continuous analytical reflection
-    // below supplies sky, weather and night response without a facade atlas.
-    return base;
-}
-
 // The sky and the campus silhouette are continuous across adjacent panes.
 // Reflections follow the signed plane normal. Offset the first ray sample
 // past window recesses and filter the height field at increasing distances.
@@ -693,8 +690,18 @@ vec3 reflected46(vec3 p,vec3 ray,float weight){
             float water=smoothstep(.28,.79,map46.b);
             vec3 quay=mix(ground,mix(vec3(.153,.345,.375),clear,.31)*(1.-.57*night),water);
             float brightness=clamp(.55+.022*q.y+.19*ray.x+.12*ray.z,.36,1.);
-            vec3 wall=mix(vec3(.28,.347,.384),vec3(.604,.672,.69),brightness);
-            vec3 tree=mix(vec3(.09,.191,.18),vec3(.35,.446,.345),clamp(q.y*.088,.0,1.));
+            vec3 wall=mix(vec3(.178,.223,.258),vec3(.514,.573,.587),brightness);
+            // Silhouette and storey response at the actual probe height.
+            // Do not draw window grids on water, ground or the sky.
+            float h=max(.52,map46.r*32.);
+            float slab=abs(fract(q.y*max(1.,floor(h/4.+.5))/h)-.5);
+            wall*=.63+.37*smoothstep(.254,.459,slab);
+            // Use the existing probe coverage and the same seasonal
+            // palette as the canal. A winter crown admits more sky.
+            vec3 leaves=era28.y==2.?vec3(.455,.324,.143):
+                        (era28.y==3.?vec3(.223,.229,.208):vec3(.128,.245,.183));
+            vec3 tree=leaves*(.67+.58*clamp(q.y*.11,0.,1.));
+            if(era28.y==3. && building<.5)tree=mix(tree,reflected,.37);
             vec3 form=mix(wall,tree,canopy)*(1.-.74*night);
             cover+=mix(form,quay,floor46)*seen;
             covered+=seen;
@@ -722,9 +729,13 @@ vec3 reveal69(vec3 p,vec3 n,vec3 ray,vec3 view46,vec3 film,float px,float fideli
     vec2 nearWall=pt+slope*adjacent;
     vec2 rear=pt+slope*(lab?5.8:8.35);
     float aa=clamp(px*(1.4+.52*length(slope)),.009,.32);
-    float pitch=lab?7.96:(pool?8.31:5.48);
-    float start=lab?-137.1:(pool?32.19:-149.55);
-    float jamb=abs(mod(nearWall.x-start+pitch*.5,pitch)-pitch*.5);
+    bool westDoor=entry && abs(p.x+110.5)<2.7 && abs(n.x)>.82;
+    bool eastHall=entry && abs(p.x-179.28)<3.57 && abs(p.z+10.)<2.;
+    float pitch=lab?7.96:(pool?8.31:(eastHall?4.225:5.48));
+    float start=westDoor?21.84355:(eastHall?179.28:(lab?-137.1:(pool?32.19:-149.55)));
+    bool ibLobby=entry && abs(p.x+149.55)<8. && p.z>110.;
+    float offset=(westDoor || eastHall || ibLobby)?pitch*.5:0.;
+    float jamb=abs(mod(nearWall.x-start+offset+pitch*.5,pitch)-pitch*.5);
     float column=1.-smoothstep(.208,.249+aa,jamb);
     float night=cap28.w;
     float daylight=1.-night;
@@ -736,10 +747,36 @@ vec3 reveal69(vec3 p,vec3 n,vec3 ray,vec3 view46,vec3 film,float px,float fideli
     float edge=1.-smoothstep(.06,.19+aa,abs(nearWall.y-head+.34));
     // At eye height the line through the second row of glass is lighter.
     // It is occluded by the near supports, even when seen at an angle.
-    vec3 core=mix(vec3(.089,.109,.12),vec3(.321,.351,.358),sky);
-    core*=1.-.69*max(band,rearMull)*fidelity;
+    vec3 core=mix(vec3(.06,.084,.095),vec3(.262,.326,.331),sky);
+    // Keep rear glazing, columns and ceiling at independent depths.
+    // The opening opposite the approach is brighter than the reveals.
+    float recess=abs(mod(rear.x-start+pitch*.5,pitch)-pitch*.5);
+    float opening=smoothstep(.43,.67+aa,recess)*sky;
+    float bounce=smoothstep(sill+.13,sill+.57,rear.y);
+    core=mix(core,vec3(.408,.481,.457)*(.57+.43*bounce),opening*.73);
+    core*=1.-.78*max(band,rearMull)*fidelity;
     core=mix(core,vec3(.248,.252,.245),1.-ground);
-    core=mix(core,vec3(.395,.405,.389)*(.79+.16*sign(nearWall.x-start)),column*fidelity*ground);
+    core=mix(core,vec3(.217,.251,.236)*(.74+.23*sign(nearWall.x-start)),column*fidelity*ground);
+    // Follow a second, more distant opening behind the near returns.
+    // No repetition of handles or door frames in the reflection.
+    if(westDoor || eastHall || ibLobby){
+        vec2 inner=pt+slope*4.85;
+        float clearWidth=westDoor?3.41:(eastHall?3.12:4.83);
+        float lateral=abs(inner.x-start);
+        float wall=smoothstep(clearWidth-.07,clearWidth+.058+aa,lateral);
+        float wallTop=smoothstep(head-.42,head-.32,inner.y);
+        float plinth=1.-smoothstep(sill+.21,sill+.26+aa,inner.y);
+        float stripe=abs(mod(inner.x-start+.68,1.36)-.68);
+        float seam=1.-smoothstep(.016,.026+aa,stripe);
+        float recessLight=.32+.54*smoothstep(sill+.01,head,inner.y);
+        vec3 returnTint=mix(vec3(.134,.158,.17),vec3(.396,.359,.307),recessLight);
+        core=mix(core,returnTint*(1.-.37*seam),wall*.73);
+        core*=1.-.41*max(plinth,wallTop);
+        core+=vec3(.146,.159,.146)*plinth*(1.-wall)*.75;
+        core*=1.-.29*opening;
+        core*=1.-.29*seam*(1.-wall)*ground;
+        core=mix(core,vec3(.114,.138,.146),.56*column);
+    }
     core*=1.-.43*edge;
     float overhead=(head-.16-p.y)/max(.015,slope.y);
     float depth=clamp(overhead,.0,8.32);
@@ -773,8 +810,16 @@ vec3 reveal69(vec3 p,vec3 n,vec3 ray,vec3 view46,vec3 film,float px,float fideli
     outside=mix(outside,vec3(.129,.143,.15)*(.43+.57*daylight),shade*.74);
     float landscape=smoothstep(-.09,-.014,ray.y)*(1.-smoothstep(.014,.096,ray.y));
     outside*=1.-.37*landscape*daylight;
-    float strength=mix((lab?.443:.365)+.167*cloud,.811,fresnel);
-    vec3 result=mix(core,outside,strength*(1.-.41*night));
+    // Deep entries show the rear wall head-on. At grazing incidence
+    // they pick up the avenue, without turning the whole lobby silver.
+    float strength=mix((lab?.359:(entry?.216:.284))+.128*cloud,.842,fresnel);
+    if(ibLobby || westDoor || eastHall){
+        float lowSky=smoothstep(-.23,-.06,ray.y)*(1.-smoothstep(.05,.28,ray.y));
+        strength=mix(strength,.548+.267*fresnel,lowSky*daylight);
+        outside=mix(outside,film,lowSky*.42);
+    }
+    float transmission=1.-.27*shade;
+    vec3 result=mix(core*transmission,outside,strength*(1.-.48*night));
     float stop=smoothstep(head-.117,head+.03,p.y)+1.-smoothstep(sill-.015,sill+.099,p.y);
     return result*(1.-.29*clamp(stop,0.,1.))*(lab?.887:1.);
 }
@@ -826,7 +871,20 @@ vec3 hallReturn69(vec3 p,vec3 ray,vec3 scene,float quality,float px){
     return light;
 }
 
-vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float px){
+// Ceramic screen on the reading rooms and community link. Dimensions
+// are visual estimates. Integrate a periodic stripe over the footprint,
+// then converge to its mean when the pitch spans less than two pixels.
+float stripeArea72(float x,float fill){
+    return floor(x)*fill+min(fract(x),fill);
+}
+float screen72(float y,float pitch,float fill,float px){
+    float x=y/pitch;
+    float w=max(.003,px/pitch);
+    float resolved=(stripeArea72(x+.5*w,fill)-stripeArea72(x-.5*w,fill))/w;
+    return mix(resolved,fill,smoothstep(.43,.87,w));
+}
+
+vec3 paneField72(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float px){
     vec3 view46=normalize(p-eye28.xyz+vec3(.00001));
     vec3 ray=reflect(view46,n);
     float incidence=clamp(abs(dot(n,view46)),0.,1.);
@@ -840,19 +898,20 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     // reusing the same height field and arched silhouette as the water.
     bool shorePane=court50 && p.x< -183.36 && p.z> -56. && p.z<84.;
     float shoreDetail=shorePane?near46*(1.-smoothstep(24.,52.,depthJade)):0.;
-    vec3 mirror=reflected46(p,ray,court50?shoreDetail*.71:near46*.46);
+    float traceWeight=court50?shoreDetail*.71:near46*.79;
+    if(court50 && p.x> -114.)traceWeight=near46*.54;
+    vec3 mirror=reflected46(p,ray,traceWeight);
     if(shoreDetail>.01 && era28.z==0. && p.y<8. && p.x> -252.){
         mirror=mix(mirror,arcade32(mirror,p,ray),shoreDetail);
     }
     float fidelity=(1.-smoothstep(.061,.269,px))*(1.-smoothstep(64.,131.,depthJade));
-    if(era28.z==0.)mirror=projected46(p,n,ray,mirror,fidelity);
-    // Cloud banks read continuously across mullions. The slight shift
-    // is stable per pane, not screen space. Avoid a second reflection pass.
-    float sky59=smoothstep(-.018,.36,ray.y+.0014*(address.y-15.));
+    // Keep the horizon in world space. A pane address contains an
+    // arbitrary shade key, so it cannot define the elevation of the sky.
+    float sky59=smoothstep(-.018,.36,ray.y);
     float veil59=.5+.5*sin(9.*ray.x+ray.z*6.+sin(ray.y*14.+ray.z*4.));
     vec3 overcast59=mix(vec3(.72,.77,.82),vec3(.44,.605,.736),sky59);
     overcast59+=vec3(.12,.107,.083)*veil59;
-    mirror=mix(mirror,overcast59,sky59*(.34+.22*cloud28.x)*(1.-night));
+    mirror=mix(mirror,overcast59,sky59*(.176+.304*cloud28.x)*(1.-night));
     if(p.x< -236. && p.x> -289. && p.z> -24. && p.z<6. && abs(n.y)<.16){
         vec3 grey=vec3(dot(mirror,vec3(.25,.64,.11)));
         mirror=mix(mirror,grey*vec3(.94,.985,1.05),.61);
@@ -864,7 +923,11 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         float hi=link?14.82:(door?3.114:p.y<4.31?4.269:10.151);
         float floor=link?10.78:(hi<4.31?.102:4.27);
         vec3 glass=reveal69(p,n,ray,view46,mirror,px,fidelity,fresnel,false,false,door,floor,hi);
-        return mix(glass,vec3(.322,.412,.456)*(1.-.68*night),link?.343:.108);
+        if(link){
+            float frit=screen72(p.y-10.78,.084,.205,px);
+            glass=mix(glass,vec3(.721,.774,.778)*(1.-.76*night),.384*frit);
+        }
+        return mix(glass,vec3(.277,.363,.423)*(1.-.68*night),link?.153:.088);
     }
     // 071, 076–079 and 083. The metal spandrels and the low
     // vision lights share one flat reflection across the pane joints.
@@ -925,14 +988,14 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         vec3 pale=mix(sheen,vec3(.316,.398,.439),.64*bright);
         return mix(clear*(door?.991:.762),pale,(low?.224:.438)*(1.-.729*night))*(1.-.284*shadow);
     }
-    // Community east, 074. Read the full height of the five vertical
+    // Community east, 072. Read the full height of the four vertical
     // lights as a single recessed volume. Keep ground reflections below
     // the transom and the upper reflection continuous between mullions.
     if(p.x>140.84 && p.x<201.98 && p.z> -10.83 && p.z< -8.29 && abs(n.z)>.91){
-        bool lobby=abs(p.x-179.28)<3.57;
+        bool lobby=abs(p.x-179.28)<3.57 && p.y<11.26;
         bool ground=p.y<3.579;
         bool wing=p.x>185.48 && p.y<11.;
-        float top=lobby?(ground?3.433:11.228):(wing?(p.y<5.?3.953:10.802):
+        float top=lobby?(ground?3.433:10.952):(wing?(p.y<5.?3.953:10.802):
                   (ground?3.521:(p.y>15.46?20.63:14.924)));
         float bottom=lobby?(ground?.059:3.531):(wing?(p.y<5.?.729:5.93):
                      (ground?.168:(p.y>15.46?15.455:3.64)));
@@ -1037,8 +1100,12 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         bool axis=abs(n.z)<.5;
         float u=axis?p.z:p.x;
         float sill=ad69?.26:(utility69?.176:.087);
-        float story=ad69?4.08:(lib69 && p.y>9.?4.226:4.394);
+        // The two upper floors have real transoms at 12.756 / 13.630.
+        // Only the glass behind these rails gets the book-page frit.
+        bool upper=lib69 && p.x>56.99 && p.y>9.532 && p.y<17.78;
+        float story=ad69?4.08:4.394;
         float top=utility69?3.99:sill+(floor((p.y-sill)/story)+1.)*story;
+        if(upper)top=p.y<13.63?12.756:17.033;
         float face=axis?view46.z:view46.x;
         vec2 back=vec2(u,p.y)+vec2(face,view46.y)*(ad69?2.93:2.317)/max(.22,incidence);
         float pitch=ad69?4.553:5.982;
@@ -1054,7 +1121,33 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         inside+=vec3(.784,.736,.619)*lights*smoothstep(.419,.65,edge)*fidelity*(.61+.36*night);
         vec3 silver=mix(mirror,vec3(dot(mirror,vec3(.26,.61,.13))),.39);
         float reflectance=mix((ad69?.387:(utility69?.307:.46))+.174*sky59,.886,fresnel);
-        vec3 result=mix(inside,silver,reflectance*(1.-.54*night));
+        float bay=floor((back.x+pitch*.5)/pitch);
+        float occupied=smoothstep(-.57,.53,sin(bay*2.41+top*1.31));
+        inside+=night*vec3(.484,.347,.211)*(.11+.71*occupied)*(.37+.63*side)*(1.-leg);
+        if(lib69 && !upper){
+            float slit=smoothstep(.26,.87,edge)*(1.-side);
+            inside+=vec3(.214,.267,.242)*slit*(1.-night)*smoothstep(.08,1.08,top-back.y);
+            reflectance*=.87;
+        }
+        vec3 result=mix(inside,silver*vec3(.865,.954,1.019),reflectance*(1.-.54*night));
+        if(upper){
+            float spandrel=step(17.032,p.y);
+            // Keep the intermediate band as glazing. A slim actual
+            // transom already exists at 13.193 m (public67.library).
+            float middle=step(12.755,p.y)*(1.-step(13.63,p.y));
+            float frit=screen72(p.y-9.541,.089,.235+.092*max(middle,spandrel),px);
+            vec2 viewBack=vec2(u,p.y)+vec2(face,view46.y)*(1.52/max(.16,incidence));
+            float end=abs(mod(viewBack.x+2.99,5.98)-2.99);
+            float run=1.-smoothstep(.029,.054+px,abs(viewBack.y-top+.362));
+            float bars=1.-smoothstep(.091,.132+px,end);
+            float bright=smoothstep(.49,.83,end)*(1.-smoothstep(2.49,2.69,end));
+            result*=1.-.28*bars*fidelity;
+            result+=vec3(.637,.579,.481)*bright*run*fidelity*(.56+.34*night);
+            result=mix(result,silver*vec3(.562,.687,.739),.41*middle);
+            vec3 backing=mix(vec3(.081,.133,.171)*(1.-.72*night),silver,.187);
+            result=mix(result,backing,.886*spandrel);
+            result=mix(result,vec3(.755,.811,.823)*(1.-.78*night),frit*.53);
+        }
         float portico=ad69 && p.z>49.34 && p.z<56.32 && p.y<9.25?.6:1.;
         return result*(1.-.324*heads)*portico;
     }
@@ -1067,9 +1160,22 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         float floorLine=1.-smoothstep(.077,.128+px,abs(interior.y-4.17));
         float light=1.-smoothstep(.022,.043+px,abs(mod(interior.y,4.17)-3.76));
         light*=smoothstep(.33,.46,col);
-        vec3 inside=mix(vec3(.087,.106,.113),vec3(.384,.39,.367),max(pillar,floorLine));
-        inside+=vec3(.58,.535,.442)*light*near46;
-        vec3 lowerGlass=mix(inside,mirror,.42+.20*fresnel);
+        // 023: a second line of daylight is visible between the
+        // inner piers. Its verticals must shift under a raking view.
+        vec2 rear=p.xy+view46.xy*(6.37/max(.26,abs(view46.z)));
+        float repeatX=abs(mod(rear.x-83.+3.04,6.08)-3.04);
+        float repeatY=mod(rear.y-.11,4.17);
+        float aperture72=smoothstep(.54,.64+px,repeatX)*smoothstep(.3,.47,repeatY)
+                     *(1.-smoothstep(3.39,3.67,repeatY))*step(.17,rear.y)
+                     *(1.-smoothstep(8.05,8.41,rear.y));
+        float bar=1.-smoothstep(.027,.046+px,abs(mod(rear.x-83.+.76,1.52)-.76));
+        vec3 behind=mix(vec3(.124,.155,.162),vec3(.454,.556,.536),aperture72*(1.-.81*bar));
+        vec3 inside=mix(behind,vec3(.319,.321,.304),max(pillar,floorLine));
+        float row=floor((interior.x-83.)/6.08+.5);
+        float on=smoothstep(-.55,.63,sin(row*2.37+step(4.21,interior.y)*3.12));
+        inside=inside*(1.-.58*night)+vec3(.369,.262,.174)*night*on*(1.-pillar);
+        inside+=vec3(.78,.716,.591)*light*near46*(.42+.58*on);
+        vec3 lowerGlass=mix(inside,mirror,(.343+.347*fresnel)*(1.-.49*night));
         return mix(lowerGlass,mirror,smoothstep(.56,.92,1.-incidence));
     }
     // B03 looks across the court at the red return of the adjoining
@@ -1439,10 +1545,10 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         core*=1.-.62*(1.-smoothstep(bottom-.04,bottom+.11,p.y));
         core=core*(1.-.71*night)+vec3(.657,.556,.39)*light*fidelity*(.48+.4*night);
         vec3 grey=vec3(dot(film,vec3(.24,.63,.13)));
-        vec3 outer=mix(film,grey,.52);
+        vec3 outer=mix(film,grey,.294)*vec3(.848,.941,1.009);
         float high=smoothstep(.051,.34,ray.y);
         float cover=smoothstep(14.91,16.11,p.y);
-        float strength=mix(.454+.162*high,.869,fresnel);
+        float strength=mix(.344+.157*high,.869,fresnel);
         return mix(core,outer,strength*(1.-.54*night))*(1.-.44*cover);
     }
     // West court mirror and recessed lobbies. Oblique walls carry their
@@ -1481,8 +1587,7 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         roomTint49+=vec3(.845,.586,.313)*(lamp49*(.08+.77*night)*opening49+roll49*recess49*(.101+.37*night));
         float foyer49=(1.-smoothstep(3.5,4.096,p.y))*(tall49?1.:.0);
         roomTint49+=vec3(.65,.384,.155)*foyer49*(.05+.861*night);
-        // Project local captures across adjoining panes. Neither the
-        // room lighting nor the probe projection restarts at each joint.
+        // Keep the environment continuous across the measured joints.
         vec3 real50=film*vec3(.837,.894,.993);
         float roof50=smoothstep(.085,.512,ray.y);
         real50*=mix(vec3(.94,.973,1.),vec3(.674,.739,.897),roof50);
@@ -1496,6 +1601,35 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
         studio50*=1.-.417*max(fin50,far50);
         studio50+=vec3(.682,.604,.482)*lamp50*(.67+night*.237);
         float cone50=1.-smoothstep(.0,.636,incidence);
+        if(tall49 && westAb49){
+            // 028/5028. Cool coated glass under the limestone surround.
+            // A recessed ceiling crosses the joints behind the sky.
+            float t=(13.27-p.y)/max(.018,slope49.y);
+            float across=p.z+t*view46.z/max(.24,incidence);
+            float soffit=(1.-smoothstep(5.8,6.43,t))*step(.0,t);
+            float gap=abs(mod(across-21.84355+1.95,3.9)-1.95);
+            float fixture=(1.-smoothstep(.038,.062+px,gap))*smoothstep(.94,1.21,t)
+                         *(1.-smoothstep(3.49,3.63,t))*near46;
+            studio50=mix(studio50,vec3(.216,.237,.227)*(1.-.59*night),soffit);
+            studio50+=vec3(.813,.723,.518)*soffit*fixture*(.59+.37*night);
+            // Reflect the protruding left return up to the edge of
+            // the plaza. Only a ray striking the wall can see a return.
+            if(ray.z<-.004 && ray.x<-.01){
+                float hit=(16.586-p.z)/ray.z;
+                vec2 wing=p.xy+hit*ray.xy;
+                float reach=smoothstep(-135.6,-135.1,wing.x)*step(0.,hit)
+                           *(1.-smoothstep(19.36,19.88,wing.y));
+                float gap=abs(mod(wing.x+109.64,4.28)-2.14);
+                float ledge=abs(mod(wing.y-.28,4.35)-2.175);
+                float lite=(1.-smoothstep(.71,.83+px,gap))*(1.-smoothstep(1.256,1.36+px,ledge));
+                vec3 sidewall=mix(vec3(.469,.484,.463),vec3(.112,.181,.215),lite);
+                real50=mix(real50,sidewall*(1.-.77*night),reach*.89);
+            }
+            real50=mix(real50,vec3(dot(real50,vec3(.23,.64,.13))),.324);
+            real50*=.88+.12*smoothstep(.03,.46,ray.y);
+            float stop=smoothstep(12.91,13.4,p.y+1.12*slope49.y);
+            real50=mix(real50,vec3(.098,.109,.12)*(1.-.68*night),stop*.71);
+        }
         float strength50=mix(.72-.223*foyer49,.948,cone50);
         float theatre50=step(34.84,p.z)*step(p.z,71.)*step(-112.44,p.x);
         vec3 mix50=mix(studio50,real50,strength50*(1.-.464*night));
@@ -1758,18 +1892,27 @@ vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float 
     }
     vec3 colour=mix(backing,film,strength);
     colour+=vec3(.095,.063,.03)*interior;
-    // Low-iron inner reflection, charcoal seal and anodized bevel measured
-    // in metres. The actual aluminium frame is still the original mesh.
-    vec2 edges=min(uv,1.-uv)*metres;
-    float d=min(edges.x,edges.y);
-    float aa=clamp(px*.65,.001,.018);
-    float shadow=1.-smoothstep(.002,.07+aa,d);
-    float seal=1.-smoothstep(.009-aa,.012+aa,d);
-    float bevel=1.-smoothstep(.001,.004+aa,abs(d-.016));
-    float bevelLight=mix(.29,.87,smoothstep(.02,.98,uv.y-uv.x+.5));
-    float head=1.-smoothstep(.0,.139,(1.-uv.y)*metres.y);
-    colour*=1.-(.24*shadow+.18*head)*near46;
-    colour=mix(colour,vec3(.067,.099,.117),seal*.84*near46);
-    colour+=vec3(.203,.216,.211)*bevelLight*bevel*near46*(1.-.59*night);
     return colour;
+}
+
+// Addressed panes only. Never stamp an edge on a sloped cut, a
+// spandrel, a baked facade or a coloured survey prop.
+vec3 window46(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,float px){
+    vec3 colour=paneField72(dye,p,n,address,metres,baked,px);
+    if(baked>.5 || min(metres.x,metres.y)<.085 || px>.096)return colour;
+    vec2 tag=floor((address+.25)*.5);
+    if(tag.x==1. || tag.x==4.)return colour;
+    vec2 uv=clamp(address-tag*2.,vec2(0.),vec2(1.));
+    vec2 side=min(uv,1.-uv)*metres;
+    float d=min(side.x,side.y);
+    float aa=clamp(px*.58,.001,.052);
+    float nearEdge=1.-smoothstep(.022,.096,px);
+    float shade=1.-smoothstep(.004,.064+aa,d);
+    float stop=1.-smoothstep(.011-aa,.011+aa,d);
+    float bevel=(1.-smoothstep(.001,.004+aa,abs(d-.017)))*min(1.,.005/aa);
+    float head=1.-smoothstep(.0,.103,(1.-uv.y)*metres.y);
+    colour*=1.-(.27*shade+.169*head)*nearEdge;
+    colour=mix(colour,vec3(.036,.057,.064)*(1.-.64*cap28.w),stop*.87*nearEdge);
+    float bevelLight=mix(.251,.97,smoothstep(.01,.94,uv.y-uv.x+.49));
+    return colour+vec3(.228,.246,.256)*bevelLight*bevel*nearEdge*(1.-.71*cap28.w);
 }

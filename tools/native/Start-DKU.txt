@@ -1,5 +1,42 @@
-DKU Online  ·  校园漫步 58  /  Campus Walk
+DKU Online  ·  校园漫步 76  /  Campus Walk
 独立网页体验  /  Local Web edition
+V76  整合体验 · 在解压目录运行 node Start-DKU.cjs，打开终端显示的地址。
+     进入 AB 可巡视三层。按 U 换装、Y 预览动作、F7 打开人物工具。
+     从首页或校园社区进入「社区预览」，选择建筑可回到 3D 地点卡。
+     社区预览使用本机独立样例数据，活动、消息和评价不提交到学校或正式服务。
+     漫游手记沿用原存档。升级时沿用同一浏览器和端口，把新包解压到新目录。
+     在入口地址后添加 ?cast=classic 可切回原版角色，?safe=1 可使用兼容模式。
+     Launch with node Start-DKU.cjs. Open Community preview from the home menu
+     or Community. Map cards link back into the 3D campus. Preview events,
+     profiles and messages use local sample data. Keep your existing port
+     and browser to retain your walking journal.
+
+Windows 快速启动  ·  安装 Node.js 后完整解压，双击「启动DKU校园.cmd」。再次双击可打开已运行的同版校园。
+Windows quick start  ·  With Node.js installed, extract the entire folder and double-click 启动DKU校园.cmd.
+兼容模式  ·  在解压目录运行 node Open-Campus.cjs --safe，或在游戏地址末尾加 ?safe=1。
+For compatibility mode, run node Open-Campus.cjs --safe or append ?safe=1 to the game URL.
+AB   在首页点「进入 AB」，也可以从学术楼东、西门入楼。按 M 打开三层地图。
+     按 V 切换视角，J 暂停或继续巡视，WASD 自由走动。联机沿用原房间。
+     Choose Enter AB for the three-floor solo tour. M opens the map, V changes
+     camera and J pauses or resumes the tour. Walk with WASD.
+
+V75  实景复核 · 从南门走向社区中心，沿镜池看东翼四格高窗和东侧石肋。
+     穿过连桥看折线金属构件，横过草坪看行政楼西门和高低石框。
+     天文台正面看三段弧缝，走到侧面看扇片和铰座。进深与铰件按照片估算。
+     See the entrance and east return of the Community Center, then look under
+     its link. Check the stepped west facade of Administration from the lawn
+     and circle the observatory to inspect the joints and spindle.
+
+V74  走动与转向 · 在南门移动并转动视角，到学术楼水庭观察倒影，按 M 查看地图。
+     继续使用原来的画质设置。自动画质会在持续掉帧时调整分辨率。
+     Walk and turn at the South Gate, check the water court reflections, then press M for the map.
+     Your graphics preset is preserved. Adaptive responds to sustained slow frames.
+
+V72  玻璃与采光 · 建议先到创新楼北侧，沿桥靠近中庭，再看图书馆北面、体育馆入口和湖心亭。
+     走动观察窗框后的采光层、斜视倒影和夜间灯光。按 M 打开地图。
+     Glazing and daylight · Visit the Innovation Building from the north bridge, then
+     the Library, Sports Complex and Water Pavilion. Press M for the map.
+
 V58  南门新增石刻校名墙、塔下通道和旗台，天文台新增穹顶与台基。
      按 O 进入取景，用方向键切到 06、07 或 08。按 M 查看步行路线。
      Walk beneath the tower or around the carved name wall. Visit the observatory dome.

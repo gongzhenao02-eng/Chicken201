@@ -170,16 +170,18 @@ def west(a):
     # Panel seams, lights and the soffit share the bridge outline.
     # +u here points north. The positive offset used to put the
     # fixtures outside the rear of the span.
-    m('桥腹深色大板之间留出消光接缝')
-    b('252e34',-4.191,10.315,5.28,11.176,.078,10.573)
-    for j in range(6):
-        for k in range(5):
-            b('505151',-4.191+(j-2.5)*1.857,10.226,5.28+(k-2)*2.112,1.841,.108,2.097)
+    # 074 and the reverse view O22. Flush soffit panels and their
+    # recessed backing share the same visibility range as the lights.
+    from frontage75 import lined_ceiling
+    from survey_parts52 import Plane
+    m('桥腹浅色大板之间留出消光接缝','074 / O22')
+    b('685f58',-4.191,10.315,5.28,11.176,.078,10.573)
+    lined_ceiling(Plane(a.s,0,0,0,1),119.43,129.89,10.24,-25.23,-14.22,10,8,'e6e4de')
     m('浅装筒灯分两侧照向穿行带')
     for i in range(4):
         for q in pair:
-            a.circle('353c3c',-4.191+(i-1.5)*2.66,10.158,5.278+q*2.338,.116,.049)
-            a.circle('e1deca',-4.191+(i-1.5)*2.66,10.128,5.278+q*2.338,.085,.026)
+            a.circle('353c3c',-4.191+(i-1.5)*2.66,10.237,5.278+q*2.338,.116,.049)
+            a.circle('e1deca',-4.191+(i-1.5)*2.66,10.21,5.278+q*2.338,.085,.026)
 
 
 def east(a):

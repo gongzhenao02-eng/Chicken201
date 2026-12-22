@@ -38,6 +38,14 @@ assert.equal(network.filter(url=>url===stale).length,1);
 const [valid]=registry.keys();
 assert((await registry.get(valid).keys()).length>50);
 assert(await dispatch('fetch',{request:{method:'GET',mode:'navigate',url:scope+'?target=point:lake'}}));
+for(const page of ['community.html?safe=1','lab/','?ab=visit&at=3030']){
+  const response=await dispatch('fetch',{request:{method:'GET',mode:'navigate',url:scope+page}});
+  const name=page.startsWith('?')?'index.html':page==='lab/'?'lab/index.html':'community.html';
+  assert(response&&await response.text()===fs.readFileSync(root+name,'utf8'),page);
+}
+for(const path of ['../rooms.html','../social.html?tab=posts','/api/professors','/api/reviews']){
+  assert.equal(dispatch('fetch',{request:{method:'GET',mode:'navigate',url:new URL(path,scope).href}}),undefined);
+}
 assert.equal(dispatch('fetch',{request:{method:'GET',url:new URL('/campus/notices',scope).href}}),undefined);
 corrupt=true;run(code.replace('const revision="','const revision="next'));
 await assert.rejects(dispatch('install'));

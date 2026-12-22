@@ -1,0 +1,89 @@
+// Run against the generated site after tools/native/build.py. No external requests.
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+const here=new URL('../../dku-online/native/',import.meta.url);
+const bytes=name=>readFileSync(new URL(name,here));
+const text=name=>bytes(name).toString('utf8');
+const read=name=>JSON.parse(text(name));
+const data=read('pack/campus.json'),page=text('community.html');
+const {files}=read('../../build/native/static.json');
+const source=text('../../frontend-preview/index.html');
+const config=page.match(/const originalPages=(\{[^\n]+\});/);
+assert(config);
+const injected=JSON.parse(config[1]);
+assert.equal(page,source.replace('const originalPages=null;',config[0]));
+assert.deepEqual(injected,data.links);
+for(const [name,path] of Object.entries(injected)){
+  assert.match(path,/^[\w-]+\.html(?:\?[\w=-]+)?$/);
+  assert(existsSync(new URL('../'+path.split('?')[0],here)),name);
+}
+assert.equal(Object.keys(injected).length,5);
+assert.equal(data.doors.length??Object.keys(data.doors).length,72);
+assert.equal(Object.keys(data.targets).length,360);
+assert.equal(Object.keys(data.scenes).length,25);
+assert.equal(read('pack/npc-defaults.json').npcs.length,26);
+assert.equal(read('../../asset-packs/43 character and animation pack/cast.json').length,43);
+for(const path of ['community.html','ab/academic.glb','ab/guide.mjs','ab/plan.mjs','lab/index.html',
+                   'lab/workbench.mjs','pack/student.bin','pack/student-motion.json','student.mjs','design/language.js']){
+  assert.equal(createHash('sha256').update(bytes(path)).digest('hex'),files[path],path);
+}
+// Exercise the packaged URL builders and the real locale resolver at a non-root base.
+const base='https://local.invalid/sample/native/';
+const ctx=vm.createContext({URL,URLSearchParams,location:new URL('community.html?cast=classic&safe=1&target=stale&room=private',base)});
+vm.runInContext(text('design/language.js'),ctx);
+const start=page.indexOf('const campusTargets='),end=page.indexOf('if(integrated)document.',start);
+assert(start>0&&end>start);
+vm.runInContext(page.slice(start,end)+'\nglobalThis.map=campusTargets',ctx);
+const expected={gate:'place:south-gate',academic:'place:academic-building',tower:'point:tower',
+   innovation:'place:innovation-building',library:'place:library',water:'place:water-pavilion',
+   sports:'place:sports-complex',residence:'place:residence-hall'};
+assert.deepEqual({...ctx.map},expected);
+for(const [id,key] of Object.entries(expected)){
+  const url=new URL(ctx.campusLink(id));
+  assert.equal(url.origin+url.pathname,base);
+  assert.equal(ctx.CampusLocale.target(url.search,data.targets,data.aliases),key);
+  assert.deepEqual(Object.fromEntries(url.searchParams),{safe:'1',cast:'classic',target:key});
+}
+assert.equal(ctx.campusLink('unknown'),base+'?safe=1&cast=classic');
+assert.equal(ctx.campusLink('',true),base+'?safe=1&cast=classic&ab=visit');
+ctx.location=new URL('community.html',base);
+assert.equal(ctx.campusLink(),base);
+assert.equal(ctx.campusLink('',true),base+'?ab=visit');
+assert(page.includes('const offline=integrated||')&&page.includes('if(offline||!facReady)'));
+assert(!page.includes('dku.native.v2.'));
+assert.equal(text('main.mjs').match(/preview\.dataset\.semantic='preview'/g)?.length,2);
+console.log('PASS 2 preview entries, 8 campus targets, AB, 5 original routes, cache hashes, data separation and legacy query flags');
+
+// The LOD table addresses glTF IDs. One retired root creates a hole in
+// the imported child order. Verify both builds and every affected address.
+function gltf(path){
+  const data=bytes(path);
+  assert.equal(data.readUInt32LE(0),0x46546c67);
+  return JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+}
+for(const path of ['../assets/dku-campus-geometry.glb','../../build/native/app/campus.bin']){
+  const asset=gltf(path),nodes=asset.nodes,roots=asset.scenes[asset.scene??0].nodes;
+  const empty=nodes.filter(n=>n.mesh===undefined&&!n.children?.length);
+  assert.equal(nodes.filter(n=>n.mesh!==undefined).length,2850);
+  assert.equal(empty.length,54);
+  const retired=Object.groupBy(empty,n=>n.extras['Campus group']);
+  assert.deepEqual(Object.fromEntries(Object.entries(retired).map(([key,a])=>[key,a.length])),
+    {'12 Sports Complex':29,'13 Community Center':17,'Southwest basketball court':5,
+     '08 Visitor Center':2,'15B Undergraduate Residence':1});
+  assert.equal(roots.length,data.lod36.count);
+  assert.equal(roots.includes(593),false);
+  assert.equal(roots[593],594);
+  assert.equal(data.lod36.groups.length,28);
+  const assigned=new Set();
+  for(const [,group,ids] of data.lod36.groups){
+    for(const id of ids){
+      assert(roots.includes(id)&&!assigned.has(id)&&nodes[id].mesh!==undefined,group+' '+id);
+      assert.equal(nodes[id].extras['Campus group'],group);
+      assigned.add(id);
+    }
+  }
+  assert.equal(assigned.size,688);
+}
+console.log('PASS Web and Godot geometry, 54 retired meshes, sparse node IDs, 688 unique parts in 28 distant groups');

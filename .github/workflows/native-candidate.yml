@@ -34,6 +34,9 @@ on:
       - 'tests/clear26/**'
       - 'godot/native/**'
       - 'dku-online/src/native/**'
+      - 'frontend-preview/**'
+      - 'asset-packs/43 character and animation pack/**'
+      - 'dku-online/vendor/OrbitControls.js'
       - '.github/workflows/native-candidate.yml'
 permissions:
   contents: read

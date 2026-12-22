@@ -36,7 +36,7 @@ export function valid(s:Motion,v:Journal){
     Object.entries(schema).every(([k,val])=>typeof v[k]===typeof val) &&
     v.version===2 && v.owner==='guest' && ['zh','en'].includes(v.lang) && Object.hasOwn(s.data.avatars,v.avatar) &&
     Number.isInteger(v.view)&&v.view>=0&&v.view<=4&&Number.isInteger(v.sky)&&v.sky>=0&&v.sky<=3 && v.zoom>=.5 && v.zoom<=4 &&
-    Object.hasOwn(s.data.scenes,v.scene) && (s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
+    Object.hasOwn(s.data.scenes,v.scene) && (v.scene==='academic-building'&&s.ab?!!s.ab.decode(v):s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
     (!v.last?v.scene==='campus':Object.hasOwn(s.doors,v.last)&&(v.scene==='campus'||v.scene===s.doors[v.last].scene)) &&
     (!v.marker||v.marker==='track'||Object.hasOwn(s.data.targets,v.marker)||Object.hasOwn(s.data.moments||{},v.marker)) &&
     [v.progress,v.plans,v.seen,v.saved,v.stamps].every(a=>Array.isArray(a)&&a.length<=500&&a.every(i=>typeof i==='string'&&i.length<=512)) &&
@@ -48,6 +48,24 @@ export function recoverDoors(s,v){
   const names=s.data.doorAliases,alias=id=>typeof id==='string'&&Object.hasOwn(names,id)?names[id]:id;
   const j={...v,last:alias(v.last),marker:alias(v.marker)};
   for(const field of ['saved','seen'])if(Array.isArray(v[field]))j[field]=v[field].map(alias);
+  // The west screen closed three narrow runs of formerly walkable
+  // cells. Do this even before landmark loading. Leave all other invalid
+  // locations to the regular validator, and keep the original backup.
+  if(j.scene==='campus'&&Number.isFinite(j.x)&&Number.isFinite(j.y)){
+    const x=Math.round(j.x),y=Math.round(j.y);
+    for(const [l,t,r,b] of s.data.adminRecovery75??[]){
+      if(x>=l&&x<=r&&y>=t&&y<=b&&!s.clear(j.x,j.y,'campus')&&s.clear(l-1,j.y,'campus')){
+        j.x=l-1;
+        break;
+      }
+    }
+  }
+  // Encoded floor coordinates stay inside the existing v2 schema and leave old journals readable.
+  if(s.ab)s.ab.migrate(j);
+  else if(j.scene==='academic-building'&&Number.isFinite(j.x+j.y)&&j.x>380&&s.doors[j.last]?.scene===j.scene){
+    const d=s.doors[j.last];const dest=(s.doors[d.replacement]||d).inside;
+    j.x=dest.x;j.y=dest.y;
+  }
   if(s.terrain)s.terrain.relocate(j);
   else if(!s.pendingSites)originalGround(s,j);
   if(!valid(s,j))return j;
@@ -76,7 +94,7 @@ export function restore(s:Motion,storage:Storage){
   return {j:blank(s),blocked};
 }
 export function persist(s:Motion,j:Journal,storage:Storage){
-  Object.assign(j,{scene:s.scene,x:s.x,y:s.y,last:s.last});
+  Object.assign(j,{scene:s.scene,x:s.x,y:s.y,last:s.last},s.ab?.active()?s.ab.savePoint():{});
   if(!valid(s,j))throw Error('journal');
   const old=storage.getItem(mainKey);
   if(old!==null){

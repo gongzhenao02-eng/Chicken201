@@ -36,7 +36,9 @@ export function createViewer(el,onState=()=>{}){
  function reset(){followHeading=false;conversation?.restore();conversation=null;turnToPlayer=false;lastCue='';onState('');look?.dispose();look=null;bench.removeFromParent();bench.visible=false;if(holder){mixer?.stopAllAction();mixer?.uncacheRoot(mixer.getRoot());scene.remove(holder);dispose(holder)}holder=null;mixer=null;clips=[];active=null;finish=null}
  function play(name,loop=true,next=null){if(!mixer)return;const clip=clips.find(x=>x.name.toLowerCase()===name?.toLowerCase());if(!clip)return;
   if(finish){mixer.removeEventListener('finished',finish);finish=null}
-  const action=mixer.clipAction(clip);if(active&&active!==action)active.fadeOut(.16);action.reset().setEffectiveTimeScale(reduce.matches&&name==='Idle'?0:1).setEffectiveWeight(1).setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.fadeIn(.16).play();active=action;
+  const action=mixer.clipAction(clip);if(active&&active!==action)active.fadeOut(.16);action.reset().setEffectiveTimeScale(reduce.matches&&name==='Idle'?0:1).setEffectiveWeight(1).setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();
+  if(active&&active!==action)action.fadeIn(.16);else mixer.update(0);
+  active=action;
   if(next){finish=e=>{if(e.action===action)motion(next)};mixer.addEventListener('finished',finish);}
  }
  function motion(name){
@@ -100,9 +102,11 @@ export function createViewer(el,onState=()=>{}){
    if(seated&&hip){
      const test=mixer.clipAction(seated).play();test.time=seated.duration*.25;mixer.update(0);
      const p=holder.worldToLocal(hip.getWorldPosition(new T.Vector3()));
-     const y=Math.max(.28,Math.min(.72,p.y-.105));
-     seat.position.set(p.x,y-.022,p.z-.11);
-     supports.forEach((leg,i)=>{leg.position.set(p.x+(i===0?-.30:.30),y*.5-.012,p.z-.11);leg.scale.y=y-.02});
+     const thigh=g.scene.getObjectByName('L_Thigh');
+     const support=thigh?holder.worldToLocal(thigh.getWorldPosition(new T.Vector3())).y:p.y-.02;
+     const y=Math.max(.28,Math.min(.72,support-.085));
+     seat.position.set(p.x,y-.022,p.z+.055);
+     supports.forEach((leg,i)=>{leg.position.set(p.x+(i===0?-.30:.30),y*.5-.012,p.z+.055);leg.scale.y=y-.02});
      mixer.stopAllAction();holder.add(bench);
    }
    if(gestureData)conversation=createConversationLayer({actor,rigRoot:g.scene,reference:holder,data:gestureData,mascot:!record.skinned});

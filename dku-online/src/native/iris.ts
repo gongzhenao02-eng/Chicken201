@@ -24,10 +24,24 @@ export function contact(density:number){
   });
 }
 
+// These GLB roots contain the old canopies replaced by the seasonal batches.
+// A hidden mesh still participates in the scene's matrix traversal. Only detach
+// a whole grove if every drawable in it really is an obsolete canopy.
+export function removeLegacyGroves(model){
+  for(const root of [...model.children]){
+    if(!root.userData.name?.endsWith('campus tree instances'))continue;
+    let obsolete=true;
+    root.traverse(o=>{
+      if(o.geometry&&(!o.isMesh||o.isInstancedMesh||!/^canopy/i.test(o.material?.name)))obsolete=false;
+    });
+    if(obsolete)root.removeFromParent();
+  }
+}
+
 // Static architecture keeps authored maps and materials. Cache exact world
 // bounds once instead of submitting long thin off-screen wings and foliage.
 export function architecture(model,bands=[]){
-  const blocks=[];
+  const blocks=[],extent=new T.Box3();
   model.updateMatrixWorld(true);
   model.traverse(o=>{
     if(!o.isMesh)return;
@@ -43,13 +57,36 @@ export function architecture(model,bands=[]){
     const center=box.getCenter(new T.Vector3()),half=box.getSize(new T.Vector3()).multiplyScalar(.5);
     const name=(o.parent?.userData.name||o.userData.name||o.name).toLowerCase().replaceAll('_',' ');
     const limit=bands.find(([,words])=>words.some(word=>name.includes(word)))?.[0]||0;
+    extent.union(box);
     blocks.push([o,center.x,center.y,center.z,half.x,half.y,half.z,box,limit,half.length(),true]);
   });
+  const previous=new T.Frustum(),guarded=new T.Frustum(),origin=new T.Vector3();
+  const margin=4;
+  let priorFactor=-1;
+  // A cached rejection remains safe only if no point in the campus could
+  // have gained more signed distance than our guard on any clip plane.
+  // The maximum of this linear difference is at a corner of the extent.
+  // This also catches zoom, FOV and aspect changes with a stationary eye.
+  function reusable(frustum){
+    const {min,max}=extent;
+    for(let i=0;i<6;i++){
+      const a=frustum.planes[i],b=previous.planes[i];
+      const dx=a.normal.x-b.normal.x,dy=a.normal.y-b.normal.y,dz=a.normal.z-b.normal.z;
+      if(a.constant-b.constant+dx*(dx>0?max.x:min.x)+dy*(dy>0?max.y:min.y)+
+         dz*(dz>0?max.z:min.z)>margin)return false;
+    }
+    return true;
+  }
   return (x,y,z,rx,ry,s,c,sin,cos,frustum=null,eye=null,factor=0)=>{
     if(frustum){
+      if(priorFactor===factor&&(!factor||origin.distanceToSquared(eye)<.49)&&reusable(frustum))return;
+      previous.copy(frustum);priorFactor=factor;
+      if(eye)origin.copy(eye);
+      guarded.copy(frustum);
+      for(const plane of guarded.planes)plane.constant+=margin;
       for(const block of blocks){
         const mesh=block[0];
-        if(!frustum.intersectsBox(block[7])){mesh.visible=false;continue;}
+        if(!guarded.intersectsBox(block[7])){mesh.visible=false;continue;}
         if(factor&&block[8]){
           const limit=block[9]+factor*block[8]+(block[10]?5:-5);
           block[10]=(eye.x-block[1])**2+(eye.y-block[2])**2+(eye.z-block[3])**2<limit*limit;
@@ -58,6 +95,7 @@ export function architecture(model,bands=[]){
       }
       return;
     }
+    priorFactor=-1;
     // Project each world box onto the camera's right and up axes.
     const u=Math.abs(sin),v=Math.abs(cos);
     for(const [o,a,h,b,w,t,d] of blocks){
@@ -66,6 +104,58 @@ export function architecture(model,bands=[]){
         Math.abs((h-y)*c-(dx*sin+dz*cos)*s)<=ry+t*c+(w*u+d*v)*s+.3;
     }
   };
+}
+
+// The survey exporter also targets single-sided renderers. Its quads and
+// leaf clusters often contain the very same three indices in reverse order.
+// The opaque relief shader draws both sides and derives its normals from
+// screen derivatives. Keep the last face, retaining the original depth order.
+// Never weld positions or touch the packed model, glass, or shared geometry.
+export function compactRelief(batches){
+  const unique=new Set(),shared=new Set();
+  for(const {geometry} of batches){
+    if(unique.has(geometry))shared.add(geometry);
+    unique.add(geometry);
+  }
+  let scratch=new Uint16Array(0);
+  for(const {geometry:g,material:m} of batches){
+    if(m.name!=='Relief'||!m.isRawShaderMaterial||m.side!==T.DoubleSide||m.transparent||
+       !m.depthWrite||g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity||shared.has(g))continue;
+    const ix=g.index?.array;
+    if(!(ix instanceof Uint16Array)||ix.length<6)continue;
+    if(scratch.length<ix.length)scratch=new Uint16Array(ix.length);
+    let n=0;
+    for(let i=0;i<ix.length;i+=3){
+      const a=ix[i],b=ix[i+1],c=ix[i+2];
+      // Four faces per cluster, two per quad, one per triangle.
+      if((i+14<ix.length&&a===ix[i+12]&&b===ix[i+14]&&c===ix[i+13])||
+         (i+8<ix.length&&a===ix[i+8]&&b===ix[i+7]&&c===ix[i+6])||
+         (i+5<ix.length&&a===ix[i+3]&&b===ix[i+5]&&c===ix[i+4]))continue;
+      scratch[n++]=a;scratch[n++]=b;scratch[n++]=c;
+    }
+    if(n<ix.length)g.setIndex(new T.BufferAttribute(scratch.slice(0,n),1));
+  }
+}
+
+// The east return makes an L. Its enclosing box includes empty sky
+// behind the whole south front when looking north under the bridge.
+// Bin whole triangles once at load, leaving the single draw batch intact.
+export function eastWingBounds(geometry,pose){
+  const position=geometry.getAttribute('position'),ids=geometry.index;
+  const front=new T.Box3(),side=new T.Box3();
+  const p=new T.Vector3(),q=new T.Vector3(),r=new T.Vector3();
+  const n=ids?ids.count:position.count;
+  for(let i=0;i<n;i+=3){
+    p.fromBufferAttribute(position,ids?ids.getX(i):i);
+    q.fromBufferAttribute(position,ids?ids.getX(i+1):i+1);
+    r.fromBufferAttribute(position,ids?ids.getX(i+2):i+2);
+    // One metre behind the local facade axis. The choice only affects
+    // the fit, since even a straddling triangle stays entirely in one box.
+    const box=Math.min(p.z,q.z,r.z)<-1?side:front;
+    box.expandByPoint(p).expandByPoint(q).expandByPoint(r);
+  }
+  if(front.isEmpty()||side.isEmpty())return null;
+  return [front,side].map(box=>box.applyMatrix4(pose).expandByScalar(.6));
 }
 
 export async function court(world,data,outdoor){
@@ -174,6 +264,11 @@ export async function court(world,data,outdoor){
     g.frustumCulled=false;g.count=0;g.visible=false;
     g.instanceMatrix.setUsage(T.DynamicDrawUsage);
     g.userData.slots=[];
+    // Only these large batches have interchangeable drawing order. Keep
+    // authored order for transparent panes, signs and other survey props.
+    if(key==='shade'||/^(canopy|distant|horizon|ridge)/.test(key)){
+      g.userData.stable={index:new Map(),seen:new Uint32Array(n),waiting:[]};
+    }
     batches[key]=g;world.add(g);
   }
   for(const o of lib.children){
@@ -196,6 +291,7 @@ export async function court(world,data,outdoor){
   });
   group('glow',plane,counts.lantern,halo);
   const petal=new T.InstancedMesh(new T.SphereGeometry(1,5,3),new T.MeshBasicMaterial({toneMapped:false}),64);
+  petal.instanceMatrix.setUsage(T.DynamicDrawUsage);
   petal.frustumCulled=false;world.add(petal);
   const palettes=[['ffd5c9','f9ada6','efbec0','fff6e6'],['9db852','e1e99b','b3cf7d','f5edaa'],['f4c339','bf5e28','e49333','f7ca65'],['ffffff','d6ecff','fffafa','f2faff']];
   // Static tile bounds include the largest instance's culling margin.
@@ -225,7 +321,7 @@ export async function court(world,data,outdoor){
       const strip=kind.startsWith('fwPath');
       // Survey geometry can be authored far from its instance origin. Bound
       // both detail levels so the same test works across distance changes.
-      let localBox=null;
+      let localBox=null,wing=null;
       if(kind.startsWith('fw')){
         localBox=new T.Box3();
         for(const batch of [batches[kind],batches['far'+kind]]){
@@ -268,6 +364,9 @@ export async function court(world,data,outdoor){
         pose.setPosition(a,h,b);
         // Long bends are not centred on their placement point. Rotate the
         // combined near/far bounds before making either culling decision.
+        if(kind==='fw62East'&&points.length===1&&!batches['far'+kind]){
+          wing=eastWingBounds(batches[kind].geometry,pose);
+        }
         const box=localBox?.clone().applyMatrix4(pose).expandByScalar(.6);
         const center=box?box.getCenter(new T.Vector3()):bound.center.clone().applyMatrix4(pose);
         const r=(box?box.getSize(new T.Vector3()).length()*.5:bound.radius*(strip?Math.max(1,k):k))+(kind==='bird'?16:kind==='duck'&&Math.abs(b+37)<1?7.6:1.8);
@@ -285,25 +384,56 @@ export async function court(world,data,outdoor){
         patch.center=patch.box.getCenter(new T.Vector3());
         patch.radius+=patch.box.getSize(new T.Vector3()).length()*.5+.002;
       }
-      sets.push({kind,tiles,tree,shore,small,bound,alternate:batches[tree?kind.replace('canopy','distant'):'far'+kind],
+      sets.push({kind,tiles,tree,shore,small,bound,wing,alternate:batches[tree?kind.replace('canopy','distant'):'far'+kind],
         ridge:tree?batches[kind.replace('canopy','ridge')]:null,horizon:tree?batches[kind.replace('canopy','horizon')]:null});
     }
   }
-  const all=Object.values(batches);
-  function put(batch,pose){
-    const i=batch.count++,cache=batch.userData;
-    if(pose!==sm&&cache.slots[i]===pose)return;
+  const active=[];
+  let revision=0;
+  function write(batch,cache,i,pose){
     cache.slots[i]=pose;
     batch.setMatrixAt(i,pose);
     if(cache.first===-1)cache.first=i;
     cache.end=i+1;
   }
+  function put(batch,pose){
+    const i=batch.count++,cache=batch.userData;
+    if(i===0){active.push(batch);cache.first=-1;}
+    const stable=cache.stable;
+    if(stable){
+      const slot=stable.index.get(pose);
+      if(slot===undefined)stable.waiting.push(pose);
+      else stable.seen[slot]=revision;
+    }else if(pose===sm||cache.slots[i]!==pose)write(batch,cache,i,pose);
+  }
+  // A tree entering or leaving at the front of the list must not shift
+  // every later instance. Keep occupied slots, filling holes with newcomers
+  // and any survivors from beyond the shorter draw range.
+  function compact(batch,cache){
+    const {slots,stable:{index,seen,waiting}}=cache,n=batch.count;
+    if(n===slots.length&&!waiting.length)return;
+    for(let i=n;i<slots.length;i++){
+      if(seen[i]===revision)waiting.push(slots[i]);
+      index.delete(slots[i]);
+    }
+    slots.length=n;
+    for(let i=0,k=0;k<waiting.length;i++){
+      if(seen[i]===revision)continue;
+      const pose=waiting[k++];
+      index.delete(slots[i]);
+      index.set(pose,i);
+      write(batch,cache,i,pose);
+    }
+    waiting.length=0;
+  }
   let currentLeaves=-1;
-  let last='',time=0;
-  function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0,frustum=null){
+  let last=null,time=0;
+  const guarded=new T.Frustum(),forwardAxis=new T.Vector3();
+  const heights=[14,15,17,20,21,29,33,40,44,52];
+  const tint={neutral:0xffffff,mist:0xddeefa,gold:0xffd29b,night:0x8096d0,noon:0xfffaed};
+  function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0,frustum=null,allowReflection=true){
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     const {x,y,z}=aim,sa=Math.sin(angle),ca=Math.cos(angle),eco=weather.scale<.8;
-    const tint={neutral:0xffffff,mist:0xddeefa,gold:0xffd29b,night:0x8096d0,noon:0xfffaed};
     season.value.setHex(tint[weather.mode]);
     const {air}=weather,rainfall=air.sky[1];
     rain.visible=rainfall>.015&&air.wind>.1&&ry<24;
@@ -331,19 +461,53 @@ export async function court(world,data,outdoor){
         m.setPosition(px,py,pz);
         petal.setMatrixAt(i,m);
       }
+      petal.instanceMatrix.clearUpdateRanges();
+      petal.instanceMatrix.addUpdateRange(0,16*petal.count);
       petal.instanceMatrix.needsUpdate=true;
     }
     breeze.value.set(air.clock,ry<35?weather.wind:0);
-    // A generous guard band lets a camera drift within a cell at no upload cost.
     const full=s.prefs?.quality==='high';
-    const key=[s.prefs?.quality,s.sight?.fov,full,s.fair,!!frustum,!!s.sight,s.scene,Math.round(x*2),Math.round(z*2),Math.round(y*2),rx,ry,angle,yaw,Math.round(player.x*2),Math.round(player.z*2),reach,eco,weather.mode,currentLeaves,rainfall>.24].join('/');
-    if(last===key)return;
-    last=key;
-    glow.set(-angle,yaw,0,'YXZ');
-    // Use the nearer of the lens and focus for flowers and waterside detail.
     const lensX=reach*sin*ca,lensZ=reach*cos*ca;
-    for(const b of all){b.count=0;b.userData.first=-1;}
-    for(const {kind,tiles,tree,shore,small,bound,alternate,horizon,ridge} of patches.get(s.scene)||[]){
+    const ex=x+lensX,ey=y+reach*sa,ez=z+lensZ;
+    // Compare the actual eye and lens with the last *rebuilt* set. Rounded
+    // aim cells can miss a moving eye when the camera boom shortens.
+    const sx=reach?rx/reach:rx,sy=reach?ry/reach:ry;
+    const tolerance=reach?.004:.12;
+    let band=0;
+    while(band<heights.length&&ry>heights[band])band++;
+    const {fair,scene}=s,mode=weather.mode,sight=!!s.sight,wet=rainfall>.24;
+    if(last&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
+       last.clipped===!!frustum&&last.perspective===!!reach&&last.allowReflection===allowReflection&&
+       last.eco===eco&&last.mode===mode&&last.wet===wet&&last.leaves===currentLeaves&&last.band===band&&
+       Math.abs(yaw-last.yaw)+Math.abs(angle-last.angle)<.014&&
+       Math.abs(sx-last.sx)<tolerance&&Math.abs(sy-last.sy)<tolerance&&
+       (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<.16&&
+       (x-last.x)**2+(y-last.y)**2+(z-last.z)**2<.16&&
+       (player.x-last.px)**2+(player.y-last.py)**2+(player.z-last.pz)**2<.16)return;
+    last={full,fair,scene,sight,clipped:!!frustum,perspective:!!reach,allowReflection,
+      eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx,sy,angle,yaw,
+      px:player.x,py:player.y,pz:player.z};
+    glow.set(-angle,yaw,0,'YXZ');
+    // Pad for eye movement in metres, then for rotation proportional to
+    // distance. Padding the half-width at the focus by 4.5 m used to admit
+    // an extra 168 m on each side at a depth of 200 m with a 5.35 m boom.
+    const drift=reach?.014*Math.hypot(1,sx+.004,sy+.004):0;
+    const slope=reach?(drift+.004)/Math.max(.01,1-drift):.015;
+    const margin=reach?.42*(1+slope):.54+slope*(rx+ry);
+    if(frustum){
+      // Guard the final box test too, without changing the caller's planes.
+      guarded.copy(frustum);
+      forwardAxis.set(-sin*ca,-sa,-cos*ca);
+      const offset=margin-slope*(forwardAxis.x*ex+forwardAxis.y*ey+forwardAxis.z*ez);
+      for(const p of guarded.planes){
+        p.normal.addScaledVector(forwardAxis,slope);
+        p.constant+=offset;
+      }
+    }
+    revision++;
+    for(const b of active){b.count=0;b.visible=false;}
+    active.length=0;
+    for(const {kind,tiles,tree,shore,small,bound,wing,alternate,horizon,ridge} of patches.get(s.scene)||[]){
       if((kind==='fw47Board'||kind==='fw69FairNotice') && !s.fair)continue;
       if(s.fair===false&&(kind.startsWith('fw55Club')||kind==='fw55Commons'||
           kind.startsWith('fw55Pennon')||kind==='fw55Welcome'))continue;
@@ -355,22 +519,28 @@ export async function court(world,data,outdoor){
       if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
       if(kind==='butterfly'&&(weather.mode==='night'||currentLeaves===3||rainfall>.24))continue;
       if(kind==='bird'&&(weather.mode==='night'||rainfall>.24))continue;
+      const reflected=allowReflection&&batches[kind].layers.isEnabled(2);
+      if(wing&&frustum&&!reflected&&!guarded.intersectsBox(wing[0])&&!guarded.intersectsBox(wing[1]))continue;
+      // Keep the wider coverage for the water court's second camera.
+      const viewRX=reflected?rx+4.5:rx,viewRY=reflected?ry+4.5:ry;
       for(const {center,radius,items} of tiles){
         const u=center.x-x,v=center.z-z,t=center.y-y,along=u*sin+v*cos;
         const depth=reach-t*sa-along*ca;
-        if(reach&&(depth< -radius||depth>210+radius))continue;
-        const span=reach?Math.max(0,(depth+radius)/reach):1;
-        if(Math.abs(u*cos-v*sin)>rx*span+radius||Math.abs(t*ca-along*sa)>ry*span+radius)continue;
+        const extent=radius+margin+slope*(Math.abs(depth)+radius);
+        if(reach&&(depth< -extent||depth>210+radius))continue;
+        const span=reach?(depth+extent)/reach:1;
+        if(Math.abs(u*cos-v*sin)>viewRX*span+extent||Math.abs(t*ca-along*sa)>viewRY*span+extent)continue;
         if((small||shore)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>((shore?64:17)+radius)**2)continue;
         for(const {a,h,b,k,center:mid,r,pose,shadow,cover,box,bloom} of items){
           const dx=mid.x-x,dz=mid.z-z;
           const depth=dx*sin+dz*cos,dy=mid.y-y;
           const ahead=reach-dy*sa-depth*ca;
-          if(reach&&(ahead< -r||ahead>210+r))continue;
-          const spread=reach?Math.max(0,(ahead+r)/reach):1;
-          if(Math.abs(dx*cos-dz*sin)>rx*spread+r||Math.abs(dy*ca-depth*sa)>ry*spread+r)continue;
+          const size=r+margin+slope*(Math.abs(ahead)+r);
+          if(reach&&(ahead< -size||ahead>210+r))continue;
+          const spread=reach?(ahead+size)/reach:1;
+          if(Math.abs(dx*cos-dz*sin)>viewRX*spread+size||Math.abs(dy*ca-depth*sa)>viewRY*spread+size)continue;
           // Reflected buildings can be visible outside the main camera.
-          if(box&&frustum&&!batches[kind].layers.isEnabled(2)&&!frustum.intersectsBox(box))continue;
+          if(box&&frustum&&!reflected&&!guarded.intersectsBox(box))continue;
           // Keep foliage between the lens and the player out of the sight line.
           const side=Math.abs((a-player.x)*cos-(b-player.z)*sin);
           const forward=(a-player.x)*sin+(b-player.z)*cos;
@@ -424,8 +594,9 @@ export async function court(world,data,outdoor){
         }
       }
     }
-    for(const b of all){
-      b.visible=!!b.count;
+    for(const b of active){
+      b.visible=true;
+      if(b.userData.stable)compact(b,b.userData);
       const {first,end}=b.userData;
       if(first===-1)continue;
       b.instanceMatrix.clearUpdateRanges();
@@ -478,8 +649,10 @@ export async function court(world,data,outdoor){
         net.forceSinglePass=true;
         batches[key].material=net;
       }else if(key.startsWith('fw67GuardAtrium')){
-        // IB clear opening between masonry wings. Draw the sky once on
-        // the uninterrupted outer lite. The inner frames remain 3D.
+        // The IB light wells (087 / 5019 / 4979) have a second set of
+        // mullions behind one uninterrupted outer sheet. Community east
+        // (072) has four independent lights and a much shallower portico.
+        const east=key==='fw67GuardAtriumCenter';
         const pane=new T.ShaderMaterial({
           transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
           uniforms:{sky:outdoor.cap28,haze:outdoor.rim28},
@@ -493,17 +666,24 @@ export async function court(world,data,outdoor){
             void main(){
               vec3 v=normalize(pos-cameraPosition);
               vec3 r=vec3(v.xy,-v.z);
-              float elevation=smoothstep(.019,.546,r.y);
-              float under=${key==='fw67GuardAtriumCenter'
-                ?'smoothstep(11.14,11.36,pos.y+2.296*v.y/max(.15,abs(v.z)))'
-                :'smoothstep(15.1,15.95,pos.y+4.18*v.y/max(.15,abs(v.z)))'};
-              float cloud=.49+.25*sin(10.*r.x+5.7*r.z+sin(8.*r.y))+.18*sin(23.*r.x+15.*r.y+3.1*r.z);
-              vec3 reflected=mix(haze.rgb,sky.rgb,elevation);
-              reflected=mix(reflected,vec3(.88,.888,.914)*(1.-sky.w),cloud*.58);
-              reflected=mix(vec3(.108,.144,.158),reflected,.46+.35*elevation);
-              reflected=mix(reflected,vec3(.129,.119,.113),.83*under);
-              float weight=${key==='fw67GuardAtriumCenter'?'.246':'.42'}+.17*elevation+.2*pow(1.-abs(v.z),3.);
-              gl_FragColor=vec4(reflected*(1.-.48*sky.w),weight*(1.-.45*sky.w));
+              float mu=clamp(abs(v.z),0.,1.);
+              float night=sky.w;
+              float angle=pow(1.-mu,4.);
+              float elevation=smoothstep(.006,.59,r.y);
+              // Intersect the reflected ray with the *front edge* of
+              // the soffit. Upper panes can see timber instead of sky.
+              float under=${east
+                ?'smoothstep(10.94,11.17,pos.y+2.47*v.y/max(.09,mu))'
+                :'smoothstep(15.69,16.15,pos.y+4.265*v.y/max(.09,mu))'};
+              float cloud=.46+.24*sin(11.*r.x+6.1*r.z+sin(9.*r.y))+.16*sin(25.*r.x+14.*r.y+3.*r.z);
+              vec3 outside=mix(haze.rgb,sky.rgb,elevation);
+              outside=mix(outside,vec3(.81,.86,.895),cloud*.37*(1.-night));
+              outside=mix(vec3(.103,.161,.173)*(1.-.68*night),outside,smoothstep(-.09,.129,r.y));
+              vec3 ceiling=${east?'vec3(.104,.133,.143)':'vec3(.157,.112,.085)'};
+              outside=mix(outside,ceiling*(1.-.66*night),under*.92);
+              float base=${east?'.111':'.155'}+.136*elevation;
+              float reflectance=mix(base*(1.-.65*under),.81,angle);
+              gl_FragColor=vec4(outside*vec3(.885,.954,.975),reflectance*(1.-.51*night));
             }`
         });
         pane.forceSinglePass=true;
@@ -539,6 +719,37 @@ export async function court(world,data,outdoor){
         });
         shelter.forceSinglePass=true;
         batches[key].material=shelter;
+      }else if(key==='fw59Glass'||key==='fw64Glass'||key==='fw65Glass'||
+               key==='fw67GuardAB'||key==='fw67GuardService'||key==='fw67GuardSportsRamp'||key==='fw67GuardHall'){
+        // Clear guardrails run on both axes and also turn at landings.
+        // Use the actual triangle normal, not the world Z direction.
+        // The survey guards already contain reverse triangles and
+        // the hotel rails are thin closed boxes. Blend only one face.
+        const singleSheet=key==='fw59Glass'||key==='fw65Glass';
+        const pane=new T.ShaderMaterial({
+          transparent:true,depthWrite:false,side:singleSheet?T.DoubleSide:T.FrontSide,toneMapped:false,
+          uniforms:{sky:outdoor.cap28,haze:outdoor.rim28},
+          vertexShader:`varying vec3 ray;
+            void main(){
+              vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+              ray=p.xyz-cameraPosition;
+              gl_Position=projectionMatrix*viewMatrix*p;
+            }`,
+          fragmentShader:`varying vec3 ray;uniform vec4 sky,haze;
+            void main(){
+              vec3 normal72=cross(dFdx(ray),dFdy(ray));
+              normal72*=inversesqrt(max(1.e-22,dot(normal72,normal72)));
+              vec3 view72=normalize(ray);
+              vec3 r=reflect(view72,normal72);
+              float rim=pow(1.-clamp(abs(dot(view72,normal72)),0.,1.),4.);
+              vec3 above=mix(haze.rgb,sky.rgb,smoothstep(.01,.7,r.y));
+              vec3 below=vec3(.184,.287,.286)*(1.-.74*sky.w);
+              vec3 glass=mix(below,above,smoothstep(-.22,.21,r.y));
+              gl_FragColor=vec4(glass*vec3(.79,.97,.95),.071+.361*rim);
+            }`
+        });
+        pane.forceSinglePass=true;
+        batches[key].material=pane;
       }else if(key==='fw67Tint'||key.startsWith('fw67Glass')||key.startsWith('fw67Guard')){
         const cover=key==='fw67Tint',cycle=key==='fw67GlassCycle';
         batches[key].material=new T.ShaderMaterial({
@@ -554,27 +765,12 @@ export async function court(world,data,outdoor){
             }`
         });
         batches[key].material.forceSinglePass=true;
-      }else if(key==='fw59Glass'||key==='fw64Glass'||key==='fw65Glass'){
-        const pane=new T.ShaderMaterial({
-          transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
-          vertexShader:`varying vec3 ray;
-            void main(){
-              vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
-              ray=cameraPosition-p.xyz;
-              gl_Position=projectionMatrix*viewMatrix*p;
-            }`,
-          fragmentShader:`varying vec3 ray;
-            void main(){
-              float rim=pow(1.-abs(normalize(ray).z),3.);
-              gl_FragColor=vec4(mix(vec3(.29,.44,.43),vec3(.69,.78,.81),rim),.082+.22*rim);
-            }`
-        });
-        pane.forceSinglePass=true;
-        batches[key].material=pane;
       }else batches[key].material=materials.get(id);
     }
+    compactRelief(Object.values(batches));
   };
   draw.retire=(keys,omit)=>{
+    last=null;
     const sets=patches.get('campus').filter(p=>!keys.includes(p.kind));
     for(const set of sets){
       if(!omit.has(set.kind))continue;

@@ -45,7 +45,7 @@ export class Passage {
   constructor(s){this.s=s;}
   start(route){
     this.cancel();
-    if(!route?.points.length||this.s.scene!=='campus'||this.s.travel.vertical)return false;
+    if(!route?.points.length||(this.s.scene!=='campus'&&!(this.s.ab?.active()&&route.ab)&&route.seat?.scene!==this.s.scene)||this.s.travel.vertical)return false;
     this.s.travel.stop();this.route=route;this.cursor=0;this.stalled=0;this.changed?.(true);return true;
   }
   cancel(){
@@ -57,8 +57,8 @@ export class Passage {
     const s=this.s,hz=s.data.motion.hz,k=s.data.meterScale;
     while(this.cursor<this.route.points.length){
       const [x,y]=this.route.points[this.cursor],u=x-s.x,v=y-s.y,n=Math.hypot(u,v);
-      if(n<.018){this.cursor++;continue;}
-      const speed=Math.min(3.65*k,n*hz),a=u/n,b=v/n;
+      if(n<(this.route.ab ? .00003 : .018)){this.cursor++;continue;}
+      const speed=Math.min((this.route.seat?this.route.speed:this.route.ab?(this.route.speed||2.8):3.65)*k,n*hz),a=u/n,b=v/n;
       const ox=s.x,oy=s.y;
       s.travel.vx=a*speed/k;s.travel.vz=b*speed/k;
       s.step(a,b,false,speed,true,true);

@@ -40,3 +40,27 @@ assert.deepEqual(q.stamps,['first-footsteps','study-explorer','beyond-classroom'
 assert(valid(s,q));
 fs.writeFileSync('build/native/app/tasks-test.json',JSON.stringify({events,progress:q.progress,stamps:q.stamps}));
 console.log('3 quest rewards, held bookmarks and duplicate club dialogue OK');
+
+// Restoring a guest by the west stone screen must not reset their
+// progress, even on a cold launch before the 3D landmark pack loads.
+{
+  let recovered=0;
+  for(const [l,t,r,b] of d.adminRecovery75){
+    for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){
+      const v={...blank(s),x:x+.26,y:y-.23,plans:['study'],saved:['resource:it-help']};
+      assert(!s.clear(v.x,v.y,'campus'));
+      const files=new Map([[mainKey,JSON.stringify(v)],[mainKey+'.bak',JSON.stringify(blank(s))]]);
+      const reader={getItem:key=>files.get(key)??null};
+      const result=restore(s,reader);
+      assert(!result.blocked&&valid(s,result.j));
+      assert.deepEqual(result.j,{...v,x:l-1});
+      assert.equal(files.get(mainKey),JSON.stringify(v));
+      recovered++;
+    }
+  }
+  assert.equal(recovered,223);
+  const beyond={...blank(s),x:1357,y:751};
+  assert(!s.clear(beyond.x,beyond.y,'campus'));
+  assert(restore(s,{getItem:key=>key===mainKey?JSON.stringify(beyond):null}).blocked);
+  console.log('PASS west screen journal recovery',recovered);
+}

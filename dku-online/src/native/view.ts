@@ -3,7 +3,7 @@ import {districts} from './distance36.mjs';
 import {art,mapTexture} from './public-assets.mjs';
 import {address} from './passage.mjs';
 import {elements} from './elements.mjs';
-import {architecture,court} from './iris.mjs';
+import {architecture,court,removeLegacyGroves} from './iris.mjs';
 import {surfaces} from './surface.mjs';
 import {environment,renderRatio} from './climate.mjs';
 import {thresholds} from './doors.mjs';
@@ -15,7 +15,12 @@ import {shoreline} from './shore.mjs';
 import {install,survey} from './landmarks.mjs';
 import type {Motion} from './motion.mjs';
 import type {Journal} from './save.mjs';
-export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[]){
+export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[],stage:(step:number)=>void=()=>{}){
+  const safe=new URLSearchParams(location.search).get('safe')==='1';
+  // Windows drivers can block navigation for minutes while releasing even
+  // an asynchronously linking program. Leave that pass to High on Windows.
+  const windows=/Windows/i.test(navigator.userAgent);
+  const wantsDetail=()=>s.prefs.quality==='high'||(!windows&&s.prefs.quality==='dynamic');
   const r=new T.WebGLRenderer({canvas,antialias:false,alpha:false});
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
@@ -37,19 +42,22 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const chase=new T.PerspectiveCamera(48,1,.09,360);
   let cam=ortho,pull=0,distance=5.35;
   const frustum=new T.Frustum(),matrix=new T.Matrix4();
-  const trail=new T.InstancedMesh(new T.OctahedronGeometry(.155,0),new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),2400);
+  const trail=new T.InstancedMesh(new T.OctahedronGeometry(.155,0),new T.MeshBasicMaterial({toneMapped:false}),2400);
   trail.frustumCulled=false;trail.count=0;world.add(trail);
   const routePalette=[0xffc65c,0x8fe0c4,0xffe7a3].map(c=>new T.Color(c));
   let drawn=null;
   function trace(){
-    if(drawn===s.path)return;
-    drawn=s.path;let n=0;
+    const inAB=!!s.ab?.active();
+    const path=inAB&&s.ab.wayline||s.path;
+    if(drawn===path)return;
+    drawn=path;let n=0;
     const m=new T.Matrix4();
     for(let i=1;i<(drawn?.length||0)&&n<2400;i++){
       const [a,b]=drawn[i-1],[x,y]=drawn[i],len=Math.hypot(x-a,y-b);
       for(let j=0;j<len&&n<2400;j+=2.3){
         const [u,v]=s.world(a+j*(x-a)/len,b+j*(y-b)/len);
-        trail.setMatrixAt(n,m.makeTranslation(u,(s.scene==='campus'?cast.ground(u,v):0)+.17,v));
+        const h=s.ab?.active()?(drawn[i-1][2]||0)+((drawn[i][2]||0)-(drawn[i-1][2]||0))*(j/len):s.scene==='campus'?cast.ground(u,v):0;
+        trail.setMatrixAt(n,inAB?m.makeScale(.39,.175,.39).setPosition(u,h+.088,v):m.makeTranslation(u,h+.17,v));
         trail.setColorAt(n,routePalette[n%routePalette.length]);n++;
       }
     }
@@ -61,12 +69,32 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   await MeshoptDecoder.ready;
   MeshoptDecoder.useWorkers(2);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const bytes=await art('../assets/dku-campus-geometry.glb').then(res=>res.arrayBuffer());
-  if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
-  const asset=await loader.parseAsync(bytes,''),model=asset.scene;
-  MeshoptDecoder.useWorkers(0);
+  let asset;
+  try{
+    const res=await art('../assets/dku-campus-geometry.glb');
+    if(!res.ok)throw Error('Campus model HTTP '+res.status);
+    const bytes=await res.arrayBuffer();
+    if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
+    asset=await loader.parseAsync(bytes,'');
+  }catch(error){
+    throw Object.assign(Error('Campus model unavailable: '+error.message,{cause:error}),{code:'CAMPUS_MODEL'});
+  }finally{MeshoptDecoder.useWorkers(0);}
+  const model=asset.scene;
+  stage(1);
+  let indoor=null,abLoad=null,nearEye=false;
+  function loadAB(){
+    if(!s.ab)return;
+    const ab=s.ab;
+    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47)).then(m=>indoor=m).catch(error=>{
+      console.warn('Retaining the previous Academic Building interior',error);
+      ab.failed=true;
+      if(s.ab===ab)ab.detach();
+      abLoad=null;scene='';
+    });
+  }
   // Both clients load the same decoded geometry. convert.mjs applies the
   // library pivot and scale once, before addressPanes46 and the path survey.
+  removeLegacyGroves(model);
   world.add(model);
   const climate=environment(T,model,s,j);let scale=0;
   const surveyPack=survey(loader).catch(e=>{console.warn('Retaining original landmarks',e);return null;});
@@ -113,15 +141,19 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   for(const name of ['fw47Lobby','fw47South','fwLetters','fw47Clamps','fw47Board','fw47Gate','fw47Sill','fw68AB','fw63Island','fw67Academic']){
     flowers.courtBatches[name]?.layers.enable(layer47);
   }
-  const fields47={mirror47:{value:offscreen47.texture},time47:{value:0},live47:{value:false},
+  const fields47={sourceVP47:{value:new T.Matrix4()},reproject47:{value:false},mirror47:{value:offscreen47.texture},time47:{value:0},live47:{value:false},
     rain47:{value:0},night47:{value:0}};
   sheet47.material=new T.ShaderMaterial({uniforms:fields47,toneMapped:false,side:T.DoubleSide,
-    vertexShader:`varying vec3 p47;
+    vertexShader:`uniform mat4 sourceVP47;
+    uniform bool reproject47;
+    varying vec3 p47;
     varying vec4 clip47;
     void main(){
       p47=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
-      clip47=projectionMatrix*viewMatrix*vec4(p47,1.);
-      gl_Position=clip47;
+      gl_Position=projectionMatrix*viewMatrix*vec4(p47,1.);
+      // The horizontal sheet uses the source camera's screen coordinates
+      // with reversed Y. Keep them anchored to the pool between updates.
+      clip47=reproject47?sourceVP47*vec4(p47,1.):gl_Position;
     }`,
     fragmentShader:`varying vec3 p47;
     varying vec4 clip47;
@@ -135,7 +167,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }`});
   const forward47=new T.Vector3(),buffer47=new T.Vector2(),last47=new T.Matrix4();
   const poolBounds=new T.Box3();
-  let then47=-1,lastFov47=0,poolVersion=-1;
+  const sourceEye47=new T.Vector3(),sourceAxis47=new T.Vector3();
+  let then47=-1,lastFov47=0,lastAspect47=0,poolVersion=-1;
+  function nearCourt47(cam){
+    const eye=cam.position;
+    return !safe&&model.visible&&cam.isPerspectiveCamera&&eye.y>profile47.level+.02&&
+      eye.y<52&&Math.abs(eye.x+66)<95&&Math.abs(eye.z-30)<125;
+  }
   function poolInView(){
     // The broad-phase plant/prop culler uses a sphere. This pool is long
     // and narrow, so its sphere can still intersect well behind the camera.
@@ -151,21 +189,32 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
-    const live=fields47.live47.value=!!(model.visible&&sheet47.visible&&cam.isPerspectiveCamera&&
-      eye.y>profile47.level+.02&&eye.y<52&&Math.abs(eye.x+66)<95&&Math.abs(eye.z-30)<125&&poolInView());
+    const live=fields47.live47.value=!!(nearCourt47(cam)&&sheet47.visible&&poolInView());
+    fields47.reproject47.value=false;
     if(!live){then47=-1;return;}
     r.getDrawingBufferSize(buffer47);
     const cap=s.prefs.quality==='high'?1120:s.prefs.quality==='low'?480:768;
     const ratio=Math.min(1,cap/Math.max(1,buffer47.x));
     buffer47.multiplyScalar(ratio).round();
-    cam.updateMatrixWorld();
-    if(then47>=0&&clock-then47<.25&&last47.equals(cam.matrixWorld)&&cam.fov===lastFov47
-        &&buffer47.x===offscreen47.width&&buffer47.y===offscreen47.height)return;
-    then47=clock;lastFov47=cam.fov;last47.copy(cam.matrixWorld);
+    cam.getWorldDirection(forward47);
+    const sameView=last47.equals(cam.matrixWorld)&&cam.fov===lastFov47;
+    const step=sameView?.25:s.prefs.quality==='high'?.05:s.prefs.quality==='low'?.1:.067;
+    // Large turns, camera cuts and lens changes need a fresh image even
+    // within one interval. Static shots use the original, exact projection.
+    if(then47>=0&&clock-then47<step&&cam.aspect===lastAspect47&&
+       buffer47.x===offscreen47.width&&buffer47.y===offscreen47.height&&
+       (sameView||(!s.sight&&clock>then47&&Math.abs(cam.fov-lastFov47)<1&&
+       eye.distanceToSquared(sourceEye47)<.49&&sourceAxis47.dot(forward47)>.998))){
+      fields47.reproject47.value=!sameView;
+      return;
+    }
+    then47=clock;lastFov47=cam.fov;lastAspect47=cam.aspect;last47.copy(cam.matrixWorld);
+    sourceEye47.copy(eye);sourceAxis47.copy(forward47);
+    fields47.sourceVP47.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     offscreen47.setSize(Math.max(2,buffer47.x),Math.max(2,buffer47.y));
     mirror47.position.copy(eye);
     mirror47.position.y=2*profile47.level-eye.y;
-    cam.getWorldDirection(forward47);forward47.y*=-1;
+    forward47.y*=-1;
     mirror47.lookAt(forward47.add(mirror47.position));
     mirror47.fov=cam.fov;mirror47.aspect=cam.aspect;mirror47.near=.055;mirror47.far=460;
     mirror47.updateProjectionMatrix();
@@ -221,7 +270,23 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     accessory.position.y=-1e5;accessory.frustumCulled=false;
     world.add(accessory);
   }
-  await r.compileAsync(world,chase);
+  // Direct links can draw the room before the outdoor materials link. A
+  // visitor can also choose AB while the normal home screen is still loading.
+  const initialAB=s.ab;
+  const parallel=initialAB&&r.extensions.has('KHR_parallel_shader_compile');
+  stage(2);
+  let detailTimer=0,requestedDetail=false;
+  let warmTimer=0,queuedCampus=!!parallel&&initialAB.active();
+  if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
+  else{
+    initialAB.warming=true;
+    if(!queuedCampus){
+      const visit=new Promise<void>(resolve=>{initialAB.beginVisit=resolve;});
+      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).finally(()=>{initialAB.warming=false;});
+      try{await Promise.race([campus,visit]);}
+      finally{initialAB.beginVisit=null;}
+    }
+  }
   const previousTarget=r.getRenderTarget();
   let skyReady;
   try{
@@ -242,17 +307,22 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const aim=new T.Vector3(),focus=new T.Vector3(),follow=new T.Vector3(),offset=new T.Vector3();
   let scene='',time=0,light=-1,w=0,h=0,dpr=0;
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let frozen=false,prior='';
+  let frozen=false,prior='',wasInAB=false;
+  if(s.ab?.active())await loadAB();
+  stage(3);
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
   function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
     const pause=dt===0&&document.querySelector('dialog')?.open&&!s.focus&&!s.peers?.size;
-    if(frozen&&pause&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene)return;
+    if(frozen&&pause&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
     frozen=pause;
     const [x,z]=s.world(displayX,displayY);
+    if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
+    const inAB=!!s.ab?.active(),inside=inAB&&!s.closeup,first=inside&&s.ab.first;
+    orbit.inAB=inside;
     const kitty=Object.hasOwn(s.data.cast.catClips,s.demo);
-    const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(j.view===4||!!sight);
+    const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(inside||j.view===4||!!sight);
     const swapped=third!==(cam===chase);
     cam=third?chase:ortho;
     const t=s.travel;
@@ -261,14 +331,21 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const rush=dynamic?Math.min(1.18,Math.max(0,(speed-1.45)/2.1)):0;
     pull+=((swapped||!dynamic)?1:1-Math.exp(-dt*5))*(rush-pull);
     const portrait=1-1/s.portraitZoom;
-    const height=s.closeup?(kitty?.45:(.92+.85*portrait)*s.data.cast.people[j.avatar].heightScale):wide?0:third?1.42:1.18;
-    follow.set(x,cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
-    if(swapped){focus.copy(follow);offset.setScalar(0);}
-    if(scene!==s.scene){
+    const jumping=s.closeup&&s.demo==='jump';
+    // Frame custom proportions in the portrait and fitting modes. Gameplay
+    // cameras continue to follow the same unmodified Travel position.
+    const lookSize=s.closeup&&!kitty?cast.people.get(j.avatar)?.profile:null;
+    const growth=lookSize?.height??1,legs=(lookSize?.legs??1)-1;
+    const portraitFit=growth*(1+legs*.48);
+    const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
+    follow.set(x,inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
+    if(swapped||inAB&&s.ab.snap){focus.copy(follow);offset.setScalar(0);}
+    if(scene!==s.scene||wasInAB!==inAB){
+      wasInAB=inAB;
       scene=s.scene;
       model.visible=scene==='campus';
       release();
-      const layout=scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes;
+      const layout=inAB?{}:scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes;
       for(const [color,boxes] of Object.entries(layout)){
         const mat=finishes.furnishing(color,scene!=='campus');
         const mesh=new T.InstancedMesh(cube,mat,boxes.length);
@@ -278,10 +355,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       focus.copy(follow);offset.set(0,0,0);
     }
     const weather=climate(dt);
+    if(safe)weather.scale=.68;
     if(scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
       scale=weather.scale;
-      const ratio=renderRatio(w,h,dpr,scale,s.prefs.quality);
+      const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):renderRatio(w,h,dpr,scale,s.prefs.quality);
       // A promotion at the pixel cap must not reallocate the same framebuffer.
       if(r.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
         r.setDrawingBufferSize(w,h,ratio);
@@ -302,6 +380,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       fill.color.set(light==='night'?0x8198e7:light==='gold'?0xffb886:0x9ad8c6);fill.intensity=light==='night'?.31:.22;
       ambient.intensity=n*2.02+.36;
     }
+    indoor?.update(inAB&&!portraitSession,mode);
     const daylight=weather.air;
     key.position.fromArray(daylight.sun).normalize().multiplyScalar(200);
     key.intensity=s.data.pond.modes[light][2]*2*(1-.61*daylight.sky[0]);
@@ -315,14 +394,15 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       focus.x+=(x-focus.x)*catchUp;
       focus.z+=(z-focus.z)*catchUp;
     }
-    const lens=third?0:s.closeup?(kitty?.85:1.12/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
-    const snap=!dynamic||s.closeup||swapped||prior!==scene||dt===0;
+    const lens=third?0:s.closeup?(kitty?.85:(jumping?1.58*Math.max(1,portraitFit):1.12*portraitFit)/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
+    const snap=!dynamic||s.closeup||swapped||prior!==scene||dt===0||inAB&&s.ab.snap;
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
     prior=scene;
-    const angle=sight?.angle??(s.closeup?.14:orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
+    const angle=inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
-    let reach=500;
+    let reach=inAB?2.15:500;
+    nearEye=false;
     aim.copy(focus);
     const speaker=s.npcContext?.active?.frame.position;
     dialogueTarget.set(0,0,0);
@@ -343,20 +423,44 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       chase.aspect=w/h;chase.fov=sight.fov;
       if(!sight.overview)half=reach*Math.tan(chase.fov*Math.PI/360);
     }else if(third){
-      const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
-      // Sweep the boom across the same stand grid as the player. Contract
-      // immediately, then ease out after a corner to avoid camera pumping.
-      const boom=orbit.boom(s,wanted,angle);
-      const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
-      distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
-      reach=distance;
-      // Reserve room for the dock when a wall draws the lens in. Keep
-      // this correction out of the smoothed world-space follow target.
-      aim.y-=.36*T.MathUtils.clamp((5.2-distance)/1.72,0,1);
-      // Match the native 3.08 m minimum frame height at close obstacles.
-      const lensFloor=360/Math.PI*Math.atan(1.54/distance);
-      chase.aspect=w/h;chase.fov=Math.max(48+pull*3.4,lensFloor);
-      half=distance*Math.tan(chase.fov*Math.PI/360);
+      if(inside){
+        const desired=T.MathUtils.clamp(3.48/Math.pow(j.zoom,.74),1.044,5.31);
+        const limit=first?0:indoor?.boom(aim,sin,cos,angle,desired)??desired;
+        distance=snap||first?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*9)));
+        nearEye=first||distance<1.014;
+        reach=nearEye ? .001 : distance;
+        if(nearEye){
+          aim.x=x;aim.z=z;
+          if(!first)aim.y+=.241;
+          // A standing viewer can lean over the recessed glass rail while
+          // looking down at the scale model. Only the eye moves, never the feet.
+          if(first&&angle>.62&&sin>.44&&t.height>4.8&&x< -10.12&&x> -10.997&&z>19.86&&z<26.52){
+            const ramp=T.MathUtils.smoothstep;
+            const lean=.471*ramp(angle,.62,1.146)*ramp(sin,.44,.86)*
+              ramp(-x,10.12,10.68)*ramp(z,19.86,20.43)*(1-ramp(z,25.94,26.52));
+            aim.x-=sin*lean;aim.z-=cos*lean;aim.y-=.44*lean*lean;
+          }
+        }else aim.y-=.143*T.MathUtils.clamp((2.97-distance)/1.74,0,1);
+        chase.near=.038;chase.aspect=w/h;
+        chase.fov=T.MathUtils.clamp((nearEye?72:62)+Math.max(0,1.28-chase.aspect)*25+(nearEye?0:Math.max(0,2.79-distance)*7)-(first?Math.log2(j.zoom)*13:0),39,98);
+        half=Math.max(.91,reach*Math.tan(chase.fov*Math.PI/360));
+      }else{
+        const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
+        // Sweep the boom across the same stand grid as the player. Contract
+        // immediately, then ease out after a corner to avoid camera pumping.
+        chase.near=.09;
+        const boom=orbit.boom(s,wanted,angle);
+        const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
+        distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
+        reach=distance;
+        // Reserve room for the dock when a wall draws the lens in. Keep
+        // this correction out of the smoothed world-space follow target.
+        aim.y-=.36*T.MathUtils.clamp((5.2-distance)/1.72,0,1);
+        // Match the native 3.08 m minimum frame height at close obstacles.
+        const lensFloor=360/Math.PI*Math.atan(1.54/distance);
+        chase.aspect=w/h;chase.fov=Math.max(48+pull*3.4,lensFloor);
+        half=distance*Math.tan(chase.fov*Math.PI/360);
+      }
     }else{
       aim.add(offset);
       ortho.top=half;ortho.bottom=-half;ortho.left=-half*w/h;ortho.right=-ortho.left;
@@ -370,7 +474,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       cam.translateY(-half*s.dress29.y/h);
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
-    if(third)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     cam.layers.set(portraitSession?1:0);
     garden.visible=portraitSession;
     if(portraitSession){
@@ -382,12 +486,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       if(model.visible)cull(aim.x,aim.y,aim.z,half*w/h,half,Math.sin(angle),Math.cos(angle),sin,cos,third?frustum:null,cam.position,
         sight||s.prefs?.quality==='high'?0:s.prefs?.quality==='low'?.76:1);
       adjustDistricts(cam.position,third&&!sight&&s.prefs?.quality!=='high'?(s.prefs?.quality==='low'?86:134):0);
-      flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null);
+      flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam));
     }
-    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam);
-    guides?.update(cam,dt,{...s.npcContext,show:!s.closeup&&!sight&&s.npcContext?.show});
+    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum);
+    if(s.ab?.snap)s.ab.snap=false;
+    guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
     const floor=cast.ground(x,z);
-    if(sight&&cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=false;
+    if(cast.people.has(j.avatar)&&(sight||inAB))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
@@ -420,7 +525,32 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(dome.visible)dome.position.copy(cam.position);
     outdoor.update(daylight,cam,cast,t,moving);
     reflect47(cam,daylight,time);
+    if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
     r.render(world,cam);
+    // The boot menu may be covering the campus while an AB visit is being
+    // prepared. Do not start the expensive outdoor program for that visit.
+    if(!requestedDetail&&!inAB&&model.visible&&!pause&&!safe&&wantsDetail()){
+      requestedDetail=true;
+      detailTimer=setTimeout(()=>{
+        if(disposed)return;
+        if(!wantsDetail()||s.scene!=='campus'||document.hidden||document.querySelector('dialog[open]')){
+          requestedDetail=false;return;
+        }
+        finishes.refine(chase).then(ok=>{
+          if(ok&&!disposed)frozen=false;
+        }).catch(err=>console.warn('Keeping the initial campus materials',err));
+      },900);
+    }
+    if(queuedCampus){
+      queuedCampus=false;
+      warmTimer=setTimeout(()=>{
+        if(disposed)return;
+        if(accessory&&!accessory.parent)world.add(accessory);
+        Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).catch(err=>console.warn('Campus shader preparation deferred',err))
+          .finally(()=>{initialAB.warming=false;});
+        accessory?.removeFromParent();
+      },720);
+    }
     if(accessory?.parent)accessory.removeFromParent();
     if(s.bubble29&&!s.bubble29.hidden){
       const o=cast.people.get(j.avatar),b=s.bubble29;
@@ -430,9 +560,17 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       b.style.visibility=Math.abs(v.z)>1?'hidden':'visible';
     }
     for(const o of cast.people.values())if(o.tag){
+      if(!o.pivot.visible||o.hideTag||sight||portraitSession){
+        if(!o.tag.hidden)o.tag.hidden=true;
+        continue;
+      }
       const p=o.pivot.position.clone();p.y+=2.16;p.project(cam);
-      o.tag.hidden=!!sight||portraitSession||Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
-      o.tag.style.left=(1+p.x)*50+'%';o.tag.style.top=(1-p.y)*50+'%';
+      const hidden=Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
+      if(o.tag.hidden!==hidden)o.tag.hidden=hidden;
+      if(hidden)continue;
+      const left=Math.round((1+p.x)*w/2),top=Math.round((1-p.y)*h/2);
+      if(o.tagX!==left){o.tagX=left;o.tag.style.left=left+'px';}
+      if(o.tagY!==top){o.tagY=top;o.tag.style.top=top+'px';}
     }
   }
   function zoom(k:number,x:number,y:number){
@@ -442,7 +580,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     const previous=j.zoom;
     j.zoom=T.MathUtils.clamp(j.zoom*k,.5,4);
-    if(j.view===4)return;
+    if(j.view===4||s.ab?.active())return;
     const diff=cam.top*(1-previous/j.zoom);
     if(!diff)return;
     const dx=diff*(x*2-w)/h,dz=diff*(y*2/h-1)/Math.sin(orbit.elevation(j.view));
@@ -451,8 +589,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     offset.clampLength(0,cam.top*.6);
   }
   function dispose(){
-    disposed=true;if(!garden.material.map)painting?.dispose();
-    offscreen47.dispose();sites?.dispose();
+    disposed=true;clearTimeout(warmTimer);clearTimeout(detailTimer);if(!garden.material.map)painting?.dispose();
+    offscreen47.dispose();sites?.dispose();indoor?.dispose();
     cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
       o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
@@ -467,6 +605,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2(2*(x-bounds.left)/bounds.width-1,1-2*(y-bounds.top)/bounds.height),cam);
+    if(s.ab?.active())return indoor?.pick(ray)||null;
     return address(s.data,ray.ray.origin,ray.ray.direction,sites?.pick(ray));
   }
   // Re-render from the same 3D camera. No resampling of the gameplay bitmap.
@@ -484,5 +623,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);r.render(world,cam);}
   }
-  return {draw,zoom,dispose,cast,pick,print,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,zoom,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

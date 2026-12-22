@@ -279,6 +279,10 @@ rules['assets']={p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in sort
 for name,a in rules['assets'].items():
     if name.endswith('.png'):
         a['pixels']=struct.unpack('>II',(pack/name).read_bytes()[16:24])
+# Inclusive V74 grid rectangles, measured from the exact old/new mask XOR.
+# Keep these historical coordinates stable when editing current geometry.
+# A journal within a former gap moves only as far as the adjoining lawn.
+rules['adminRecovery75']=[[1355,739,1356,775],[1355,798,1356,831],[1354,832,1356,858]]
 rules['sourceHash']=hashlib.sha256(json.dumps(rules,sort_keys=True).encode()).hexdigest()
 rules['contentRevision']='campus-26-'+rules['sourceHash'][:16]
 from pond import publish
@@ -330,7 +334,33 @@ print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rul
 # Only declared public inputs are part of the installation. Offline never
 # intercepts authentication, API responses, profile or community requests.
 inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','surface.mjs']]
+# Tower Fold has one editable source and a separate, local-only data store.
+# Ship it under the native worker scope so offline map links stay in-app.
+preview=web/'community.html'
+template=Path('frontend-preview/index.html').read_text(encoding='utf-8')
+marker='const originalPages=null;'
+require(template.count(marker)==1,'Missing community link placeholder')
+for route in rules['links'].values():
+    page=route.split('?',1)[0]
+    require(Path(page).name==page and page.endswith('.html') and (web.parent/page).is_file(),route)
+routes=json.dumps(rules['links'],ensure_ascii=True).replace('<',r'\u003c')
+preview.write_text(template.replace(marker,'const originalPages='+routes+';'),encoding='utf-8')
+inputs.append(preview)
 inputs += [web/name for name in ('site.mjs','landmarks.mjs','pack/landmarks.bin')]
+# Keep the optional character rigs, gestures and editor in the Web release.
+# They are not part of the server movement revision or the Godot pack.
+inputs += [web/name for name in (
+    'student.mjs','student-profile.mjs','student-motion.mjs','student-ik.mjs',
+    'student-material.mjs','student-contact.mjs','student-seat.mjs','student-treads.mjs',
+    'student-peers.mjs','student-presence.mjs','pack/student.bin','pack/student-motion.json',
+    'pack/student-wardrobe.bin','pack/student-license.txt',
+    'lab/index.html','lab/style.css','lab/stage.mjs','lab/workbench.mjs')]
+inputs += [Path('dku-online/vendor/OrbitControls.js')]
+# The AB tour belongs to the local Web client. Keep it outside the shared
+# simulation revision, but hash the complete room into the offline install.
+inputs += [web/'ab'/name for name in (
+    'academic.glb','grounds.jpg','welcome.jpg','guide.css','LICENSE-flag-icons.txt',
+    'appearance.mjs','building.mjs','floor.mjs','guide.mjs','paths.mjs','places.mjs','plan.mjs')]
 inputs += sorted((web/'gallery').glob('*.webp'))
 inputs += sorted(p for p in (web/'npc-director').rglob('*') if p.is_file() and p.suffix in ('.html','.css','.mjs','.glb','.json'))
 inputs += [web/'pack'/'npc-defaults.json']

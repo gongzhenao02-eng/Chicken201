@@ -15,7 +15,7 @@ func run():
             return
         first.pressed.emit()
     for i in range(8):await process_frame
-    if game.world.model_count!=2904:
+    if game.world.model_count!=2850 or game.world.districts.clusters.size()!=28:
         push_error("texture-free world did not load")
         quit(1)
         return

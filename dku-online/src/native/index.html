@@ -2,6 +2,7 @@
 <html lang="zh"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DKU Online</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23174f49%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f2eacb%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20d%3D%22M15%2026V13m0%204C9%2017%206%2014%205%207c7%200%2010%204%2010%2010Zm1-4C17%207%2021%205%2027%205c-1%206-5%209-11%208Zm0%209c1-5%204-7%2010-7-1%205-4%207-10%207Z%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="design/hud.css"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
 <script src="design/actions.js"></script><script src="design/hud.js"></script>
@@ -17,6 +18,19 @@
 <dialog aria-labelledby="heading"><header><h1 id="heading"></h1><button id="language" type="button"></button><button id="close">×</button></header><article></article></dialog>
 <section id="npcDialogueHud" hidden></section>
 <div id="npcWorldBubble" hidden aria-hidden="true"></div>
+<dialog id="campusEntry" aria-labelledby="enterTitle" aria-describedby="enterStatus">
+  <div class="enterPanel">
+    <small>DKU ONLINE</small>
+    <h2 id="enterTitle" tabindex="-1" autofocus></h2>
+    <div class="enterTrack" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p id="enterStatus" role="status"></p>
+    <div class="enterActions">
+      <button type="button" id="enterBack"></button>
+      <button type="button" id="enterRetry" hidden></button>
+      <a id="enterSafe" hidden></a>
+    </div>
+  </div>
+</dialog>
 <output aria-live="polite"></output>
 <script type="module" src="main.mjs"></script>
 </body></html>

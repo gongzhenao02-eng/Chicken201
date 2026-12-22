@@ -41,7 +41,17 @@ def planting(flat):
             flat['canopy4'].remove(p)
             flat['canopy0'].append(p)
 
+def admin_blocks(mask,x,z):
+    # West elevation, 034. The original walk grid followed the glass.
+    # Meet the ends of the three stone banks, leaving the entire opening
+    # between z=44.55 and z=55.35 accessible from the lawn.
+    for lo,hi,edge in ((26.91,44.55,206.72),(55.35,71.73,206.79),
+                       (71.73,84.53,206.32)):
+        mask[(x>=edge)&(x<208.82)&(z>=lo)&(z<hi)]=0
+
+
 def blocks(mask,x,z):
+    admin_blocks(mask,x,z)
     for u in NORTH:
         mask[(abs(x-u)<4.38)&(z>25.13)&(z<27.18)]=0
     for u,v in SOUTH:
@@ -89,35 +99,14 @@ def library(S,put):
     put('fw69StacksWest',s,35,53,28)
 
 def administration(S,put):
-    # 034. The top bank already has 25 real stone blades. The previous
-    # overlaid row used a different pitch and cut through the entry.
+    # One West court per bank. No field crosses a lower glass bay.
+    from frontage75 import west_screen, south_return
     s=S()
-    a=Plane(s,208.83,52.78,-1,0)
-    for q in (-1,1):
-        a(q*3.24,4.627,-2.232,.142,8.858,.228,'575b5c')
-        a(q*3.165,4.672,-2.118,.032,8.717,.058,'919594')
-    a(0,9.044,-1.018,6.278,.101,2.412,'434749')
-    a(0,8.949,-1.027,6.361,.041,2.374,'292e32')
-    # Transom under the high cut-out, and a dark reveal in the inside
-    # corner where the tall and lower wings meet.
-    a(2.178,11.298,.839,17.933,.213,1.934,'cdcac0')
-    a(2.178,11.163,1.154,17.893,.057,1.343,'404549')
-    a(11.632,14.812,.162,.364,15.907,.188,'353c3e')
-    for h in (4.288,8.43,12.257,16.359,20.239):
-        for l,r in ((-26.588,-8.21),(-8.21,11.09),(11.88,30.89)):
-            if (l==-8.21 and h<10.) or (l>10. and h>15.):continue
-            a((l+r)/2,h,.113,r-l,.32,.14,'959188')
-    # A recessed grille on the roof enclosure, along the west return.
-    a(-10.11,25.167,-4.838,10.915,1.456,.57,'b9b8b0')
-    for j in range(6):
-        a(-9.68,24.975+j*.112,-4.51,5.616,.077,.115,'444a4c')
+    west_screen(Plane(s,208.83,52.78,-1,0))
     put('fw63Admin',s,208,53,38)
     s=S()
-    # The right-hand limestone return runs down into the low wing.
-    a=Plane(s,208.83,52.78,-1,0)
-    joints(a,19.69,.309,1.997,1.432,16.741,2.007,'d4d3cb',17,1)
-    a(19.69,17.2,1.044,1.461,.293,2.154,'d2d1c7')
-    put('fw69CornerAD',s,206,72,28)
+    south_return(Plane(s,208.83,52.78,-1,0))
+    put('fw69CornerAD',s,206,72,38)
 
 def install(S,put,flat):
     planting(flat)

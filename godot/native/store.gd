@@ -66,6 +66,17 @@ func recover_doors(s,value):
             for i in range(v[k].size()):
                 var id=v[k][i]
                 if id is String:v[k][i]=aliases.get(id,id)
+    # Share the same old AD footprint with Web. Only the east/west
+    # coordinate changes. Do not move a player from an unrelated wall.
+    if v.get("scene")=="campus" and typeof(v.get("x")) in [TYPE_INT,TYPE_FLOAT] and typeof(v.get("y")) in [TYPE_INT,TYPE_FLOAT]:
+        if is_finite(v.x) and is_finite(v.y):
+            var x=floorf(v.x+.5)
+            var y=floorf(v.y+.5)
+            for rect in s.data.get("adminRecovery75",[]):
+                if x>=rect[0] and x<=rect[2] and y>=rect[1] and y<=rect[3]:
+                    if not s.clear(v.x,v.y,"campus") and s.clear(rect[0]-1,v.y,"campus"):
+                        v.x=rect[0]-1
+                    break
     if s.sites:s.sites.relocate(s,v)
     if not valid(s,v):return v
     if v.last and s.doors[v.last].replacement:

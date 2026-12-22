@@ -166,7 +166,9 @@ def adjust_shore(pack,rules):
     # The 15A door has two feet, and hall69 now owns the gallery trim
     # at 3690 and 3701. Remove the retired primitives from the export,
     # including their mesh records so the shipping triangle count agrees.
-    for name in ('Colonnade','SPCTrim'):
+    # 034. The old shoreline Portico added a second canopy and a solid
+    # panel across the left door. Keep the surveyed AD entry and handles.
+    for name in ('Colonnade','SPCTrim','Portico'):
         i,=[j for j,n in enumerate(doc['nodes']) if n['name']==name]
         doc['scenes'][0]['nodes'].remove(i)
         index=doc['nodes'][i].pop('mesh')

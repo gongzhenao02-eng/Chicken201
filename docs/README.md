@@ -1,6 +1,6 @@
 # Chicken201 开发导航
 
-[首页](../README.md) · [玩家与组织者手册](next/DKU-Online-Manual.txt) · [项目演进](next/) · [原版说明与资料出处](history/)
+[首页](../README.md) · [V76 版本比对](integration76.md) · [玩家与组织者手册](next/DKU-Online-Manual.txt) · [项目演进](next/) · [原版说明与资料出处](history/)
 
 ## 我想改什么
 

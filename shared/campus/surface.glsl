@@ -580,6 +580,58 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         kind=5.;
     }
     bool exterior=era28.z>=0.;
+    // Rear daylight in the two IB atria (frontage66.atrium). Only
+    // the exposed face of the recessed light box is luminous. Physical
+    // rails, returns and the clear sheet in front cast their own outlines.
+    if(exterior && kind==5. && side.z>.997 && abs(point.x+149.177)<6.68 &&
+       point.y>5.6 && point.y<15.68 &&
+       (abs(point.z-116.2705)<.002 || abs(point.z-149.3595)<.002)){
+        bool roof=point.y>13.49;
+        float base=roof?13.62:(point.y>9.61?9.935:5.635);
+        float high=roof?15.66:(point.y>9.61?12.205:8.295);
+        float width=roof?6.638:(point.y>9.61?6.167:5.515);
+        float dx=abs(point.x+149.177);
+        float clear=smoothstep(.0,.291,min(point.y-base,high-point.y))*
+                    (1.-smoothstep(width-.46,width,dx));
+        // Follow the sightline beyond the shallow survey mesh. The
+        // far opening moves relative to the physical guard and is cut
+        // off by the nearer floor slab at a steep angle.
+        vec3 travel=point-eye28.xyz;
+        vec2 slope=travel.xy/max(.58,abs(travel.z));
+        vec2 farSide=vec2(point.x+149.177,point.y)+slope*(roof?1.64:3.45);
+        float across=abs(farSide.x);
+        float head=high+(roof?.76:.26);
+        float overhead=smoothstep(head-.25,head+.03,farSide.y);
+        float opening=1.-smoothstep(width-1.62,width-.69,across);
+        float beam=abs(mod(farSide.x+.68,1.36)-.68);
+        float strut=1.-smoothstep(.033,.057+span,beam);
+        float rail=1.-smoothstep(.018,.043+span,abs(farSide.y-base-.91));
+        float light=clear*opening*(1.-overhead);
+        vec3 daylight=mix(vec3(.14,.201,.217),vec3(.415,.487,.483),clear*.73);
+        daylight=mix(daylight,vec3(.811,.908,.874),light*(roof?.93:.84));
+        float depth=(head-point.y)/max(.02,slope.y);
+        float x=point.x+149.177+depth*slope.x;
+        float rafter=abs(mod(x+.854,1.708)-.854);
+        float purlin=abs(mod(depth+.469,.938)-.469);
+        float frame=max(1.-smoothstep(.062,.106+span,rafter),
+                        1.-smoothstep(.051,.079+span,purlin));
+        vec3 soffit=mix(vec3(.171,.21,.232),vec3(.658,.768,.759),
+                        (1.-frame)*smoothstep(.18,.81,depth)*opening);
+        daylight=mix(daylight,soffit,overhead*clear*(roof?.98:.61));
+        float bay=floor(farSide.x/2.72);
+        float litBay=smoothstep(-.82,.74,sin(bay*2.76+base));
+        vec3 lit=mix(vec3(.087,.141,.19),vec3(.793,.589,.364),
+                     clear*(roof?.117:.693)*(.31+.69*litBay)*(.81+.19*opening));
+        lit+=vec3(.503,.387,.258)*overhead*(1.-frame)*opening*clear*(roof?.14:.43);
+        // 4979 faces the shaded side of the gallery. Do not match
+        // its lower slot to the much brighter north view in 5019.
+        bool south=point.z>140.;
+        float levelGain=roof?1.:(base>9.?(south?.759:.968):(south?.458:.893));
+        daylight*=levelGain*(1.-.13*smoothstep(.53,1.,dx/width));
+        vec3 interior=mix(daylight,lit,cap28.w);
+        interior*=1.-.44*max(strut,rail)*light;
+        return mist28(interior,depthJade);
+    }
     bool level=side.y>.67 && point.y<1.49;
     float soak=0.;
     float openness36=1.;
@@ -1491,9 +1543,13 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
     // beam, intermediate battens and joints in shade.
     if(exterior && profile.x==11. && abs(point.y-19.67)<.003 && side.y>.98 &&
        point.x> -75.4 && point.x< -59.55 && point.z> -55.91 && point.z<71.77){
-        float gradient=.032*smoothstep(-75.,-59.6,point.x);
-        vec3 opal=vec3(.826,.837,.842)+gradient;
-        return mist28(mix(opal,vec3(.262,.255,.229),night),depthJade);
+        float reach=point.x+75.294-.001584*(point.z-7.89)*(point.z-7.89);
+        float rim=min(reach,-59.596-point.x);
+        float bay=abs(mod(point.z+55.91+3.99,7.98)-3.99);
+        float clear=smoothstep(.0,.93,rim)*(1.-smoothstep(3.27,3.97,bay));
+        float daylight=.98-.282*cloud28.x;
+        vec3 opal=mix(vec3(.656,.668,.672),vec3(.926,.922,.891),clear);
+        return mist28(mix(opal*daylight,vec3(.197,.201,.196)*(.72+.28*clear),night),depthJade);
     }
     result=mix(result,vec3(.713,.827,.905),air)*tint;
     float sunset=1.-smoothstep(.0,.12,abs(tint.g-.822));

@@ -1,10 +1,10 @@
-# DKU Online · 校园场景与 NPC 导览
+# DKU Online · V76 校园整合版
 
-**Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V58 整合进度](https://github.com/gongzhenao02-eng/Chicken201/pull/2) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
+**Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V76 整合说明](docs/integration76.md) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
 
 <img width="32%" alt="水岸庭院" src="dku-online/src/native/gallery/02.webp"> <img width="32%" alt="田径场" src="dku-online/src/native/gallery/15.webp"> <img width="32%" alt="木栈道" src="dku-online/src/native/gallery/18.webp">
 
-在昆山杜克大学的数字校园里自由漫步，寻找教室、参加活动、记录校园手记。这条主线包含 [V55 校园场景](docs/campus55.md) 和 [26 处室外 NPC 导览点](docs/DKU-NPC-Director.md)。[V58 整合提案](https://github.com/gongzhenao02-eng/Chicken201/pull/2) 已纳入 [V57 绿化](https://github.com/gongzhenao02-eng/Chicken201/pull/1) 与新地标。需要体验整合版时请核对 PR 的合并状态和目标分支。
+从南门出发，在校园中与 26 处室外导览 NPC 互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。场景沿用 V75 实拍修订和旧存档恢复。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
 
 ## 启动校园
 
@@ -13,6 +13,9 @@
 | 体验 | 运行命令 | 打开位置 |
 | --- | --- | --- |
 | 浏览器 3D 漫游 | `bash tools/native/launch.sh web` | [本机 8092 端口的校园](http://127.0.0.1:8092/native/)，保持终端开启 |
+| 学术楼三层巡视 | 同上，或在游戏首页点「进入 AB」 | [直接到中庭](http://127.0.0.1:8092/native/?ab=visit) · [楼层和操作说明](docs/ab-tour.md) |
+| 网页版人物和动作 | 进入校园后按 U 换装，Y 选动作，F7 预览 | [人物工作台](http://127.0.0.1:8092/native/lab/) · [启动、兼容模式和测试](docs/web-characters.md) |
+| 社区预览 | 校园概览或校园社区 → 社区预览 | [地图与活动](http://127.0.0.1:8092/native/community.html) · 本机示例。点「原社区」进入原有页面 |
 | Godot 3D 应用 | `bash tools/native/launch.sh app` | 需可执行的 `godot` 命令，生成工程在 `build/native/app/` |
 | 经典 Java 桌面版 | `java tools/Build.java --run` | JDK 17 或以上，[桌面端指南](desktop/) |
 
@@ -31,13 +34,7 @@
 
 ### 核对版本
 
-| 目标 | 从这里开始 |
-| --- | --- |
-| 校园漫游和 NPC 对话 | [main](https://github.com/gongzhenao02-eng/Chicken201/tree/main) · 进入单机校园后，到南门找 Mei，按 Q 或使用触屏交互 |
-| V57 植被与地面 | [PR #1](https://github.com/gongzhenao02-eng/Chicken201/pull/1) · 查看材质与植物变更 |
-| V58 南门、校名墙与天文台 | [PR #2](https://github.com/gongzhenao02-eng/Chicken201/pull/2) · 包含 V57 的工作，核对这份整合提案即可 |
-
-本地体验候选版时，在独立工作目录检出该 PR 的提交。合并进度、测试结果和冲突以 PR 页面为准。
+[主线基准 88e3472](https://github.com/gongzhenao02-eng/Chicken201/commit/88e3472f25bdddb701d66cf2407a59d64098caca) 已包含 V57 绿化和 V58 地标。可查阅 [分支对照、入口与本地验证步骤](docs/integration76.md)。
 
 ## 验证与交接
 

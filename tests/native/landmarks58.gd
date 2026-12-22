@@ -64,6 +64,23 @@ func _initialize():
                 pond.leave()
                 assert(s.clear(s.x,s.y) and s.x==journal.x and s.y==journal.y)
                 moved+=1
-    assert(opened==334 and moved==764)
+    # Offline landmark deltas measured on the V74 server mask and
+    # cross-checked with the Web terrain. AD is common to both grids.
+    assert(opened==324 and moved==779)
+    var recovered=0
+    for rect in data.adminRecovery75:
+        for x in range(int(rect[0]),int(rect[2])+1):
+            for y in range(int(rect[1]),int(rect[3])+1):
+                var old=store.blank(s)
+                old.x=x+.26
+                old.y=y-.23
+                old.plans=["study"]
+                var journal=store.recover_doors(s,old)
+                assert(not s.clear(old.x,old.y) and store.valid(s,journal))
+                assert(journal.x==rect[0]-1 and journal.y==old.y)
+                assert(old.x==x+.26 and journal.plans==old.plans)
+                recovered+=1
+    assert(recovered==223)
+    print("PASS Godot AD V74 journal positions ",recovered)
     print("PASS Godot V58 four tower walks, online prediction, ",opened," new cells and ",moved," journal/leave recoveries")
     quit()

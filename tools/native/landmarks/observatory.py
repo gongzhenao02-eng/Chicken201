@@ -24,6 +24,39 @@ REVEAL=(60,60,55)
 LINE=(119,118,112)
 SHINGLE=(126,124,116)
 
+# Gallery side view and IMG_5133/34. Angles estimated from radial outlines;
+# each pair has a return face and a recessed dark seal along its lower edge.
+LEAVES=((15.5,38.5,2.496),(38.5,63.5,2.555),(63.5,90,2.616))
+
+
+def pivot_clevis(batch,hand):
+    """Join the six swept shells to the spindle. Keep both fork ends closed."""
+    # These are short sector plates, not extra petals extending to the eave.
+    batch.part(('East' if hand>0 else 'West')+' pivot shoes')
+    for side in (-1,1):
+        for i,(low,high,r) in enumerate(LEAVES):
+            inner=.112
+            outer=.306+.016*i
+            def vertex(deg,radius,face):
+                t=deg*pi/180
+                return (hand*(r+face),AXIS+radius*sin(t),side*radius*cos(t))
+            front=.019
+            inside=-.033
+            for t0,t1 in ((low+.35,(low+high)/2),((low+high)/2,high-.35)):
+                corners=[(t0,inner),(t0,outer),(t1,outer),(t1,inner)]
+                sheet=[vertex(t,h,front) for t,h in corners]
+                liner=[vertex(t,h,inside) for t,h in corners]
+                batch.face(sheet,SPINDLE,(161,160,152),(hand,0,0),ao=(.64,.95,.96,.7))
+                batch.face(liner,GASKET,(76,75,72),(-hand,0,0))
+                batch.face((sheet[1],sheet[2],liner[2],liner[1]),EDGE,(107,106,98))
+            for t in (low+.35,high-.35):
+                batch.face([vertex(t,h,d) for h,d in ((inner,inside),(inner,front),
+                         (outer,front),(outer,inside))],GASKET,(57,58,55))
+    # The crown bar continues into the outer cheek rather than stopping
+    # at the gap just above the spindle.
+    batch.box(hand*2.649,AXIS+.206,0,.048,.279,.102,SPINDLE,(161,162,154),bevel=.006)
+
+
 def shelter():
     skin=Batch("Observatory.Shutters","dome","body",CENTER)
     hardware=Batch("Observatory.Hardware","dome","detail",CENTER)
@@ -62,25 +95,28 @@ def shelter():
         # on each side of the central track. All seals terminate in the hubs.
         skin.part(name+" swept sill")
         belt(skin,sign,[(0,R,None,None,1.),(5,R,CERAMIC,WHITE,1.),
-                        (10,R,CERAMIC,WHITE,.94),(13,R,CERAMIC,WHITE,.795)],.055)
-        for index,(first,last,r) in enumerate([(13,36,2.496),(36,61,2.555),(61,90,2.616)]):
+                        (12.7,R,CERAMIC,WHITE,.98),(LEAVES[0][0],R,CERAMIC,WHITE,.53)],.055)
+        for index,(first,last,r) in enumerate(LEAVES):
             skin.part(name+" leaf "+str(index+1))
-            lower=r-.059 if index else R
+            lower=LEAVES[index-1][2] if index else R
             start=(first,lower,None,None,.62)
             stop=last if index<2 else (89.62 if sign==-1 else 90.38)
-            bands=[start,(first,r-.042,GASKET,(110,110,109),.79),
-                   (first+.16,r-.009,SPINDLE,(169,168,161),.84),
-                   (first+.34,r+.003,CERAMIC,(221,220,214),.95),
-                   (first+.52,r,CERAMIC,WHITE,.98)]
+            # The old .16 degree bevel was almost invisible looking down
+            # the spindle. Carry the shadow joint around the front as well.
+            bands=[start,(first-.18,r-.012,GASKET,(39,42,42),.7),
+                   (first+.14,r+.001,SPINDLE,(70,72,69),.76),
+                   (first+.85,r+.001,GASKET,(40,42,40),.72),
+                   (first+1.02,r+.006,SPINDLE,(181,181,171),.93),
+                   (first+1.24,r,CERAMIC,WHITE,.99)]
             for j in range(1,7):
-                t=lerp(first+.52,stop,j/6)
-                shade=1 if j<6 or index==2 else .797
+                t=lerp(first+1.24,stop,j/6)
+                shade=1 if j<6 or index==2 else .54
                 bands.append((t,r,CERAMIC,tint(WHITE,1-index*.003),shade))
             belt(skin,sign,bands,.055)
             # Hairline longitudinal joint down the middle of the front elevation.
             hardware.part(name+" expansion seal")
             for k in range(7):
-                t0,t1=[lerp(first+.65,stop-.22,k2/7)*pi/180 for k2 in (k,k+1)]
+                t0,t1=[lerp(first+1.29,stop-.21,k2/7)*pi/180 for k2 in (k,k+1)]
                 hardware.face([point(u,t,r+.004,sign) for u,t in [(-.0013,t0),(.0013,t0),
                       (.0013,t1),(-.0013,t1)]],SPINDLE,(199,200,197),normal(0,t0,sign))
     skin.part("Crown cover flashing")
@@ -93,7 +129,8 @@ def shelter():
         # End cheeks close the thin slot underneath the centre track.
         skin.lathe(c,(sign,0,0),[(.154,-.02,None,None),(.169,.1,GASKET,SEAL),
                     (.168,.185,SPINDLE,(114,114,106)),(.15,.207,SPINDLE,(137,135,129)),
-                    (.13,.21,SPINDLE,(106,105,99)),(0,.21,SPINDLE,(124,122,116))],8,pi*.125)
+                    (.13,.21,SPINDLE,(149,149,141)),(0,.21,SPINDLE,(177,178,170))],8,pi*.125)
+        pivot_clevis(skin,sign)
         hardware.part("Lock pins")
         hardware.lathe(c,(sign,0,0),[(.171,.108,None,None),(.176,.111,GASKET,SEAL),
                       (.174,.153,SPINDLE,(97,99,98)),(.164,.167,GASKET,LEAD)],32)

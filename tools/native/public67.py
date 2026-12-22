@@ -180,12 +180,8 @@ def library(S,put):
             # The four discontinuous tree beds and seats share one axis.
         put('fw67Stacks'+str(i),s,x,z,38)
     s=S()
-    a=Plane(s,208.83,52.78,-1,0)
-    for j in range(5,13):
-        a(j*1.991,4.177,.848,1.708,8.284,.171,'313c40')
-        a(j*1.991,4.182,1.025,1.719,.059,.191,STEEL)
-    joints(a,9.113,.161,2.19,1.031,16.372,.189,'c9c8c1',21,1)
-    a(8.441,8.24,2.162,.286,16.285,.073,'303539')
+    # 034. The original limestone fins and the new cap form a continuous
+    # low screen. Do not lay a second grid and freestanding pier over it.
     for q in (-1,1):
         hedge(s,(205.338,52.78+q*5.161),(205.338,52.78+q*16.197),.736,.498,1022+q)
     put('fw67Admin',s,206,53,38)

@@ -1,12 +1,20 @@
+import {feature,presence,readPresence} from './student-presence.mjs';
 const L=k=>window.CampusLocale.t('pond.'+k);
 export function pond(s,j,ctx){
  let socket,session='',room='',sequence=0,pending=[],elapsed=0,invite='',wave=false,point='',last=0,round=0;
  const peers=new Map();
+ let resumeAB=null;
  s.peers=peers;
  const panel=()=>ctx.show('pond',true);
  function leave(notify=false){
    if(session&&s.terrain)s.terrain.relocate(s);
-   round++;session='';room='';pending=[];elapsed=0;sequence=0;wave=false;point='';peers.clear();s.travel.reset();
+   resumeAB?.();resumeAB=null;
+   round++;session='';room='';pending=[];elapsed=0;sequence=0;wave=false;point='';peers.clear();
+   s.shareStudent=false;s.studentEvent='';s.sentStudent=s.studentLook=null;
+   // pagehide runs here before the local journal is written. End movement
+   // without losing the storey under a visitor in the Academic Building.
+   const floor=s.ab?.active()?s.travel.floor:0;
+   s.travel.reset();s.travel.height=s.travel.floor=floor;
    const old=socket;socket=null;old?.close();
    if(notify)ctx.toast(L('lost'));
  }
@@ -16,7 +24,10 @@ export function pond(s,j,ctx){
  function snapshot(m){
    if(!session){
      if(m.worldRevision!==s.data.contentRevision||m.protocolVersion!==1||m.roomId!==room)return leave(true);
-     session=m.epoch;ctx.stop();ctx.toast(L('live'));
+     s.shareStudent=Array.isArray(m.features)&&m.features.includes(feature);
+     session=m.epoch;ctx.stop();
+     resumeAB=s.ab?.suspend();
+     ctx.toast(L('live'));
    }
    if(m.epoch!==session)return;
    pending=pending.filter(f=>f.seq>m.seq);
@@ -29,7 +40,7 @@ export function pond(s,j,ctx){
    for(const p of m.upsert){
      const prev=peers.get(p.id);
      const same=prev?.sceneId===p.sceneId;
-     peers.set(p.id,{...p,a:same?prev.a:p.x,b:same?prev.b:p.y,yaw:prev?.yaw??0,
+     peers.set(p.id,{...p,action:null,costume:null,...readPresence(s,p,prev,same),a:same?prev.a:p.x,b:same?prev.b:p.y,yaw:prev?.yaw??0,
        lift:same?prev.lift:p.travel[2]});
    }
    last=performance.now();
@@ -84,12 +95,14 @@ export function pond(s,j,ctx){
      p.lift+=(p.travel[2]-p.lift)*(1-Math.exp(-dt/.06));
      p.walk=Math.hypot(dx,dy)>.15;p.a+=dx*(1-Math.exp(-dt/.12));p.b+=dy*(1-Math.exp(-dt/.12));
      if(p.walk)p.yaw=Math.atan2(dx,dy);
+     if(p.action)p.action.age+=dt;
    }
    elapsed+=dt;
    while(elapsed>=.05){
       elapsed-=.05;
       const act=halt?4:s.travel.take();
       const f={act,epoch:session,seq:++sequence,x,y,run,stroll:s.stroll,wave,point};
+      presence(s,f);
       socket.send(JSON.stringify(f));pending.push(f);wave=false;point='';
       const was=s.scene;play(f);if(was!==s.scene){ctx.arrive();elapsed=0;break;}
    }
@@ -97,5 +110,5 @@ export function pond(s,j,ctx){
  }
  window.addEventListener('pagehide',()=>leave());
  window.addEventListener('blur',()=>{const token=round;setTimeout(()=>{if(round===token&&socket&&!document.hasFocus())leave(true);},2200);});
- return {menu,update,leave,wave:()=>{if(session)wave=true;},active:()=>!!session};
+ return {menu,update,leave,wave:()=>{if(session){wave=true;s.gesture='wave';}},active:()=>!!session};
 }

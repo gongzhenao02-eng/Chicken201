@@ -17,15 +17,22 @@ func run():
     first.pressed.emit()
     await process_frame
     check(game.title("door:library-east-1ujcrvu")=="图书馆东门","zh door")
-    check(game.world.model_count==2904,"missing model")
+    # 54 retired mesh references are intentionally empty in the stripped
+    # export. integration76.mjs checks their individual group counts.
+    check(game.world.model_count==2850,"missing model")
     var lod=game.world.districts
     check(lod.clusters.size()==28,"all districts loaded")
+    var near_seen={}
     for row in lod.clusters:
+        for mesh in row[1]:
+            check(not near_seen.has(mesh),"duplicated building part")
+            near_seen[mesh]=true
         for step in [[-20.,false],[4.,false],[11.,true],[-4.,true],[-11.,false],[12.,true]]:
             lod.adjust(row[2]+Vector3.RIGHT*(134.+row[3]+step[0]),134.)
             check(row[0].visible==step[1],"building distance "+str(row[0].name))
             for child in row[1]:
                 check(child.visible!=row[0].visible,"exclusive distance layers")
+    check(near_seen.size()==688,"all unique near-detail building meshes")
     lod.adjust(Vector3.ZERO,0.)
     for row in lod.clusters:
         check(not row[0].visible,"original restored")

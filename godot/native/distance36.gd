@@ -1,13 +1,27 @@
 extends RefCounted
-# The GLB converter preserves top-level node order. If an imported version
-# does not, leave the original campus intact instead of hiding any building.
+# District rows contain glTF node IDs. A removed root (for example the
+# residence entrance at 593) shifts all subsequent scene child positions.
+# Keep the original campus if the imported asset cannot be mapped exactly.
 var clusters=[]
-func setup(stage,data,asset,finishes):
-    var near=stage.get_children()
+func setup(stage,data,asset,finishes,source:GLTFState):
+    var used={}
+    var roots=source.get_root_nodes()
+    var scene_nodes=stage.get_children()
+    var imported=source.get_nodes()
     var meta=data.lod36
-    if near.size()!=int(meta.count):
-        push_warning("Retaining original campus, node count %d"%near.size())
+    if scene_nodes.size()!=int(meta.count) or roots.size()!=scene_nodes.size():
+        push_warning("Retaining original campus, node count %d"%stage.get_child_count())
         return
+    # Godot need not keep a MeshInstance3D in get_scene_node() after
+    # conversion. Match the ordered root list and verify its imported names.
+    var near={}
+    var specs=source.json.nodes
+    for i in roots.size():
+        var id=int(roots[i])
+        if id<0 or id>=imported.size() or near.has(id):
+            push_warning("Retaining original campus, invalid glTF root")
+            return
+        near[id]=scene_nodes[i]
     var raw=asset.call("horizon36.bin").decompress(int(meta.raw),FileAccess.COMPRESSION_GZIP)
     var doc=GLTFDocument.new()
     var state=GLTFState.new()
@@ -23,12 +37,16 @@ func setup(stage,data,asset,finishes):
             return
         var nodes=[]
         for idx in row[2]:
-            var child=near[int(idx)]
-            if not child is MeshInstance3D or child.get_meta("Campus group",row[1])!=row[1]:
+            var id=int(idx)
+            var child=near.get(id)
+            if (not child is MeshInstance3D or used.has(child)
+                    or str(child.name)!=imported[id].resource_name
+                    or specs[id].get("extras",{}).get("Campus group","")!=row[1]):
                 layer.free()
                 clusters.clear()
-                push_warning("Retaining original campus, unexpected group")
+                push_warning("Retaining original campus, unexpected node %d for %s"%[idx,row[1]])
                 return
+            used[child]=true
             nodes.append(child)
         far.material_override=shader
         far.visible=false
