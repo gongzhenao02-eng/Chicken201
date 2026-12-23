@@ -83,6 +83,8 @@ def plaque(s):
         s.disk('dddccd',x,1.387,-4.011,.189,.053,n=9)
 
 def shelter(s):
+    from detail79 import dugout
+    dugout(s)
     # The rounded slung bucket used on the grandstand is mounted here
     # over individual aluminium supports, with a separate end wheel.
     from precincts43 import shell

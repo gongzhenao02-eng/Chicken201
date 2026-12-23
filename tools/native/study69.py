@@ -88,6 +88,8 @@ def library(S,put):
     for x,z in ((76.449,84.781),(85.921,84.303)):
         s.disk('c7c8bf',x,1.882,z,.045,3.718,n=10)
         box(s,'bcbcb8',x+.178,3.727,z,.494,.075,.129)
+    from detail79 import library_beds
+    library_beds(s)
     put('fw69StacksSouth',s,83,83,24)
     # 024. Dark paving band, flat square joints and one metal sign at
     # the end of the bed. Do not invent lettering on the unreadable panel.

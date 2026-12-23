@@ -74,6 +74,8 @@ def trim(doc,raw):
     """Shorten two returns on the generated glTF only, retaining the lintel.
     The archived source layer, indices, normals and other facades are intact.
     """
+    from daylight78 import shore_recess
+    shore_recess(doc,raw)
     node,=[o for o in doc['nodes'] if o['name']=='IBTrim']
     part,=doc['meshes'][node['mesh']]['primitives']
     a=doc['accessors'][part['attributes']['POSITION']]

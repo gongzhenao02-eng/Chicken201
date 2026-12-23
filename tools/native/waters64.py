@@ -85,11 +85,8 @@ def ramp(S,put):
         for d in (2,3.98):
             quad(s,'948e80',[pt(v,d),pt(w,d),a.p(-w,.01,d),a.p(-v,.01,d)],1,True)
             ribbon(v,w,d-.052,d+.052,.017,'d6d4ca')
-        if i>=4:
-            ribbon(v+.009,w-.009,2.738,3.239,.002,'b6b2a6')
-            for j in range(7):
-                d=2.774+.065*j
-                ribbon(v+.021,w-.021,d,d+.033,.011,'cecabc')
+    from detail79 import ramp_flags
+    ramp_flags(a,rise)
     for i in range(6):
         for j in range(6):s.disk('d6c7a9',*pt(5.26+.064*i,2.82+.064*j,.006),.018,.012,n=6)
     stone=s

@@ -82,8 +82,10 @@ export async function shoreline(T,loader,world,model,data,outdoor){
     scene.visible=visible;
     if(!visible)return;
     for(const {o,center,radius,limit} of zones){
-      // 3664. Skip the spray draw call entirely while the water is at rest.
-      if(o.name==='Spray' && (outdoor.touch33.value.w<.5 || outdoor.touch33.value.z>=6)){
+      // O17 in the evening, 3664 during the day. Wind is zero for
+      // quiet/eco modes. The interactive pulse remains independent.
+      if(o.name==='Spray' && (outdoor.touch33.value.w<.5 || outdoor.touch33.value.z>=6)
+         && (outdoor.cap28.value.w<.5 || outdoor.era28.value.w<.01 || eco)){
         o.visible=false;
         continue;
       }

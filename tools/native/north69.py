@@ -80,6 +80,8 @@ def outer_hedge(s,x,i):
 
 
 def walkway(s,x):
+    from detail79 import north_walk
+    north_walk(s,x)
     # Staggered taupe pavers, a single pale granite edge. Kept back
     # from the drive (z -229.71) along its full length.
     a=Plane(s,x,0,0,1)
@@ -307,6 +309,8 @@ def install(S,put,flat):
         put('fw69BorderD'+str(i),s,(l+r)*.5,-227,51)
     s=S()
     bank(s)
+    from detail79 import foothold
+    foothold(s)
     put('fw69BankD',s,CUT,-225,51)
     s=S()
     stones(s)

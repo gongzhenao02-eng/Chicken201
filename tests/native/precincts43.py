@@ -24,8 +24,12 @@ assert survey['clearedNorthTrees']==39
 # Includes the two seats formerly across the residence entrances.
 assert details['fw43SeatPlinth']==5
 assert details=={'fw43SeatPlinth':5,'fw43Edge':9,'fw43Root0':139,'fw43Root1':76,
-                 'fw43Down':17,'fw43Root3':86,'fw43Grille':2,'fw43Root2':0,
+                 'fw43Down':17,'fw43Root3':85,'fw43Grille':2,'fw43Root2':0,
                  'fw43Slot':136,'fw43Coping':40},details
+# Keep the planted strip north of the gallery, with no ground cover on the
+# water court or its dry paths. Four clumps moved out, three fit the strip.
+assert not any(-330.1<x<-298.33 and -82.88<z<-61.92 for x,_,z,*_ in layout['fw43Root3'])
+assert sum(-331<x<-292 and -85.8<z<-82.88 for x,_,z,*_ in layout['fw43Root3'])==6
 assert not any(220<x<380 and -10<z<23 for x,_,z,*_ in layout['fw43SeatPlinth'])
 assert not any(228<x<361 and abs(z-3.125)<.01 for x,_,z,*_ in layout['fw43Slot'])
 assert data['ring49']['lamps']==data['ring49']['relocated']==0

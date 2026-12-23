@@ -189,7 +189,8 @@ static func address(data,o,v):
     var water=false
     for edge in data.banks.get(str(floori(pz+.5)),[]):
         if px>=edge-.5:water=not water
-    var jet=px>=364 and px<=380 and pz>=-4.2 and pz<=3.5
+    var pool=data.get("sportsPool")
+    var jet=pool!=null and absf(px-pool.x)<pool.rx-.1 and absf(pz-pool.z)<pool.rz-.1
     if jet or water:return {"water":true,"x":px,"z":pz,"jet":jet}
     var a=data.anchor
     return {"kind":"LANDMARK","scene":"campus","x":a[0]+(px-a[2])*data.meterScale,"y":a[1]+(pz-a[3])*data.meterScale}

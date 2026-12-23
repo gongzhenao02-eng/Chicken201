@@ -31,7 +31,7 @@ vec4 pavilion33(vec3 p, vec3 normal33){
     film+=vec3(1.,.888,.738)*sun;
     // Across the pavilion the front and far panes both contribute. Keep
     // the straight-through view clear while retaining glints at a low angle.
-    float alpha=.328+.062*sky+.052*cloud28.y+.478*grazing+.241*sun+.085*eave;
+    float alpha=.21+.049*sky+.052*cloud28.y+.478*grazing+.241*sun+.085*eave;
     // Bounce from the three arches and rails, without the former glowing
     // vertical stripes across the tables or a second rail on the end lights.
     if(night>.001){
@@ -42,9 +42,22 @@ vec4 pavilion33(vec3 p, vec3 normal33){
             rail=abs(p.y-3.717);
         }
         float upper=smoothstep(1.28,2.877,p.y);
-        float spill=.41+.19*bay+.18*upper+.18*exp(-rail*3.1);
+        float spill=.292+.164*bay+.146*upper+.481*exp(-rail*4.4);
+        // Lit reveals are below the lintel. Leave the pane itself dark
+        // enough to see the far side of the room and the furniture.
+        float threshold79=1.-smoothstep(.075,.235,abs(p.y-.667));
+        spill+=.522*threshold79;
         film=mix(film,vec3(1.,.758,.488)*spill,night*(.89-.63*grazing));
-        alpha+=night*(.026+.067*upper);
+        if(abs(n.z)>.9){
+            float cell79=abs(fract((p.x+200.09)/5.786+.5)-.5)*5.786;
+            float stile79=min(abs(cell79-.89),abs(cell79-1.716));
+            float seal79=min(rail,stile79);
+            float rim79=1.-smoothstep(.011,.083,seal79);
+            rim79*=1.-smoothstep(2.14,2.4,cell79+.53*max(0.,p.y-2.88));
+            film+=night*rim79*vec3(.782,.617,.404);
+            alpha+=night*.225*rim79;
+        }
+        alpha+=night*(.037+.064*upper);
     }
     // One lower blind, seen from outside the east end. This is part
     // of the pane, so no second opaque sheet can obscure the light.

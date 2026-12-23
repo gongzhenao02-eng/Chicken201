@@ -152,6 +152,8 @@ def head(a,l,r,y,d,t,back=-.05):
 
 def west_screen(a):
     """034. The retained banks at y=11.42, 6.72 and 17.2 have different depths."""
+    from detail79 import frontage
+    frontage(a)
     # Match the existing 25 upper fins and the outer jamb of the left bank.
     # A single uninterrupted step, with no horizontal bars in front of the ribs.
     head(a,-27.022,11.516,24.249,1.834,.714)

@@ -20,6 +20,11 @@ with tempfile.TemporaryDirectory() as tmp:
         g = json.loads(buf[20:20+n])
         assert len(buf)-28-n==g['buffers'][0]['byteLength']
         o = g['scenes'][0]['extras']['originMetres']
+        if file.stem.endswith('-North'):
+            assert np.allclose(o,[-314.,0.,-68.37])
+            assert {node['name'] for node in g['nodes']}=={
+                'fw52NorthBasin','fw52StillWater','fw52Arcade',
+                'fw77Gallery0','fw77Gallery1','fw77WestLanding'}
         def read(i,typ):
             a = g['accessors'][i]
             b = g['bufferViews'][a['bufferView']]
@@ -36,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
             delta = np.array(node['translation'])+o
             assert np.allclose(delta,node['extras']['centerMetres'])
             centres.setdefault(name,[]).append(delta)
-    assert len(centres)==23
+    assert len(centres)==26
     for key,values in centres.items():
         assert len(values)==2 and np.allclose(*values),key
-print('PASS 23 independent meshes, 8 glTF containers, seven reversible local origins')
+print('PASS 26 independent meshes, 8 glTF containers, seven reversible local origins')

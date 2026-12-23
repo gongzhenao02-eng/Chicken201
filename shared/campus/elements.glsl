@@ -189,7 +189,21 @@ vec3 arcade32(vec3 ref,vec3 p,vec3 ray){
     float high44=p.y+near44*ray.y;
     float night=cap28.w;
     float dusk44=rim28.w*(1.-night);
-    vec3 trim=mix(vec3(.386,.395,.386),vec3(.494,.424,.361),dusk44);
+    // The broken north reed strip (O29) occludes only rays that meet
+    // it below the bridge edge. Keep the far side and west approach open.
+    if(q.y< -11.14 && ray.y>.001 && safe.y>.013){
+        float at79=(-11.206-q.y)/safe.y;
+        float along79=q.x+at79*ray.x;
+        float h79=p.y+at79*ray.y;
+        if(at79>0. && at79<near44 && along79> -9.49 && along79<10.61 && h79<1.32){
+            float edge79=.745+.119*sin(2.53*along79)+.142*sin(along79*28.6);
+            float seed79=.5+.5*sin(91.*along79+2.85*h79);
+            float wet79=1.-smoothstep(edge79-.165,edge79+.143,h79);
+            vec3 reed79=mix(vec3(.105,.166,.071),vec3(.313,.302,.153),seed79);
+            if(wet79>.07)return mix(ref,reed79*(1.-night*.75),wet79*.756);
+        }
+    }
+    vec3 trim=mix(vec3(.59,.614,.614),vec3(.494,.424,.361),dusk44);
     trim=mix(trim,vec3(.94,.659,.324),night);
     if(near44>.001 && near44<horizon32 && all(lessThan(abs(edge44),eave44+vec2(.012)))){
         bool short44=shell44.x>shell44.y;
@@ -239,11 +253,15 @@ vec3 arcade32(vec3 ref,vec3 p,vec3 ray){
         float transom=min(abs(up-2.877),min(abs(up-3.709),abs(up-4.447)));
         float mull=max(1.-smoothstep(.018,.09,stile),1.-smoothstep(.028,.062,transom));
         panes*=1.-.225*mull;
+        // O30. Use the same light levels in the reflected door grid.
+        float opening79=smoothstep(.54,.62,up)*(1.-smoothstep(4.42,4.68,up));
+        opening79*=1.-smoothstep(2.145,2.541,centre+.441*max(0.,up-2.845));
+        panes+=night*vec3(.362,.247,.117)*mull*opening79;
     }
     panes+=vec3(.127,.069,.024)*dusk44;
     float u71=end33?hit.y:hit.x;
     float rail71=min(abs(up-2.877),abs(up-3.709));
-    float spill71=.34+.118*cos(u71*1.086)+.168*exp(-rail71*3.)+.29*exp(-abs(up-.73)*2.4);
+    float spill71=.201+.096*cos(u71*1.086)+.285*exp(-rail71*4.4)+.39*exp(-abs(up-.67)*3.6);
     panes+=vec3(1.,.676,.327)*night*spill71*(.83+.17*cos(u71*7.241));
     trim+=vec3(.29,.194,.105)*night*exp(-abs(up-.73)*1.91);
     panes*=.39+.61*smoothstep(.271,.54,up);
@@ -496,18 +514,18 @@ vec3 water28(vec3 p,float depth,float px){
     }
     // This little rill has a real wall on all four sides. Intersect the
     // reflected ray with its coping before falling back to distant sky.
-    if(abs(q.x+281.66)<4.91 && abs(q.y+72.25)<2.48 && abs(p.y-.433)<.02){
-        vec2 u53=q+vec2(281.66,72.25);
-        vec2 run53=(vec2(4.84,2.44)-u53*sign(ray.xz))/max(vec2(.0001),abs(ray.xz));
+    if(abs(q.x+314.)<12.45 && abs(q.y+68.37)<4.23 && abs(p.y-.433)<.02){
+        vec2 u53=q+vec2(314.,68.37);
+        vec2 run53=(vec2(12.40,4.20)-u53*sign(ray.xz))/max(vec2(.0001),abs(ray.xz));
         float hit53=min(run53.x,run53.y);
         float y53=hit53*ray.y;
-        float ed53=min(4.84-abs(u53.x),2.44-abs(u53.y));
+        float ed53=min(12.40-abs(u53.x),4.20-abs(u53.y));
         float w53=sin(ed53*41.-t*2.3+2.51*a.r)*fade;
         // Shallow stone inlay: almost flush to the coping.
         vec3 wall53=mix(vec3(.167,.156,.123),vec3(.382,.379,.333),smoothstep(.0,.061,y53));
         ref=mix(wall53*(1.-.74*cap28.w),ref,smoothstep(.013,.058,y53));
-        base=mix(vec3(.092,.107,.082),vec3(.208,.214,.163),.49+.24*w53)*(1.-.74*cap28.w);
-        fresnel=.25+.29*fresnel;
+        base=mix(vec3(.075,.071,.055),vec3(.162,.152,.115),.45+.13*w53)*(1.-.74*cap28.w);
+        fresnel=.21+.34*fresnel;
     }
     float bridge67=(1.-smoothstep(2.24,3.476,abs(q.y+23.953)))*
                     (1.-smoothstep(37.9,40.12,abs(q.x+198.55)));
@@ -602,6 +620,18 @@ vec3 water28(vec3 p,float depth,float px){
         float r=length(q-vec2(371.594,6.119));
         float foamy=.5+.5*sin(24.*r-5.21*t+a.g*4.);
         c+=flash*.141*foamy*exp(-abs(r-1.61)*.81);
+        // The ten nozzles translate with the pool, without the coping
+        // scale. Their source coordinates are local to the shore asset.
+        if(night>.5){
+            vec2 rel79=q-vec2(369.174,5.459);
+            vec2 step79=vec2(1.2,1.3);
+            vec2 nozzle79=rel79-step79*clamp(floor(rel79/step79+.5),vec2(0.),vec2(4.,1.));
+            float rad79=length(nozzle79);
+            float halo79=1.-smoothstep(.05,.56,rad79);
+            float fan79=1.-smoothstep(.142,.307,rad79);
+            float ripple79=sin(rad79*31.-6.7*t+2.49*a.g);
+            c+=vec3(.654,.853,.888)*(.237*halo79+fan79*(.37+.09*ripple79)*step(.01,era28.w));
+        }
     }
     c+=vec3(.278,.399,.431)*rain;
     c+=vec3(.035,.048,.027)*shelf*smoothstep(.57,.87,.5+a.g+.132*swell);
@@ -1147,6 +1177,24 @@ vec3 paneField72(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,flo
             vec3 backing=mix(vec3(.081,.133,.171)*(1.-.72*night),silver,.187);
             result=mix(result,backing,.886*spandrel);
             result=mix(result,vec3(.755,.811,.823)*(1.-.78*night),frit*.53);
+        }
+        if(lib69){
+            // 021, 023. The reflective outer skin sits above a darker
+            // reading room. Only the recessed slab edge is near black.
+            float shelf79=1.-smoothstep(.061,.154+px,abs(p.y-8.81));
+            vec3 blue79=mix(vec3(.617,.728,.841),vec3(.834,.932,1.096),(upper?1.:0.));
+            result*=mix(blue79,vec3(1.),night)*(1.-.41*shelf79);
+            if(upper){
+                float line79=min(abs(p.y-12.51),abs(p.y-16.835));
+                result+=night*vec3(.615,.497,.313)*(1.-smoothstep(.035,.116+px,line79));
+            }
+        }else if(ad69){
+            // O19. A deeper slate tone is visible in the return above
+            // the short south bank. Floor shadows stop at the corner.
+            vec3 sky79=mix(vec3(.091,.172,.29),vec3(.392,.55,.713),smoothstep(6.9,23.7,p.y));
+            float joint79=abs(mod(p.y-.196,4.08)-2.04);
+            result=mix(result,sky79,.641*(1.-night)*(1.-fresnel)*smoothstep(55.,68.,p.z));
+            result*=1.-.23*smoothstep(1.66,1.89,joint79);
         }
         float portico=ad69 && p.z>49.34 && p.z<56.32 && p.y<9.25?.6:1.;
         return result*(1.-.324*heads)*portico;

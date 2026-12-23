@@ -32,7 +32,24 @@ func run():
         var eye=v.vec(shot.eye)
         var hit=Navigator.address(data,eye,(v.vec(shot.at)-eye).normalized())
         assert(hit.place==shot.place)
-    assert(Navigator.address(data,Vector3(372,18,0),Vector3.DOWN).jet)
+    var pool=data.sportsPool
+    var centre=Vector3(pool.x,18.,pool.z)
+    assert(Navigator.address(data,centre,Vector3.DOWN).jet)
+    # The old fountain location is paving. No tap outside the coping.
+    assert(not Navigator.address(data,Vector3(372,18,0),Vector3.DOWN).get("jet",false))
+    for axis in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
+        var radius=pool.rx if axis.x else pool.rz
+        assert(Navigator.address(data,centre+axis*(radius-.2),Vector3.DOWN).get("jet",false))
+        assert(not Navigator.address(data,centre+axis*radius,Vector3.DOWN).get("jet",false))
+    var found=0
+    for row in g.world.shore_nodes:
+        var node=row[0]
+        if str(node.name) not in ["Pool","Fountain","Spray"]:continue
+        found+=1
+        var origin=node.transform*Vector3(371.95,0.,-.32)
+        assert(origin.distance_to(centre-Vector3.UP*18.)<.001)
+        assert(row[1].distance_to((node.transform*node.get_aabb()).get_center())<.001)
+    assert(found==3)
     assert(Navigator.address(data,Vector3(-221,18,0),Vector3.DOWN).water)
     var before=[s.x,s.y,s.scene,g.j.marker,g.j.progress.duplicate()]
     v.open(4)

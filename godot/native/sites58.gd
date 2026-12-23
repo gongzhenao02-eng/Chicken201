@@ -59,6 +59,8 @@ func relocate(s,v):
                 v.y=j
 
 func ground(x,z):
+    if x>=-334.47 and x<=-326.81 and abs(z+74.99)<=1.116:
+        return .021+.182*minf(1.0,minf((x+334.47)/4.64,(-326.81-x)/1.62))
     for row in fields:
         var u=(x-row[0])*row[4]
         var v=(z-row[1])*row[4]

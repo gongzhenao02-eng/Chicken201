@@ -88,6 +88,14 @@ func add_shore():
     for node in root.find_children("*","MeshInstance3D",true,false):
         var box=node.get_aabb()
         var name32=str(node.name)
+        # Align the V33 local origin with the campus survey used by the
+        # Web shoreline. Scale the pool only. The jet shader uses the
+        # original local nozzle pitch, independent of the water footprint.
+        if name32 in ["Pool","Fountain","Spray"] and s.data.has("sportsPool"):
+            var pool=s.data.sportsPool
+            node.scale=Vector3(pool.sx,1.,pool.sz) if name32=="Pool" else Vector3.ONE
+            node.position=Vector3(pool.x-371.95*node.scale.x,0.,pool.z+.32*node.scale.z)
+            box=node.transform*box
         if name32=="Canopy":
             var eave=ShaderMaterial.new()
             eave.shader=preload("res://eave.gdshader")
@@ -109,10 +117,13 @@ func add_shore():
         shore_nodes.append([node,box.get_center(),box.size.length()*.5,limit])
     print("Shore groups ",shore_nodes.size()," retired ",retired)
 
-func shore_cull(eye,winter):
+func shore_cull(eye,winter,evening_spray=false):
     var quality=.64 if s.prefs.get("quality")=="low" else 1.
     for row in shore_nodes:
         if str(row[0].name).begins_with("Lotus_"):continue
+        if str(row[0].name)=="Spray" and not evening_spray and (touch33.w<.5 or touch33.z>=6.):
+            row[0].visible=false
+            continue
         if winter and str(row[0].name).begins_with("Marigold"):
             row[0].visible=false
             continue
@@ -379,7 +390,7 @@ func draw_world(dt,moving):
     camera.look_at(aim)
     districts.adjust(camera.position,(86. if quality=="low" else 134.) if third and not sight and quality!="high" and stage.visible else 0.)
     if stage.visible and s.sites:s.sites.adjust(camera.position if third else aim,quality=="low")
-    if stage.visible:shore_cull(camera.position if third else aim,air.season==3)
+    if stage.visible:shore_cull(camera.position if third else aim,air.season==3,air.night>.5 and air.wind>.01 and s.prefs.get("quality")!="low")
     actor.update(s,j,pos,dt,moving,sitting,visible_size.y*1.92*maxf(.4,cos(angle))/span,air,mode,flowers.groups,camera,closeup)
     if sight and actor.people.has(j.avatar):actor.people[j.avatar].pivot.visible=false
     aura.visible=stage.visible and not closeup and not sight

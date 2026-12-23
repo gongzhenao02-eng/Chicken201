@@ -289,6 +289,28 @@ vec3 precinct43(vec3 original,vec2 p,float span){
         pitch=vec2(.95);
         stagger=0.;
         slab=vec3(.743,.735,.707);
+    }else if(p.x>=121.58 && p.x<203.49 && abs(p.y-51.88)<3.6){
+        // 021 -> 034. Eight courses across, opposed triangles with
+        // vertices on actual paving joints, including the two aprons.
+        uv=p-vec2(123.61,51.88);
+        pitch=vec2(.9);
+        stagger=0.;
+        float diag79=abs(mod(uv.x+3.6,7.2)-3.6)-abs(uv.y);
+        float rhomb79=1.-smoothstep(-aa,aa,diag79);
+        slab=mix(vec3(.739,.719,.673),vec3(.524,.531,.523),rhomb79);
+        strip=.184*smoothstep(3.511,3.56,abs(uv.y));
+    }else if(p.x>=120.78 && p.x<129.78 && p.y> -10.52 && p.y<5.4 &&
+             (p.x>=121.70 || p.y<.84)){
+        // 074, south approach to the CCT bridge. Both opposed stone
+        // inlays meet on a full joint, in phase with the eastern plaza.
+        uv=p-vec2(179.28,7.2);
+        pitch=vec2(.9);
+        stagger=0.;
+        vec2 delta=abs(p-vec2(124.38,-2.7));
+        float cut=max(delta.y-delta.x,delta.x-3.6);
+        float triangles=1.-smoothstep(-aa,aa,cut);
+        slab=mix(vec3(.674,.679,.688),vec3(.508,.525,.564),triangles);
+        slab=mix(slab,vec3(.711,.706,.689),smoothstep(3.6,5.4,max(delta.x,delta.y)));
     }else if(p.x>=122.04 && p.x<208.83 && p.y> -10.52 && p.y<33.14 &&
              (p.y<14.2 || (p.x>129.93 && p.x<201.98))){
         // D07 / 0684. Each diagonal ends on a joint in the same slab grid.
@@ -580,57 +602,33 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         kind=5.;
     }
     bool exterior=era28.z>=0.;
-    // Rear daylight in the two IB atria (frontage66.atrium). Only
-    // the exposed face of the recessed light box is luminous. Physical
-    // rails, returns and the clear sheet in front cast their own outlines.
-    if(exterior && kind==5. && side.z>.997 && abs(point.x+149.177)<6.68 &&
-       point.y>5.6 && point.y<15.68 &&
-       (abs(point.z-116.2705)<.002 || abs(point.z-149.3595)<.002)){
-        bool roof=point.y>13.49;
-        float base=roof?13.62:(point.y>9.61?9.935:5.635);
-        float high=roof?15.66:(point.y>9.61?12.205:8.295);
-        float width=roof?6.638:(point.y>9.61?6.167:5.515);
-        float dx=abs(point.x+149.177);
-        float clear=smoothstep(.0,.291,min(point.y-base,high-point.y))*
-                    (1.-smoothstep(width-.46,width,dx));
-        // Follow the sightline beyond the shallow survey mesh. The
-        // far opening moves relative to the physical guard and is cut
-        // off by the nearer floor slab at a steep angle.
-        vec3 travel=point-eye28.xyz;
-        vec2 slope=travel.xy/max(.58,abs(travel.z));
-        vec2 farSide=vec2(point.x+149.177,point.y)+slope*(roof?1.64:3.45);
-        float across=abs(farSide.x);
-        float head=high+(roof?.76:.26);
-        float overhead=smoothstep(head-.25,head+.03,farSide.y);
-        float opening=1.-smoothstep(width-1.62,width-.69,across);
-        float beam=abs(mod(farSide.x+.68,1.36)-.68);
-        float strut=1.-smoothstep(.033,.057+span,beam);
-        float rail=1.-smoothstep(.018,.043+span,abs(farSide.y-base-.91));
-        float light=clear*opening*(1.-overhead);
-        vec3 daylight=mix(vec3(.14,.201,.217),vec3(.415,.487,.483),clear*.73);
-        daylight=mix(daylight,vec3(.811,.908,.874),light*(roof?.93:.84));
-        float depth=(head-point.y)/max(.02,slope.y);
-        float x=point.x+149.177+depth*slope.x;
-        float rafter=abs(mod(x+.854,1.708)-.854);
-        float purlin=abs(mod(depth+.469,.938)-.469);
-        float frame=max(1.-smoothstep(.062,.106+span,rafter),
-                        1.-smoothstep(.051,.079+span,purlin));
-        vec3 soffit=mix(vec3(.171,.21,.232),vec3(.658,.768,.759),
-                        (1.-frame)*smoothstep(.18,.81,depth)*opening);
-        daylight=mix(daylight,soffit,overhead*clear*(roof?.98:.61));
-        float bay=floor(farSide.x/2.72);
-        float litBay=smoothstep(-.82,.74,sin(bay*2.76+base));
-        vec3 lit=mix(vec3(.087,.141,.19),vec3(.793,.589,.364),
-                     clear*(roof?.117:.693)*(.31+.69*litBay)*(.81+.19*opening));
-        lit+=vec3(.503,.387,.258)*overhead*(1.-frame)*opening*clear*(roof?.14:.43);
-        // 4979 faces the shaded side of the gallery. Do not match
-        // its lower slot to the much brighter north view in 5019.
-        bool south=point.z>140.;
-        float levelGain=roof?1.:(base>9.?(south?.759:.968):(south?.458:.893));
-        daylight*=levelGain*(1.-.13*smoothstep(.53,1.,dx/width));
-        vec3 interior=mix(daylight,lit,cap28.w);
-        interior*=1.-.44*max(strut,rail)*light;
-        return mist28(interior,depthJade);
+    // The only light sources in the IB well are the roof and far windows.
+    // Floor edges, returns and the two sets of mullions occlude them in 3D.
+    if(exterior && kind==5. && point.y>4.8 && point.y<15.93 && abs(point.x+149.177)<7.97 &&
+       ((point.z>115.95 && point.z<124.5)||(point.z<149.68 && point.z>141.13))){
+        bool south=point.z>132.;
+        float d=south?149.384-point.z:point.z-116.246;
+        float x=abs(point.x+149.177);
+        if(side.y>.99 && abs(point.y-15.90)<.004){
+            float open78=smoothstep(.0,1.02,min(min(d+.28,8.16-d),7.87-x));
+            vec3 lit=mix(vec3(.496,.608,.632),vec3(.87,.94,.936),open78);
+            lit*=1.-.19*cloud28.x;
+            return mist28(mix(lit,vec3(.114,.171,.208)*(.62+.38*open78),night),depthJade);
+        }
+        if(side.z>.99 && abs(d-8.10)<.004){
+            bool upper=point.y>13.;
+            bool low=point.y<9.;
+            float sill=upper?13.91:(low?6.39:10.17);
+            float halfWidth=upper?6.69:(low?5.54:6.05);
+            float clear=smoothstep(0.,.38,min(halfWidth-x,min(point.y-sill,sill+1.97-point.y)));
+            float bay=floor((point.x+149.177)*6./halfWidth);
+            float warm=.46+.54*smoothstep(-.61,.72,sin(bay*1.98+sill));
+            vec3 day=mix(vec3(.309,.421,.452),vec3(.879,.946,.901),.27+.73*clear);
+            day*=(upper?.39:(south?(low?.48:.69):(low?.95:.87)))*(1.-.17*cloud28.x);
+            vec3 dusk=mix(vec3(.078,.137,.179),vec3(.883,.703,.465),
+                          (upper?.18:.92)*warm*(.41+.59*clear));
+            return mist28(mix(day,dusk,night),depthJade);
+        }
     }
     bool level=side.y>.67 && point.y<1.49;
     float soak=0.;
@@ -1273,8 +1271,12 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
        (walk41 || profile.x==1. || profile.x==3. || profile.x==11.)){
         result=granite42(result,point.xz,span);
     }
-    if(exterior && level && point.y<.0475 &&
-       (walk41 || profile.x==1. || profile.x==2. || profile.x==3. || profile.x==11.)){
+    // The last strip of the north footway sits 5 cm above the plaza.
+    // Carry the west inlay onto that strip, stopping at the turf edging.
+    bool westInlay=point.x>=120.78 && point.x<121.71 && point.z> -5.201 && point.z<.84;
+    bool readingWalk79=point.x>=121.58 && point.x<203.49 && abs(point.z-51.88)<3.6 && point.y<.091;
+    if(exterior && level && (point.y<.0475 || (westInlay && point.y<.06) || readingWalk79) &&
+       (walk41 || profile.x==1. || profile.x==2. || profile.x==3. || profile.x==11. || readingWalk79)){
         result=precinct43(result,point.xz,span);
     }
     // Stone flags in 4963–4965 and on the low bridges. Set albedo before
@@ -1413,6 +1415,14 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
 
     }
     if(exterior && level && point.y<.048 && (walk41 || profile.x<=3. || profile.x==11.)){
+        // The west court continues to the coping of the main pool.
+        // Running joints rather than a second layer of pale boxes.
+        if(point.x> -333. && point.x< -274.1 && point.z> -82. && point.z< -61.47){
+            vec2 edge77=min(point.xz+vec2(333.,82.),vec2(-274.1,-61.47)-point.xz);
+            vec3 grain77=proceduralTexture56(point.xz*.31).rgb-.5;
+            vec3 slab77=paver41(point.xz,vec2(.93,.469),vec3(.565,.544,.502),point.xz,span,grain77,.0);
+            result=mix(result,slab77,.86*smoothstep(.01,.84,min(edge77.x,edge77.y)));
+        }
         vec2 lane50=point.xz-vec2(-291.84,-60.1);
         if(abs(lane50.x)<3.74 && abs(lane50.y)<8.98){
             vec3 grain50=proceduralTexture56(point.xz*.246).rgb-.5;
@@ -1546,9 +1556,15 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         float reach=point.x+75.294-.001584*(point.z-7.89)*(point.z-7.89);
         float rim=min(reach,-59.596-point.x);
         float bay=abs(mod(point.z+55.91+3.99,7.98)-3.99);
-        float clear=smoothstep(.0,.93,rim)*(1.-smoothstep(3.27,3.97,bay));
-        float daylight=.98-.282*cloud28.x;
-        vec3 opal=mix(vec3(.656,.668,.672),vec3(.926,.922,.891),clear);
+        // Narrow shade where a carrier touches the panel. Keep the
+        // middle clear. Fade hairline joints before they start aliasing.
+        float rib=abs(mod(-59.596-point.x+1.288,2.576)-1.288);
+        float clear=smoothstep(.0,.84,rim)*smoothstep(.26,.814,bay);
+        clear*=.75+.25*smoothstep(.07,.31,rib);
+        float joint=abs(mod(point.z+55.91+.665,1.33)-.665);
+        float line=(1.-smoothstep(.004,.011+span,joint))*(1.-smoothstep(.018,.108,span));
+        float daylight=(.98-.242*cloud28.x)*(1.-.177*line);
+        vec3 opal=mix(vec3(.635,.657,.678),vec3(.935,.932,.912),clear);
         return mist28(mix(opal*daylight,vec3(.197,.201,.196)*(.72+.28*clear),night),depthJade);
     }
     result=mix(result,vec3(.713,.827,.905),air)*tint;
@@ -1574,7 +1590,47 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         float soffit71=exp(-abs(drop71+.018)*6.)*abs(face.y)*(1.-.6*edge71);
         float wash71=exp(-1.58*abs(local71.y-6.512)-.93*abs(point.y-.77)-arch71*5.);
         float reveal71=(1.-smoothstep(.025,.153,abs(local71.y-5.922)))*smoothstep(.48,1.53,point.y);
-        result+=night*vec3(1.,.693,.318)*(1.29*lamp71*edge71+.51*soffit71+.66*wash71+.347*reveal71);
+        result+=night*vec3(1.,.693,.318)*(1.57*lamp71*edge71+.47*soffit71+.83*wash71+.355*reveal71);
+        // O30. The uprights and transom catch the interior lighting.
+        // Gate on depth as well as colour to exclude the interior chairs.
+        if(local71.y>5.989 && local71.y<6.119 && point.y<4.66 && kind==5.){
+            float enamel79=smoothstep(.184,.619,dye.r);
+            result+=night*vec3(1.,.847,.546)*(.199+.903*enamel79);
+        }
+    }
+    if(exterior && abs(point.x+200.09)<10.68 && point.z< -26.58 && point.z> -29.99 && point.y<1.56){
+        // Green reeds turn ochre in winter. Keep a dark line at water level.
+        float straw79=era28.y==3.?1.:(era28.y==2.?.45:0.);
+        result=mix(result,vec3(.474,.368,.206)*(.61+min(point.y,.8))*(1.-night*.76),straw79*.71);
+        result*=.64+.36*smoothstep(.05,.48,point.y);
+    }
+    if(exterior && point.y<1.23 && point.x> -246.5 && point.x< -242. && abs(point.z+15.64)<3.65){
+        // Inset stair lamps. Test the lateral positions in the skew plane.
+        vec2 dock79=point.xz-vec2(-245.7466,-15.12);
+        float u79=abs(dot(dock79,vec2(-.216724,-.976233)));
+        if(min(abs(u79-.831),abs(u79-2.497))<.071 && point.y<.51 && side.x>.95 && dye.r>.46)
+            result+=vec3(.651,.497,.228)*night;
+    }
+    if(exterior && point.y<.52 && point.y>.41 && abs(point.x-10.53)<2. && abs(point.z+93.77)<.432){
+        float grain79=noise56(point.xz*vec2(3.65,81.));
+        float tone79=.72+.56*grain79+.084*sin(point.z*92.4);
+        result=vec3(.501,.304,.179)*tone79*(1.-.741*night)*(.641+.359*side.y);
+    }
+    if(exterior && point.x>223.99 && point.x<370.28 && point.z> -10.1 && point.z< -3.77){
+        if(kind==6. && point.y>.155 && point.y<.825 && point.z>= -4.64 && point.z<= -3.83){
+            float run79=point.z+.817*point.y;
+            float ring79=noise56(vec2(71.4*point.x,run79*5.4));
+            float fade79=1.-smoothstep(.015,.095,span);
+            result*=.918+fade79*(ring79-.5)*.382;
+            result*=.73+.27*smoothstep(.172,.444,point.y);
+        }
+        if(point.x>342.98 && point.x<370.055 && abs(point.z+9.748)<.021 && side.z>.968 &&
+           ((point.y>4.22 && point.y<5.89) || (point.y>9.588 && point.y<12.961))){
+            float return79=point.y>9.?12.954:5.889;
+            float recess79=smoothstep(0.,1.45,return79-point.y);
+            result*=mix(vec3(.337,.346,.364),vec3(.766,.727,.687),recess79);
+            result+=night*vec3(.275,.178,.033)*exp(-3.4*abs(return79-point.y));
+        }
     }
     // 4146, 3838, 4979: local finish corrections. Restrict them to
     // the actual slab, slit and runner instead of retinting all props.
@@ -1625,7 +1681,7 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             float plain47=.917+grain47-.103*course47-.08*return47-.095*well47;
             if(point.z>26.46 && point.z<38.28 && point.x< -67.42 && point.y>.633){
                 float nearDoor=1.-smoothstep(.9,3.48,length(point.xz-vec2(-72.,34.9)));
-                plain47-=.21*nearDoor*smoothstep(.4,.67,noise56(point.xz*2.47));
+                plain47=1.115+grain47-.137*nearDoor*smoothstep(.4,.67,noise56(point.xz*2.47));
             }
             result*=mix(1.,plain47,1.-night*.82);
             result=mix(result,vec3(dot(result,vec3(.294,.581,.125))),.28*(1.-night));
@@ -1638,7 +1694,7 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
             float seam=bond26(paving/vec2(.76,.376),.016,.5);
             vec3 grain=proceduralTexture56(point.zy*vec2(.11,3.14)).rgb-.5;
             float brush=sin(717.*point.y+grain.g)*.014*(1.-smoothstep(.002,.011,span));
-            result=mix(vec3(.159,.164,.157),vec3(.392,.406,.402),sqrt(crest47));
+            result=mix(vec3(.181,.178,.163),vec3(.419,.405,.378),sqrt(crest47));
             result+=vec3(.062,.056,.047)*(seam-.6+grain.r)+vec3(brush);
             result=(result+vec3(.016)*sin(point.z*2.+point.y*.52))*(1.-line47*.18)*(1.-.746*night);
         }
@@ -1670,11 +1726,19 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
                 (1.-smoothstep(1.59,2.16,abs(point.x-10.53)))*
                 (1.-smoothstep(.0,.66,abs(point.z+93.47)));
         }
-        if(abs(point.x+281.66)<4.85 && abs(point.z+72.25)<2.449 && point.y<.647){
-            // Mineral crust at the resting waterline, damp below, warm at the heel.
-            float line53=1.-smoothstep(.006,.038+span,abs(point.y-.448));
-            result*=mix(vec3(.68,.796,.81),vec3(1.),smoothstep(.432,.46,point.y));
-            result+=vec3(.061,.057,.035)*line53*fade;
+        if(abs(point.x+314.)<13.1 && abs(point.z+68.37)<4.9 && point.y>.055 && point.y<.532){
+            // Fine and coarse broken granite. Fade the small grains first
+            // so a low view down the slab row does not sparkle in motion.
+            vec2 grit77=point.xz+point.y*vec2(1.81,.933);
+            float fleck77=(hash26(floor(grit77*116.))-.5)*(1.-smoothstep(.004,.022,span));
+            float grain77=(hash26(floor(grit77*42.))-.5)*(1.-smoothstep(.012,.054,span));
+            float wash77=noise56(grit77*3.62)-.5;
+            result*=vec3(1.067,1.014,.947)*(1.+.36*fleck77+.22*grain77+.124*wash77);
+            if(abs(point.x+314.)<12.409 && abs(point.z+68.37)<4.209){
+                float line53=1.-smoothstep(.004,.023+span,abs(point.y-.441));
+                result*=mix(vec3(.56,.552,.539),vec3(1.),smoothstep(.435,.465,point.y));
+                result+=vec3(.045,.036,.029)*line53*fade;
+            }
         }
         if(abs(point.x+282.37)<4.75 && abs(point.z+58.826)<2.18 && point.y<.48){
             result+=vec3(.481,.27,.091)*night*exp(-5.49*abs(point.z+60.108));

@@ -149,12 +149,12 @@ def sideframe(s,q):
         for x in (-1.716,-.89,0.,.89,1.716):
             h=2.889 if x==0. else (3.104 if abs(x)>1.2 else 4.474)
             a(u+x,(h+.551)/2,.052,.042 if x else .067,h-.551,.096,DARK)
-            a(u+x,(h+.551)/2,.103,.018,h-.551,.014,'919a99')
+            a(u+x,(h+.551)/2,.108,.039,h-.551,.021,'d6d9d4')
         a(u,2.877,.052,4.732,.107,.105,DARK)
         a(u,2.945,.064,4.712,.029,.064,'abb4b2')
         for height,w in ((3.118,4.453),(3.709,3.737),(4.447,2.597)):
             a(u,height,.041,w,.072,.093,DARK)
-            a(u,height+.025,.091,w,.014,.024,'99a39f')
+            a(u,height+.015,.097,w,.039,.026,'d0d4d0')
         for d in (-1.,1.):
             # Cut the angled frame back from the edge of the branching rib.
             path=((2.334,2.879),(2.191,3.153),(1.833,3.704),
@@ -184,6 +184,8 @@ def sideframe(s,q):
 
 def profile(s,q):
     a=Plane(s,X+q*END,Z,q,0)
+    from detail79 import rim
+    rim(a)
     # The four-panel end in 037 and 5056 is independent of the outward
     # leaning white branches under the overhang.
     for k in range(-2,3):

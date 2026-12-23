@@ -147,6 +147,9 @@ def frame(S,put,flat):
                 a((x1+split)/2,bar-.051,head+.131,.327,.016,.024,'858988')
                 a(0,h/2-edge-.007,.5*(lip+head+.07),w-edge*2,.019,lip-head-.067,'494847')
                 a(0,-h/2+.043,lip+.012,w-.008,.018,.018,'8b908d')
+            if not low:
+                from detail79 import dorm_reveal
+                dorm_reveal(a,w,h,edge,head,lip)
             key='fw69Track'+label
             put(('far' if low else '')+key,s,0,0,38)
         # put registers a default instance. Only use the measured sites.

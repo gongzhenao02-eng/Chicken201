@@ -32,12 +32,23 @@ bits=(root/'public/campus.stand').read_bytes()
 grid=np.unpackbits(np.frombuffer(bits,dtype='u1'),bitorder='little')[:w*h].reshape(h,w)
 # A bug in the relocation ranges must never admit unrelated invalid
 # locations. Recreate the exact historical mask without storing a second copy.
-previous=grid.copy()
+# Reverse this revision first, so V75 still checks its original digest.
+patch=json.loads(Path('tools/native/changes77.json').read_text())
+assert data['siteRecovery77']==patch['closed']
+grid76=grid.copy()
+for name,old in [('closed',1),('opened',0)]:
+    for row,lo,hi in patch[name]:
+        assert (grid76[row,lo:hi+1]==1-old).all()
+        grid76[row,lo:hi+1]=old
+assert hashlib.sha256(np.packbits(grid76,bitorder='little').tobytes()).hexdigest()==(
+    '91b0e9bf1c1f7c8fec5071b781f01757fb8d8ae32bb9f4502092052ef8b5e2c8')
+previous=grid76.copy()
 for left,top,right,bottom in data['adminRecovery75']:
     band=previous[top:bottom+1,left:right+1]
-    assert not np.any(band) and np.all(grid[top:bottom+1,left-1])
+    assert not np.any(band) and np.all(grid76[top:bottom+1,left-1])
+    assert np.all(grid[top:bottom+1,left-1])
     band[:]=1
-assert np.count_nonzero(previous!=grid)==223
+assert np.count_nonzero(previous!=grid76)==223
 assert hashlib.sha256(np.packbits(previous,bitorder='little').tobytes()).hexdigest()==(
     '106723c9726d77ac61ccd4744290de0301eb2947fe84637821b9e40b8c98693b')
 for number,pt in ((53,(179.28,0,-10.52)),(57,(208.822,0,52.78))):

@@ -10,7 +10,11 @@ func run():
     if g.chooser:g.select_language("zh",false)
     await process_frame
     # The old dome and meridian must stay out of the distance culler.
-    assert(g.world.retired==4 and g.world.shore_nodes.size()==48)
+    assert(g.data.shore.replace.size()==5 and g.world.retired==g.data.shore.replace.size())
+    assert("OC | Water | Glazing | wrapped end mullions" in g.data.shore.replace)
+    # The three empty parent transforms in shore.bin are not mesh instances.
+    # The two observatory meshes are handled by the landmark layer.
+    assert(g.world.shore_nodes.size()==47-2)
     assert(g.s.sites.installed and g.s.sites.details.size()==12)
     for row in g.world.shore_nodes:assert(str(row[0].name) not in ["Meridian","Observatory"])
     # The new granite panels stand 215 mm above the previous ground.

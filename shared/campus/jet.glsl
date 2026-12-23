@@ -9,7 +9,9 @@ vec3 fountain33(vec3 p){
     vec2 radial=p.xz-root;
     float r=length(radial);
     float h=max(0.,p.y-.21);
-    float lift=2.68+.7*sin(theta+1.12*t)+.259*sin(3.57*t+theta)+pulse*4.2;
+    float show79=cap28.w*step(.01,era28.w);
+    float lift=mix(2.68+.7*sin(theta+1.12*t)+.259*sin(3.57*t+theta),
+                   1.49+.21*sin(theta+1.8*t),show79)+pulse*4.2;
     float mist=smoothstep(.063,.124,r);
     float f=.79+.16*sin(t*5.+theta+h*15.);
     p.xz=root+radial*mix(.62,1.49+f*.53+1.28*pulse,mist);
@@ -22,7 +24,10 @@ vec4 spray33(vec3 p){
     float b=sin(168.*p.z+p.y*55.+era28.x*9.+p.x*53.);
     float gleam=smoothstep(.53,.95,a*b);
     vec3 c=mix(mix(vec3(.346,.706,.84),vec3(.194,.49,.812),cap28.w),vec3(.993,.992,1.),.39+.183*a+.191*b+.32*gleam);
-    // 3664. The jets rest between interactions.
-    if(touch33.w<.5||touch33.z>6.)return vec4(0.);
-    return vec4(c,(.41+.13*a+.11*b+.29*gleam)*(1.-smoothstep(4.,6.,touch33.z)));
+    // 3664 shows still water. O17 shows low white fans after sunset.
+    float triggered=step(.5,touch33.w)*(1.-smoothstep(4.,6.,touch33.z));
+    float show79=cap28.w*step(.01,era28.w);
+    vec3 foam79=vec3(.871,.934,.963)+.19*gleam;
+    c=mix(c,foam79,.922*show79);
+    return vec4(c,(.41+.13*a+.11*b+.29*gleam)*max(show79,triggered));
 }

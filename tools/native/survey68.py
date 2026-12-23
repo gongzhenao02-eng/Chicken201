@@ -108,6 +108,8 @@ def setbacks(doc,raw,n):
     """
     import numpy as np
     from collections import Counter
+    from daylight78 import recess
+    recess(doc['nodes'])
     nodes=doc['nodes']
     meshes=doc['meshes']
     uses=Counter(p['attributes']['POSITION'] for m in meshes for p in m['primitives'])
@@ -201,6 +203,8 @@ def public(S,put):
         a(u,.549,.083,w,.091,.24,STONE)
     for i in range(3):
         box(s,'565e5c',216.99,.117+i*.13,140.112-i*.46,9.12,.042,.042)
+    from detail79 import visit
+    visit(Plane(s,211.36,136.27,-1,0))
     put('fw68Arrival',s,214,136,38)
     s=S()
     # South end of the reading room podium projects beyond the upper glass.
@@ -218,37 +222,43 @@ def public(S,put):
 def academic(S,put):
     s=S()
     box(s,WHITE,-58.71,19.961,7.89,1.84,.775,128.49)
-    # 4959 / 4960. Broad radial beams divide the bays. Narrower
-    # purlins run parallel to the frontage beneath the opal infill.
-    # Close the variable-width space over the curved glazing at its head.
-    batten='5d6061'
-    def root(z):return -75.2+.001584*(z-7.89)**2-.094
+    # 4959 / 4960. The opal panels terminate on the actual glazed arc.
+    # Each shallow joint is shorter than the beam below it. The last
+    # support is clipped against each segment of the curved wall head.
+    from court47 import wall,PITCH
+    def root(z):return wall(z)-.093
     edge=-59.596
     for i in range(17):
         z=-55.91+i*7.98
         a=root(z)
-        box(s,'848584',(a+edge)/2,19.562,z,edge-a,.403,.626)
+        box(s,'b6b9b7',(a+edge)/2,19.562,z,edge-a,.409,.583)
+        box(s,'858c8d',(a+edge)/2,19.354,z,edge-a,.033,.615)
         if i==16:continue
         t=z+7.98
-        # The lower face alone is luminous. The original roof closes
-        # the top, with the existing fascia continuing around both ends.
-        quad(s,'dde0dd',[(root(d) if r else edge,19.67,d) for r,d in
-             ((1,z),(1,t),(0,t),(0,z))],both=True)
-        for j in range(1,10):
-            d=z+.798*j
-            a=root(d)
-            box(s,'a3a4a2',(a+edge)/2,19.651,d,edge-a,.031,.025)
-        for j in range(1,7):
-            x=edge-j*2.021
-            # Clip each support at the actual perimeter curve.
-            if x<=min(root(z),root(t))+.23:continue
-            start,end=z+.293,t-.293
-            if x<root(start)+.14 or x<root(end)+.14:
-                from math import sqrt
-                limit=sqrt(max(0.,(x+75.154)/.001584))
-                start=max(start,7.89-limit)
-                end=min(end,7.89+limit)
-            if end-start>.18:box(s,batten,x,19.582,(start+end)/2,.178,.296,end-start)
+        cuts=[z]+[7.89+j*PITCH for j in range(-38,39) if z+.001<7.89+j*PITCH<t-.001]+[t]
+        for u,v in zip(cuts,cuts[1:]):
+            quad(s,'dde0dd',[(root(u),19.67,u),(root(v),19.67,v),
+                             (edge,19.67,v),(edge,19.67,u)],both=True)
+            # The dark inner shoe follows the curved mullion head.
+            quad(s,'666e6f',[(root(d)+.149,h,d) for d,h in
+                 ((u,19.39),(v,19.39),(v,19.66),(u,19.66))],both=True)
+        for j in range(1,6):
+            x=edge-j*2.576
+            # Monotone on each side of the centre rib. Clip the support
+            # to a .14 m reveal where it enters the curved head.
+            ends=[]
+            for u,v in zip(cuts,cuts[1:]):
+                a,b=root(u)+.14,root(v)+.14
+                if a<=x:ends.append(u)
+                if b<=x:ends.append(v)
+                if (a-x)*(b-x)<0:ends.append(u+(x-a)*(v-u)/(b-a))
+            if not ends:continue
+            start,end=max(z+.277,min(ends)),min(t-.277,max(ends))
+            if end-start>.18:
+                box(s,'626c6e',x,19.578,(start+end)/2,.168,.274,end-start)
+                box(s,'99a09f',x,19.438,(start+end)/2,.199,.024,end-start)
+        # Recess the last rail behind the solid cream perimeter.
+        box(s,'737976',edge-.119,19.531,z+3.99,.096,.237,7.43)
     box(s,WHITE,-64.305,19.979,71.73,9.61,.765,.718)
     box(s,STONE,-68.778,.614,73.252,.214,.073,4.243)
     put('fw68AB',s,-64,8,28)

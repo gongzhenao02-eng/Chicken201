@@ -21,25 +21,31 @@ for tag,z,direction,base in [('North',116.246,-1,.575),('South',149.384,1,.68)]:
     assert np.allclose(sorted(sheet[:,1]),[base+3.552]*2+[15.79]*2,atol=.0004)
     def section(d):
         return solid[abs(solid[:,2]-d)<.0004]
-    rear=section(-.0245)
-    for low,high,width in [(5.635,8.295,15.956*.691),(9.935,12.205,15.956*.773),
-                          (13.62,15.66,15.956*.832)]:
+    rear=section(-8.10)
+    for low,high,width in [(6.39,8.32,11.08),(10.17,12.19,12.10),(13.91,15.88,13.38)]:
         for y in (low,high):
             for x in (-width*.5,width*.5):
                 assert ((abs(rear[:,0]-x)<.0004)&(abs(rear[:,1]-y)<.0004)).any(),(tag,x,y)
-    # The five high ribs sit behind the seal and its outer metal cover.
-    ribs=section(.2845)
-    # Door jambs share this depth below 4.3 m. A box emits a vertex
-    # for each adjoining face, so count distinct high corners.
-    ribs=np.unique(ribs[ribs[:,1]>13.4],axis=0)
-    assert len(ribs)==20 and np.isclose(ribs[:,1].min(),13.49)
-    assert np.isclose(ribs[:,1].max(),15.79)
+    # All five roof beams reach the far end of the opening, running
+    # perpendicular to the outer glass. The two galleries step back.
+    ends=[]
+    for depth in (.215,-8.135):
+        ribs=section(depth)
+        ribs=np.unique(ribs[(ribs[:,1]>15.41)&(ribs[:,1]<15.84),:2],axis=0)
+        assert len(ribs)==40 and np.isclose(ribs[:,1].min(),15.4185)
+        assert np.isclose(ribs[:,1].max(),15.835)
+        ends.append(ribs)
+    assert np.allclose(*ends)
+    roof=solid[abs(solid[:,1]-15.90)<.0004]
+    assert len(roof)==4 and np.allclose(sorted(roof[:,2]),[-8.16,-8.16,.28,.28])
+    for depth,y in [(-3.731,6.376),(-5.061,10.156)]:
+        assert np.isclose(section(depth)[:,1],y,atol=.0004).any(),tag
     for depth,width in [(.435,.093),(.5805,.046)]:
         edge=section(depth)
         for mid in np.linspace(-7.978,7.978,11):
             for sign in (-1,1):
                 assert (abs(edge[:,0]-mid-sign*width/2)<.0004).any(),(depth,mid,tag)
-    print('PASS IB',tag,'one clear sheet, three recessed lights, five ribs, eleven shoulders and caps')
+    print('PASS IB',tag,'one clear sheet, two stepped galleries, roof light, five full ribs, eleven shoulders and caps')
 
 with (root/'facades46.csv').open(encoding='utf-8-sig') as file:
     rows=list(csv.DictReader(file))
@@ -53,10 +59,16 @@ for name,count in [('Upper | individually glazed curtain wall',1064),('Podium | 
         assert max(float(r['top']) for r in panes)<8.87
 print('PASS Library 1064 upper lights, 482 podium lights, disjoint vertical ranges')
 with zipfile.ZipFile(root/'release/DKU-Web-26.zip') as archive:
-    for module,filename in [('surface','elements'),('surface','surface'),('shore','glass')]:
+    for module,filename in [('surface','elements'),('surface','surface'),('shore','glass'),('iris','atrium78')]:
         assert Path('shared/campus',filename+'.glsl').read_bytes() in archive.read('native/'+module+'.mjs')
     for k in ('surface','iris','shore'):
         key='native/'+k+'.mjs'
         assert archive.read(key)==(Path('dku-online')/key).read_bytes()
-    assert 'V72' in archive.read('Start-DKU.txt').decode()
-print('PASS V72 shipping shaders match generated client and shared sources')
+    assert 'V78' in archive.read('Start-DKU.txt').decode()
+print('PASS V78 shipping shaders match generated client and shared sources')
+
+with zipfile.ZipFile(root/'release/DKU-Godot-26-project.zip') as archive:
+    assert Path('shared/campus/atrium78.glsl').read_bytes() in archive.read('atrium78.gdshader')
+    assert b'preload("res://atrium78.gdshader")' in archive.read('iris.gd')
+    assert Path('shared/campus/surface.glsl').read_bytes() in archive.read('surface.gdshader')
+print('PASS matching native pane, roof and paving shaders')

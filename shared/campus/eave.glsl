@@ -23,6 +23,14 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
             c=mix(vec3(.171,.185,.193),vec3(.271,.284,.294),seam);
             c*=.662+.37*lit+.214*valley;
         }
+        // O29. The standing seams face the sky. The shadow is confined
+        // to the rolled lower hem, away from the silver wave above.
+        if(p.y>4.16){
+            float zinc79=smoothstep(-.126,.193,p.y-y);
+            float joint79=abs(fract((p.x+200.09)*3.11)-.5);
+            vec3 silver79=vec3(.554,.576,.584)*(.83+.199*lit+.132*valley);
+            c=mix(c,silver79*(.88+.12*smoothstep(.012,.057,joint79)),cap*zinc79);
+        }
         if(p.y<2.)c=vec3(.258,.296,.304);
     }
     vec3 night=c*vec3(.317,.382,.474)+vec3(.061,.041,.026)*(1.-cap);
@@ -31,7 +39,10 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
     float socket=exp(-1.47*abs(p.y-.73));
     float reveal=1.-smoothstep(.05,.36,abs(p.y-y+.084));
     if(rib)night+=vec3(.72,.441,.19)*(.69+.65*socket+.21*abs(n.z)+.19*reveal);
-    else night+=vec3(1.,.648,.265)*cap*reveal*(.48+.42*abs(n.z));
+    else {
+        float lip79=1.-smoothstep(.031,.152,abs(p.y-y-.021));
+        night+=vec3(1.,.637,.233)*cap*(reveal*.613+lip79*.782);
+    }
     vec3 out33=mix(c,night,cap28.w);
     return out33*(1.-.127*cloud28.x)*(.986+.014*sin(dot(p,vec3(22.37,9.18,18.1))));
 }

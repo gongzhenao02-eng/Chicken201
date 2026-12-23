@@ -12,10 +12,10 @@ STONES=(6.24,-106.08)
 STONE_SCALE=1.66
 SEAT=(10.53,-93.77)
 SIGN=(10.04,-101.65)
-BASIN=(-281.66,-72.25)
-# A 48 cm paving module. The clear path around the short edge connects
-# the west lane with the bridge walk. The north pool starts at X=-274.
-W,D=10.08,5.28
+# Aerial pixels 363..483 of 3779 are west of the open apron by the
+# main pond. Keep the stone toe clear of the existing south arcade.
+BASIN=(-314.,-68.37)
+W,D,LIP=25.44,9.04,.32
 CHAIRS=[(-1.9,-93.72,-.58),(-4.16,-93.74,.69),(-7.4,-93.81,-2.69),(-9.3,-93.76,2.66)]
 REEDS=[(-265.44,-78.46),(-261.89,-78.31),(-235.92,-81.29)]
 
@@ -42,6 +42,14 @@ def surfaces(lawn,street,uv):
     rect(-294.33,-81.612,-288.64,-76.45,255)
     rect(11.99,-90.41,15.4,-85.29)
     rect(-286.5,-79.85,-275.1,-61.55)
+    rect(-334.,-82.35,-297.74,-56.35)
+    rect(-333.1,-73.66,-331.07,-63.51,255)
+    rect(-334.8,-76.21,-327.,-73.82)
+    rect(-297.74,-76.,-274.,-69.46)
+    rect(-285.84,-69.46,-274.,-61.48)
+    for a,b in GARDENS:
+        rect(a,-78.04,b,-76.89,255)
+        rect(a,-82.53,b,-81.48,255)
     rect(127.97,-178.77,131.67,-171.97)
     rect(228.07,-153.81,231.4,-146.15)
     rect(-163.05,-56.83,-153.1,-51.6)
@@ -51,7 +59,7 @@ def walkgrid(mask,x,z):
     # Radius erosion in metres, as used by the stand mask in both clients.
     def solid(cx,cz,rx,rz):
         mask[((abs(x-cx)-rx).clip(0)**2+(abs(z-cz)-rz).clip(0)**2)<.79**2]=0
-    solid(*BASIN,W*.5+.32,D*.5+.31)
+    court_grid(mask,x,z)
     solid(*SEAT,1.94,.38)
     mask[(x>.43)&(x<11.55)&(z>-104.5)&(z<-99.29)]=1
     mask[(abs(x-10.04)<.98)&(abs(z+97.94)<.97)]=1
@@ -93,7 +101,11 @@ def atlas(draw,pt):
     # Put the two landmarks on the same north-up map the player sees.
     x,z=BASIN
     draw.rectangle([pt(x-W/2,z-D/2),pt(x+W/2,z+D/2)],fill='#5c938e',outline='#aa9a75',width=2)
-    for j in range(-3,4):draw.line([pt(x+j-1,z+1.8),pt(x+j+1,z-1.8)],'#cee2d2',1)
+    for j in range(-10,12,3):
+        draw.line([pt(x+j-1.4,z+3.93),pt(x+j+1.4,z-3.93)],'#cee2d2',1)
+    for a,b in GARDENS:
+        draw.line([pt(a,-79.75),pt(b,-79.75)],'#fff6df',5)
+        draw.line([pt(a,-77.48),pt(b,-77.48)],'#55815b',2)
     x,z=STONES
     for u,v,r in ((-3,0,.94),(-1,-.38,1.39),(1.32,.3,1.11),(2.97,-.25,.86)):
         u,v,r=[f*STONE_SCALE/1.177 for f in (u,v,r)]
@@ -101,6 +113,8 @@ def atlas(draw,pt):
     draw.line([pt(SEAT[0]-1.84,SEAT[1]),pt(SEAT[0]+1.84,SEAT[1])],'#9d7557',2)
 
 def bench(s,x,z):
+    from detail79 import bench_top
+    bench_top(s,x,z)
     # 3973. Long slats follow the length of the bench. Three folded
     # stainless shoes leave a shadow gap below both ends of the top.
     for u in (-1.62,0,1.62):
@@ -221,4 +235,95 @@ def mirror(S,put,flat):
             s.reed('9f9f95',(u+i,.045,v),(u+i,.941,v),.031,8)
             s.disk('858781',u+i,.078,v,.073,.021,n=10)
         s.reed('bcc2be',(u-.379,.941,v),(u+.799,.941,v),.034,9)
-    put('fw52Arcade',s,x,-65,24)
+    put('fw52Arcade',s,-282.37,-58.82,24)
+    north_walk(S,put)
+    west_landing(S,put)
+
+
+# Two runs on the far side of the rill, visible behind the stonework in
+# 4147, 4149 and 4150. The portal between them lines up with the path.
+GARDENS=((-328.36,-311.22),(-308.63,-293.02))
+
+def north_walk(S,put):
+    from survey_parts52 import hedge
+    for row,(left,right) in enumerate(GARDENS):
+        s=S()
+        mid=(left+right)*.5
+        length=right-left
+        for side in (-1,1):
+            z=-79.71+side*1.627
+            hedge(s,(left,z+side*.566),(right,z+side*.566),1.016,.862,4149+row+side,low=True)
+            box(s,'b5ab99',mid,.102,z+side*1.086,length,.204,.132)
+            box(s,'e0e1d9',mid,3.584,z,length+.242,.174,.124)
+            box(s,'929b98',mid,3.478,z,length+.211,.033,.107)
+            for i in range(5):
+                x=left+i*length/4
+                box(s,'e3e4dc',x,1.792,z,.162,3.582,.146)
+                box(s,'919798',x,.182,z,.2,.364,.181)
+                if i==0 or i==4:
+                    for d in (-.38,-.19,.19,.38):
+                        box(s,'dedfd6',x+d,1.998,z,.065,3.99,.079)
+            if side<0:
+                for i in range(4):
+                    x=left+(i+.5)*length/4
+                    box(s,'938c80',x,.163,z+.34,4.,.326,.421)
+                    for j in range(6):
+                        box(s,'875338' if j%2 else '794932',x,.385,z+.155+j*.081,4.048,.094,.072)
+        for j in range(25):
+            box(s,'d0d2cb',left+j*length/24,3.68,-79.71,.104 if j%6==0 else .044,.095,3.412)
+        for k in range(3):
+            box(s,'aeb8b1',mid,3.735,-80.53+.82*k,length,.031,.029)
+        put('fw77Gallery'+str(row),s,mid,-79.71,24)
+
+def court_grid(mask,x,z):
+    # Retire the old eroded stamp only, not the adjacent pond or beds.
+    mask[((abs(x+281.66)-5.36).clip(0)**2+(abs(z+72.25)-2.95).clip(0)**2)<.79**2]=1
+    # The two dry flagstone paths flank the basin. Trees previously
+    # scattered here are retired by the same footprint in clearance67.
+    mask[(x>-329.8)&(x<-298.6)&(z>-82.77)&(z< -61.99)]=1
+    mask[(x>-298.6)&(x<-292.2)&(z>-82.77)&(z< -75.21)]=1
+    mask[(x>-334.62)&(x< -326.75)&(abs(z+74.99)<1.13)]=1
+    for q in (-1,1):
+        mask[(x>-334.55)&(x< -328.21)&(abs(z+74.99-q*1.028)<.486)]=0
+    mask[(x>-333.53)&(x<-330.58)&(z> -73.69)&(z< -63.18)]=0
+    cx,cz=BASIN
+    mask[((abs(x-cx)-W/2-.36).clip(0)**2+(abs(z-cz)-D/2-.36).clip(0)**2)<.79**2]=0
+    for left,right in GARDENS:
+        for side in (-1,1):
+            v=-79.71+side*2.17
+            mask[(x>left-.61)&(x<right+.61)&(abs(z-v)<1.16)]=0
+
+
+def west_landing(S,put):
+    # IMG_4150. Return path behind the west coping, with two parallel
+    # rails and a low inclined landing. The dry bypass stays unobstructed.
+    from survey_parts52 import hedge
+    s=S()
+    z=-74.99
+    def height(x):
+        return .021+.182*max(0.,min(1.,(x+334.47)/4.64,(-326.81-x)/1.62))
+    xs=[-334.47+i*.58 for i in range(9)]+[-329.13,-328.43,-327.89,-327.35,-326.81]
+    for i,(x0,x1) in enumerate(zip(xs,xs[1:])):
+        y0,y1=height(x0),height(x1)
+        quad(s,('aba596','b1ab9e','a7a192')[i%3],[(x0,y0,z-1.116),(x0,y0,z+1.116),
+              (x1,y1,z+1.116),(x1,y1,z-1.116)],1.,True)
+        for q in (-1,1):
+            u=z+q*1.116
+            quad(s,'8a8071',[(x0,0,u),(x0,y0,u),(x1,y1,u),(x1,0,u)],1.,True)
+        s.reed('756f64',(x0,y0,z-1.116),(x0,y0,z+1.116),.0046,4)
+    for side in (-1,1):
+        u=z+side*1.028
+        posts=[-334.1,-332.68,-331.255,-329.83,-328.69]
+        for x in posts:
+            y=height(x)
+            s.disk('798181',x,y+.451,u,.022,.902,n=8)
+            s.disk('adb1a9',x,y+.016,u,.065,.035,n=8)
+        for x0,x1 in zip(posts,posts[1:]):
+            s.reed('b0b3ac',(x0,height(x0)+.9,u),(x1,height(x1)+.9,u),.029,8)
+        for x in (posts[0],posts[-1]):
+            s.reed('9da49e',(x,height(x)+.90,u),(x,height(x)+.90,u-side*.134),.023,8)
+    hedge(s,(-331.78,-73.48),(-331.78,-63.74),1.208,.806,4150,low=True)
+    hedge(s,(-332.75,-72.65),(-332.75,-64.16),.624,.626,4130,
+          ('4a3e24','624232','684a35','403325','694d34','825346'),low=True)
+    box(s,'a69880',-331.118,.088,-68.61,.131,.176,9.95)
+    put('fw77WestLanding',s,-331.,-70.,24)

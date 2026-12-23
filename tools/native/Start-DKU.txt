@@ -1,5 +1,21 @@
-DKU Online  ·  校园漫步 76  /  Campus Walk
+DKU Online  ·  校园漫步 79  /  Campus Walk
 独立网页体验  /  Local Web edition
+V79  从图书馆东门顺着菱形石路走到行政楼。沿北环路看书院绿坡短阶和棚前步道。
+     湖心亭北桥外多了一带水草。体育馆喷泉会在夜间低喷，白天可点击水面。
+     Follow the stone walk from the Library to Administration. Look for reeds
+     along the pavilion bridge, then visit the Sports Complex fountain at night.
+
+V78  从创新楼北门外抬头看中庭的屋顶和两层走廊，沿学术楼东池边看弧形檐下的透光板。
+     社区中心连桥南侧可见相对的三角拼石。梁距、板缝和室内进深按照片估算。
+     Look up through the Innovation Building atrium, follow the east pool
+     at AB and approach the Community Center bridge from the south.
+
+V77  会议中心北面的主水岸广场已腾空，沿岸向西走到两排白色廊架之间，可见长形浅池。
+     沿创新楼南侧向西，绕过天文台南面的树林再沿河向北，可走完约 2.22 公里的模型环路。
+     旧版水庭、路树或灯杆占用位置的访客存档会移至附近空地，保留进度、收藏和日程。
+     The west water court sits between the arcades. Follow the drive west of
+     the Innovation Building around the observatory to complete the loop.
+
 V76  整合体验 · 在解压目录运行 node Start-DKU.cjs，打开终端显示的地址。
      进入 AB 可巡视三层。按 U 换装、Y 预览动作、F7 打开人物工具。
      从首页或校园社区进入「社区预览」，选择建筑可回到 3D 地点卡。

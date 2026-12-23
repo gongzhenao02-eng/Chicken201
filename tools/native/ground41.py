@@ -139,6 +139,10 @@ def surfaces41(g,buf,rules):
     import dcourt69
     dcourt69.surfaces(lawn,street,uv)
     ring49.finish_margins(lawn,street,uv,r,rules['iris']['campus'])
+    # 021, 034. Between the two actual aprons the original ground
+    # texture ran continuously across the pedestrian crossing.
+    lawn.rectangle((uv(130.81,48.28),uv(203.49,55.48)),0)
+    street.rectangle((uv(130.81,48.28),uv(203.49,55.48)),0)
     return grass,roads
 
 def substrate(path,g,buf,rules):
@@ -171,7 +175,7 @@ def substrate(path,g,buf,rules):
     fixtures={'fw45Edge':(2.76,.108),
               'fw45End':(.918,.108),'fw45Roots':(.35,.82),'fw45Rock':(.28,.78),'fwFluted':(1.71,1.71),'fwSeatEdge':(2.1,.45),'bench':(1.05,.32),
               'v38Hedge':(1.6,.39),'v38Clipped':(.48,.48),'v40Azalea':(1.28,.48),
-              'fwSedge':(.66,.66),'fw52NorthBasin':(5.39,2.94),'fwCycleRoof':(2.95,1.47),
+              'fwSedge':(.66,.66),'fw52NorthBasin':(north52.W/2+.36,north52.D/2+.36),'fwCycleRoof':(2.95,1.47),
               'fwTerrace':(1.26,.82),'fwPier':(.29,.29),'lantern':(.24,.24),
               'v41Bed':(.85,.86),'fwDirectory':(.52,.23),'fwHydrant':(.22,.22),
               'fwNote':(.17,.12),'v41Skirt':(.86,.86),'fwLime':(.19,.19)}

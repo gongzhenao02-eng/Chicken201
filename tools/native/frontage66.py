@@ -111,45 +111,11 @@ def atrium(S,put):
             w=2.21+q*mid
             curtain(a,q*(5.76+w*.5),.339,w,2,[grade,head],'888c8b')
             a(q*5.81,grade+1.77,.456,.088,3.55,.224,REVEAL)
-        # C09 / C11. A recessed light well behind one transparent pane.
-        # Fit the reveals in the gap before the imported atrium shell.
+        from daylight78 import lightwell
         glass=S()
         levels=(head,5.31,8.62,9.61,12.53,13.49,15.79)
         width=15.956
-        for level,(lo,hi) in enumerate(zip(levels,levels[1:])):
-            # 087 / 5019 / 4979. The top bay opens to a roof light,
-            # not another opaque spandrel. Fit all returns inside the
-            # 0.45 m pocket, behind the separate clear outer plane.
-            roof=level==5
-            lit=level in (1,3,5)
-            a(mid,(lo+hi)/2,-.093,width,hi-lo,.064,'22292b' if not lit else '303839')
-            if lit:
-                opening=width*(.832 if roof else (.691 if level==1 else .773))
-                a(mid,(lo+hi)/2,-.041,opening,hi-lo-(.26 if roof else .65),.033,'cadad6')
-                for j in range(-6,7):
-                    a(mid+j*opening/12,(lo+hi)/2,.016,.051,hi-lo-.21,.061,'293336')
-                for q in (-1,1):
-                    a(mid+q*(opening/2+.246),(lo+hi)/2,.081,.489,hi-lo,.313,'384446')
-                if roof:
-                    # Deep ribs in front of the high light and its two
-                    # narrow cross rails, not painted on the outside lite.
-                    for j in (-2,-1,0,1,2):
-                        a(mid+j*opening/5,(lo+hi)/2,.142,.154,hi-lo,.285,'283333')
-                    for h in (lo+.787,hi-.563):
-                        a(mid,h,.106,opening,.068,.141,'435455')
-                else:
-                    for j in range(-5,6):
-                        a(mid+j*1.016,hi-.383,.176,.103,.195,.419,'323c3e')
-                    a(mid,hi-.172,.089,width,.271,.316,'303b3e')
-                    a(mid,lo+.141,.164,width,.236,.361,'b9c4c2')
-                    a(mid,lo+.298,.184,width,.057,.382,'343f43')
-                    a(mid,lo+.84,.244,width,.037,.039,'506064')
-                    for j in range(-4,5):
-                        a(mid+j*width/10,lo+.566,.236,.027,.514,.031,'576165')
-            else:
-                # Storey stop and its recessed shadow joint.
-                a(mid,hi-.083,.188,width,.079,.217,'454e4e')
-                a(mid,lo+.061,.124,width,.071,.212,'141b1e')
+        lightwell(a,mid,head,width)
         # Dark rubber shoulder behind each anodised cap. Keep a single
         # uninterrupted sheet so reflections do not reset at each bay.
         for j in range(11):

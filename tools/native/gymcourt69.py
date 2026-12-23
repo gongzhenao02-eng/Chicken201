@@ -34,7 +34,7 @@ def pool_plan(doc):
 
 def basin(S,put):
     # 3663/64. Polished charcoal stone, flush drainage band and mitred
-    # corner divides. The outdoor basin is still until the water is tapped.
+    # corner divides. In daylight the jets wait for a tap.
     s=S()
     for q in (-1,1):
         z=POOL_Z+q*POOL_RZ
@@ -56,6 +56,10 @@ def basin(S,put):
             b=Plane(s,*base,-nz/l,nx/l)
             b(l*.5,.242,0.,l,.128,.128,'4a4b4a')
             b(l*.5,.307,0.,l,.006,.117,'777c79')
+    from detail79 import gym_windows
+    sill=S()
+    gym_windows(sill)
+    put('fw79Hall',sill,356.51,-9.19,28)
     put('fw68Basin',s,POOL_X,POOL_Z,28)
 
 
@@ -271,7 +275,7 @@ def seating(S,put):
             box(s,'64686a',x,.092,PROMENADE-.057,(end-start)/n-.008,.188,.124)
             box(s,'898888',x,.193,PROMENADE-.057,(end-start)/n-.008,.014,.124)
     put('fw69BenchKerb',s,301,-5.16,28)
-    hues=('a5714e','b17955','a76b48','b87d53','b6744e','ba845e')
+    hues=('9e684b','ac7852','935b36','b38660','a5613e','b67d59')
     for low in (True,False):
         for g in range(2):
             s=S()
@@ -281,7 +285,7 @@ def seating(S,put):
                 for j in range(n):
                     u=(j+.5)/n
                     x=a+u*(b-a)
-                    w=(b-a)/n-(.006 if low else .009)
+                    w=(b-a)/n-(.009 if low else .014)
                     back=.324*max(0.,1-((u-.52)/.361)**2)**2 if wave else 0.
                     # D and Y coordinates of one laminated timber strip.
                     profile=[(.123,.174),(.121,.371),(.089,.434),(.019,.463),

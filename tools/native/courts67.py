@@ -58,8 +58,8 @@ def lounge(a,name,w):
     rows=round(height/1.1)
     for q in (-1,1):
         u=q*(w/2+.061)
-        a(u,centre,-.868,.46,height,4.176,'99222d')
-        a(u,centre,1.246,.487,height,.135,'b12630')
+        a(u,centre,-.868,.46,height,4.176,'c31830')
+        a(u,centre,1.246,.487,height,.135,'de1a32')
         for j in range(1,rows):
             y=foot+j*height/rows
             a(u+q*.232,y,-.868,.008,.015,4.176,'77232b')
@@ -71,8 +71,15 @@ def lounge(a,name,w):
         a(0,y,.887,span,.066,.029,'859598')
         a(0,y-.049,.89,span,.027,.031,'424a4c')
     for lo,hi in ((foot,sill+.026),(head-.026,roof)):
-        a(0,(lo+hi)/2,.307,w-.27,hi-lo,2.008,'ab252e')
+        a(0,(lo+hi)/2,.307,w-.27,hi-lo,2.008,'d51b30')
         for j in range(-1,2):a(j*pitch,(lo+hi)/2,1.321,.018,hi-lo,.014,'77232b')
+    # O24–25. A folded centre seam and a narrow shadow along the
+    # recessed lights. The lower edge aligns with the real glass sill.
+    for q in (-1,1):
+        a(q*(w/2-.179),centre,1.263,.045,height,.119,'6b1424')
+        a(q*(w/2+.293),centre,1.311,.021,height,.041,'ee3942')
+    for y in (sill+.021,head-.022):
+        a(0,y,1.239,span-.062,.059,.195,'72111f')
     # The angled original roof ends up to 160 mm behind the glazing
     # datum. Lap it with a solid cap, then close the soffit all the way
     # back to the stone wall. The underside stays opaque from below.

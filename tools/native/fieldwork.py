@@ -165,6 +165,8 @@ def bake():
     dcourt69.blocks(mask,x,z)
     import courts67
     courts67.portal_feet(mask,x,z,data['doors'])
+    north52.court_grid(mask,x,z)
+    ring49.clear_lane(mask,x,z,return_only=True)
     path=GEOMETRY/'campus.stand'
     old=data['scenes']['campus']['sha256']
     assert old==hashlib.sha256(path.read_bytes()).hexdigest()

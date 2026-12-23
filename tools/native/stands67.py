@@ -114,6 +114,8 @@ def shelter_glass(S):
 
 def tunnel(S):
     s=S()
+    from detail79 import tunnel_exit
+    tunnel_exit(s)
     box(s,'a39d93',.7,4.086,0,12.05,1.222,10.04)
     box(s,'c0bbb0',-5.349,4.097,0,.389,1.342,10.09)
     box(s,'64635e',-5.202,3.432,0,.755,.075,9.961)

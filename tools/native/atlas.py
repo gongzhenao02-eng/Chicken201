@@ -43,6 +43,14 @@ def plate(pack, rules):
             draw.line((x,y-3,x,y+3),'#edf1d8',2)
     for i in range(4):
         draw.rounded_rectangle((project(273+i*1.8,-222+i*1.8),project(359-i*1.8,-57-i*1.8)),86-i*4,outline='#f5dfb0',width=1)
+    # Same closed centreline as the geometry. Keep the line behind
+    # crowns and roof footprints, with a contrast edge at the park.
+    from ring49 import Drive
+    r=Drive()
+    curve=[project(x,z) for x,z in r.pts[::3]]
+    curve.append(curve[0])
+    draw.line(curve,'#937f63',16,joint='curve')
+    draw.line(curve,'#fff2d0',12,joint='curve')
     for key,trees in rules['iris']['campus'].items():
         if not key.startswith('canopy'):continue
         for x,y,z,size,turn in trees:

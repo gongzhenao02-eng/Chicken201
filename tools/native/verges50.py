@@ -17,6 +17,17 @@ RUNS=(
 OLIVE=('495928','4f622a','657936','6a792f','717f38','606d32')
 PINE=('364e2b','3d5831','4e6737','607637','57703a','6f8138')
 
+# Compensate for the crowns retired at the bend and in the new
+# gallery. Keep the water-loving varieties on the west bank. Leave the
+# two sight lines across the turf and both turn-in tapers unobstructed.
+REPLANTED={
+    0:[(-198.045,188.303),(-229.81,205.103),(-241.088,199.584),
+       (-247.957,209.262),(-260.845,199.934),(-273.944,204.503),
+       (-282.596,187.748),(-293.09,188.518)],
+    1:[(-320.92,64.477),(-322.578,55.886),(-324.897,43.843),
+       (-358.057,-78.881),(-341.041,-38.647),(-367.192,-97.791)],
+    3:[(-215.236,184.456),(-292.211,168.722)]}
+
 def local(r,t,side,d,y):
     return r.pt(t,side*(r.width(t)+d),y)
 
@@ -95,7 +106,7 @@ def install(S,put,flat,data):
     # Pairs of leaflets caught by the gutter. Keep the crossing, centre
     # stripe, numeral stencils and wheel tracks legible.
     rng=random.Random(3799)
-    for idx,(start,end) in enumerate(((172.,270.),(552.,628.),(786.,974.),(1142.,1283.),(1760.,1861.))):
+    for idx,(start,end) in enumerate(((172.,270.),(552.,628.),(786.,974.),(1142.,1283.),(1760.,1861.),(2107.,road.length))):
         s=S()
         for j in range(round((end-start)*.74)):
             t=rng.uniform(start,end)
@@ -107,6 +118,10 @@ def install(S,put,flat,data):
                 s.leaf(rng.choice(('b59047','a78745','706545','9c7a44','9f9859')),p,
                        rng.random()*math.tau,.087+.058*rng.random(),.006,.029,.005)
         put('fw50KerbLeaf'+str(idx),s,*road.frame((start+end)*.5)[:2],52)
+    for species,points in REPLANTED.items():
+        for i,(x,z) in enumerate(points):
+            scale=(1.133,1.216,1.057,1.191)[i%4]
+            flat['canopy'+str(species)].append([x,0,z,scale,round((i*2.217)%math.tau,3)])
     data['site50']['verges']=dict(metres=total,sections=len(RUNS),wash=stems)
 
 def obstacles(mask,x,z):

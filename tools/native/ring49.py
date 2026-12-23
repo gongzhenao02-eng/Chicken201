@@ -9,8 +9,8 @@ from creek45 import world
 
 # Walk north from the wooded bend. Trace the offset service road by the
 # generator court, the north arc, stadium, south gate and IB lay-by.
-# SW ends at the smaller tree-lined connector, not a straight road through
-# the green island by the two domes.
+# The last part is under canopy on the survey. Follow the outside arc
+# of the observatory lawn to the creek bend. Leave the circular walk alone.
 CONTROL=[world(17.067,j)for j in (74,52,0,-50,-85)]+[
     (-330.41,.12),(-332.02,-18.8),(-333.85,-38.95),(-339.76,-55.64),
     (-351.28,-75.87),(-362.68,-98.61),(-365.93,-114.11),(-363.97,-127.82),
@@ -28,6 +28,13 @@ CONTROL=[world(17.067,j)for j in (74,52,0,-50,-85)]+[
     (89.49,158.52),(75.44,161.18),(52.75,175.07),(41.13,177.31),
     (-9.93,177.09),(-43.56,176.17),(-64.35,175.08),(-144.16,175.08),
     (-166.44,175.49),(-182.71,177.99),(-202.4,185.32)]
+# Preserve the original stationing through the stadium and gate. The
+# closing spline shares both its end point and its derivative at the join.
+RETURN=[(-214.23,192.24),(-227.42,199.52),(-239.67,203.62),
+        (-251.92,205.17),(-264.78,203.34),(-275.85,198.69),
+        (-286.23,190.04),(-292.97,179.41),(-295.44,173.88)]
+CONTROL+=RETURN+[CONTROL[0]]
+
 # The northern road actually runs southeast of the outside boundary in
 # the old map. Use one common centre for all LODs and road furnishings.
 def sample():
@@ -35,7 +42,8 @@ def sample():
     vectors=np.diff(p,axis=0)
     length=np.linalg.norm(vectors,axis=1)
     direction=vectors/length[:,None]
-    tangent=np.vstack([direction[0],direction[:-1]+direction[1:],direction[-1]])
+    join=direction[-1]+direction[0]
+    tangent=np.vstack([join,direction[:-1]+direction[1:],join])
     tangent/=np.linalg.norm(tangent,axis=1)[:,None]
     pts=[]
     for i,l in enumerate(length):
@@ -47,6 +55,7 @@ def sample():
     pts=np.array(pts+[p[-1]])
     span=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]
     axis=np.gradient(pts,axis=0)
+    axis[0]=axis[-1]=tangent[0]
     axis/=np.linalg.norm(axis,axis=1)[:,None]
     return span,pts,axis
 
@@ -57,6 +66,16 @@ class Drive:
         self.breakpoints=[self.at(x,z) for x,z in [(-323,36),(-333,-34),(-354,-143),(-326,-152),
                           (356,-233),(384,-196),(382,138),(371,162)]]
         self.widths=[2.86,3.12,3.19,3.43,3.43,3.31,3.35,3.46]
+        self.bay=self.at(-178.4,177.3)
+        self.back=self.at(-202.4,185.32)
+        self.breakpoints.extend([self.bay,self.back,self.at(-235,202),self.length])
+        self.widths.extend([3.46,3.12,2.88,2.86])
+    def layby(self,t):
+        # Three parallel parking bays inside the IB curve. Preserve a
+        # full carriageway beside them. Taper the two ends into the kerb.
+        a=abs(t-self.bay-8.85)
+        return 2.24*max(0.,min(1.,(13.6-a)/4.6))
+
     def at(self,x,z):
         return float(self.span[np.argmin(((self.pts-[x,z])**2).sum(axis=1))])
     def width(self,t):return float(np.interp(t,self.breakpoints,self.widths))
@@ -159,12 +178,18 @@ def road_mesh(S,put,r):
     slows=[r.at(x,z) for x,z in [(-335,-44),(-195,-155),(88,-233),(390,-121),(287,169),(17,177),(-92,175)]]
     roundels=[r.at(*p) for p in [(-328,23),(-91,-156),(390,-93),(324,170),(-10,177)]]
     arrows=[r.at(*p) for p in [(-349,-72),(-77,-157),(329,-233),(390,-163),(230,158),(-119,175)]]
-    start=0.;n=math.ceil(r.length/1.26)
-    distance=r.length/n
+    # Keep V76 material groups and section boundaries through the south
+    # entrance. In tight bends use shorter chords to keep the drains flush.
+    n=math.ceil(r.back/1.26)
+    ticks=np.r_[np.linspace(0.,r.back,n+1),np.linspace(r.back,r.length,
+                 1+math.ceil((r.length-r.back)/.86))[1:]]
+    n=len(ticks)-1
+    start=0.
+    spacing=r.length/round(r.length/6.75)
     for group,i0 in enumerate(range(0,n,138)):
-        s=S();last=min(i0+138,n);end=last*distance
+        s=S();last=min(i0+138,n);end=ticks[last]
         for i in range(i0,last):
-            t=i*distance;T=(i+1)*distance
+            t,T=ticks[i:i+2]
             m=(t+T)*.5;w=r.width(t);W=r.width(T)
             # Continuous compaction bands follow each surveyed normal. Keep
             # them in the base ribbon, never darken the raised vector paint.
@@ -173,12 +198,18 @@ def road_mesh(S,put,r):
                      ROAD,ROAD,'525356',ROAD,'525356',ROAD,'595a5d')
             for a,b,c in zip(bands,bands[1:],colours):
                 ribbon(s,r,c,t,T,a*w,b*w,a*W,b*W,BASE)
-            branch=any(abs(m-x)<h for x,h in cuts)
-            if branch:continue
+            pocket=r.layby(m)
+            if pocket or r.layby(t) or r.layby(T):
+                ribbon(s,r,'626365',t,T,w,w+r.layby(t),W,W+r.layby(T),BASE)
+                ribbon(s,r,PORCELAIN,t,T,w-.087,w-.004,W-.087,W-.004,.075)
+            gap=min(abs(m-x)-h for x,h in cuts)
+            if gap<0:continue
             for sign in (-1,1):
                 if sign==1 and -276.3<r.pt(m,0,0)[0]<-245.7 and r.pt(m,0,0)[2]<-150:continue
+                a=w+(r.layby(t) if sign==1 else 0.)
+                b=W+(r.layby(T) if sign==1 else 0.)
                 def hem(col,inner,outer,y,Y=None,e=0.):
-                    ribbon(s,r,col,t+e,T-e,sign*(w+inner),sign*(w+outer),sign*(W+inner),sign*(W+outer),y,Y)
+                    ribbon(s,r,col,t+e,T-e,sign*(a+inner),sign*(a+outer),sign*(b+inner),sign*(b+outer),y,Y)
                 north=137.<r.frame(m)[0]<269. and r.frame(m)[1]<-232.
                 if north:
                     hem('7f807e',-.372,-.348,.068)
@@ -186,8 +217,21 @@ def road_mesh(S,put,r):
                 else:hem('88877d',-.171,.003,.065)
                 # Drop the upstand across the zebra crossing. Keep the
                 # bevel at both ends, never a kerb through the crossing.
-                if min(abs(m-c) for c in crosses)<1.87:
-                    hem('aaa698',.005,.209,.067)
+                # The last stone before a branch or a dropped crossing
+                # inclines down to the lip instead of exposing a cut end.
+                def rise(station):
+                    clearance=min(min(abs(station-c)-1.86 for c in crosses),
+                                  min(abs(station-c)-h-.61 for c,h in cuts))
+                    return .067+.119*min(1.,max(0.,clearance/1.07))
+                y0,y1=rise(t),rise(T)
+                if min(y0,y1)<.186:
+                    hem('aaa698',.0,.212,.065)
+                    if max(y0,y1)>.067:
+                        for d in (0.,.212):
+                            quad(s,'8b877e',[r.pt(t,sign*(a+d),.058),r.pt(t,sign*(a+d),y0),
+                                r.pt(T,sign*(b+d),y1),r.pt(T,sign*(b+d),.058)],1.,True)
+                        quad(s,CURB,[r.pt(t,sign*a,y0),r.pt(t,sign*(a+.212),y0),
+                             r.pt(T,sign*(b+.212),y1),r.pt(T,sign*b,y1)],1.,True)
                     continue
                 hem('696960',0,.213,.101)
                 hem('8b877e',0,.006,.057,.169)
@@ -196,18 +240,47 @@ def road_mesh(S,put,r):
                 hem('797671',.207,.212,.186,.006)
                 if not north and (755<m<1100 or 1640<m<1753):
                     hem(PORCELAIN,-.341,-.247,INK)
-            if i%16==8:gully(s,r,m,(w-.204)*(-1 if i%32==8 else 1))
-        drain=r.at(221.836,-233.14)
-        if start<=drain<end:
+                # Narrow wet channel between the rolled asphalt lip and the
+                # kerb. A second, darker joint follows the granite haunch.
+                if not north:
+                    hem('474948',-.19,-.162,.069)
+                    hem('666865',-.156,-.025,.068,.071,.006)
+                hem('827e72',.212,.275,.021,.008)
+            if i%16==8 and not pocket and min(abs(m-c) for c in crosses)>2.3:
+                gully(s,r,m,(w-.204)*(-1 if i%32==8 else 1))
+        if start<=r.bay<end:
+            for i in range(4):
+                j=r.bay-.04+i*5.93
+                mark(s,r,PORCELAIN,j,.102,r.width(j)-.061,r.width(j)+2.13,.076)
+        # Flush rectangular inspection covers in the gutter-side wheel
+        # track, as in 3753/3756/3799. Exact intervals are illustrative.
+        for j in (77,242,389,578,757,824,887,937,1023,1176,1336,1456,1539,1854,2009,2142,2200):
+            if not start<=j<end:continue
+            v=(r.width(j)-.781)*(-1 if j%2 else 1)
+            mark(s,r,'363837',j,.679,v-.296,v+.296,.074)
+            mark(s,r,'656760',j,.587,v-.25,v+.25,.077)
+            for m in range(-4,5):
+                mark(s,r,'464945',j+m*.056,.016,v-.205,v+.205,.079)
+            for side in (-1,1):
+                mark(s,r,'2f3230',j,.094,v+side*.211-.014,v+side*.211+.014,.082)
+        # 3757. Dark cast-iron inlets and a broken granite haunch in
+        # the outside gutter. Reuse the local tangent on the full run.
+        for u in (150.85,181.06,221.836,244.12):
+            drain=r.at(u,-233.14)
+            if not start<=drain<end:continue
             v=-r.width(drain)+.188
-            gully(s,r,drain,v)
+            mark(s,r,'292f30',drain,.796,v-.187,v+.201,.082)
+            for k in range(13):
+                mark(s,r,'646561',drain+(k-6)*.06,.032,v-.164,v+.17,.085)
+            for k in (-1,0,1):
+                mark(s,r,'646561',drain,.769,v+k*.17-.012,v+k*.17+.012,.088)
             for sign in (-1,1):
                 mark(s,r,'a3987c',drain+.546*sign,.36,v-.139,v+.142,.071)
                 mark(s,r,'b2ab90',drain+.987*sign,.518,v-.118,v+.144,.071)
-        for i in range(math.ceil(start/6.75),math.ceil(end/6.75)):
-            j=i*6.75
-            if j<3 or j>r.length-3 or any(abs(j-x)<h+1.64 for x,h in cuts):continue
-            if any(abs(j-x)<3.73 for x in crosses):continue
+        for i in range(math.ceil(start/spacing-.5),math.ceil(end/spacing-.5)):
+            j=(i+.5)*spacing
+            if any(abs(j-x)<h+1.64 for x,h in cuts):continue
+            if any(abs(j-x)<3.73 for x in crosses) or any(abs(j-x)<1.8 for x in slows):continue
             # Four panels per dash keep paint centred on the tightest turns.
             for k in range(4):
                 mark(s,r,STRIPE,j+(k-1.5)*.728,.728,-.069,.069)
@@ -227,28 +300,59 @@ def road_mesh(S,put,r):
         x,z,_,_=r.frame((start+end)*.5)
         put('fw49Asphalt%02d'%group,s,x,z,50)
         start=end
-    return dict(metres=round(r.length,2),crossings=len(crosses),speedTables=len(slows),roundels=2*len(roundels))
+    return dict(closed=True,returnMetres=round(r.length-r.back,2),bays=3,metres=round(r.length,2),crossings=len(crosses),speedTables=len(slows),roundels=2*len(roundels))
+
+def standards(road):
+    # Surveyed white standards and narrow hanging banners, grouped by
+    # frontage. Run through final planting/door checks with existing lamps.
+    for side,stations in [(-1,(62,261,343,565,711,1150,1248,1469,1542,1846,1937,2022,2128,2184)),
+                          (1,(106,243,394,593,803,839,1016,1265,1413,1472,1574,1839,1967,2154,2209))]:
+        for t in stations:
+            X,y,Z=road.pt(t,side*(road.width(t)+.96),.0)
+            dx,dz=road.frame(t)[2:]
+            key='fwWhiteLamp' if 790<t<1072 or 1200<t<1450 else 'fw69TrackLamp'
+            yield key,[round(X,3),0,round(Z,3),.984,round(math.atan2(side*dx,side*dz),3)]
+
 
 def install(S,put,flat,data):
-    # The old pass moved stems to arbitrary offsets and placed a lamp every
-    # 27.1 m. Use the survey fittings only. Final paving is checked by
-    # clearance67 after all wings and crossings have been assembled.
     road=Drive()
+    lights=list(standards(road))
+    for key,row in lights:flat[key].append(row)
     summary=road_mesh(S,put,road)
-    summary.update(relocated=0,lamps=0)
+    # Keep the legacy counters for the retired procedural placements.
+    summary.update(relocated=0,lamps=0,vergeLights=len(lights))
     data['ring49']=summary
 
 
-def clear_lane(mask,x,z):
+def clear_lane(mask,x,z,return_only=False):
     # Only the dry inside of each road section. The two verges retain
     # existing objects and the timber creek crossing keeps its own steps.
     r=Drive()
     a=x.ravel();b=z.ravel()
-    for j in range(0,len(r.span),3):
-        X,Z=r.pts[j];radius=r.width(r.span[j])-.47
+    # Match the original erosion away from the revised west return.
+    # A wider pass elsewhere would remove 515 historic verge cells.
+    stride,inset=(2,.115) if return_only else (3,.47)
+    for j in range(0,len(r.span),stride):
+        # Also clear three small leftover footprints on the west approach.
+        if return_only and 182.<r.span[j]<r.bay-6.:continue
+        X,Z=r.pts[j];radius=r.width(r.span[j])-inset
+        if r.layby(r.span[j]):
+            k=r.layby(r.span[j])*.5
+            X,Z=r.pt(r.span[j],k,0.)[::2]
+            radius+=k
         i,k=np.searchsorted(a,[X-radius,X+radius])
         m,n=np.searchsorted(b,[Z-radius,Z+radius])
         mask[m:n,i:k][(x[:,i:k]-X)**2+(z[m:n]-Z)**2<radius**2]=1
+
+    # Use the same roots as the visual pass. These solids lie outside
+    # the carriageway. Do not erase the slender pole bases at a junction.
+    from verges50 import REPLANTED
+    for _,(cx,_,cz,*_) in standards(r):
+        mask[(x-cx)**2+(z-cz)**2<.65**2]=0
+    for points in REPLANTED.values():
+        for cx,cz in points:
+            mask[(x-cx)**2+(z-cz)**2<.827**2]=0
+
 
 def footprints(lawn,street,uv):
     r=Drive()
@@ -311,6 +415,16 @@ def finish_margins(lawn,street,uv,r,trees):
     for start,end,width in ((1070,1091,2.54),(1103,1137,3.02),(1492,1537,2.55)):
         strip(start,end,1,.215,width,False)
         strip(start,end,1,width,4.29,True)
+    # Sweep the SW woodland margins after building plots and masks.
+    strip(r.back,r.length,-1,.25,6.92,True)
+    strip(r.back,r.length,1,.25,3.33,True)
+    strip(0,21,-1,.25,3.75,True)
+    strip(0,21,1,.25,3.33,True)
+    # Dark wooded strip outside the bend up to the existing hedge.
+    # The creek, observatory bank and the crossing remain separate.
+    for pen,val in [(lawn,255),(street,0)]:
+        pen.polygon([uv(x,z)for x,z in [(-291.,210.),(-216.,207.),(-196.,194.),
+                    (-190.,199.),(-203.,218.),(-281.,224.),(-298.,216.)]],val)
     for key,items in trees.items():
         if not key.startswith('canopy'):continue
         for x,_,z,*_ in items:

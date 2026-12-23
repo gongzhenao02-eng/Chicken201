@@ -166,6 +166,8 @@ def public(S,put):
     a(-1.064,1.608,.47,.172,2.935,.822,'1f3371')
     a(-1.328,1.589,1.012,.638,2.963,.044,'2543a3')
     a(-1.638,1.589,.853,.056,2.967,.346,'233b91')
+    from detail79 import jamb
+    jamb(a)
     put('fw63Service',s,27,-178,28)
     s=S()
     from wayfinding67 import junction

@@ -75,6 +75,9 @@ export function terrain(s,{tower,dome,entry}){
     save.x=a;save.y=best;
   }
   function ground(x,z){
+    if(x>=-334.47&&x<=-326.81&&Math.abs(z+74.99)<=1.116){
+      return .021+.182*Math.min(1,(x+334.47)/4.64,(-326.81-x)/1.62);
+    }
     let a=Math.abs(x-tx),c=Math.abs(z-tz);
     if(a<px+.72&&c<pz+.72){
       const i=(px-a)/tower.pitch,j=(pz-c)/tower.pitch;

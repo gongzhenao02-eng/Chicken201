@@ -663,27 +663,9 @@ export async function court(world,data,outdoor){
               gl_Position=projectionMatrix*viewMatrix*p;
             }`,
           fragmentShader:`varying vec3 pos;uniform vec4 sky,haze;
+            // DKU_SHARED_ATRIUM
             void main(){
-              vec3 v=normalize(pos-cameraPosition);
-              vec3 r=vec3(v.xy,-v.z);
-              float mu=clamp(abs(v.z),0.,1.);
-              float night=sky.w;
-              float angle=pow(1.-mu,4.);
-              float elevation=smoothstep(.006,.59,r.y);
-              // Intersect the reflected ray with the *front edge* of
-              // the soffit. Upper panes can see timber instead of sky.
-              float under=${east
-                ?'smoothstep(10.94,11.17,pos.y+2.47*v.y/max(.09,mu))'
-                :'smoothstep(15.69,16.15,pos.y+4.265*v.y/max(.09,mu))'};
-              float cloud=.46+.24*sin(11.*r.x+6.1*r.z+sin(9.*r.y))+.16*sin(25.*r.x+14.*r.y+3.*r.z);
-              vec3 outside=mix(haze.rgb,sky.rgb,elevation);
-              outside=mix(outside,vec3(.81,.86,.895),cloud*.37*(1.-night));
-              outside=mix(vec3(.103,.161,.173)*(1.-.68*night),outside,smoothstep(-.09,.129,r.y));
-              vec3 ceiling=${east?'vec3(.104,.133,.143)':'vec3(.157,.112,.085)'};
-              outside=mix(outside,ceiling*(1.-.66*night),under*.92);
-              float base=${east?'.111':'.155'}+.136*elevation;
-              float reflectance=mix(base*(1.-.65*under),.81,angle);
-              gl_FragColor=vec4(outside*vec3(.885,.954,.975),reflectance*(1.-.51*night));
+              gl_FragColor=atriumPane78(pos,cameraPosition,sky,haze,${east?'true':'false'});
             }`
         });
         pane.forceSinglePass=true;

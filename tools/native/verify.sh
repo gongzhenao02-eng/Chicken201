@@ -69,6 +69,8 @@ engine_test textureless56-godot --path "$root/app" -s textureless56.gd
 grep -q 'PASS Godot V57 procedural materials' "$root/textureless56-godot.log"
 (tmp="$tmp/transitions"; mkdir -p "$tmp"; engine_test transitions --path "$root/app" -s transitions.gd)
 python3 tools/native/package.py
+python3 tests/native/glazing72.py
+python3 tests/native/courts78.py
 python3 tests/living24/check.py 26
 python3 tests/native/landscape.py
 python3 tests/native/landscape57.py
@@ -83,6 +85,9 @@ python3 tests/native/facades46.py
 python3 tests/native/court_check.py
 python3 tests/native/conference_check.py
 python3 tests/native/west_check.py
+python3 tests/native/court_loop77.py
+node tests/native/loop77.cjs
+node tests/native/survey68.cjs
 python3 tests/native/site50_check.py
 python3 tests/native/portal51_check.py
 python3 tests/native/fieldwalk75.py

@@ -1,79 +1,101 @@
-"""IMG_4146 through IMG_4151, north mirror court. Local +Z south."""
+"""West water court, IMG_4146–4151. Local +Z faces the Conference Center."""
 from .form import *
-SITE=(-281.66,-72.25,0,1)
-REF='IMG_4147–4150'
+from north52 import BASIN, W, D, LIP
+SITE=(*BASIN,0,1)
+REF='IMG_4147–4150 / Aerial'
+X,Z=W/2,D/2
+U,V=X-LIP,Z-LIP
+
 def stone(a):
     b=a.b;m=a.m
-    m('花岗岩斜坡托住台面，外圈不再竖直悬空')
-    b('6e705f',0,.189,0,10.03,.377,5.24)
-    for k in pair:
-        for axis in (0,1):
-            w,h=(5.04,2.64) if not axis else (2.64,5.04)
-            def p(f,y,r):return (f*(w+r),y,k*(h+r)) if not axis else (k*(h+r),y,f*(w+r))
-            n=11 if axis==0 else 6
-            for i in range(n):
-                l=2*i/n-1+.0012;r=2*(i+1)/n-1-.0012
-                a.q(('c4b79f','cabfab','b8ae9c','bfb49e')[(i+axis)%4],p(l,.01,.32),p(r,.01,.32),p(r,.397,0),p(l,.397,0))
+    m('花岗岩斜坡托住长池，墙脚向外放坡')
+    b('797261',0,.198,0,W,.39,D)
+    palette=('afa28d','b8ac98','b3a793','b8aa95','ab9f89')
+    def stone_point(axis,side,t,h,ext):
+        x,z=(X+ext)*t,(Z+ext)*side
+        if axis:x,z=(X+ext)*side,(Z+ext)*t
+        return x,h,z
+    for side in pair:
+        for axis,count in enumerate((32,12)):
+            def point(t,h,ext):return stone_point(axis,side,t,h,ext)
+            for i in range(count):
+                lo,hi=2*i/count-1,2*(i+1)/count-1
+                a.q(palette[(3*i+axis)%5],point(lo,.006,.354),point(hi,.006,.354),
+                    point(hi,.418,0),point(lo,.418,0))
     m('池角通长对拼，短向压顶收在长边以内')
-    for k in pair:
-        for i in range(10):b('b5ad9e',1.009*(i-4.5),.431,k*2.535,1.002,.077,.231)
-        for i in range(5):b('aaa396',k*4.926,.431,(i-2)*.966,.228,.077,.956)
+    for side in pair:
+        for i in range(28):
+            b(('a09685','a59a89','aca08c')[i%3],(i-13.5)*W/28,.465,
+              side*(Z-LIP*.5),W/28-.006,.085,LIP+.036)
+        for i in range(10):
+            b('a79a87',side*(X-LIP*.5),.465,(i-4.5)*V/5,LIP+.036,.085,V/5-.006)
     m('斜墙石缝退成暗槽，消除板缝透光')
     for side in pair:
-        for i in range(1,11):
-            u=i/5.5-1
-            a.beam('7f7666',.007,(5.35*u,.018,side*2.95),(5.039*u,.406,side*2.635))
-        for i in range(-2,3):
-            a.beam('7f7666',.007,(side*5.357,.018,2.95*i/3),(side*5.04,.406,2.638*i/3))
+        for axis,count in enumerate((32,12)):
+            for i in range(1,count):
+                t=2*i/count-1
+                a.beam('776d5f',.0054,stone_point(axis,side,t,.012,.354),
+                       stone_point(axis,side,t,.418,.003))
     m('压顶下留水平阴缝和外挑滴水唇')
     for side in pair:
-        b('73685a',0,.396,side*2.641,10.09,.021,.015)
-        b('756c60',side*5.045,.396,0,.014,.021,5.282)
+        b('514d44',0,.415,side*Z,W+.02,.022,.016)
+        b('514d44',side*X,.415,0,.016,.022,D)
     m('暗色砂岩池底压住旧绿地及地坪')
-    b('514f43',0,.363,0,9.72,.079,4.93)
+    b('544f42',0,.36,0,2*U+.06,.061,2*V+.06)
     m('浅池内壁沿水线加深，降低露底的反光')
     for side in pair:
-        b('7c7768',0,.41,side*2.431,9.683,.091,.052)
-        b('736f61',side*4.825,.41,0,.056,.091,4.851)
-    # The installed piece is folded paving. Every flat pair meets along
-    # the diagonal at the water plane. There are no free standing blades.
+        b('716657',0,.42,side*V,2*U,.086,.04)
+        b('655e50',side*U,.42,0,.04,.086,2*V)
+    # IMG_4149: the wet seams run in parallel across each course. If both
+    # axes alternate the neighbouring wet triangles form a dark square.
+    # Tilt each return down to the water, with a shallower fall at the ends.
     m('斜向错行石面，折面从边缘缓落入水')
-    for j in range(5):
-        for i in range(10):
-            x=(i-4.5)*.96;z=(j-2)*.96
-            q=(-1)**(i+j)
-            A0=(x-.476,.462,z-q*.476);B0=(x+.476,.457,z-q*.476)
-            C0=(x+.476,.437,z+q*.476)
-            a.q(('b1aaa1','a69d8e','bdb4a1','aca798')[(i+3*j)%4],A0,B0,C0)
-            for u,v in [(A0,B0),(B0,C0),(C0,A0)]:
-                a.q('756e60',u,v,(v[0],.391,v[2]),(u[0],.391,u[2]))
+    seams=[]
+    for i in range(24):
+        for j in range(8):
+            dx,dz=U/24,V/8
+            x=(2*i-23)*dx;z=(2*j-7)*dz
+            u=dx-.004
+            v=dz-.004
+            fall=min(1.,min(i+.8,23.8-i)/4.)
+            wet=.432-.024*fall+.002*sin(i*1.076+j*.7)
+            col=('aca18e','ae9f8c','b1a591','a99e8c','b4a893')[(3*i+j)%5]
+            A0=(x-u,.456,z+v);B0=(x+u,.491,z+v);C0=(x+u,.448,z-v)
+            a.q(col,A0,B0,C0)
+            a.q('998d7c',(x-u,.447,z+v),(x-u,wet,z-v),(x+u,.438,z-v))
+            a.q('605748',A0,C0,(x+u,.412,z-v),(x-u,.412,z+v))
+            # Short visible nosings hide light leaks between tilted leaves.
+            a.q('756959',A0,B0,(x+u,.427,z+v),(x-u,.427,z+v))
+            a.q('695e50',B0,C0,(x+u,.422,z-v),(x+u,.422,z+v))
+            seams.append((x,z,u,v))
     m('对角线湿边形成连续的折返水纹')
-    for j in range(5):
-        for i in range(10):
-            x=(i-4.5)*.96;z=(j-2)*.96;q=(-1)**(i+j)
-            a.q('938e81',(x-.476,.463,z-q*.476),(x+.476,.438,z+q*.476),(x+.46,.438,z+q*.476),(x-.476,.463,z-q*.46))
+    for x,z,u,v in seams:
+        a.q('796e5d',(x-u,.457,z+v),(x+u,.449,z-v),
+            (x+u,.451,z-.946*v),(x-.946*u,.459,z+v))
     m('西端回水暗槽藏在抬起的石檐内')
-    b('313934',-4.776,.449,0,.061,.034,4.788)
-    for i in range(13):b('827d6d',-4.775,.468,(i-6)*.362,.077,.007,.036)
+    b('313934',-U+.042,.447,0,.081,.037,2*V)
+    for i in range(22):b('827d6d',-U+.042,.468,(i-10.5)*.37,.077,.007,.036)
     m('东端与水庭相接的窄边界石')
-    for j in range(7):
-        b('aea592',5.499,.023,(j-3)*.894,.231,.044,.879)
-        b(G,5.627,.025,(j-3)*.894,.017,.048,.877)
-    m('池前换回通铺灰砖和顺直分界缝')
-    for i in range(14):
-        for j in range(4):
-            b(('b7b2a6','b3afa8','aba99e')[(j+2*i)%3],(i-6.5)*.78,.014,3.341+.704*j,.774,.029,.7)
+    for j in range(10):
+        b('afa58e',X+.479,.042,(j-4.5)*.971,.228,.084,.963)
+    m('池前通铺深灰石砖，两端留窄缝排水')
+    # Leave the existing terrain shader visible instead of stacking a
+    # cream rectangle of boxes over the court.
+    for side in pair:
+        b('514f46',side*(X+.65),.023,0,.095,.029,D+.67)
+        for j in range(45):
+            b('837c6d',side*(X+.65),.039,(j-22)*.214,.1,.01,.029)
     m('底脚用深色刷面花岗石防溅带收住')
     for side in pair:
-        b('948e84',0,.021,side*3.024,10.861,.044,.141)
-        b('8a8478',side*5.421,.022,0,.141,.042,5.991)
+        b('867f74',0,.019,side*(Z+.407),W+.92,.036,.134)
+        b('807667',side*(X+.407),.018,0,.134,.034,D+.68)
 
 def pool(S,put,rows=None):
-    make(S,put,[('fw52NorthBasin','图二 · 几何浅池',SITE,REF,stone,24),
-        ('fw52StillWater','图二 · 几何浅池',SITE,REF,mirror,30)],rows)
+    make(S,put,[('fw52NorthBasin','会议中心西水庭',SITE,REF,stone,24),
+        ('fw52StillWater','会议中心西水庭',SITE,REF,mirror,30)],rows)
 def mirror(a):
     a.m('连续浅水在石面之间露出三角形倒影')
-    tile(a.s,'797967',SITE[0],.433,SITE[1],9.68,4.88)
+    tile(a.s,'736e5a',SITE[0],.433,SITE[1],2*U+.012,2*V+.012)
 
 def gallery(a):
     from trellis69 import RUNS,PITCH,DECK,LEFT,RIGHT

@@ -7,6 +7,8 @@ from study69 import COPPER,OCHRE
 
 
 def cobalt(a):
+    from detail79 import cobalt as hood
+    hood(a)
     # Door and bright jambs are behind the thin folded edge of the hood.
     a(1.103,1.58,.751,.223,2.909,.482,'b2ada4')
     glass(a,'staff',1.965,.285,2.708,2.748,.509)
@@ -28,6 +30,8 @@ def cobalt(a):
 
 
 def utility(a):
+    from detail79 import mechanical
+    mechanical(a)
     # 4014, 4022. From the small door the metal wing runs NORTH,
     # away from the main glass entry. No invented letters on the high band.
     a(3.183,3.496,.444,.074,6.974,.803,'464949')
@@ -117,6 +121,8 @@ def beds(S,put,flat):
     a.line('a1362a',(4.142,.051,3.26),(4.142,.711,3.26),.061,10)
     a.line('943426',(4.142,.711,3.26),(4.349,.711,3.26),.066,10)
     a(4.372,.711,3.26,.059,.169,.156,'a3392d')
+    from detail79 import copper_beds
+    copper_beds(s)
     put('fw69ServiceBeds',s,30,-185,24)
     # The video shows low clumps behind the rail. Maintain all four
     # actual roots, using separate habits for the near and far rows.

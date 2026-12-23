@@ -107,6 +107,8 @@ def waterside(S,put):
     a=Plane(s,x,LOBBY,1,-RIVER)
     from lakeside69 import stone_return
     stone_return(a)
+    from detail79 import dock
+    dock(a)
     curtain(a,0,.44,7.06,6,[3.625,4.02,8.978,9.339,14.48],'42494c')
     a(0,1.892,.362,7.02,3.38,.143,GASKET)
     fronts51.front(a,'lake')

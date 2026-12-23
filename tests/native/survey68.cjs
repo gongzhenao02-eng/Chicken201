@@ -96,7 +96,8 @@ r=Drive()
 print(json.dumps([[round(x,3),round(z,3)] for x,y,z in
     [r.pt(t,0,0) for t in range(0,int(r.length),4)]+[r.pt(r.length,0,0)]]))
 `],{encoding:'utf8'}));
-assert.equal(ring.length,528);
+assert.equal(ring.length,557);
+assert.deepEqual(ring[0],ring.at(-1));
 const roundTrip=pts=>pts.slice(1).concat(pts.slice(0,-1).reverse());
 const trips={
   T1:[[166.11,242.45],[166.11,198.9],[166.11,161],[166.11,125],[179.2799,-7.1712]],
@@ -107,7 +108,7 @@ const trips={
   T6A:[[-230.2,-21.7],[-211.45,-21.7],[-211.45,-24.25],[-204.34,-24.25],[-187.8,-24.25],[-183.09,-22.68],[-158.36,-23.64]],
   T6B:[[-211.45,-81],[-211.45,-57.15],[-211.45,-50.88],[-207.7,-50.88]],
   T7B:[[-147.8,110.84],[-147.8,105.73],[-147.25,92.23],[-147.25,90.8],[-134.16,90.8]],
-  Ring:ring,Link:[ring.at(-1),ring[0]]
+  Ring:ring,Link:[ring.at(-4),ring[0],ring[3]]
 };
 const res={};
 function place([x,z]){[s.x,s.y]=xy(x,z);s.scene='campus';s.lock='';s.last='';s.travel.reset();pilot.cancel()}

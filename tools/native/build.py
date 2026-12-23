@@ -283,6 +283,7 @@ for name,a in rules['assets'].items():
 # Keep these historical coordinates stable when editing current geometry.
 # A journal within a former gap moves only as far as the adjoining lawn.
 rules['adminRecovery75']=[[1355,739,1356,775],[1355,798,1356,831],[1354,832,1356,858]]
+rules['siteRecovery77']=read('tools/native/changes77.json')['closed']
 rules['sourceHash']=hashlib.sha256(json.dumps(rules,sort_keys=True).encode()).hexdigest()
 rules['contentRevision']='campus-26-'+rules['sourceHash'][:16]
 from pond import publish

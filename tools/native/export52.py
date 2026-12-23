@@ -15,13 +15,14 @@ import alignment52
 # Mesh keys are stable in the game, Godot and Blender. Each optional
 # close-up is translated to the origin without changing its scale.
 SETS = {
-    'North': ['NorthBasin','StillWater','Arcade'],
-    'Field': ['Cloud','Note','52Lawn','52Graduate','52Single','52BedE','52BedW'],
-    'Residence': ['C','CLeft','CRight'],
-    'End': ['End','EndBed'],
-    'Arcade': ['Return','Soffit','Lip0','Lip1','Lip2'],
-    'Steps': ['Stairs'],
-    'Recess': ['Shadow','Side']
+    'North': ['fw52NorthBasin','fw52StillWater','fw52Arcade',
+              'fw77Gallery0','fw77Gallery1','fw77WestLanding'],
+    'Field': ['fwCloud','fwNote','fw52Lawn','fw52Graduate','fw52Single','fw52BedE','fw52BedW'],
+    'Residence': ['fw52C','fw52CLeft','fw52CRight'],
+    'End': ['fw52End','fw52EndBed'],
+    'Arcade': ['fw52Return','fw52Soffit','fw52Lip0','fw52Lip1','fw52Lip2'],
+    'Steps': ['fw52Stairs'],
+    'Recess': ['fw52Shadow','fw52Side']
 }
 
 def generate():
@@ -106,8 +107,7 @@ def main():
     export(args.destination/'DKU-V52.glb',layers,meta['fronts'])
     if args.split:
         seen = set()
-        for name,labels in SETS.items():
-            keys = [('fw' if s in ('Cloud','Note') or s.startswith('52') else 'fw52')+s for s in labels]
+        for name,keys in SETS.items():
             assert not seen.intersection(keys)
             seen.update(keys)
             export(args.destination/('DKU-V52-'+name+'.glb'),

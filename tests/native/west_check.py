@@ -37,7 +37,9 @@ for x0,x1 in ((-313.1,-299.93),(-286.76,-277.98)):
         assert clear(x,-59.1) and not clear(x,-60.92) and not clear(x,-57.33)
 assert not any(-153<x<-105 and -24<z<72 for x,_,z,*_ in layout['v38Ground'])
 road=Drive()
-assert 2000<road.length<2200 and abs(road.length-data['ring49']['metres'])<.01
+assert np.allclose(road.pts[0],road.pts[-1]) and np.allclose(road.axis[0],road.axis[-1])
+assert road.width(0)==road.width(road.length) and data['ring49']['closed']
+assert 2220<road.length<2230 and abs(road.length-data['ring49']['metres'])<.01
 samples=np.arange(0.,road.length,.25)
 for j in samples:
     for lateral in (-1.5,0.,1.5):

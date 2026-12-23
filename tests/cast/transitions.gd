@@ -47,10 +47,14 @@ func run():
     print("PASS turns, brake, idle ",seen.keys())
     # The former AB ramp is now a level landing. The accessible approach
     # has moved toward the plaza and runs east-west. Exercise both the
-    # new ramp and its adjacent flight, as well as the old western stairs.
+    # new ramp and its adjacent flight. The former steps at the bridge
+    # are now a level deck. Use the west lobby flight for stair motion.
     assert(absf(cast.ground(-67.25,-29.)-.64)<.001)
+    assert(absf(cast.ground(-212.5,-23.25)-.534)<.001)
     var anchor=s.data.anchor
-    for row in [[-56.67,-29.7,"slope",1,0],[-57.75,-21.4,"stairs",1,0],[-212.5,-23.25,"stairs",0,1]]:
+    for row in [[-56.67,-29.7,"slope",1,0],[-57.75,-21.4,"stairs",1,0],
+            [-212.5,-23.25,"walk",0,1],[-113.5,49.1,"stairs",1,0],
+            [-332.,-74.99,"walk",1,0],[-329.2,-74.99,"walk",1,0]]:
         s.x=anchor[0]+(row[0]-anchor[2])*s.data.meterScale-.05*row[3]
         s.y=anchor[1]+(row[1]-anchor[3])*s.data.meterScale-.05*row[4]
         cast.yaw=atan2(row[3],row[4])
@@ -58,6 +62,7 @@ func run():
         s.step(row[3],row[4],false)
         game.world.draw_world(dt,true)
         var p=cast.people[game.j.avatar].pivot.position
+        assert(Vector2(p.x-row[0],p.z-row[1]).length()<.01)
         assert(cast.playing==row[2] and absf(p.y-cast.ground(p.x,p.z))<.001)
         print("PASS paving edge ",cast.playing," at ",p)
     var door=s.doors["door:conference-center-west-1lva3mb"]

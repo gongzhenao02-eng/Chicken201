@@ -178,6 +178,8 @@ def library(S,put):
             for j in range(10):
                 a((j-4.5)*6.06,8.521,1.591,4.981,.034,.055,'dedacb')
             # The four discontinuous tree beds and seats share one axis.
+        from detail79 import stacks
+        stacks(a,i)
         put('fw67Stacks'+str(i),s,x,z,38)
     s=S()
     # 034. The original limestone fins and the new cap form a continuous

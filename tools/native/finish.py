@@ -196,6 +196,8 @@ def shaders(app,web):
     for key,name in [('grove','lacquer'),('rain','rain')]:
         for target in (app/(name+'.gdshader'),web/'iris.mjs'):
             insert(target,'// DKU_SHARED_'+key.upper(),procedural+shader(key))
+    for target in (app/'atrium78.gdshader',web/'iris.mjs'):
+        insert(target,'// DKU_SHARED_ATRIUM',shader('atrium78'))
     insert(web/'iris.mjs','// DKU_SHARED_PROCEDURAL',procedural+shader('botany57'))
     insert(app/'lacquer.gdshader','// DKU_SHARED_BOTANY',shader('botany57'))
     for key in ('glass','jet','eave'):

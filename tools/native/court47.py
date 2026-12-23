@@ -186,7 +186,12 @@ def pools(s,water,light):
     width=PAD_EDGE-west
     length=PAD_S-PAD_N
     box(s,'313737',cx,.572,cz,width-.03,.092,length-.04)
-    box(s,'c8c5bb',cx,.629,cz,width,.022,length)
+    # 4959. Split the stone edge into courses, leaving a shadow line
+    # above the water. Preserve the .64 deck and its original perimeter.
+    box(s,'e0dcd0',cx-.034,.626,cz,width-.068,.028,length)
+    for j in range(10):
+        box(s,'e8e4d9',PAD_EDGE-.034,.625,PAD_N+(j+.5)*1.182,.068,.03,1.174)
+    box(s,'444541',PAD_EDGE-.008,.61,cz,.013,.006,length)
     for j in range(10):
         z=PAD_N+j*1.182
         if j:tile(s,'89867f',cx,.641,z,width,.012)
@@ -527,6 +532,8 @@ def install(S,objects,add,layout,data):
     sides(S,put,flat)
     data["site50"]["verges"]["wash"]=len(flat["fw50Wash"])
     data["vegetation38"]["crownCounts"]=[len(flat["canopy"+str(i)]) for i in range(7)]
+    from detail79 import littoral
+    littoral(S,put)
     s=S();lobby(s);put('fw47Lobby',s,-67,0,38)
     s=S();spiders(s);put('fw47Clamps',s,-72,8)
     s=S();display(s);put('fw47Board',s,-63,77)

@@ -1,10 +1,12 @@
-# DKU Online · V76 校园整合版
+# DKU Online · V79 校园漫步
 
 **Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V76 整合说明](docs/integration76.md) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
 
 <img width="32%" alt="水岸庭院" src="dku-online/src/native/gallery/02.webp"> <img width="32%" alt="田径场" src="dku-online/src/native/gallery/15.webp"> <img width="32%" alt="木栈道" src="dku-online/src/native/gallery/18.webp">
 
-从南门出发，在校园中与 26 处室外导览 NPC 互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。场景沿用 V75 实拍修订和旧存档恢复。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
+从南门出发，在校园中与 26 处室外导览 NPC 互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。沿校园环路可绕行天文台。[V77 水庭和环路](docs/model-calibration/west-court-77.md)与 [V78 中庭和桥前铺装](docs/model-calibration/courts-78.md)记录了实拍参照、模型估算和复查方法。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
+
+[V79 实拍与模型对照](docs/model-calibration/details-79.md)记录了湖心亭北岸、图书馆至行政楼的铺地、书院、北环路和体育区的变化。文中附有复拍坐标及两端检查方法。
 
 ## 启动校园
 

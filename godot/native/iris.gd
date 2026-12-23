@@ -133,7 +133,12 @@ func init(data,bytes,finishes):
         var foliage=family>0 or stem.begins_with("bed") or stem.begins_with("v38") or stem.begins_with("v40") or stem.begins_with("v41") or stem in ["grass","rushes","shoreIris"]
         var lit=key.ends_with("lantern") or key=="cord"
         mesh.surface_set_material(0,pets.get(key,trees41[family] if foliage else (lights if lit or key=="teaHall" else dye)))
-        if data.relief36.has(key):
+        if key.begins_with("fw67GuardAtrium"):
+            var pane=ShaderMaterial.new()
+            pane.shader=preload("res://atrium78.gdshader")
+            pane.set_shader_parameter("is_community",key=="fw67GuardAtriumCenter")
+            mesh.surface_set_material(0,pane)
+        elif data.relief36.has(key):
             var slot=int(data.relief36[key])
             if not finishes36.has(slot):finishes36[slot]=finishes.material(slot,null,null,[slot,0.,0.,0.,1.,1.,1.])
             mesh.surface_set_material(0,finishes36[slot])

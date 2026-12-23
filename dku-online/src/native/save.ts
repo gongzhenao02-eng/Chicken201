@@ -59,6 +59,16 @@ export function recoverDoors(s,v){
         break;
       }
     }
+    // Only the cells which were open in V76 and closed by the new
+    // court or road fittings. Look for a nearby dry edge before normal validation.
+    if(!s.clear(j.x,j.y,'campus') && (s.data.siteRecovery77??[]).some(
+        ([row,l,r])=>y===row&&l<=x&&x<=r)){
+      nearest:for(let d=1;d<=16;d++){
+        for(const [a,b] of [[x,y-d],[x,y+d],[x-d,y],[x+d,y]]){
+          if(s.clear(a,b,'campus')){j.x=a;j.y=b;break nearest;}
+        }
+      }
+    }
   }
   // Encoded floor coordinates stay inside the existing v2 schema and leave old journals readable.
   if(s.ab)s.ab.migrate(j);

@@ -26,7 +26,13 @@ with zipfile.ZipFile(release/f'DKU-Web-{edition}.zip') as web, zipfile.ZipFile(r
             assert data['assets'][file]['pixels']==size
         source=Path('shared/campus/surface.glsl').read_bytes()
         assert source in app.read('surface.gdshader') and source in web.read('native/surface.mjs')
-        assert len(data['finishes'])==289 and len(data['scenes']['campus']['boxes']['638c89'])==sum(1 for d in data['doors'] if d['active'])
+        # Material indices are shared with the stripped campus model. A count
+        # alone cannot catch an accidental reordering of the surface table.
+        glb=web.read('assets/dku-campus-geometry.glb')
+        materials=json.loads(glb[20:20+struct.unpack_from('<I',glb,12)[0]])['materials']
+        assert len(materials)==290
+        assert [entry[0] for entry in data['finishes']]==[m['name'] for m in materials]
+        assert len(data['scenes']['campus']['boxes']['638c89'])==sum(1 for d in data['doors'] if d['active'])
         assert all(len(item)==8 and -1<=item[1]<=11 for item in data['finishes'])
         assert sum(1 for x in data['finishes'] if x[1]==1 and x[4])==2
         assert 'locator.gdshader' in app.namelist()
@@ -45,7 +51,13 @@ with zipfile.ZipFile(release/f'DKU-Web-{edition}.zip') as web, zipfile.ZipFile(r
         for key,points in room.items():
             assert key in keys
             assert all(len(p)==5 and p[3]>0 and all(map(math.isfinite,p)) for p in points)
-    assert sum(len(v) for k,v in data['iris']['campus'].items() if k.startswith('canopy'))>=2054
+    canopies={k:len(v) for k,v in data['iris']['campus'].items() if k.startswith('canopy')}
+    if edition=='26':
+        counts=data['vegetation38']['crownCounts']
+        assert counts==[922,144,61,311,502,25,18]
+        assert canopies=={'canopy'+str(i):n for i,n in enumerate(counts)}
+    else:
+        assert sum(canopies.values())>=2054
 
     cast,buf=model('people05')
     assert data['assets']['people05.bin']['bytes']<37_309_828

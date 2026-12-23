@@ -91,6 +91,8 @@ def clear(rules,roads):
     from survey68 import local,U,END,RIGHT,COUNT,RUN
     from crossing69 import on_turn
     def reason(x,z,r):
+        if -330.1<x< -292. and -82.88<z< -75.15:return 'north-gallery'
+        if -330.1<x< -298.33 and -75.15<=z< -61.92:return 'water-court'
         if 137<x<159 and -68<z<-57 and on_turn(x,z,r):return 'curve'
         if 25<x<36 and -178<z<-166:
             lateral,depth=local(x,z)
@@ -157,7 +159,12 @@ def clear(rules,roads):
     def ring_hit(x,z,r):
         d=(drive.pts[:,0]-x)**2+(drive.pts[:,1]-z)**2
         i=d.argmin()
-        return d[i]<(widths[i]+r+.106)**2
+        extra=0.
+        if abs(drive.span[i]-drive.bay-8.85)<14.:
+            dx,dz=drive.axis[i]
+            X,Z=drive.pts[i]
+            if (z-Z)*dx-(x-X)*dz>0:extra=drive.layby(drive.span[i])
+        return d[i]<(widths[i]+extra+r+.106)**2
     facade=facade_test(rules['plans'])
     old=set()
     from gymcourt69 import SITES

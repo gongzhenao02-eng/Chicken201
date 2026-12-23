@@ -140,6 +140,8 @@ def covered_stair(S):
     s.reed('495157',(0,roof(-5.91),-5.91),(0,roof(5.91),5.91),.045,6)
     box(s,'992e23',1.245,.067,1.356,.068,.554,.406)
     box(s,'f3ecda',1.208,.482,1.356,.153,.105,.272)
+    from detail79 import stand_entrance
+    stand_entrance(s)
     return s,g
 
 

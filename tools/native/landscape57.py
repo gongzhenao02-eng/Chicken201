@@ -93,6 +93,10 @@ RESIDENCE = [(-213.546-5.781, -122.53+d, 2.41, 7.24) for d in (4.667,9.392)]
 RESIDENCE += [(-191.21+x,-113.,1.5,4.49) for x in (-9.831,-2.891,13.228)]
 
 def contacts(imprint):
+    from north52 import BASIN, W, D, GARDENS
+    for left,right in GARDENS:
+        for side in (-1,1):
+            imprint((left+right)/2,-79.71+side*2.17,(right-left)/2,.55,0,184,.79)
     # Temporary stalls use the same visibility switch as their shadows.
     # There must be no fixed stall silhouettes in the diffuse contact map.
     for x,z,r,h in RESIDENCE:
@@ -100,7 +104,7 @@ def contacts(imprint):
     for z in (-36.96,-42.59):
         imprint(114.15,z,5.24,.41,0.,214,2.33)
     for x,z,rx,rz,h in [
-        (-281.66,-72.25,5.39,2.99,.46),(-186.,-110.1,4.22,1.29,2.47),
+        (*BASIN,W/2+.36,D/2+.36,.51),(-186.,-110.1,4.22,1.29,2.47),
         (-175.42,-117.,4.24,2.18,4.2),(-249.87,-117.,4.24,2.18,4.2),
         (-213.55,-121.9,2.83,.6,3.62),(118.25,-46.61,.67,.37,1.46),
         (-201.72,-122.22,3.21,.73,.71),(-223.47,-121.83,2.9,.56,.87),
