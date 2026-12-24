@@ -10,6 +10,16 @@ if(!Number.isInteger(port)||port<1024||port>65535){
 }
 const root=fs.realpathSync(__dirname);
 const files=new Set(JSON.parse(fs.readFileSync(path.join(root,'campus-files.json'),'utf8')));
+const {pipeline}=require('node:stream');
+// File identity is only a conditional HTTP validator for this loopback server.
+// The offline installer independently checks every resource against SHA-256.
+function validator(stat){
+  return 'W/"dku85-'+[stat.ino,stat.size,stat.mtimeMs,stat.ctimeMs]
+    .map(n=>n.toString(36)).join('-')+'"';
+}
+function matches(value,tag){
+  return value&&value.split(',').some(s=>s.trim()==='*'||s.trim().replace(/^W\//,'')===tag.slice(2));
+}
 const mime={js:'text/javascript',mjs:'text/javascript',html:'text/html',css:'text/css',json:'application/json',
   svg:'image/svg+xml',wav:'audio/wav',glb:'model/gltf-binary',png:'image/png',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',otf:'font/otf',txt:'text/plain'};
 http.createServer((req,res)=>{
@@ -22,21 +32,30 @@ http.createServer((req,res)=>{
   }catch{return fail(400);}
   if(name===''){res.writeHead(302,{Location:'/native/'});res.end();return;}
   if(name.endsWith('/'))name+='index.html';
+  // Static editions have no live event service. The client can stop polling.
+  if(name==='api/hosts'){
+    res.writeHead(204,{'Cache-Control':'no-store','X-DKU-Local':'1'});
+    res.end();return;
+  }
   if(!files.has(name))return fail(404);
   const file=path.resolve(root,name);
   fs.realpath(file,(err,real)=>{
     if(err||real!==file||!file.startsWith(root+path.sep))return fail(404);
     fs.stat(real,(err,stat)=>{
       if(err||!stat.isFile())return fail(404);
-      const gzip=/\.(bin|json|js|mjs|css|html|svg|otf|stand|glb|wav)$/.test(name)&&stat.size>2048&&
-        (req.headers['accept-encoding']||'').split(',').some(s=>/^gzip(?!.*;\s*q=0(?:\.0*)?\s*$)(?:\s*;.*)?$/i.test(s.trim()));
-      res.writeHead(200,{'Content-Type':mime[path.extname(name).slice(1)]||'application/octet-stream',
-        ...(gzip?{'Content-Encoding':'gzip'}:{'Content-Length':stat.size}),'Vary':'Accept-Encoding',
-        'Cache-Control':name.endsWith('/watercourt.png')?'private, max-age=300':'no-cache','X-Content-Type-Options':'nosniff'});
+      const etag=validator(stat);
+      const headers={ETag:etag,'Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'};
+      if(matches(req.headers['if-none-match'],etag)){
+        res.writeHead(304,headers);
+        return res.end();
+      }
+      // Loopback only. Avoid compressing 174 MiB of geometry in the same
+      // CPU budget as the game's shader compilation and model decoding.
+      res.writeHead(200,{...headers,'Content-Type':mime[path.extname(name).slice(1)]||'application/octet-stream',
+        'Content-Length':stat.size});
       if(req.method==='HEAD')return res.end();
-      const input=fs.createReadStream(real);
-      const chain=gzip?[input,require('node:zlib').createGzip({level:3}),res]:[input,res];
-      require('node:stream').pipeline(...chain,err=>{if(err)res.destroy();});
+      const input=fs.createReadStream(real,{highWaterMark:stat.size>=1048576?262144:65536});
+      pipeline(input,res,err=>{if(err)res.destroy();});
     });
   });
 }).once('error',err=>{console.error(err.message);process.exitCode=1;})

@@ -1,9 +1,12 @@
 """Assemble isolated native roots. This builder never opens a user profile."""
+import sys
 import csv, hashlib, json, math, os, shutil, struct, subprocess
 from pathlib import Path
 os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
+# Keep the existing baseline replay independent of the streaming client.
+release87 = '--v87' in sys.argv
 app = root / 'app'
 geo = Path('server/src/main/resources/geometry')
 pack = root / 'public'
@@ -311,6 +314,9 @@ for file in ('fieldbook.gd','journal_data.gd','journal.tres'):
     shutil.copy(Path('godot')/file,app)
 shutil.copytree('godot/native',app,dirs_exist_ok=True)
 shutil.copytree('dku-online/src/native',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts'))
+if release87:
+    shutil.copytree('godot/native87',app,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts'))
 shutil.copytree('dku-online/design',web/'design',dirs_exist_ok=True,ignore=shutil.ignore_patterns('watercourt.png','letters.png'))
 # Keep UI resources separate from the multiplayer simulation revision.
 fonts=Path('shared/typography')
@@ -321,11 +327,14 @@ css=web/'design/language.css'
 css.write_text(css.read_text().replace('url(watercourt.png)','url(../pack/watercourt.png)'))
 css=web/'design/letters.css'
 css.write_text(css.read_text().replace('url(letters.png)','url(../pack/letters.png)'))
-for path in Path('dku-online/src/native').glob('*.ts'):
+scripts = {p.name:p for p in Path('dku-online/src/native').glob('*.ts')}
+if release87:
+    scripts.update({p.name:p for p in Path('dku-online/src/native87').glob('*.ts')})
+for path in scripts.values():
     subprocess.run(['node','--disable-warning=ExperimentalWarning','--input-type=module','-e',
         'import {stripTypeScriptTypes as strip} from "node:module";import fs from "node:fs";fs.writeFileSync(process.argv[2],strip(fs.readFileSync(process.argv[1],"utf8")));',
         path,web/(path.stem+'.mjs')],check=True)
-finish.shaders(app,web)
+finish.shaders(app,web,release87)
 # The additional web geometry must not change the shared world revision.
 subprocess.run([sys.executable,'tools/native/landmarks/build.py'],check=True)
 landmarks=web/'landmarks.mjs'
@@ -333,6 +342,9 @@ source=landmarks.read_text()
 require(source.count('__LANDMARKS_SHA256__')==1,'landmark digest')
 landmarks.write_text(source.replace('__LANDMARKS_SHA256__',sha(web/'pack/landmarks.bin')))
 subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
+if release87:
+    from upgrade87 import upgrade
+    upgrade()
 print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rules['scenes']),'scenes')
 # Only declared public inputs are part of the installation. Offline never
 # intercepts authentication, API responses, profile or community requests.
@@ -371,9 +383,21 @@ inputs += [web/'pack'/n for n in [*rules['assets'],'campus.json']]
 inputs += [web/'design'/p.name for p in Path('dku-online/design').iterdir() if p.suffix in ('.css','.svg','.js')]
 inputs += [web/'design'/name for name in ('CampusUI.otf','OFL.txt')]
 inputs += [geometry_model]+[Path('dku-online/vendor')/n for n in ['three.module.js','three.core.min.js','GLTFLoader.js','BufferGeometryUtils.js','meshopt_decoder.module.js']]
+if release87:
+    inputs.remove(web/'pack/iris.bin')
+    regions=read(web/'pack/iris86.json')
+    inputs.extend(web/'pack'/entry['file'] for entry in regions['chunks'])
+    inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin'])
+    inputs.extend(web/(name+'.mjs') for name in (
+        'blocks85','circuit83','compile86','geometry85','loop83','occlusion86',
+        'regions86','stats85','trim85'))
+    if len(set(inputs)) != len(inputs):
+        raise ValueError('Duplicate public resource')
 files={Path(os.path.relpath(p,web)).as_posix():sha(p) for p in sorted(inputs)}
-worker=Path('tools/native/worker.js').read_text()
-revision=hashlib.sha256((json.dumps(files)+worker).encode()).hexdigest()
+if release87:
+    files=dict(sorted(files.items()))
+worker=Path('tools/native/worker87.js' if release87 else 'tools/native/worker.js').read_text()
+revision=hashlib.sha256((json.dumps(files)+('' if release87 else worker)).encode()).hexdigest()
 (web/'sw.js').write_text(f'const revision="{revision}", files={json.dumps(files)};\n'+worker)
 write(root/'static.json',dict(files=files,bytes=sum(p.stat().st_size for p in inputs),revision=revision))
 for t in rules['tasks']:

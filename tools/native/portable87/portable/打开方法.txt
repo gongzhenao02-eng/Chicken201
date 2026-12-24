@@ -1,0 +1,35 @@
+DKU Online   /   V87 校园环路
+2026.12.24
+V87  室外实拍对照版
+按 M 打开地图，查看室外篮球场、足球场、创新楼、湖心亭和昆杜广场。
+建议切换到秋季和日光，观察球场两侧的红叶与常绿树、中轴草坪的三片草纹和树池。
+南门外的亲水平台为航拍远景。外侧树林、水岸线、场线间距与桌椅尺寸按画面估计。
+V87  Outdoor study. For the closest match, use autumn daylight and look for the two courts, the striped pitch and the main lawn.
+
+
+把整个 ZIP 解压，保留 index.html 和 native 文件夹的相对位置。
+用新版桌面 Chrome 或 Edge 打开根目录的 index.html。不要直接双击压缩包里的文件。
+首次进入可选简体中文，点「游客进入」。首次解码模型需要一些时间。
+
+游玩时按 Shift + P 打开或关闭性能统计，也可在画质选项旁点击「性能统计」。
+首行显示近 4 秒平均帧率和第 95 百分位帧间隔，第二行是 3D 画面分辨率、主画面绘制调用和三角面数量。
+日常用动态画质。持续卡顿时可选低画质，拍照时可以切到高画质。
+如要反馈，建议写下机型、浏览器、画质和所在位置，在环路边走边转向 10 秒后记录数值。
+
+按 M 或点校园地图，可选择顺时针或逆时针步行。按方向键接管移动。
+展开「直达校门、外卖柜和沿途站点」，可直接去 18 个位置。也可搜索「外卖柜」「校车」。
+自动步行先从你所在的位置走到环路，再回到上环路的起点。
+
+这个包可以离线打开，无需 ChatGPT 或本地服务器。请分享完整 ZIP。
+社区是本机示例，进度保存在浏览器里。不同设备和浏览器之间不会同步。
+环路长度、各设施方位和数量为游戏数据。实地通行请看校方当日提示。
+
+DKU Online   /   V87 Campus Loop
+
+Extract the entire archive. Open index.html with a recent desktop Chrome or Edge.
+Press Shift + P during play for frame statistics.
+Enter as a guest and press M. Choose a loop direction or jump to a marked stop.
+The community preview and saved progress are local to the browser.
+
+V87 会按所在区域依次读取模型。首次进入时保留窗口，远距离传送可能显示短暂的加载提示。
+在设置中的画质选项可切换到「手机省电」，或手动选回动态与高画质。Shift + P 显示性能统计。

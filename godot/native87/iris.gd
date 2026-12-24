@@ -1,0 +1,400 @@
+extends Node3D
+# Immutable positions and shared prototypes. Refill only the visible portion
+# of each buffer when changing lens, room or crossing a half-metre cell.
+var groups={}
+var patches={}
+# The same prototype may be used by thousands of visible instances.
+# Keep its writes and visibility in a single typed object, avoiding repeated
+# string dictionary lookups in the innermost loop.
+class Batch:
+    var mm:MultiMesh
+    var node:MultiMeshInstance3D
+    var written:Array=[]
+    var count:int=0
+    func _init(instance:MultiMeshInstance3D):
+        node=instance
+        mm=instance.multimesh
+        written.resize(mm.instance_count)
+var batches:Dictionary={}
+const Visibility=preload("res://visibility82.gd")
+var indices={}
+var active:Array=[]
+var previous:Array=[]
+
+class Patch:
+    var center:Vector3
+    var radius:float
+    var items:Array=[]
+    var extent:AABB
+    var padding:=0.0
+
+# Prepare immutable transforms once. A sphere encloses both the tile's
+# centres and the largest per-object culling margin (including bird flight).
+func prepare(rooms):
+    for scene in rooms:
+        var room={}
+        patches[scene]=room
+        var crowns={}
+        for name41 in rooms[scene]:
+            if name41.begins_with("canopy"):
+                for row in rooms[scene][name41]:crowns[Vector2(row[0],row[2])]=row[3]
+        for kind in rooms[scene]:
+            var grid={}
+            var bound:Vector2=bounds[kind]
+            var shadow=not kind.begins_with("fw") and not kind.begins_with("v41") and kind not in ["teaHall","atriumTrim","shoreIris","seal","cord","grass","bird","butterfly","duck","rushes","petals","ginkgo"] and not kind.begins_with("waterRose")
+            var strip=kind.begins_with("fwPath")
+            var width=2.61 if kind.begins_with("canopy") else (1.62 if kind.begins_with("bed") else 1.06)
+            for p in rooms[scene][kind]:
+                var pos=Vector3(p[0],p[1],p[2])
+                var cell=Vector2i(floori(pos.x/44.),floori(pos.z/44.))
+                if not grid.has(cell):grid[cell]=Patch.new()
+                var patch:Patch=grid[cell]
+                var k:float=p[3]
+                var r=bound.y*(maxf(1.,k) if strip else k)+(16. if kind=="bird" else 1.8)
+                var center=pos+Vector3.UP*bound.x*(1. if strip else k)
+                patch.extent=AABB(center,Vector3.ZERO) if patch.items.is_empty() else patch.extent.expand(center)
+                patch.padding=maxf(patch.padding,r)
+                var scale41=Vector3(k,1.,1.) if strip else Vector3.ONE*k
+                var pose=Transform3D(Basis(Vector3.UP,p[4])*Basis.from_scale(scale41),pos)
+                var shade=null
+                if shadow:
+                    var w=width*k
+                    shade=Transform3D(Basis.from_scale(Vector3(w,1,w*.84)),pos+Vector3(.19*w,.031,.11*w))
+                var cover=k if kind.begins_with("canopy") else 0.
+                if kind=="fwLime" or kind=="fwFineTree" or kind=="fw50Wash":cover=crowns.get(Vector2(p[0],p[2]),0.)
+                patch.items.append([pos,k,r,pose,shade,cover])
+            room[kind]=grid.values()
+            for patch:Patch in room[kind]:
+                patch.center=patch.extent.get_center()
+                patch.radius=patch.extent.size.length()*.5+patch.padding+.002
+
+var bounds={}
+var group_nodes={}
+var dye=ShaderMaterial.new()
+var blades=ShaderMaterial.new()
+var trees41=[]
+var lights=ShaderMaterial.new()
+var drops
+var rain
+var pets={}
+var current_leaves=-1
+const PALETTES=[["ffd5c9","f9ada6","efbec0","fff6e6"],["9db852","e1e99b","b3cf7d","f5edaa"],["f4c339","bf5e28","e49333","f7ca65"],["ffffff","d6ecff","fffafa","f2faff"]]
+const FAUNA={"butterfly":1.,"bird":2.,"duck":3.}
+var mark=[]
+var phase=0.0
+var season=""
+const WIDTHS={"posters":1.05,"vending":.67,"parcel":1.32,"rack":1.18,"bicycle":.8,"bicycleOchre":.8,"pennant":1.64,"lantern":.55,"shelf":1.58,"planter":.53}
+var tints={"neutral":"ffffff","mist":"ddeefa","gold":"ffd29b","night":"8096d0","noon":"fffaed"}
+
+func batch(key,mesh,capacity):
+    var node=MultiMeshInstance3D.new()
+    var mm=MultiMesh.new()
+    mm.transform_format=MultiMesh.TRANSFORM_3D
+    mm.mesh=mesh
+    mm.instance_count=capacity
+    mm.visible_instance_count=0
+    node.multimesh=mm
+    # scan() already compacts visible transforms. Avoid one-frame-old GPU bounds
+    # dropping entire batches when jumping between distant lookout shots.
+    node.custom_aabb=AABB(Vector3(-480,-20,-340),Vector3(960,138,680))
+    if FAUNA.has(key):node.extra_cull_margin=18.
+    add_child(node)
+    node.visible=false
+    group_nodes[key]=node
+    groups[key]=mm
+    batches[key]=Batch.new(node)
+
+func init(data,finishes):
+    # Read renderer-ready immutable ArrayMesh resources. External caches must
+    # not preserve material overrides between two fresh campus scenes.
+    var collection:=ResourceLoader.load("res://pack/iris86.res","Resource",ResourceLoader.CACHE_MODE_IGNORE)
+    var prototypes:Dictionary=collection.get_meta("prototypes",{}) if collection else {}
+    collection=null
+    if prototypes.is_empty():
+        push_error("Invalid native mesh pack. Rebuild with bake_iris86.gd.")
+        return false
+    var capacity={}
+    var total=0
+    for room in data.iris.values():
+        for key in room:
+            capacity[key]=maxi(capacity.get(key,0),room[key].size())
+    for n in capacity.values():total+=n
+    capacity.blossom=capacity.canopy2
+    capacity.bare=capacity.get("canopy1",0)+capacity.get("canopy2",0)+capacity.get("canopy3",0)+capacity.get("canopy4",0)+capacity.get("canopy6",0)
+    dye.shader=preload("res://lacquer.gdshader")
+    blades.shader=dye.shader
+    blades.set_shader_parameter("botanical",true)
+    trees41=[blades]
+    for family in range(1,9):
+        var leaf_mat=blades.duplicate()
+        leaf_mat.set_shader_parameter("family41",float(family))
+        trees41.append(leaf_mat)
+    lights.shader=dye.shader
+    lights.set_shader_parameter("bulb",1.)
+    for key in FAUNA:
+        var mat=ShaderMaterial.new()
+        mat.shader=dye.shader
+        mat.set_shader_parameter("species",FAUNA[key])
+        pets[key]=mat
+    var finishes36={}
+    for key:String in prototypes:
+        var mesh: ArrayMesh=prototypes[key]
+        var stem=key.trim_prefix("far").trim_prefix("sky")
+        var family=8 if key.ends_with("blossom") else 0
+        for prefix in ["canopy","distant","horizon","ridge"]:
+            if key.begins_with(prefix) and key.right(1).is_valid_int():
+                family=int(key.right(1))+1
+                break
+        var foliage=family>0 or stem.begins_with("bed") or stem.begins_with("v38") or stem.begins_with("v40") or stem.begins_with("v41") or stem in ["grass","rushes","shoreIris"]
+        var lit=key.ends_with("lantern") or key=="cord"
+        mesh.surface_set_material(0,pets.get(key,trees41[family] if foliage else (lights if lit or key=="teaHall" else dye)))
+        if key.begins_with("fw67GuardAtrium"):
+            var pane=ShaderMaterial.new()
+            pane.shader=preload("res://atrium78.gdshader")
+            pane.set_shader_parameter("is_community",key=="fw67GuardAtriumCenter")
+            mesh.surface_set_material(0,pane)
+        elif data.relief36.has(key):
+            var slot=int(data.relief36[key])
+            if not finishes36.has(slot):finishes36[slot]=finishes.material(slot,null,null,[slot,0.,0.,0.,1.,1.,1.])
+            mesh.surface_set_material(0,finishes36[slot])
+        var box=mesh.get_aabb()
+        bounds[key]=Vector2(box.get_center().y,box.size.length()*.5)
+        var source_key=key.replace("horizon","canopy").replace("distant","canopy").trim_prefix("far").trim_prefix("sky")
+        if key.begins_with("ridge"):
+            var tail=key.trim_prefix("ridge")
+            source_key=tail if tail in ["bare","blossom"] else "canopy"+tail
+        batch(key,mesh,capacity.get(source_key,1))
+    prototypes.clear()
+    prepare(data.iris)
+    var curtain=QuadMesh.new()
+    curtain.material=ShaderMaterial.new()
+    curtain.material.shader=preload("res://rain.gdshader")
+    rain=MultiMeshInstance3D.new()
+    var shower=MultiMesh.new()
+    shower.transform_format=MultiMesh.TRANSFORM_3D
+    shower.mesh=curtain
+    shower.instance_count=1430
+    shower.visible_instance_count=0
+    for i in 1430:shower.set_instance_transform(i,Transform3D.IDENTITY)
+    rain.multimesh=shower
+    rain.custom_aabb=AABB(Vector3(-500,-10,-500),Vector3(1000,64,1000))
+    rain.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(rain)
+    var plane=PlaneMesh.new()
+    plane.size=Vector2(2,2)
+    var mat=ShaderMaterial.new()
+    mat.shader=preload("res://contact.gdshader")
+    mat.set_shader_parameter("density",.275)
+    plane.material=mat
+    batch("shade",plane,total)
+    var glow=QuadMesh.new()
+    glow.size=Vector2(2,2)
+    glow.material=ShaderMaterial.new()
+    glow.material.shader=preload("res://glow.gdshader")
+    batch("glow",glow,capacity.lantern)
+    var petal=SphereMesh.new()
+    petal.radial_segments=5
+    petal.rings=3
+    var milk=StandardMaterial3D.new()
+    milk.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    milk.vertex_color_use_as_albedo=true
+    petal.material=milk
+    drops=MultiMeshInstance3D.new()
+    var mm=MultiMesh.new()
+    mm.transform_format=MultiMesh.TRANSFORM_3D
+    mm.use_colors=true
+    mm.mesh=petal
+    mm.instance_count=64
+
+    drops.multimesh=mm
+    add_child(drops)
+    return true
+
+func index_room(scene:String):
+    indices[scene]=Visibility.new(patches.get(scene,{}),bounds,groups,WIDTHS)
+    mark.clear()
+
+func put(dst:Batch,at:Transform3D):
+    var i:=dst.count
+    if i==0:active.append(dst)
+    if dst.written[i]!=at:
+        dst.written[i]=at
+        dst.mm.set_instance_transform(i,at)
+    dst.count=i+1
+
+func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet:bool,yaw:float=0.,actor=null,reach:float=0.,air=null,lookout:bool=false):
+    var player:Vector3=aim if actor==null else actor
+    var foliage_index=air.season if air else 0
+    var rainfall=air.sky.y if air else 0.
+    var breeze=air.wind if air else 0.
+    var enable_rain=rainfall>.015 and breeze>.1 and ry<24. and not quiet
+    rain.visible=enable_rain
+    if enable_rain:
+        rain.multimesh.visible_instance_count=roundi(1430*rainfall)
+        rain.multimesh.mesh.material.set_shader_parameter("center28",Vector4(aim.x,aim.y,aim.z,1.))
+    if current_leaves!=foliage_index:
+        current_leaves=foliage_index
+        drops.multimesh.visible_instance_count=[18,9,36,0][current_leaves]
+        for i in 64:drops.multimesh.set_instance_color(i,Color(PALETTES[current_leaves][i%4]))
+    if mode!=season:
+        for mat in pets.values():mat.set_shader_parameter("season",Color(tints[mode]))
+        dye.set_shader_parameter("season",Color(tints[mode]))
+        for mat in trees41:mat.set_shader_parameter("season",Color(tints[mode]))
+        lights.set_shader_parameter("season",Color(tints[mode]))
+        lights.set_shader_parameter("evening",1. if mode=="night" else (.48 if mode=="gold" else .0))
+        season=mode
+    var eco:bool=get_viewport().scaling_3d_scale<.8
+    drops.visible=not quiet and not eco and s.scene=="campus" and ry<35 and rainfall<.2 and current_leaves!=3
+    if not quiet:phase+=minf(dt,.08)
+    if drops.visible:
+        var eye=aim+Vector3(sin(yaw)*cos(angle),sin(angle),cos(yaw)*cos(angle))*reach
+        for i in drops.multimesh.visible_instance_count:
+            var u=phase+i*17.32
+            var size=.024+.032*(i%6)/5
+            var pos=Vector3(aim.x+fmod(i*3.79,19)-9.5+sin(u*.62)*1.5,7-fmod(.68*phase+5.41*i,7),aim.z+fmod(i*6.633,20)-10+cos(.6*u))
+            # Keep near-camera petals from becoming oversized polygons.
+            if reach>0.:size*=smoothstep(1.25,3.82,eye.distance_to(pos))
+            var weight=Vector3(.754,.72,.75) if current_leaves==3 else Vector3(1.56,.469,.84)
+            var basis=Basis.from_euler(Vector3(u*.93,sin(u),u*.83))*Basis.from_scale(weight*size)
+            drops.multimesh.set_instance_transform(i,Transform3D(basis,pos))
+    for mat in trees41:mat.set_shader_parameter("breeze",Vector2(phase,breeze if ry<35 else 0.))
+    var full:bool=s.prefs.get("quality","dynamic")=="high"
+    var key=[full,lookout,s.scene,(aim*2).round(),rx,ry,angle,yaw,(player*2).round(),reach,eco,mode,current_leaves,rainfall>.24]
+    if key==mark:return
+    mark=key
+    previous.clear()
+    var tmp=previous
+    previous=active
+    active=tmp
+    for dst:Batch in previous:dst.count=0
+    var shades:Batch=batches.shade
+    var glows:Batch=batches.glow
+    var sn:=sin(yaw)
+    var cs:=cos(yaw)
+    var a:=sin(angle)
+    var b:=cos(angle)
+    # A long scenic lens can focus on a tower across a flower bed. Keep
+    # the bed's close mesh when the camera itself is still beside it.
+    var lens44:=Vector2(aim.x+sn*reach*b,aim.z+cs*reach*b)
+    if not indices.has(s.scene):
+        index_room(s.scene)
+    var index:Visibility=indices[s.scene]
+    index.select(aim,sn,cs,a,b,reach,rx,ry)
+    var level:int=0 if eco else (2 if full else 1)
+    var aim_xz:=Vector2(aim.x,aim.z)
+    var near_detail:float=16. if eco else (38. if full else 25.)
+    var lamp_on:bool=mode=="gold" or mode=="night"
+    var night:bool=mode=="night"
+    var wet:bool=rainfall>.24
+    var height_limit:float=20. if eco else 40.
+    var near_tree:=200. if eco else (824. if full else 441.)
+    var wide_tree:=ry>(17. if eco else 29.)
+    var horizon:=39. if eco else (82. if full else 63.)
+    var ridge_at:=68. if eco else (144. if full else 105.)
+    for i in index.selected:
+        var patch:Patch=index.patches[i]
+        var offset:=patch.center-aim
+        var radius:=patch.radius
+        var along:=offset.x*sn+offset.z*cs
+        var depth_max:=reach-offset.y*a-along*b
+        if reach and (depth_max< -radius or depth_max>210.+radius):continue
+        var span:=maxf(0.,(depth_max+radius)/reach) if reach else 1.
+        if absf(offset.x*cs-offset.z*sn)>rx*span+radius or absf(offset.y*b-along*a)>ry*span+radius:continue
+        var rule:Visibility.Model=index.models[i]
+        var kind:String=rule.kind
+        var tree:=rule.tree
+        var small:=rule.small
+        var shore:=rule.shore
+        if small and (eco or ry>21) or shore and (ry>44 or current_leaves==3):continue
+        if rule.winter and current_leaves!=3:continue
+        if kind=="ginkgo" and current_leaves!=2 or kind=="petals" and current_leaves!=0:continue
+        if kind=="butterfly" and (night or current_leaves==3 or wet):continue
+        if kind=="bird" and (night or wet):continue
+        var bound:=rule.bound
+        var alternate:bool=rule.alternate
+        var single:bool=not (alternate or tree or small or shore or rule.fine or rule.detail)
+        var threshold:float=rule.limits[level]
+        var depth_only:=rule.depth_only
+        var culled_at_end:=depth_only and rule.fine and not alternate
+        var wide:=not reach and ry>height_limit
+        # The enclosing sphere includes all child origins. A whole patch of
+        # fine trim can be rejected before resolving each window individually.
+        if culled_at_end and (wide or (reach and depth_max>threshold+radius)):continue
+        var primary:Batch=batches[kind]
+        var secondary:Batch=batches[rule.alt] if alternate else primary
+        if small or shore or rule.detail:
+            var max_distance:=64. if shore else (17. if small else near_detail)
+            var centre44:=Vector2(patch.center.x,patch.center.z)
+            var anchor:=Vector2(player.x,player.z) if rule.detail else aim_xz
+            if minf(centre44.distance_squared_to(lens44),centre44.distance_squared_to(anchor))>(max_distance+radius)**2:continue
+        for item:Array in patch.items:
+            var pos:Vector3=item[0]
+            var k:float=item[1]
+            var r:float=item[2]
+            var dx:=pos.x-aim.x
+            var dz:=pos.z-aim.z
+            var depth:=dx*sn+dz*cs
+            var dy:=pos.y+bound.x*k-aim.y
+            var ahead:=reach-dy*a-depth*b
+            if reach and (ahead< -r or ahead>210+r):continue
+            var spread:=maxf(0.,(ahead+r)/reach) if reach else 1.
+            if absf(dx*cs-dz*sn)>rx*spread+r or absf(dy*b-depth*a)>ry*spread+r:continue
+            if depth_only:
+                if alternate or culled_at_end:
+                    var z:=ahead if reach else sqrt(dx*dx+dz*dz)
+                    if wide or z>threshold:
+                        if alternate:put(secondary,item[3])
+                        continue
+                put(primary,item[3])
+                continue
+            var side:=absf((pos.x-player.x)*cs-(pos.z-player.z)*sn)
+            var forward:=(pos.x-player.x)*sn+(pos.z-player.z)*cs
+            # Each tripod and its crown obey the same player occlusion.
+            # In scenic views the raised trees are part of the foreground.
+            var cover:float=item[5]
+            if cover>0. and not (lookout and pos.y>.46) and side<2.46*cover+.48 and forward>0 and forward*a<b*(5.75*cover-player.y)+1.9*cover:continue
+            if rule.width>0. and forward>-.38 and side<rule.width*k+.85 and forward*a<(bound.x+bound.y)*k*b+.5:continue
+            if kind=="cord" and forward>0 and (4.08*k-2.93)*b<forward*a:continue
+            # No LOD or distance rule can change the outcome for these.
+            if single and kind!="lantern":
+                put(primary,item[3])
+                if item[4]!=null:put(shades,item[4])
+                continue
+            var dist2:=side*side+forward*forward
+            if reach and not tree:dist2=minf(dist2,lens44.distance_squared_to(Vector2(pos.x,pos.z)))
+            if rule.detail and dist2>(near_detail+r)*(near_detail+r):continue
+            var far:=ry>(15 if eco else 21) or dist2>(184 if eco else 286)
+            var crown87:=clampf(.35+.565*k,.71,1.) if tree else 1.
+            if tree:far=wide_tree or dist2>near_tree*crown87*crown87
+            if small and far or shore and dist2>4096.:continue
+            if kind=="v38Ground" and dist2>(361 if eco else (1600 if full else 900)):continue
+            var depth_lod:=ahead if reach else sqrt(dx*dx+dz*dz)
+            if rule.screen:
+                far=depth_lod>(48. if eco else 85.) or ry>40.
+            elif rule.skirt and k<.6:
+                far=depth_lod>(6. if eco else 11.)
+            if rule.survey:
+                far=(not reach and ry>height_limit) or depth_lod>threshold
+                if far and not alternate and rule.fine:continue
+            var skyline:=tree and (depth_lod>horizon*crown87 if reach>0 else (not full and (ry>(33 if eco else 52) or depth_lod>(39 if eco else 66))))
+            if shore:far=not full and (ry>14 or depth_lod>(9 if eco else 16))
+            var kind_id:=rule.alt if far and alternate else kind
+            var ridge:=skyline and reach>0. and depth_lod>ridge_at*crown87
+            if skyline:kind_id=rule.distant if ridge else rule.sky
+            if current_leaves==0 and kind=="canopy2":kind_id=("ridgeblossom" if ridge else "skyblossom") if skyline else ("farblossom" if far else "blossom")
+            if current_leaves==3 and rule.bare:kind_id="ridgebare" if ridge else ("farbare" if far else "bare")
+            put(batches[kind_id],item[3])
+            if kind=="lantern" and lamp_on:
+                var bulb:=pos+Vector3(.275*k*sn,3.02*k,.275*k*cs)
+                put(glows,Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-angle).scaled(Vector3.ONE*(1.16*k)),bulb))
+            if item[4]!=null:put(shades,item[4])
+    # Only last frame's active batches can disappear. Unchanged visible
+    # counts do not need another round trip to the renderer.
+    for dst:Batch in previous:
+        if dst.count==0:
+            dst.mm.visible_instance_count=0
+            dst.node.visible=false
+    for dst:Batch in active:
+        if dst.mm.visible_instance_count!=dst.count:
+            dst.mm.visible_instance_count=dst.count
+            dst.node.visible=true

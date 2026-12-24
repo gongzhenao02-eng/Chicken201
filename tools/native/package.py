@@ -1,6 +1,6 @@
 """Make clean candidate distributions, separately from the working defaults."""
 from pathlib import Path
-import json,zipfile,shutil,os,subprocess
+import json,zipfile,shutil,os,subprocess,sys
 os.chdir(Path(__file__).resolve().parents[2])
 r=Path('build/native')
 web=Path('dku-online')
@@ -47,6 +47,29 @@ manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest
 for launcher in ('Start-DKU.cjs','Start-DKU.txt','Open-Campus.cjs','启动DKU校园.cmd'):
     webpaths[Path(launcher)]=Path('tools/native')/launcher
+if '--v87' in sys.argv:
+    if 'pack/iris86.json' not in files or 'pack/loop83.bin' not in files:
+        raise SystemExit('Run python3 tools/native/build.py --v87 before packaging')
+    notes=Path('tools/native/release87')
+    for version in ('performance85','performance86'):
+        key=Path(version)/'README.md'
+        webpaths[key]=notes/key
+    archive('DKU-Web-87.zip',webpaths)
+    if '--web-only' not in sys.argv:
+        app=r/'app87'
+        data=json.loads((app/'pack/campus.json').read_bytes())
+        current=json.loads((web/'native/pack/campus.json').read_bytes())
+        if data['exterior87'] != current['exterior87'] or data['sourceAssets86']['loop83.bin'] != current['assets']['loop83.bin']:
+            raise ValueError('Rebuild the Godot project with native87.py')
+        paths={q.name for d in ('godot/native','godot/native87') for q in Path(d).iterdir() if q.is_file()}
+        paths.update(['fieldbook.gd','journal_data.gd','journal.tres'])
+        entries={Path(name):app/name for name in paths}
+        entries.update({p.relative_to(app):p for p in (app/'pack').iterdir() if p.is_file() and p.suffix in ('.bytes','.scn','.json','.res','.txt','.stand')})
+        for guide in ('EXTERIOR87.md','PERFORMANCE86.md'):
+            entries[Path(guide)]=notes/guide
+        archive('DKU-Godot-87-project.zip',entries)
+    print('V87 packages in',release)
+    raise SystemExit(0)
 archive('DKU-Web-26.zip',webpaths)
 app=r/'app'
 clean=r/'desktop'

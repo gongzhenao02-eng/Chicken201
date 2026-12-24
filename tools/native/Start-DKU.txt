@@ -1,5 +1,26 @@
-DKU Online  ·  校园漫步 82  /  Campus Walk
+DKU Online  ·  校园漫步 87  /  Campus Walk
 独立网页体验  /  Local Web edition
+V87  室外实拍对照版
+按 M 打开地图，查看室外篮球场、足球场、创新楼、湖心亭和昆杜广场。
+建议切换到秋季和日光，观察球场两侧的红叶与常绿树、中轴草坪的三片草纹和树池。
+南门外的亲水平台为航拍远景。外侧树林、水岸线、场线间距与桌椅尺寸按画面估计。
+V87  Outdoor study. For the closest match, use autumn daylight and look for the two courts, the striped pitch and the main lawn.
+
+V86  分区加载与性能版。运行 node Start-DKU.cjs 后打开终端显示的地址。
+     手机新用户默认启用「手机省电」，可在设置中手动切换。Shift + P 查看帧耗时。
+     进入校园后仍会加载远处模型，首次远距离移动可能需要等待。显示离线包已校验后再断网。
+     详细对照和复测命令见 performance86/README.md。
+V85  性能版。运行 node Start-DKU.cjs 后，在浏览器打开终端显示的地址。
+     游玩时按 Shift + P 显示或关闭性能统计。建议常用动态画质。
+     本机启动器已启用条件请求。安装离线包前请保留页面并等待校验完成。
+     详细测试与复现说明见 performance85/README.md。
+     Press Shift + P in game to toggle the live frame statistics.
+V84  环路景观与步道。按 M 进入校园地图，沿西溪木栏步道、北侧宿舍外卖柜、体育馆东侧和南门查看变化。
+     外围天际线、路边植栽和新增休息点为场景设计。启动方法保持不变。
+     Press M to explore the updated campus loop. The outer skyline is scenic.
+V83  校园环路。按 M 进入校园地图，选择顺时针或逆时针走一圈，也可展开直达列表。
+     运行 node Start-DKU.cjs 后进入 /native/ 。本地体验不会上传进度。
+     Press M for the loop walk and gate, pick-up and shuttle stops.
 V82  沿看台、书院、水庭和校园环路散步。九个区域新增 200 处近景细节。
      Explore 200 new details around the stands, residences, courts and loop.
      The campus now indexes scenery in advance to reduce work during turns.

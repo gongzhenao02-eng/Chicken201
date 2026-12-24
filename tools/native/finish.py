@@ -180,7 +180,7 @@ def build(app,pack,rules):
     landings(rules)
     print('Surface profiles',len(recipes),'materials, projected geometry and procedural grain')
 
-def shaders(app,web):
+def shaders(app,web,release87=False):
     # Preserve the original shader bytes across platforms and multiple includes.
     # Our release checks compare shared GLSL directly in both archives.
     def insert(target,tag,source):
@@ -193,12 +193,25 @@ def shaders(app,web):
         return Path('shared/campus',name+'.glsl').read_bytes()
 
     procedural=shader('procedural56')+b'\n'
-    for key,name in [('grove','lacquer'),('rain','rain')]:
-        for target in (app/(name+'.gdshader'),web/'iris.mjs'):
-            insert(target,'// DKU_SHARED_'+key.upper(),procedural+shader(key))
-    for target in (app/'atrium78.gdshader',web/'iris.mjs'):
-        insert(target,'// DKU_SHARED_ATRIUM',shader('atrium78'))
-    insert(web/'iris.mjs','// DKU_SHARED_PROCEDURAL',procedural+shader('botany57'))
+    if release87:
+        for key,name in [('grove','lacquer'),('rain','rain')]:
+            insert(app/(name+'.gdshader'),'// DKU_SHARED_'+key.upper(),procedural+shader('grove87' if key=='grove' else key))
+        # The Web vertex programs do not use the procedural texture helpers.
+        # The grove also reads per-species uniforms and handles two-sided leaf cards.
+        insert(web/'iris.mjs','// DKU_SHARED_GROVE',shader('grove-web86'))
+        insert(web/'iris.mjs','// DKU_SHARED_RAIN',shader('rain'))
+        for target in (app/'atrium78.gdshader',web/'iris.mjs'):
+            insert(target,'// DKU_SHARED_ATRIUM',shader('atrium78'))
+        # Only hash56 and noise56 are used by the leaf fragment shader.
+        noise, _ = procedural.split(b'float fbm56(',1)
+        insert(web/'iris.mjs','// DKU_SHARED_PROCEDURAL',noise+shader('botany57'))
+    else:
+        for key,name in [('grove','lacquer'),('rain','rain')]:
+            for target in (app/(name+'.gdshader'),web/'iris.mjs'):
+                insert(target,'// DKU_SHARED_'+key.upper(),procedural+shader(key))
+        for target in (app/'atrium78.gdshader',web/'iris.mjs'):
+            insert(target,'// DKU_SHARED_ATRIUM',shader('atrium78'))
+        insert(web/'iris.mjs','// DKU_SHARED_PROCEDURAL',procedural+shader('botany57'))
     insert(app/'lacquer.gdshader','// DKU_SHARED_BOTANY',shader('botany57'))
     for key in ('glass','jet','eave'):
         for target in (app/(key+'.gdshader'),web/'shore.mjs'):
@@ -207,14 +220,18 @@ def shaders(app,web):
         insert(target,'// DKU_SHARED_COURT',shader('court47'))
     for target in (app/'horizon.gdshader',web/'view.mjs'):
         insert(target,'// DKU_SHARED_HORIZON',procedural+shader('horizon'))
-    common=procedural+b'\n'.join(shader(name) for name in ('elements','finish36','surface'))
+    common=procedural+b'\n'.join(shader(name) for name in ('elements','finish36','surface87' if release87 else 'surface'))
     assert common.count(b'// End of weather and stride helpers')==1
     landmark=shader('landmarks58')
     insert(web/'landmarks.mjs','// DKU_SHARED_LANDMARKS',landmark)
     weather=common.split(b'// End of weather and stride helpers')[0]
     insert(app/'landmarks58.gdshader','// DKU_SHARED_LANDMARKS',weather+landmark)
     for target in (app/'surface.gdshader',web/'surface.mjs'):
-        insert(target,'// DKU_SHARED_SURFACE',common)
+        body=common
+        if release87 and target.suffix=='.mjs':
+            # The Web close-up uses the scalar noise path for masonry speckles.
+            body=body.replace(b'proceduralTexture56(coord.yx*.422).r',b'fbm56(coord.yx*.422)')
+        insert(target,'// DKU_SHARED_SURFACE',body)
 
 if __name__=='__main__':
     path=Path('build/native')

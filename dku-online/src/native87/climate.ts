@@ -1,0 +1,201 @@
+import {resolveAir} from './elements.mjs';
+const key='dku.pond21.prefs';
+const tr=k=>k==='mobile'?(window.CampusLocale.contentLocale()==='en'?'Mobile saver':window.CampusLocale.script('手机省电')):window.CampusLocale.t('pond.'+k);
+export function defaultQuality(saved,coarse,shortSide,original){
+ if(['dynamic','high','low','mobile'].includes(saved))return saved;
+ return coarse&&shortSide<=820?'mobile':original;
+}
+export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
+ const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar'},layers=new Map();
+ const original=p.quality;
+ let quality;
+ try{
+   const saved=JSON.parse(localStorage.getItem(key)||'{}');
+   quality=saved.quality;
+   for(const k in p)if(typeof saved[k]===typeof p[k])p[k]=saved[k];
+ }catch{}
+ p.quality=defaultQuality(quality,matchMedia('(pointer: coarse)').matches,Math.min(innerWidth,innerHeight),original);
+ if(!['auto','carefree','dream'].includes(p.track))p.track='auto';
+ if(p.rain&&p.weather==='clear')p.weather='drizzle';
+ p.rain=false;
+ if(!['cycle',...Object.keys(d.weather)].includes(p.weather))p.weather='clear';
+ if(!['calendar',...d.seasons].includes(p.season))p.season='calendar';
+ if(!Object.hasOwn(d.modes,p.mode)&&!['auto','legacy'].includes(p.mode))p.mode='legacy';
+ if(!/^[QEGJKL]$/.test(p.bind))p.bind='Q';
+ for(const k of ['music','ui','ambience','steps'])p[k]=Math.min(1,Math.max(0,p[k]));
+ let enabled=false,zone='',last=0;
+ function apply(){
+   for(const k of ['contrast','large','left'])document.documentElement.classList.toggle(k,p[k]);
+   try{localStorage.setItem(key,JSON.stringify(p));}catch{}
+   music.muted=p.mute||document.hidden;
+   music.volume=p.music*(dialog.open?.35:1);
+   if(p.mute||document.hidden)for(const a of layers.values())a.pause();
+ }
+ apply();
+ function play(k,v,loop=false,rate=1){
+   if(!enabled||p.mute||document.hidden||!v)return;
+   if(!layers.has(k))layers.set(k,new Audio('pack/pond-'+k+'.wav'));
+   const a=layers.get(k);a.loop=loop;a.volume=v;a.playbackRate=rate;
+   if(!loop)a.currentTime=0;
+   if(a.paused)a.play().catch(()=>{});
+ }
+ document.addEventListener('visibilitychange',apply);
+ document.addEventListener('click',e=>{if(e.isTrusted){enabled=true;if(e.target.closest('button'))play('key',p.ui);}},true);
+ window.addEventListener('keydown',e=>{if(e.isTrusted)enabled=true;});
+ window.addEventListener('campus-footstep',e=>{
+   play(({water:'wood',grass:'turf',indoor:'hall',pages:'hall',court:'hall'})[zone]||'stone',p.steps,false,e.detail==='R'?1.04:.96);
+ });
+ function tick(){
+   if(performance.now()-last<90||document.hidden)return;last=performance.now();
+   let best=0,place='path';
+   if(s.scene!=='campus'){place=({library:'pages','sports-complex':'court'})[s.scene]||'indoor';best=1;}
+   else for(const [name,id,r] of d.zones){
+     const a=s.data.targets[id],q=Math.min(1,(r-Math.hypot(a.x-s.x,a.y-s.y))/24);
+     if(q>best){place=name;best=q;}
+   }
+   if(s.sight?.bed){place=s.sight.bed;best=place==='path'?0:1;}
+   if(!s.sight&&zone!==place&&p.captions)toast('♫ '+(['pages','court'].includes(place)?window.CampusLocale.t('ui.copy.'+place):tr(place)));
+   zone=place;
+   const duck=dialog.open?.3:1;
+   music.volume=p.music*duck;
+   for(const name of new Set([...layers.keys(),place,'path','rain'])){
+     const a=layers.get(name);if(a&&!a.loop)continue;
+     const weight=name==='rain'?Math.sqrt(s.rainfall||0):name===place&&place!=='path'?best:name==='path'?1-best:0;
+     const target=p.ambience*duck*weight;
+     const vol=(a?.paused?0:a?.volume||0)*.74+target*.26;
+     if(vol<.001){if(a){a.pause();a.volume=0;}}else play(name,vol,true);
+   }
+ }
+ function menu(){
+   function choice(k,selected,act){
+     const b=button((selected?'✓  ':'')+tr(k),()=>{act();apply();show('climate',true);body.querySelector('[data-pref='+k+']')?.focus();});
+     b.setAttribute('aria-pressed',String(selected));b.dataset.pref=k;
+   }
+   function cycle(k,options){
+     const next=()=>{p[k]=options[(options.indexOf(p[k])+1)%options.length];apply();show('climate',true);body.querySelector('[data-pref='+k+']')?.focus();};
+     button(tr(k)+' · '+tr(p[k])+'  ›',next).dataset.pref=k;
+   }
+   const crowdButton=button((p.crowds?'✓  ':'')+window.CampusLocale.t('ui.copy.crowds'),()=>{
+     p.crowds=!p.crowds;apply();show('climate',true);body.querySelector('[data-pref=crowds]')?.focus();
+   });
+   crowdButton.dataset.pref='crowds';crowdButton.setAttribute('aria-pressed',String(p.crowds));
+   cycle('weather',['cycle',...Object.keys(d.weather)]);
+   cycle('season',['calendar',...d.seasons]);
+   for(const k of ['auto',...Object.keys(d.modes)])choice(k,p.mode===k||p.mode==='legacy'&&d.legacy[j.sky]===k,()=>p.mode=k);
+   for(const k of ['mute','captions','left','contrast','large'])choice(k,p[k],()=>p[k]=!p[k]);
+   choice('quiet',j.quiet,()=>j.quiet=!j.quiet);
+   for(const k of ['dynamic','high','low','mobile'])choice(k,p.quality===k,()=>p.quality=k);
+   if(s.meter85){
+     const caption=()=> (s.meter85.enabled?'✓  ':'')+(j.lang==='en'?'Performance stats':'性能统计')+' · Shift + P';
+     const stats=button(caption(),()=>{
+       stats.setAttribute('aria-pressed',String(s.meter85.toggle()));stats.textContent=caption();
+     });
+     stats.dataset.pref='stats85';stats.setAttribute('aria-pressed',String(s.meter85.enabled));
+   }
+   const choice33=['auto','carefree','dream'];
+   const id=choice33.indexOf(p.track);
+   button(tr('music')+' · '+[window.CampusLocale.text('Automatic'),'Carefree','Dream Culture'][id]+'  ›',()=>{
+     p.track=choice33[(id+1)%3];j.music=true;apply();sound();show('climate',true);
+     body.querySelector('[data-pref=track]')?.focus();
+   }).dataset.pref='track';
+   for(const k of ['music','ambience','steps','ui']){
+     const label=document.createElement('label'),input=document.createElement('input');
+     label.textContent=tr(k);input.type='range';input.value=String(Math.round(p[k]*100));
+     input.oninput=()=>{p[k]=Number(input.value)/100;apply();};label.append(input);body.append(label);
+   }
+   button(tr('bind')+' · '+p.bind,()=>{p.bind='QEGJKL'[('QEGJKL'.indexOf(p.bind)+1)%6];apply();show('climate',true);body.querySelector('[data-pref=bind]').focus();}).dataset.pref='bind';
+   button(tr('restore'),()=>{Object.assign(p,d.prefs);apply();sound();show('climate',true);});
+ }
+ return {menu,tick,apply};
+}
+
+// Budget elapsed time, not refreshes. One slow upload or a background tab
+// cannot repeatedly resize the framebuffer. Leave explicit presets untouched.
+export function frameBudget(){
+ // Keep touch and desktop history independent. Leave isolated stalls
+ // alone and wait for sustained headroom before moving back up.
+ const phone=[.55,.63,.71,.78,.90];
+ let tier=3,busy=0,free=0,settle=0;
+ let slow=0,fast=0,hold=0,level=5,blocked=false,ceiling=0;
+ // Only enter the two emergency tiers under sustained load. A long
+ // blocking frame does not by itself trade detail for speed.
+ const scales=[.53,.61,.70,.79,.92,1,1.18];
+ return (dt,quality,active=true)=>{
+   if(quality==='mobile'){
+     slow=fast=hold=ceiling=0;blocked=false;
+     if(!active||dt<=0||dt>2500)busy=free=settle=0;
+     else if(settle>0)settle-=Math.min(100,dt);
+     else{
+       const ms=Math.min(90,dt);
+       busy=dt>36?busy+ms:Math.max(0,busy-ms*2);
+       free=dt<23?free+ms:Math.max(0,free-ms*5);
+       if(busy>=350&&tier>0){tier--;settle=850;busy=free=0;}
+       if(free>=3400&&tier<phone.length-1){tier++;settle=900;busy=free=0;}
+     }
+     return phone[tier];
+   }
+   busy=free=settle=0;
+   if(quality!=='dynamic'||!active||dt<=0||dt>2500){
+     slow=fast=hold=ceiling=0;blocked=false;
+     return quality==='high'?1.5:quality==='low'?.68:scales[level];
+   }
+   const elapsed=Math.min(dt,100);
+   ceiling=Math.max(0,ceiling-elapsed);
+   if(hold>0){hold-=elapsed;return scales[level];}
+   // One shader upload, map open or GC pause is not sustained GPU load.
+   // Wait for a second long frame before reallocating the framebuffer and
+   // switching detail bands. Sustained overload still skips two steps.
+   if(dt>88&&blocked&&level>0){
+     level=Math.max(0,level-2);slow=fast=0;hold=650;ceiling=6500;blocked=false;
+     return scales[level];
+   }
+   blocked=dt>88;
+   slow=dt>(level<=2?33:24)?slow+elapsed:Math.max(0,slow-elapsed*1.4);
+   fast=dt<19?fast+elapsed:Math.max(0,fast-elapsed*6);
+   if(level>0&&slow>=(level<=2?480:240)){level--;slow=fast=0;hold=520;ceiling=5400;blocked=false;}
+   else if(level<scales.length-1&&fast>=3500&&!ceiling){level++;slow=fast=0;hold=450;}
+   return scales[level];
+ };
+}
+
+// Avoid supersampling Retina displays in automatic mode. Explicit presets
+// and the separate high-resolution photo render keep their own budgets.
+export function renderRatio(w:number,h:number,dpr:number,scale:number,quality:string){
+ const auto=quality==='dynamic';
+ const density=Math.max(1,Math.min(2.5,dpr));
+ if(quality==='mobile')return Math.min(Math.min(density,1.55)*scale,Math.sqrt(1100000/Math.max(1,w*h))*scale/.90);
+ // Bound the 3D buffer only. The HUD stays at display resolution.
+ // Preserve the old high preset and the existing normal dynamic tiers.
+ const px=quality==='low'?Math.min(1,density*scale):
+   auto&&density>=2?(scale<.70?Math.max(.75,scale*1.43):Math.max(1,density*Math.min(1,scale*scale))):density*scale;
+ const cap=auto?4096000:quality==='low'?3000000:scale>1.3?8294400:5760000;
+ return Math.min(px,Math.sqrt(cap*Math.min(1,scale*scale)/Math.max(1,w*h)));
+}
+
+export function environment(T,model,s,j){
+ const d=s.data.pond,windows=new Set();
+ const budget=frameBudget();
+ let last=0,clock=0;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ model.updateMatrixWorld(true);
+ model.traverse(o=>{
+   o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;
+   if(o.isMesh)for(const m of [o.material].flat())
+     if(/glass [13]|pavilion glass|window/i.test(m.name)&&m.emissive)windows.add(m);
+ });
+ return (seconds)=>{
+   const now=performance.now(),dt=last?now-last:0;
+   const active=seconds>0&&!document.hidden;
+   last=active?now:0;
+   const p=s.prefs||d.prefs;
+   const scale=budget(dt,p.quality,active);
+   const eco=scale<.8;
+   const mode=s.sight?.light||(p.mode==='legacy'?d.legacy[j.sky]:p.mode==='auto'?d.hours[(new Date().getUTCHours()+8)%24]:p.mode);
+   const still=j.quiet||reduce.matches;
+   if(!still)clock+=Math.min(.08,Math.max(0,seconds));
+   const air=resolveAir(d,p,mode,clock,Date.now()/1000,s.scene!=='campus'||s.closeup,eco,still);
+   if(s.sight?.season>=0)air.season=s.sight.season;
+   s.rainfall=air.sky[1];
+   return {mode,scale,windows,wind:air.wind,air,still};
+ };
+}
