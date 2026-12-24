@@ -1,23 +1,21 @@
 import * as T from 'three';
+import {step88,clipBounds88} from './region-codec88.mjs';
 
 // Fixed survey meshes can span a whole stand, a long bend, or several wings.
 // Only trim complete, invisible runs from the two ends of the original index
 // stream. No sorting, buffer edits or extra uploads on a camera turn.
 // Work with the same Float32 transform as the GPU. Three's drawRange is in
 // indices and does not affect material assignment or the collision grid.
-export const step=3*96;
+export const step=step88;
 function clips(g,m){
-  const ids=g.index.array,p=g.attributes.position.array;
-  const boxes=[],b=new T.Box3(),pt=new T.Vector3();
-  for(let start=0;start<ids.length;start+=step){
-    b.makeEmpty();
-    const end=Math.min(start+step,ids.length);
-    for(let i=start;i<end;i++){
-      const k=3*ids[i];
-      pt.set(p[k],p[k+1],p[k+2]);b.expandByPoint(pt);
-    }
-    boxes.push(b.clone().applyMatrix4(m).expandByScalar(.12));
+  const data=g.userData.clipBounds88||clipBounds88(g.index.array,g.attributes.position.array);
+  const boxes=new Array(data.length/6);
+  for(let i=0;i<data.length;i+=6){
+    const b=new T.Box3();
+    b.min.fromArray(data,i);b.max.fromArray(data,i+3);
+    boxes[i/6]=b.applyMatrix4(m).expandByScalar(.12);
   }
+  delete g.userData.clipBounds88;
   return boxes;
 }
 function eligible(o){

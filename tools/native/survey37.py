@@ -10,6 +10,8 @@ from fieldwork import box,quad,tile,tone,walkgrid,GEOMETRY,ROOT
 
 # A site is identified by the image sequence, not by phone GPS alone. Keep
 # wayfinding independent of the university's permanent building identifiers.
+FACULTY_BAY=(-322.14,-145.25)
+HOOP_PITCH=1.27
 SITES=[
  ('rim-drain',279,-76,'弯道排水沟','Track drain','3562–3575','沿内弯看线性排水沟、白色塔灯和矮篱。','Look for the channel, white mast and clipped hedge.'),
  ('spc-east-turn',382.21,-54.54,'体育馆东转角','Sports east turn','3576–3582','车道边可见斜纹禁停区和灰色缘石。','Look for the hatched apron and granite kerb.'),
@@ -610,9 +612,16 @@ def fixture(S,kind):
         s.reed('d74a32',(-.25,.694,0),(.25,.694,0),.067,8)
         for i in [-1,1]:s.reed('bab09b',(.213*i,.694,0),(.268*i,.694,0),.091,8)
     if kind=='hoop':
-        for i in [-1,1]:s.reed('99a3a3',(.331*i,0,0),(.331*i,.477,0),.032)
+        # The slab runs across the hoop. Adjacent units meet at a narrow
+        # expansion joint; shoes and anchor plates share the same draw call.
+        box(s,'938e81',0,.032,0,1.08,.084,HOOP_PITCH-.018)
+        for i in (-1,1):
+            x=.331*i
+            box(s,'ada897',x,.084,0,.208,.022,.246)
+            s.disk('66706e',x,.102,0,.076,.016,n=8)
+            s.reed('99a3a3',(x,.108,0),(x,.551,0),.032)
         for i in range(10):
-            def point(j):return (.331*cos(j*pi/10),.477+.331*sin(j*pi/10),0)
+            def point(j):return (.331*cos(j*pi/10),.551+.331*sin(j*pi/10),0)
             s.reed('aeb6b3',point(i),point(i+1),.032)
     if kind=='sign':
         for a in [-1,1]:
@@ -1008,7 +1017,11 @@ def install(S,objects,add,layout,data):
     for x,z in [(154,-114),(98,-140.5),(200,-151.2),(-29,-87.2),(218.552,-58.997)]:add('fwDirectory',x,z)
     for x,z in [(266.9,-110),(200.71,-226.854),(107,-141),(-40,-93),(-304.8,-127)]:add('fwHydrant',x,z)
     for x in [186,190,194,198,202]:add('fwPost',x,-119.6)
-    for i in range(13):add('fwHoop',-329.8,-149.+i*1.63,angle=pi/2)
+    # IMG 5107–5118. Fit the hoops along the north facade, east of the
+    # entrance at X=-331.538. The former north–south row crossed the lane,
+    # the through walk, a tree and the building. Spacing is a model estimate.
+    bay_x,bay_z=FACULTY_BAY
+    for i in range(-2,3):add('fwHoop',bay_x+HOOP_PITCH*i,bay_z,angle=pi/2)
     for x,z,a in [(148,-232,0),(-46,-144,pi*.5),(206,-56,0)]:
         add('fwZebra',x,z,angle=a)
     for x,z in [(381,-208),(39,-203),(-51,-108)]:add('fwStud',x,z)
@@ -1027,8 +1040,13 @@ def install(S,objects,add,layout,data):
         verge(x,z,n,0,kind)
     for x,z,n,kind in [(265.7,-171,11,0),(265.7,-132,16,2),(265.7,-94,12,1),
                         (235,-119,9,0),(229,-102,10,1),(135,-202,10,0),
-                        (145,-193,16,3),(153,-115,16,0),(-328.6,-149,11,0),(-185,51,9,3),
-                        (-151,21,7,3),(-151,53,12,3),(-122,25,4,1),(-120,52,9,0)]:
+                        (145,-193,16,3),(153,-115,16,0)]:
+        verge(x,z,n,-pi*.5,kind,.88)
+    # Keep a narrow strip under the windows behind the parking slabs.
+    # Retain the original eleven random draws to avoid reseeding other beds.
+    verge(bay_x-1.72,bay_z+1.05,3,0,0,.8)
+    for _ in range(11-3):rng.random()
+    for x,z,n,kind in [(-185,51,9,3),(-151,21,7,3),(-151,53,12,3),(-122,25,4,1),(-120,52,9,0)]:
         verge(x,z,n,-pi*.5,kind,.88)
     mask=walkgrid(data)
     strips=list(ribbons(mask,data))

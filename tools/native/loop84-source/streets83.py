@@ -4,14 +4,14 @@ import random
 rng=random.Random(20261224)
 ink='333e43'; metal='96a1a3';silver='cbd3d2'; white='f0eee5';gold='d9b54e';coal='414342';red='b63128';blue='196895'
 # Perpendicular foot traffic, including the residence cabinet and the sports tunnel.
-crossings=[77,150,189,242,386,464,552,621,689,774,880.2,985,1081,1219,1290,1359,1410,1440,1595,1690,1767,1795,1916,2040,2148]
+# Centre the north crossings on the glass stair landing and the gate opening.
+crossings=[77,150,189,234,386,464,552,621,689,777,880.2,999.4,1096,1219,1290,1359,1410,1440,1595,1690,1767,1795,1916,2040,2148]
 tables=[55,206,353,584,753,900,1050,1152,1308,1469,1648,1780,1993,2194]
-junctions=[(77,4),(161,5.8),(177,6.8),(239,4),(276,3.2),(402,4),(449,4),(515,4),(637,8),(676,5),(775,4),(879,6.2),(986,3.8),(1100,9),(1143,4),(1285,7),(1302,5),(1357,6),(1425,5),(1597,5),(1697,6),(1767,6),(1811,5),(1887,4),(1984,4),(2052,4),(2147,3.8)]
+junctions=[(77,4),(161,5.8),(177,6.8),(234,4),(276,3.2),(402,4),(449,4),(515,4),(637,8),(676,5),(775,4),(879,6.2),(999.4,3.8),(1100,9),(1143,4),(1285,7),(1302,5),(1357,6),(1425,5),(1597,5),(1697,6),(1767,6),(1811,5),(1887,4),(1984,4),(2052,4),(2147,3.8)]
 def gap(t,extra=0):
  return any(abs(p-t)<r+extra for p,r in junctions) or any(abs(p-t)<1.85+extra for p in crossings)
 def no_paint(t):
  return gap(t,1.)or any(abs(t-m)<.68 for m in tables)
-def edge(t):return ped(t)-spread(t)-.135
 def mid(t):return (edge(t)-3.12)*.5
 def ribbon(t0,t1,l,r,y,c,layer='M'):
  a,h,v=uv(t0);b,h2,w=uv(t1)
@@ -87,16 +87,16 @@ def streetside():
  for i,t in enumerate(np.linspace(8,L-17,86)):
   if gap(t,2)or any(abs(p-t)<9 for p in [155,880,1101,1405,1698,1766,1800]):continue
   for signum in [-1,1]:
-   d=-3.98 if signum<0 else ped(t)+spread(t)+.33
+   d=-3.98 if signum<0 else garden(t)+.33
    f=basis(t,d)
    if signum>0:f=f.sub(turn=pi)
    x,z=np.rint(pixel(f.x,f.z)).astype(int)
    if grid[z,x] and min(np.linalg.norm(fixed-[f.x,f.z],axis=1))>9:
     lamp(f,i%3==0 or 180<t<238);break
- for t in [77,153,242,386,552,621,689,774,880,985,1219,1290,1359,1410,1440,1595,1690,1767,1916,2040]:
+ for t in [77,153,234,386,552,621,689,777,880,999.4,1219,1290,1359,1410,1440,1595,1690,1767,1916,2040]:
   if t not in [150,153,880,1410]:sign(basis(t-2.2,-3.9).sub(turn=pi/2),'walk')
- for t in (689,775,880,1359,1440,1916):
-  for x in (-1.98,1.98):bollard(basis(t,float(ped(t)+spread(t)+.35)),x,0)
+ for t in (689,777,880,1359,1440,1916):
+  for x in (-1.98,1.98):bollard(basis(t,float(garden(t)+.35)),x,0)
  for t in (30,46,63,84,105,126,214,247,271,314,332,362,549,575,697,732,956,975,1018,1142,1161,1180,1201,1238,1260,1472,1514,1550,1832,1869,2112,2180,2210):
   # Short irregular groundcover runs at the outside verge, clear at crossings.
   if gap(t,5):continue

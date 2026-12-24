@@ -24,13 +24,13 @@
  #fieldbook [data-action=news]{top:10px;right:12px}
  #fieldbook [data-action=me]{top:10px;left:10px}
  #fieldbook:lang(en) div button{font-size:clamp(.6rem,2.55vw,.82rem)}
- body:has(#fieldbook:not([hidden])) nav{position:fixed;bottom:78px;left:0;right:0}
- body:has(#fieldbook:not([hidden])) nav :is([data-key="9"],[data-key="81"],[data-key="82"],[data-key="10"]){display:none}
+ body:has(#fieldbook:not([hidden])) > nav{position:fixed;bottom:78px;left:0;right:0}
+ body:has(#fieldbook:not([hidden])) > nav :is([data-key="9"],[data-key="81"],[data-key="82"],[data-key="10"]){display:none}
 }
 @media(max-height:480px){
  #fieldbook div{width:min(330px,50vw)!important;left:auto;right:8px;transform:none}
  #fieldbook div button{height:46px}
  #fieldbook div span{display:none}
- body:has(#fieldbook:not([hidden])) nav{right:50%;bottom:0;gap:2px;padding:5px}
+ body:has(#fieldbook:not([hidden])) > nav{right:50%;bottom:0;gap:2px;padding:5px}
  #fieldbook [data-action=interact]{bottom:74px}
 }

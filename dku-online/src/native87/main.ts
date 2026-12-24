@@ -1,5 +1,7 @@
+import {resourceHub} from './resource-hub91.mjs';
+import {campusHud} from './hud90.mjs';
 import {frameMeter} from './stats85.mjs';
-import {circuit,paintCircuit} from './circuit83.mjs';
+import {circuit,paintCircuit,loopVicinity} from './circuit83.mjs';
 import {createWorldDirector,npcWords} from './npc-director/world-runtime.mjs';
 import {worldNpcUi} from './npc-director/world-ui.mjs';
 import {art,prepareOffline} from './public-assets.mjs';
@@ -11,7 +13,7 @@ import {atelier,postcard} from './atelier.mjs';
 import {travelDeck} from './deck.mjs';
 import {JUMP,DASH} from './travel.mjs';
 import {controls} from './orbit.mjs';
-import {climate} from './climate.mjs';
+import {climate,lightMode} from './climate.mjs';
 import {pond} from './pond.mjs';
 import {router} from './route.mjs';
 import {Lap,bestTime,timeLabel} from './lap.mjs';
@@ -94,6 +96,7 @@ async function start(){
   document.title=L.t('ui.title');
   const data=await (await read('campus.json')).json();
   const loop=data.loop83;
+  const onLoop=loopVicinity(loop,data.meterScale);
   for(const q of loop.sites){
     for(const field of ['title','body']){
       const key='target.place:'+q.id+'.'+field;
@@ -291,7 +294,7 @@ async function start(){
     const key=L.state.lang+Number(s.stroll);
     if(shownPace!==key){
       shownPace=key;
-      pace.textContent=j.lang==='zh'?L.script(s.stroll?'步行':'滑板'):L.text(s.stroll?'Walk':'Board');
+      overlay.setPace(j.lang==='zh'?L.script(s.stroll?'步行':'滑板'):L.text(s.stroll?'Walk':'Board'),s.stroll);
       pace.title=tr(s.stroll?'commute':'stroll')+' · F';
       pace.setAttribute('aria-label',pace.title);
       pace.setAttribute('aria-pressed',String(!s.stroll));
@@ -460,11 +463,11 @@ async function start(){
     const task=currentTask(),done=task?taskDone(task):0;
     const meters=trip?Math.ceil(trip.cost/data.meterScale):0;
     const modes={neutral:['花庭日光','Garden daylight'],mist:['雾色清晨','Misty morning'],gold:['金色傍晚','Golden hour'],night:['星灯夜游','Lantern night'],noon:['晴朗正午','Bright noon']};
-    const mode=(modes[s.prefs.mode]||modes.neutral)[j.lang==='zh'?0:1];
-    const place=s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?say('花庭中轴','Garden axis'):(data.targets[s.last]?title(s.last):tr('indoor'));
+    const mode=(modes[lightMode(s,j)]||modes.neutral)[j.lang==='zh'?0:1];
+    const place=s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?(onLoop(s.x,s.y)?say('校园环路','Campus Loop'):say('花庭中轴','Garden axis')):(data.targets[s.last]?title(s.last):tr('indoor'));
     const next=task?.steps.find(([key])=>!j.progress.includes(task.id+'/'+key));
     const note=s.ab?.active()&&!near&&!trip?say('M 楼层图  ·  V 视角  ·  H 隐藏界面','M Map · V Camera · H Hide UI'):trip?title(j.marker)+' · '+meters+' m':near?s.prefs.bind+' · '+title(near):next?.[j.lang==='zh'?1:2]||tr('done');
-    const signature=[L.state.lang,s.prefs.mode,place,note,task?.id,done,feed?1:0].join('|');
+    const signature=[L.state.lang,mode,place,note,task?.id,done,feed?1:0].join('|');
     if(signature===metaKey)return;
     metaKey=signature;
     sceneKicker.textContent=(feed?(j.lang==='zh'?L.script('校园在线'):L.text('CAMPUS LIVE')):(j.lang==='zh'?L.script('离线探索'):L.text('SOLO EXPLORATION')))+'  ·  '+L.text(mode);
@@ -562,6 +565,8 @@ async function start(){
     if(j.marker)line(F(trip?'route':'none')+' · '+F('unknown')+(trip?.via?' · '+F('via')+' '+title(trip.via):''));
     if(j.marker)button(tr('remove'),()=>mark(''));
   }
+  // Both indexes are immutable for the lifetime of a campus revision.
+  let directoryIndex:any[];
   function list(filter:(t:any)=>boolean,includeHistory=false){
     const input=document.createElement('input');input.placeholder=tr('search');input.ariaLabel=input.placeholder;input.maxLength=120;body.append(input);
     input.className='finder';input.autocomplete='off';
@@ -577,20 +582,49 @@ async function start(){
       row.dir='ltr';
       return row;
     }
+    // recover() restores the stored query and dispatches input synchronously.
+    // Reuse its first window instead of building and then removing the full list.
+    let saved=snapshot.get(page)?.fields.find(field=>field.input.classList.contains('finder'));
+    const drawHub=page==='resources'?hub.directory(input,saved?.input,()=>update()):null;
+    let pending=0,composing=false;
     function update(more=false){
-      return L.withEdition(L.contentLocale(),()=>renderResults(more));
+      if(pending)cancelAnimationFrame(pending);
+      pending=0;
+      const restored=saved?.value===input.value?Number(saved.input.dataset.visible)||0:0;
+      saved=null;
+      return L.withEdition(L.contentLocale(),()=>renderResults(more||restored>2,restored));
     }
-    function renderResults(more:boolean){
+    function appendRows(rows:any[],draw:(item:any)=>void,restored:number){
+      // Keep the existing directory intact. Only large catalogs need paging.
+      const batch=rows.length>(page==='resources'?128:384)?48:rows.length;
+      let cursor=0;
+      function append(count:number){
+        const stop=Math.min(rows.length,cursor+count);
+        while(cursor<stop)draw(rows[cursor++]);
+        input.dataset.visible=String(cursor);
+        if(cursor===rows.length)return;
+        const next=button(say('加载更多','Load more')+' · '+(rows.length-cursor),()=>{
+          const anchor=next.previousElementSibling;
+          next.remove();
+          L.withEdition(L.contentLocale(),()=>append(batch));
+          (anchor?.nextElementSibling as HTMLElement)?.focus({preventScroll:true});
+        });
+      }
+      append(Math.max(batch,restored));
+    }
+    function renderResults(more:boolean,restored:number){
       while(input.nextSibling)input.nextSibling.remove();
+      delete input.dataset.visible;
       const q=input.value.trim();
+      if(drawHub&&!drawHub(q))return;
       if(!q&&global&&history.length){
         for(const old of history)button('↺ '+old,()=>{input.value=old;update();});
         button(F('clear'),()=>{history=[];try{localStorage.removeItem(key);}catch{}update();});
       }
       if(!q&&page==='boot')return;
       if(!q){
-        for(const t of targets)if((includeHistory||!t.retired&&t.duty!=='ambient')&&filter(t))
-          directoryRow(title(t.id),()=>show(t.id),t.id);
+        const rows=targets.filter(t=>(includeHistory||!t.retired&&t.duty!=='ambient')&&filter(t));
+        appendRows(rows,t=>directoryRow(title(t.id),()=>show(t.id),t.id),restored);
         return;
       }
       const code=global&&q.toUpperCase().match(/^([A-Z]{2,4})[ -]*([0-9]{3,4})$/);
@@ -605,7 +639,9 @@ async function start(){
         cardButton(hint,title(room),()=>show(room)).dataset.semantic=room;
         return;
       }
-      const results=find([...data.finder,...data.footways],q).filter(r=>global||r.id!=='events'&&filter(data.targets[r.id]));
+      directoryIndex??=data.finder.concat(data.footways);
+      let results=find(directoryIndex,q);
+      if(!global)results=results.filter(r=>r.id!=='events'&&filter(data.targets[r.id]));
       if(L.state.lang==='zh-Hant'&&/[一-鿿]/.test(q)){
         const known=new Set(results.map(r=>r.id));
         const exact=new Set<string>();
@@ -617,12 +653,17 @@ async function start(){
         }
         results.sort((a,b)=>Number(exact.has(b.id))-Number(exact.has(a.id)));
       }
-      if(global&&feed)for(const e of feed.events){
-        if(fold(e.title+' '+e.organizer).includes(fold(q)))results.unshift({id:'events',event:e,reason:'event'});
+      if(global&&feed){
+        const query=fold(q),events=[];
+        for(let i=feed.events.length-1;i>=0;i--){
+          const e=feed.events[i];
+          if(fold(e.title+' '+e.organizer).includes(query))events.push({id:'events',event:e,reason:'event'});
+        }
+        if(events.length)results=events.concat(results);
       }
-      if(!results.length){line(tr('empty'));return;}
+      if(!results.length){if(!body.querySelector('.rh-suggestion'))line(tr('empty'));return;}
       if(!feed)line(F('offline'));
-      for(const row of results.slice(0,more?undefined:2)){
+      appendRows(more?results:results.slice(0,2),row=>{
         const {id,reason,event}=row,t=data.targets[id];
         const label=event?event.title+' · '+event.organizer:id==='events'?L.t('talk.today'):title(id);
         const status=event?L.t('talk.online'):id==='events'?tr('events'):t.kind==='GATE'?F('door'):t.directory?L.t('target.point:clubs.title'):F('catalog');
@@ -633,10 +674,22 @@ async function start(){
         if(event)b.dir='auto';
         const note=document.createElement('small');note.textContent=F(row.photo?'photo':reason)+'   ·   '+status;b.append(note);
         if(reason==='fuzzy')b.title=F('fuzzy')+' '+label;
-      }
+      },restored);
       if(!more&&results.length>2)button(F('all')+'  '+(results.length-2),()=>update(true));
     }
-    input.oninput=()=>update();update();
+    function schedule(){
+      if(!pending)pending=requestAnimationFrame(()=>{
+        pending=0;
+        if(input.isConnected&&!composing)update();
+      });
+    }
+    input.addEventListener('compositionstart',()=>{composing=true;});
+    input.addEventListener('compositionend',()=>{composing=false;schedule();});
+    input.oninput=event=>{
+      if(composing||(event as InputEvent).isComposing)return;
+      if(event.isTrusted)schedule();else update();
+    };
+    if(!saved)update();
   }
   let feed=null,feedTime=0,waiting=false,localFeed=false;
   function hosts(){
@@ -779,12 +832,13 @@ async function start(){
         button(local(['辅助步行 · ','Auto walk · '])+destination+'   '+Math.ceil(plan.cost/data.meterScale)+' m',()=>walk(t.id),true).dataset.semantic='pilot';
       }
     }
+    const bookmark=()=>{
+      if(j.saved.includes(t.id))j.saved=j.saved.filter(id=>id!==t.id);else j.saved.push(t.id);
+      progress(data,j,'bookmarks');save();show(t.id,true);
+    };
+    hub.at(t);
     if(t.guide){
-      const g=t.guide;
-      line(L.script(g.purpose[j.lang==='en'?1:0]));
-      g.steps[j.lang==='en'?1:0].forEach((step,i)=>line((i+1)+' · '+L.script(step)));
-      line(L.t('life.sourceDate')+' '+g.checked+' · '+L.t('life.'+g.status)+' · '+new URL(g.url).hostname);
-      line(L.t('life.unknown'));
+      hub.detail(t,bookmark,mark);
       if(feed)button(L.t('life.visit'),()=>window.open('/#services/'+t.id,'_blank','noopener,noreferrer'));
     }
     if(t.directory&&feed)button(L.t('life.link'),()=>window.open('/#place/'+t.id,'_blank','noopener,noreferrer'));
@@ -826,7 +880,7 @@ async function start(){
       }));
       return;
     }
-    if(t.anchor){line(F('route')+' · '+title(t.anchor));button(F('walk'),()=>mark(t.id));}
+    if(t.anchor&&!t.guide){line(F('route')+' · '+title(t.anchor));button(F('walk'),()=>mark(t.id));}
     if(t.directory){
       if(!repaint)progress(data,j,'talk:'+t.id);
       const seal=document.createElement('span');seal.textContent=t.profile.label.slice(0,3).toUpperCase();seal.className='directorySeal';body.append(seal);
@@ -841,13 +895,10 @@ async function start(){
     if(!t.guide&&Object.hasOwn(data.words,description))line(L.t(description));
     if(t.kind==='GATE'){line(L.t(t.retired?'door.retired':'door.game'));if(t.hint&&!t.retired)line(L.t(t.hint));}
     const url=t.resource?.url||t.source_url;
-    if(url?.startsWith('https://'))button(t.id.startsWith('study:')||t.id==='resource:room-booking'?L.t('ui.action.booking'):tr('visit'),()=>external(url));
+    if(!t.guide&&url?.startsWith('https://'))button(t.id.startsWith('study:')||t.id==='resource:room-booking'?L.t('ui.action.booking'):tr('visit'),()=>external(url));
     if(t.resource?.email)line(t.resource.email);
     if('x'in t&&!t.retired)button(tr('set'),()=>mark(t.id));
-    button(tr(j.saved.includes(t.id)?'unstar':'star'),()=>{
-      if(j.saved.includes(t.id))j.saved=j.saved.filter(id=>id!==t.id);else j.saved.push(t.id);
-      progress(data,j,'bookmarks');save();show(t.id,true);
-    });
+    if(!t.guide)button(tr(j.saved.includes(t.id)?'unstar':'star'),bookmark);
     if(t.id==='point:south-gate-space')menu('space','forum');
     if(t.kind==='CLUB')menu('clubs');
     if(t.id==='place:soccer-field')menu('track');
@@ -996,7 +1047,7 @@ async function start(){
     return box;
   }
   function labelFor(key:string){
-    const labels={album:say('四季图集','Seasonal gallery'),boot:say('校园概览','Overview'),today:say('今日校园','Today'),map:say('校园地图','Campus map'),
+    const labels={more:say('更多','More'),album:say('四季图集','Seasonal gallery'),boot:say('校园概览','Overview'),today:say('今日校园','Today'),map:say('校园地图','Campus map'),
       community:say('校园社区','Community'),journal:say('我的手记','Journal'),resources:say('校园资源','Resources'),
       settings:say('通用设置','General'),climate:L.t('pond.scene'),studio:say('照相馆','Photo studio'),
       mine:L.t('mine.title'),help:say('操作指南','Controls'),pond:L.t('pond.play')};
@@ -1210,6 +1261,13 @@ async function start(){
     else switch(k){
       case 'npc-settings':npcUi?.settings(body);break;
       case 'mine':account.render();break;
+      case 'more':{
+        const visitor=group(say('校园漫游','Explore'));
+        for(const name of ['boot','lookouts','moments','album','studio'])item(visitor,name);
+        const controls=group(say('个人与设置','Personal & settings'));
+        for(const name of ['choose','climate','settings','language','help'])item(controls,name);
+        break;
+      }
       case 'climate':preferences();break;
       case 'pond':link.menu();break;
       case 'boot':campusHome();break;
@@ -1237,7 +1295,9 @@ async function start(){
       }
       case 'moments':walks();break;
       case 'saved':list(t=>j.saved.includes(t.id),true);break;
-      case 'resources':if(feed)button(L.t('life.visit'),()=>window.open('/#services','_blank','noopener,noreferrer'));menu('study','clubs');list(t=>['RESOURCE','PLACE'].includes(t.kind));break;
+      case 'resources':
+        if(feed)button(L.t('life.visit'),()=>window.open('/#services','_blank','noopener,noreferrer'));
+        list(t=>['RESOURCE','PLACE'].includes(t.kind));break;
       case 'study':list(t=>t.id.startsWith('study:'));break;
       case 'clubs':
         if(!link.active()){
@@ -1416,6 +1476,8 @@ async function start(){
   window.addEventListener('pagehide',e=>{save();if(!e.persisted)camera?.dispose();});
   steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
     (k,x,y)=>camera.zoom(k,x,y),()=>camera?.center());
+  const hub=resourceHub({body,data,j,say,title,show,player:()=>s,openExternal:external});
+  const overlay=campusHud({field,meta:sceneMeta,canvas,pace,data,locale:L,say,show,action,save,title});
   if(guideFactory&&s.ab){
     abUI=guideFactory({s,j,steering,pilot,stop,open:()=>show('map'),toast,canvas,save,onPosition(){
       tag='';near='';sitting=false;source=null;changed=null;camera?.center();
@@ -1436,7 +1498,7 @@ async function start(){
     e.preventDefault();scenes.leave();save();unavailable('lost');
   });
   const held=(a:string,b:string)=>Number(keys.has(a)||keys.has(b));
-  let stamps=j.stamps.length;
+  let stamps=j.stamps.length,readyAt=0;
   let prev=performance.now(),acc=0,lastSave=0;
   // Keep only the last two collision-resolved positions for local rendering.
   let fromX=s.x,fromY=s.y,fromScene='';
@@ -1514,6 +1576,7 @@ async function start(){
     npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby():null;
     if(npcNear)near='';
     season.tick();
+    if(!hidden)overlay.sync(feed,feedTime);
     insignia();
     // Lay out the real controls under the opaque home screen. showModal()
     // keeps them inert. Input, camera and simulation still require active.
@@ -1525,7 +1588,9 @@ async function start(){
     dial(active&&!hidden&&!s.closeup&&s.scene==='campus',pilot.route?.points||s.path,
       !!pilot.route,steering.orbit.yaw,now,pilot.route?pilot.cursor:0);
     const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',recovered.blocked?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'?'':tr('indoor'),
-      npcNear?(s.prefs.bind+' · '+npcWords(npcNear.n.name,j.lang)):near?(s.prefs.bind+' · '+title(near)):'',lap.status(s,tr,now),ready&&!moving&&!near&&!npcNear&&!lap.active?tr('offline'):''].filter(Boolean).join('\n');
+      npcNear?(s.prefs.bind+' · '+npcWords(npcNear.n.name,j.lang)):near?(s.prefs.bind+' · '+title(near)):'',lap.status(s,tr,now),ready&&(!readyAt||now-readyAt<3200)&&!moving&&!near&&!npcNear&&!lap.active?tr('offline'):''].filter(Boolean).join('\n');
+    // Give the ready confirmation once. Keep the centre clear while exploring.
+    if(ready&&!readyAt)readyAt=now;
     const hideInfo=hidden||studio.active()||talking||!info||!!s.ab?.active()&&!loading&&!paused&&!recovered.blocked;
     if(head.hidden!==hideInfo)head.hidden=hideInfo;
     if(head.textContent!==info)head.textContent=info;

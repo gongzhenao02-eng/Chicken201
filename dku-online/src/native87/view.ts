@@ -74,7 +74,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   fill.position.set(-80,95,-65);world.add(ambient,key,fill);
   // Overlap the shared region table with the independent indexed campus.
   const point86=s.scene==='campus'?s.world(s.x,s.y):s.world(s.data.spawn.x,s.data.spawn.y,'campus');
-  const prepared=campusLibrary(s.data,point86);
+  const prepared=campusLibrary(s.data,point86).then(lib=>{
+    if(s.scene==='campus'&&j.view===4&&!s.closeup&&!s.sight&&!s.ab?.active())
+      lib.stream.prime(s.data.iris.campus,orbit.yaw,orbit.elevation(j.view),innerWidth/Math.max(1,innerHeight));
+    return lib;
+  });
   prepared.catch(()=>{}); // rethrown by court, including early request failures
   // Submit the two shared entry programs while geometry is in flight.
   // On synchronous drivers use the single ordinary compilation pass.
@@ -528,7 +532,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       adjustDistricts(cam.position,third&&model.visible?(sight||s.prefs?.quality==='high'?217:s.prefs?.quality==='mobile'?105:s.prefs?.quality==='low'?86:134):0,frustum);
       if(model.visible)drawBlocks(frustum);
       flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam));
-      if(!regions.visible(flowers.active86,third?cam.position:aim)){
+      if(!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause)){
         loadingArea(true);frozen=false;return false;
       }
       trimSurvey(frustum);

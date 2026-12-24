@@ -25,6 +25,35 @@ def move():
  instances=s['iris']['campus']
  for n in list(instances):
   if n.startswith('fw49Asphalt'):del instances[n]
+ # Retire duplicate drain, curb and utility overlays whose old support
+ # surfaces were replaced, including the empty frame above the asphalt.
+ for key in ('fw81134','fw81136','fw81137','fw82130'):
+  instances.pop(key,None)
+ for key in ('fw43Slot','fwGrate'):
+  instances[key]=[q for q in instances[key] if not (-345<q[0]<-290 and -150.3<q[2]<-150)]
+ # Preserve the planting behind the new edge and seat its roots in soil.
+ for q in instances.get('fw81135',[]):
+  q[2]=-227.06
+  q[1]=-.204
+ # Shift each tree with its trunk, limewash and separate root plates.
+ shifts={xy:post_position(*xy) for xy in LAMPS}
+ # Keep the lowest canopy skirts behind the walking line in the D arcade.
+ shifts.update({(x,-227.079):(x,-226.77) for x in (168.45,186.98,198.927)})
+ shifts.update({(-320.407,-147.417):(-316.7,-145.25),
+                (-329.443,-145.812):(-328.5,-144.7),
+                (51.617,-228.052):(51.617,-226.7),
+                (62.118,-229.163):(62.118,-226.7)})
+ for key,items in instances.items():
+  if not (key.startswith(('canopy','fw43Root')) or key in
+          ('fwLime','fw50Wash','fwFineTree','fwWhiteLamp','fw69TrackLamp','fw82128')):continue
+  for q in items:
+   xy=(q[0],q[2])
+   if xy in shifts:q[0],q[2]=map(float,shifts[xy])
+   elif key.startswith('fw43Root'):
+    for (x,z),(u,v) in shifts.items():
+     if abs(q[0]-x)<.55 and abs(q[2]-z)<.46:
+      q[0],q[2]=round(q[0]+u-x,3),round(q[2]+v-z,3)
+      break
  instances['fwZebra']=[q for q in instances['fwZebra'] if q[2]>-222]
  instances['fw63Ring0'][0][2]-=3.79
  # Move associated understory, crowns and trunk washes as a single planting, never remove a grove.
@@ -41,13 +70,13 @@ def move():
    if 381.5<x<385.8 and 61.4<z<70.2:q[0]=round(x-2.05,3)
 def bake():
  import curb84, horizon84, verge84
+ move()
  curb84.surface();streetside();build_places()
  horizon84.build()
  iris=Path('iris84.bin')
  iris.replace(web/'iris.bin')
  with (web/'iris.bin').open('rb') as f:
   s['assets']['iris.bin']=dict(sha256=hashlib.file_digest(f,'sha256').hexdigest(),bytes=f.seek(0,2))
- move()
  verge84.grow()
  verge84.clear_walk()
  export(Path("loop83.bin"));write_asset('loop83.bin',Path('loop83.bin').read_bytes())
@@ -68,6 +97,12 @@ def bake():
   rect(x,12.82+(x%3.4),1,0,.43,.43,0)
  rect(371.67,-236.45,1,0,1.65,1.65,1)
  rect(378.61,-236.45,1,0,.81,.81,0)
+ # Match the five relocated hoops and the set-back trees. Keep the
+ # faculty door and the full walking corridor connected.
+ rect(-322.14,-145.18,1,0,3.20,.69,0)
+ for x,z in ((-316.7,-145.25),(-328.5,-144.7),(51.617,-226.7),(62.118,-226.7)):
+  rect(x,z,1,0,.48,.48,0)
+ rect(*post_position(106.789,-228.754),1,0,.61,.61,0)
  for data in blocking:rect(*data,0)
  for i in sites: target(i)
  # V82 model collision was already conservative. Keep the old cells outside the surveyed rectangles.
@@ -75,7 +110,12 @@ def bake():
  s['scenes']['campus']['sha256']=sha(raw)
  def px(q):return np.round(np.stack(pixel(*q.T),axis=1),4).tolist()
  h,w=g.shape
- t=np.linspace(0,L,round(L/.93),endpoint=False);loop=px(walk(t));driveCenter=px(at(t,mid(t)))
+ route_t=np.linspace(0,L,round(L/.93),endpoint=False)
+ route=walk(route_t)
+ loop=px(route)
+ driveCenter=px(at(route_t,mid(route_t)))
+ walk_length=np.linalg.norm(np.diff(route,axis=0,append=route[:1]),axis=1).sum()
+ if not .95*L<walk_length<1.05*L:raise ValueError(('invalid walk length',walk_length))
  N,nn=label(g,structure=np.ones((3,3)));start=N[round(s['spawn']['y']),round(s['spawn']['x'])]
  def check(x,y):
   xx,yy=round(x),round(y)
@@ -91,19 +131,41 @@ def bake():
  def lift(x,z,h):
   bucket=columns.setdefault(round(z*2),{})
   u=round(x*2);bucket[u]=max(bucket.get(u,0),int(h))
- ts=np.arange(0,L,.255);p,h1,v1=uv(ts)
- for off in np.arange(-3.31,5.61,.26):
-  pos=p+off*v1
-  top=np.where(abs(ped(ts)-off)<spread(ts)+.05,121,np.where((off<edge(ts)+.14),62,0))
-  for (x,z),hh in zip(pos,top):
-   if hh:lift(x,z,hh)
+ # Resolve each half-metre cell once at its actual centre. This avoids
+ # leaking the high side of a curb into the asphalt on bends.
+ import curb84 as curb
+ knots=curb._knots()
+ road,_,outer,inner=curb._profile(knots)
+ sample=np.arange(0,L,.29)
+ p,_,normal=uv(sample)
+ points=p[:,None,:]+np.arange(-3.6,5.9,.29)[None,:,None]*normal[:,None,:]
+ pts=np.unique(np.rint(points.reshape(-1,2)*2).astype(int),axis=0)*.5
+ _,ids=tree.query(pts)
+ t=ss[ids];p,h,n=uv(t)
+ t=(t+np.sum((pts-p)*h,axis=1))%L
+ p,h,n=uv(t)
+ d=np.sum((pts-p)*n,axis=1)
+ offset=d-np.interp(t,knots,road)
+ side=d<curb.LEFT
+ offset=np.where(side,curb.LEFT-d,offset)
+ grade=np.where(side,np.interp(t,knots,outer),np.interp(t,knots,inner))
+ crown=.070+grade*(curb.CROWN-.070)
+ ramp=np.minimum(.55,(garden(t)-edge(t)-STONE)*.46)
+ surface=crown+(curb.CROWN-crown)*np.clip((offset-STONE)/ramp,0,1)
+ surface=np.where((t>867.7)&(t<991.7)&(d>4.06),.113,surface)
+ surface=np.where(offset<.175,curb.ASPHALT,surface)
+ for table in tables:
+  on=(abs(t-table)<.205)&(offset<-.17)&(d>curb.LEFT+.17)
+  surface[on]=np.interp(abs(t[on]-table),[0,.092,.205],[.107,.107,.064])
+ inside=(d>=curb.LEFT-STONE)&(d<=garden(t))
+ for (x,z),hh in zip(pts[inside],np.rint(surface[inside]*1000)):lift(x,z,hh)
  for row,cols in columns.items():
   strips=[]
   for x,y in sorted(cols.items()):
    if strips and x==strips[-1][1]+1 and y==strips[-1][2]:strips[-1][1]=x
    else:strips.append([x,x,y])
   rows[row]=strips
- info=dict(meters=round(float(L),3),walkMeters=round(float(np.linalg.norm(np.diff(walk(t),axis=0,append=walk(t[:1])),axis=1).sum()),2),path=loop,carriageway=driveCenter,sites=sorted(sites,key=lambda v:v['t']),counts=dict(counts),height=rows,changedCells=int((g!=grid).sum()))
+ info=dict(meters=round(float(L),3),walkMeters=round(float(walk_length),2),path=loop,carriageway=driveCenter,sites=sorted(sites,key=lambda v:v['t']),counts=dict(counts),height=rows,changedCells=int((g!=source_grid).sum()))
  s['loop83']=info
  s['ring49']['supersededBy']='loop83'
  # Keep the NW record unlocated. Reclassify the confirmed placed marker via the official visitor map.
@@ -118,6 +180,8 @@ def bake():
   x,z=at(t,offset).T;gx,gy=np.rint(pixel(x,z)).astype(int)
   checks[name]=dict(samples=len(t),blocked=int(sum(g[gy,gx]==0)),disconnected=int(sum(N[gy,gx]!=start)))
   print(name,checks[name],t[g[gy,gx]==0][:10])
+ if bad or any(row[-1]!='ok' for row in entrances) or any(c['disconnected'] or c['blocked'] for c in checks.values()):
+  raise ValueError('Broken loop or disconnected entrance')
  Path('stats84.json').write_text(json.dumps(dict(checks=checks,counts=counts,bad=bad,changed=info['changedCells'],walkMeters=info['walkMeters'],meters=info['meters'],entrances=entrances),ensure_ascii=False,indent=2))
 if __name__=='__main__':bake()
 

@@ -1,53 +1,154 @@
-url	status	destination
-https://dkuhub.dku.edu.cn/	unverified	""
-https://canvas.duke.edu/	unverified	""
-https://registrar.dukekunshan.edu.cn/academic-calendar/	public	https://registrar.dukekunshan.edu.cn/academic-calendar/
-https://registrar.dukekunshan.edu.cn/student-records-and-resources/	public	https://registrar.dukekunshan.edu.cn/student-records-and-resources/
-https://academic-advising.dukekunshan.edu.cn/resources-for-students/	public	https://academic-advising.dukekunshan.edu.cn/resources-for-students/
-https://academic-advising.dukekunshan.edu.cn/tutoring-service/	public	https://academic-advising.dukekunshan.edu.cn/tutoring-service/
-https://lcc.dukekunshan.edu.cn/writing-coaching/	public	https://lcc.dukekunshan.edu.cn/writing-coaching/
-https://lcc.dukekunshan.edu.cn/writing-and-language-studio/	public	https://lcc.dukekunshan.edu.cn/writing-and-language-studio/
-https://library.dukekunshan.edu.cn/	public	https://library.dukekunshan.edu.cn/
-https://library.dukekunshan.edu.cn/library-spaces/	public	https://library.dukekunshan.edu.cn/library-spaces/
-https://library.dukekunshan.edu.cn/game-studio/	public	https://library.dukekunshan.edu.cn/game-studio/
-https://ine.dukekunshan.edu.cn/innovation-lab/overview/	public	https://ine.dukekunshan.edu.cn/innovation-lab/overview/
-https://it.dukekunshan.edu.cn/	public	https://it.dukekunshan.edu.cn/
-https://it.dukekunshan.edu.cn/quick-start-manual-for-new-students/	redirect	https://it.dukekunshan.edu.cn/information-for/students/get-started/
-https://it.dukekunshan.edu.cn/eprint-information/	redirect	https://it.dukekunshan.edu.cn/instructions/eprint/for-dkuers/
-https://student.rms.dukekunshan.edu.cn/page/homepage	unverified	""
-https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/	public	https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/
-https://campus-life.dukekunshan.edu.cn/residence-life/about/	public	https://campus-life.dukekunshan.edu.cn/residence-life/about/
-https://careerservices.dukekunshan.edu.cn/	public	https://careerservices.dukekunshan.edu.cn/
-https://globaled.dukekunshan.edu.cn/outbound/programs/	public	https://globaled.dukekunshan.edu.cn/outbound/programs/
-https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/
-https://campus-life.dukekunshan.edu.cn/campus-engagement/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/
-https://clinic.dukekunshan.edu.cn/	public	https://clinic.dukekunshan.edu.cn/
-https://campus-life.dukekunshan.edu.cn/caps/caps-hours/	public	https://campus-life.dukekunshan.edu.cn/caps/caps-hours/
-https://campus-life.dukekunshan.edu.cn/saso/about/	public	https://campus-life.dukekunshan.edu.cn/saso/about/
-https://athletics.dukekunshan.edu.cn/sport-complex/facilities/	public	https://athletics.dukekunshan.edu.cn/sport-complex/facilities/
-https://athletics.dukekunshan.edu.cn/sport-complex/hours/	public	https://athletics.dukekunshan.edu.cn/sport-complex/hours/
-https://www.dukekunshan.edu.cn/about/maps-directions/	public	https://www.dukekunshan.edu.cn/about/maps-directions/
-https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/	public	https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/
-https://registrar.dukekunshan.edu.cn/	public	https://registrar.dukekunshan.edu.cn/
-https://ugstudies.dukekunshan.edu.cn/academics/majors/	public	https://academic-services.dukekunshan.edu.cn/academics/majors/
-https://ugstudies.dukekunshan.edu.cn/academic-policies-and-procedures/	public	https://academic-services.dukekunshan.edu.cn/academic-policies-and-procedures/
-https://academic-advising.dukekunshan.edu.cn/new-students/	public	https://academic-advising.dukekunshan.edu.cn/new-students/
-https://signature-work.dukekunshan.edu.cn/signature-work-overview/	public	https://signature-work.dukekunshan.edu.cn/signature-work-overview/
-https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/	public	https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/
-https://library.dukekunshan.edu.cn/floor-plan/	public	https://library.dukekunshan.edu.cn/floor-plan/
-https://library.dukekunshan.edu.cn/locations-hours/	public	https://library.dukekunshan.edu.cn/locations-hours/
-https://library.dukekunshan.edu.cn/borrowing/	public	https://library.dukekunshan.edu.cn/borrowing/
-https://library.dukekunshan.edu.cn/equipment-lending/	public	https://library.dukekunshan.edu.cn/equipment-lending/
-https://library.dukekunshan.edu.cn/document-delivery-service/	public	https://library.dukekunshan.edu.cn/document-delivery-service/
-https://it.dukekunshan.edu.cn/dku-vpn-setup/	redirect	https://it.dukekunshan.edu.cn/instructions/vpn/
-https://it.dukekunshan.edu.cn/announcements/self-service-room-booking-now-available/	redirect	https://it.dukekunshan.edu.cn/news-and-updates/self-service-room-booking-now-available/
-https://careerservices.dukekunshan.edu.cn/1-on-1services/	public	https://careerservices.dukekunshan.edu.cn/1-on-1services/
-https://campus-life.dukekunshan.edu.cn/international-student/about-us/	public	https://campus-life.dukekunshan.edu.cn/international-student/about-us/
-https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/	public	https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/
-https://admissions.dukekunshan.edu.cn/en/visit-us/	public	https://admissions.dukekunshan.edu.cn/en/visit-us/
-https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf	public	https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf
-https://www.dukekunshan.edu.cn/photo-gallery/	public	https://www.dukekunshan.edu.cn/photo-gallery/
-https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/	public	https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/
-https://athletics.dukekunshan.edu.cn/sport-clubs-hub/	public	https://athletics.dukekunshan.edu.cn/sport-clubs-hub/
-https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/	public	https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/
-https://www.dukekunshan.edu.cn/conference-center/	public	https://www.dukekunshan.edu.cn/conference-center/
+url	status	destination	checked
+https://dkuhub.dku.edu.cn/	unverified		2026-12-15
+https://canvas.duke.edu/	unverified		2026-12-15
+https://registrar.dukekunshan.edu.cn/academic-calendar/	public	https://registrar.dukekunshan.edu.cn/academic-calendar/	2026-12-24
+https://registrar.dukekunshan.edu.cn/student-records-and-resources/	public	https://registrar.dukekunshan.edu.cn/student-records-and-resources/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/resources-for-students/	public	https://academic-advising.dukekunshan.edu.cn/resources-for-students/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/tutoring-service/	public	https://academic-advising.dukekunshan.edu.cn/tutoring-service/	2026-12-24
+https://lcc.dukekunshan.edu.cn/writing-coaching/	public	https://lcc.dukekunshan.edu.cn/writing-coaching/	2026-12-24
+https://lcc.dukekunshan.edu.cn/writing-and-language-studio/	public	https://lcc.dukekunshan.edu.cn/writing-and-language-studio/	2026-12-24
+https://library.dukekunshan.edu.cn/	public	https://library.dukekunshan.edu.cn/	2026-12-24
+https://library.dukekunshan.edu.cn/library-spaces/	public	https://library.dukekunshan.edu.cn/library-spaces/	2026-12-24
+https://library.dukekunshan.edu.cn/game-studio/	public	https://library.dukekunshan.edu.cn/game-studio/	2026-12-24
+https://ine.dukekunshan.edu.cn/innovation-lab/overview/	public	https://ine.dukekunshan.edu.cn/innovation-lab/overview/	2026-12-24
+https://it.dukekunshan.edu.cn/	public	https://it.dukekunshan.edu.cn/	2026-12-24
+https://it.dukekunshan.edu.cn/information-for/students/get-started/	public	https://it.dukekunshan.edu.cn/information-for/students/get-started/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/eprint/for-dkuers/	public	https://it.dukekunshan.edu.cn/instructions/eprint/for-dkuers/	2026-12-24
+https://student.rms.dukekunshan.edu.cn/page/homepage	unverified		2026-12-15
+https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/	public	https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/residence-life/about/	public	https://campus-life.dukekunshan.edu.cn/residence-life/about/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/	public	https://careerservices.dukekunshan.edu.cn/	2026-12-24
+https://globaled.dukekunshan.edu.cn/outbound/programs/	public	https://globaled.dukekunshan.edu.cn/outbound/programs/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/	2026-12-24
+https://clinic.dukekunshan.edu.cn/	public	https://clinic.dukekunshan.edu.cn/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/caps/caps-hours/	public	https://campus-life.dukekunshan.edu.cn/caps/caps-hours/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/saso/about/	public	https://campus-life.dukekunshan.edu.cn/saso/about/	2026-12-24
+https://athletics.dukekunshan.edu.cn/sport-complex/facilities/	public	https://athletics.dukekunshan.edu.cn/sport-complex/facilities/	2026-12-24
+https://athletics.dukekunshan.edu.cn/sport-complex/hours/	public	https://athletics.dukekunshan.edu.cn/sport-complex/hours/	2026-12-24
+https://www.dukekunshan.edu.cn/about/maps-directions/	public	https://www.dukekunshan.edu.cn/about/maps-directions/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/	public	https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/	2026-12-24
+https://registrar.dukekunshan.edu.cn/	public	https://registrar.dukekunshan.edu.cn/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/academics/majors/	public	https://academic-services.dukekunshan.edu.cn/academics/majors/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/academic-policies-and-procedures/	public	https://academic-services.dukekunshan.edu.cn/academic-policies-and-procedures/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/new-students/	public	https://academic-advising.dukekunshan.edu.cn/new-students/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/signature-work-overview/	public	https://signature-work.dukekunshan.edu.cn/signature-work-overview/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/	public	https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/	2026-12-24
+https://library.dukekunshan.edu.cn/floor-plan/	public	https://library.dukekunshan.edu.cn/floor-plan/	2026-12-24
+https://library.dukekunshan.edu.cn/locations-hours/	public	https://library.dukekunshan.edu.cn/locations-hours/	2026-12-24
+https://library.dukekunshan.edu.cn/borrowing/	public	https://library.dukekunshan.edu.cn/borrowing/	2026-12-24
+https://library.dukekunshan.edu.cn/equipment-lending/	public	https://library.dukekunshan.edu.cn/equipment-lending/	2026-12-24
+https://library.dukekunshan.edu.cn/document-delivery-service/	public	https://library.dukekunshan.edu.cn/document-delivery-service/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/vpn/	public	https://it.dukekunshan.edu.cn/instructions/vpn/	2026-12-24
+https://it.dukekunshan.edu.cn/news-and-updates/self-service-room-booking-now-available/	public	https://it.dukekunshan.edu.cn/news-and-updates/self-service-room-booking-now-available/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/1-on-1services/	public	https://careerservices.dukekunshan.edu.cn/1-on-1services/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/international-student/about-us/	public	https://campus-life.dukekunshan.edu.cn/international-student/about-us/	2026-12-24
+https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/	public	https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/	2026-12-24
+https://admissions.dukekunshan.edu.cn/en/visit-us/	public	https://admissions.dukekunshan.edu.cn/en/visit-us/	2026-12-24
+https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf	public	https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf	2026-12-24
+https://www.dukekunshan.edu.cn/photo-gallery/	public	https://www.dukekunshan.edu.cn/photo-gallery/	2026-12-24
+https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/	public	https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/	2026-12-24
+https://athletics.dukekunshan.edu.cn/sport-clubs-hub/	public	https://athletics.dukekunshan.edu.cn/sport-clubs-hub/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/	public	https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/	2026-12-24
+https://www.dukekunshan.edu.cn/conference-center/	public	https://www.dukekunshan.edu.cn/conference-center/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/dkudefinitions/	public	https://academic-advising.dukekunshan.edu.cn/dkudefinitions/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/advisiong-faqs/	public	https://academic-advising.dukekunshan.edu.cn/advisiong-faqs/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/academic-success-coaching/	public	https://academic-advising.dukekunshan.edu.cn/academic-success-coaching/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/events-workshops/	public	https://academic-advising.dukekunshan.edu.cn/events-workshops/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/peer-tutor-program/	public	https://academic-advising.dukekunshan.edu.cn/peer-tutor-program/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/academic-accommodations/	public	https://academic-advising.dukekunshan.edu.cn/academic-accommodations/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/academic-integrity/	public	https://academic-services.dukekunshan.edu.cn/academic-integrity/	2026-12-24
+https://faculty.dukekunshan.edu.cn/	public	https://faculty.dukekunshan.edu.cn/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/opportunities-initiatives/opportunities-for-students/	public	https://academic-services.dukekunshan.edu.cn/opportunities-initiatives/opportunities-for-students/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/student-summer-research-program/summer-ug-research-program/	public	https://academic-services.dukekunshan.edu.cn/student-summer-research-program/summer-ug-research-program/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/ug-research-overview/independent-studies-research-independent-studies/	public	https://academic-services.dukekunshan.edu.cn/ug-research-overview/independent-studies-research-independent-studies/	2026-12-24
+https://academic-services.dukekunshan.edu.cn/ug-research-overview/duke-kunshan-university-signature-work-research-grants/	public	https://academic-services.dukekunshan.edu.cn/ug-research-overview/duke-kunshan-university-signature-work-research-grants/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/signature-work-milestones-and-timeline/	public	https://signature-work.dukekunshan.edu.cn/signature-work-milestones-and-timeline/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/signature-work-academic-calendar/	public	https://signature-work.dukekunshan.edu.cn/signature-work-academic-calendar/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/sw-thematic-courses/	public	https://signature-work.dukekunshan.edu.cn/sw-thematic-courses/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/responsible-conduct-of-research-rcr/	public	https://signature-work.dukekunshan.edu.cn/responsible-conduct-of-research-rcr/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/signature-work-archive/	public	https://signature-work.dukekunshan.edu.cn/signature-work-archive/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/signature-work-generative-ai-policy/	public	https://signature-work.dukekunshan.edu.cn/signature-work-generative-ai-policy/	2026-12-24
+https://signature-work.dukekunshan.edu.cn/signature-work-product-templates/	public	https://signature-work.dukekunshan.edu.cn/signature-work-product-templates/	2026-12-24
+https://globaled.dukekunshan.edu.cn/outbound/programs/duke/	public	https://globaled.dukekunshan.edu.cn/outbound/programs/duke/	2026-12-24
+https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/duke-dku-credit-transfer/	public	https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/duke-dku-credit-transfer/	2026-12-24
+https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/host-dku-credit-transfer/	public	https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/host-dku-credit-transfer/	2026-12-24
+https://globaled.dukekunshan.edu.cn/outbound/programs/go/	public	https://globaled.dukekunshan.edu.cn/outbound/programs/go/	2026-12-24
+https://globaled.dukekunshan.edu.cn/outbound/programs/exchange/	public	https://globaled.dukekunshan.edu.cn/outbound/programs/exchange/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/resource-library/	public	https://careerservices.dukekunshan.edu.cn/resource-library/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/careerworkshops/	public	https://careerservices.dukekunshan.edu.cn/careerworkshops/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/alumni/	public	https://careerservices.dukekunshan.edu.cn/alumni/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/graduateschool/	public	https://careerservices.dukekunshan.edu.cn/graduateschool/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/internship-and-jobs/	public	https://careerservices.dukekunshan.edu.cn/internship-and-jobs/	2026-12-24
+https://careerservices.dukekunshan.edu.cn/studentwork/	public	https://careerservices.dukekunshan.edu.cn/studentwork/	2026-12-24
+https://library.dukekunshan.edu.cn/request-materials/	public	https://library.dukekunshan.edu.cn/request-materials/	2026-12-24
+https://library.dukekunshan.edu.cn/find-item-locations/	public	https://library.dukekunshan.edu.cn/find-item-locations/	2026-12-24
+https://library.dukekunshan.edu.cn/poster-printing/	public	https://library.dukekunshan.edu.cn/poster-printing/	2026-12-24
+https://library.dukekunshan.edu.cn/public-devices/	public	https://library.dukekunshan.edu.cn/public-devices/	2026-12-24
+https://library.dukekunshan.edu.cn/recommend-resources/	public	https://library.dukekunshan.edu.cn/recommend-resources/	2026-12-24
+https://library.dukekunshan.edu.cn/ask-a-librarian/	public	https://library.dukekunshan.edu.cn/ask-a-librarian/	2026-12-24
+https://library.dukekunshan.edu.cn/course-reserves/	public	https://library.dukekunshan.edu.cn/course-reserves/	2026-12-24
+https://library.dukekunshan.edu.cn/textbooks/	public	https://library.dukekunshan.edu.cn/textbooks/	2026-12-24
+https://library.dukekunshan.edu.cn/leganto/	public	https://library.dukekunshan.edu.cn/leganto/	2026-12-24
+https://library.dukekunshan.edu.cn/course-guides/	public	https://library.dukekunshan.edu.cn/course-guides/	2026-12-24
+https://library.dukekunshan.edu.cn/academic-databases/	public	https://library.dukekunshan.edu.cn/academic-databases/	2026-12-24
+https://library.dukekunshan.edu.cn/citation-management-tools/	public	https://library.dukekunshan.edu.cn/citation-management-tools/	2026-12-24
+https://library.dukekunshan.edu.cn/data-and-visualization-services/	public	https://library.dukekunshan.edu.cn/data-and-visualization-services/	2026-12-24
+https://library.dukekunshan.edu.cn/data_resource_search_tool/	public	https://library.dukekunshan.edu.cn/data_resource_search_tool/	2026-12-24
+https://library.dukekunshan.edu.cn/library-workshops/	public	https://library.dukekunshan.edu.cn/library-workshops/	2026-12-24
+https://lcc.dukekunshan.edu.cn/home-2/	public	https://lcc.dukekunshan.edu.cn/home-2/	2026-12-24
+https://it.dukekunshan.edu.cn/services-and-tools/netid-activation/	public	https://it.dukekunshan.edu.cn/services-and-tools/netid-activation/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/duo/	public	https://it.dukekunshan.edu.cn/instructions/duo/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/email/	public	https://it.dukekunshan.edu.cn/instructions/email/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/wi-fi/	public	https://it.dukekunshan.edu.cn/instructions/wi-fi/	2026-12-24
+https://it.dukekunshan.edu.cn/services-and-tools/software/	public	https://it.dukekunshan.edu.cn/services-and-tools/software/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/zoom/	public	https://it.dukekunshan.edu.cn/instructions/zoom/	2026-12-24
+https://it.dukekunshan.edu.cn/instructions/book-rooms/	public	https://it.dukekunshan.edu.cn/instructions/book-rooms/	2026-12-24
+https://it.dukekunshan.edu.cn/scheduled-maintenance/	public	https://it.dukekunshan.edu.cn/scheduled-maintenance/	2026-12-24
+https://ine.dukekunshan.edu.cn/innovation-lab/equipment/	public	https://ine.dukekunshan.edu.cn/innovation-lab/equipment/	2026-12-24
+https://ine.dukekunshan.edu.cn/innovation-lab/appointment/	public	https://ine.dukekunshan.edu.cn/innovation-lab/appointment/	2026-12-24
+https://ine.dukekunshan.edu.cn/dii/overview/	public	https://ine.dukekunshan.edu.cn/dii/overview/	2026-12-24
+https://ine.dukekunshan.edu.cn/u-corp/	public	https://ine.dukekunshan.edu.cn/u-corp/	2026-12-24
+https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-list/	public	https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-list/	2026-12-24
+https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-rental-flow/	public	https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-rental-flow/	2026-12-24
+https://news.dukekunshan.edu.cn/zh-hans/people-story/kunshan-digital-humanities-exhibition-at-a-glance/	public	https://news.dukekunshan.edu.cn/zh-hans/people-story/kunshan-digital-humanities-exhibition-at-a-glance/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/residence-life/residence-halls/	public	https://campus-life.dukekunshan.edu.cn/residence-life/residence-halls/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/residence-life/room-assignments/	public	https://campus-life.dukekunshan.edu.cn/residence-life/room-assignments/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/residence-life/living-learning-communities/	public	https://campus-life.dukekunshan.edu.cn/residence-life/living-learning-communities/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/residence-life/get-involved/	public	https://campus-life.dukekunshan.edu.cn/residence-life/get-involved/	2026-12-24
+https://athletics.dukekunshan.edu.cn/fitness-and-wellness/	public	https://athletics.dukekunshan.edu.cn/fitness-and-wellness/	2026-12-24
+https://athletics.dukekunshan.edu.cn/calendar/	public	https://athletics.dukekunshan.edu.cn/calendar/	2026-12-24
+https://athletics.dukekunshan.edu.cn/sport-complex/programs-and-services/	public	https://athletics.dukekunshan.edu.cn/sport-complex/programs-and-services/	2026-12-24
+https://athletics.dukekunshan.edu.cn/sport-complex/home-v2-2/	public	https://athletics.dukekunshan.edu.cn/sport-complex/home-v2-2/	2026-12-24
+https://athletics.dukekunshan.edu.cn/sport-complex/membership-information/	public	https://athletics.dukekunshan.edu.cn/sport-complex/membership-information/	2026-12-24
+https://athletics.dukekunshan.edu.cn/physical-education/	public	https://athletics.dukekunshan.edu.cn/physical-education/	2026-12-24
+https://athletics.dukekunshan.edu.cn/dku-moves/	public	https://athletics.dukekunshan.edu.cn/dku-moves/	2026-12-24
+https://athletics.dukekunshan.edu.cn/student-worker-recruitment/	public	https://athletics.dukekunshan.edu.cn/student-worker-recruitment/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/get-involved/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/get-involved/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/first-year-experience/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/first-year-experience/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/campus-activities-board/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/campus-activities-board/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/campus-engagement/arts-culture/	public	https://campus-life.dukekunshan.edu.cn/campus-engagement/arts-culture/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/css/volunteer-services/	public	https://campus-life.dukekunshan.edu.cn/css/volunteer-services/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/css/social-practice/	public	https://campus-life.dukekunshan.edu.cn/css/social-practice/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/saso/application-process/	public	https://campus-life.dukekunshan.edu.cn/saso/application-process/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/saso/make-a-request/	public	https://campus-life.dukekunshan.edu.cn/saso/make-a-request/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/saso/resources/	public	https://campus-life.dukekunshan.edu.cn/saso/resources/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/international-student/after-arrival-first-30-days-overview/	public	https://campus-life.dukekunshan.edu.cn/international-student/after-arrival-first-30-days-overview/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-event-activities/	public	https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-event-activities/	2026-12-24
+https://www.dukekunshan.edu.cn/about/dku-web-a-z/	public	https://www.dukekunshan.edu.cn/about/dku-web-a-z/	2026-12-24
+https://www.dukekunshan.edu.cn/about/contact/	public	https://www.dukekunshan.edu.cn/about/contact/	2026-12-24
+https://graduate.dukekunshan.edu.cn/living-in-kunshan/	public	https://graduate.dukekunshan.edu.cn/living-in-kunshan/	2026-12-24
+https://gsi.dukekunshan.edu.cn/campus-life/	public	https://gsi.dukekunshan.edu.cn/campus-life/	2026-12-24
+https://calendar.dukekunshan.edu.cn/featured	public	https://calendar.dukekunshan.edu.cn/featured	2026-12-24
+https://news.dukekunshan.edu.cn/	public	https://news.dukekunshan.edu.cn/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/css/welcome/	public	https://campus-life.dukekunshan.edu.cn/css/welcome/	2026-12-24
+https://campus-life.dukekunshan.edu.cn/office-of-case-management/how-to-request-support-from-office-of-case-management/	public	https://campus-life.dukekunshan.edu.cn/office-of-case-management/how-to-request-support-from-office-of-case-management/	2026-12-24
+https://globalhealth.dukekunshan.edu.cn/	public	https://globalhealth.dukekunshan.edu.cn/	2026-12-24
+https://env.dukekunshan.edu.cn/research-center/about/	public	https://env.dukekunshan.edu.cn/research-center/about/	2026-12-24
+https://dirc.dukekunshan.edu.cn/	public	https://dirc.dukekunshan.edu.cn/	2026-12-24
+https://sites.duke.edu/dkuhumanities/	public	https://sites.duke.edu/dkuhumanities/	2026-12-24
+https://cscc.dukekunshan.edu.cn/	public	https://cscc.dukekunshan.edu.cn/	2026-12-24
+https://zuchongzhi.dukekunshan.edu.cn/	public	https://zuchongzhi.dukekunshan.edu.cn/	2026-12-24
+https://www.dukekunshan.edu.cn/whu-duke-research-institute-at-duke-kunshan-university/	public	https://www.dukekunshan.edu.cn/whu-duke-research-institute-at-duke-kunshan-university/	2026-12-24
+https://academic-advising.dukekunshan.edu.cn/academic-advising-drop-in-hours/	public	https://academic-advising.dukekunshan.edu.cn/academic-advising-drop-in-hours/	2026-12-24

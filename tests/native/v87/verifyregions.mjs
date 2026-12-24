@@ -2,6 +2,7 @@
 // node tests/native/v87/verifyregions.mjs [path/to/V85/native/pack/iris.bin]
 // Without a source file we reconstruct the reference GLB in memory and
 // authenticate it against the original asset digest before comparison.
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -27,8 +28,12 @@ function reconstruct(){
   const out=Buffer.alloc(source.bytes);
   let views;
   for(const [id,chunk] of chunks.entries()){
-    assert.match(chunk.file,/^iris86-\d+\.bin$/);
-    const bytes=readFileSync(new URL('pack/'+chunk.file,native));
+    assert.match(chunk.file,/^iris86-\d+(?:\.gz)?\.bin$/);
+    const wire=readFileSync(new URL('pack/'+chunk.file,native));
+    assert.equal(wire.length,chunk.wireBytes??chunk.bytes);
+    const bytes=chunk.encoding==='gzip'?gunzipSync(wire):wire;
+    assert.equal(bytes.length,chunk.bytes);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),chunk.sha256);
     if(id===0){
       bytes.copy(out,0,0,header);
       views=JSON.parse(out.toString('utf8',20,header-8)).bufferViews;
@@ -60,7 +65,7 @@ export async function fixture(input){
   const requests=new Map();
   globalThis.fetch=async path=>{
     if(path==='pack/iris.bin')return {ok:true,arrayBuffer:async()=>original};
-    assert.match(path,/^pack\/iris86(?:\.json|-\d+\.bin)$/);
+    assert.match(path,/^pack\/iris86(?:\.json|-\d+(?:\.gz)?\.bin)$/);
     requests.set(path,(requests.get(path)||0)+1);
     const bytes=readFileSync(new URL(path,native));
     return {ok:true,arrayBuffer:async()=>exactBuffer(bytes),json:async()=>JSON.parse(bytes.toString('utf8'))};

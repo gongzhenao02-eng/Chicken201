@@ -77,7 +77,7 @@ def parkland():
  # Recessed green strips at the southwest bend. Leave the observatory access clear.
  for t in np.arange(2081,2222,.89):
   if gap(t,2.9):continue
-  d=float(ped(t)+spread(t))
+  d=float(garden(t))
   ribbon(t,t+.892,d+.021,d+4.21,.057,'7a804e','L')
   if t<2112 or t>2170:
    if gen.random()<.47:instance('fwSedge',at(t,d+.858),gen.random()*6.,gen.uniform(.61,1.12))

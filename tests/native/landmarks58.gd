@@ -84,6 +84,7 @@ func _initialize():
                 recovered+=1
     assert(recovered==223)
     var dry=0
+    var open_cells=0
     for run in data.siteRecovery77+data.parkingRecovery80:
         for col in range(int(run[1]),int(run[2])+1):
             var old=store.blank(s)
@@ -91,11 +92,20 @@ func _initialize():
             old.y=run[0]-.23
             old.plans=["study"]
             var journal=store.recover_doors(s,old)
-            assert(not s.clear(old.x,old.y) and store.valid(s,journal))
+            if s.clear(old.x,old.y):
+                assert(store.valid(s,journal) and old.x==journal.x and old.y==journal.y and journal.plans==old.plans)
+                open_cells+=1
+                continue
+            assert(store.valid(s,journal))
             assert(journal.plans==old.plans and old.x==col+.13)
             assert(Vector2(old.x,old.y).distance_to(Vector2(journal.x,journal.y))<16.5)
             dry+=1
-    assert(dry==2444+220)
+    if data.has("exterior87"):
+        # V89 adds 76 closed cells. The final outdoor pass also reopens 25
+        # legacy cells, whose still-valid saves must stay exactly in place.
+        assert(dry==2715 and open_cells==25)
+    else:
+        assert(dry==2444+220 and open_cells==0)
     print("PASS Godot court, ring and parking journal positions ",dry)
     print("PASS Godot AD V74 journal positions ",recovered)
     print("PASS Godot V58 four tower walks, online prediction, ",opened," new cells and ",moved," journal/leave recoveries")

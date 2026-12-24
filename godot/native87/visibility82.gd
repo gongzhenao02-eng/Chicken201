@@ -22,6 +22,9 @@ class Model:
     var skirt:bool
     var bare:bool
     var depth_only:bool
+    var trim:bool
+    var single:bool
+    var ground:bool
 
     func _init(key:String,extent:Vector2,groups:Dictionary,widths:Dictionary):
         kind=key
@@ -40,6 +43,9 @@ class Model:
         alternate=groups.has(alt)
         sky=key.replace("canopy","horizon") if tree else ""
         distant=key.replace("canopy","ridge") if tree else ""
+        trim=depth_only and fine and not alternate
+        single=not (alternate or tree or small or shore or fine or detail or key=="lantern")
+        ground=key=="v38Ground"
         screen=key.begins_with("v41Screen")
         skirt=key=="v41Skirt"
         bare=tree and key!="canopy0" and key!="canopy5"

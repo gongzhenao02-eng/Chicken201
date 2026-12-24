@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = '--v87' in sys.argv
+release87 = '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv
 app = root / 'app'
 geo = Path('server/src/main/resources/geometry')
 pack = root / 'public'
@@ -317,6 +317,10 @@ shutil.copytree('dku-online/src/native',web,dirs_exist_ok=True,ignore=shutil.ign
 if release87:
     shutil.copytree('godot/native87',app,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts'))
+    with (web/'style.css').open('a',encoding='utf-8') as styles:
+        for sheet in ['hud90.css','resource-hub91.css']:
+            styles.write('\n'+Path('dku-online/src/native87',sheet).read_text(encoding='utf-8'))
+            (web/sheet).unlink(missing_ok=True)
 shutil.copytree('dku-online/design',web/'design',dirs_exist_ok=True,ignore=shutil.ignore_patterns('watercourt.png','letters.png'))
 # Keep UI resources separate from the multiplayer simulation revision.
 fonts=Path('shared/typography')
@@ -341,10 +345,17 @@ landmarks=web/'landmarks.mjs'
 source=landmarks.read_text()
 require(source.count('__LANDMARKS_SHA256__')==1,'landmark digest')
 landmarks.write_text(source.replace('__LANDMARKS_SHA256__',sha(web/'pack/landmarks.bin')))
-subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
 if release87:
     from upgrade87 import upgrade
-    upgrade()
+    upgrade(compress='--raw-regions' not in sys.argv)
+    # The outdoor pass changes collision cells. Rebuild only the local route
+    # graph against the final mask before baking the Web and Godot overlays.
+    from paths import compile_navigation
+    local_pack=web/'pack'
+    local_rules=read(local_pack/'campus.json')
+    compile_navigation(local_rules,local_pack)
+    write(local_pack/'campus.json',local_rules)
+subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
 print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rules['scenes']),'scenes')
 # Only declared public inputs are part of the installation. Offline never
 # intercepts authentication, API responses, profile or community requests.
@@ -389,8 +400,8 @@ if release87:
     inputs.extend(web/'pack'/entry['file'] for entry in regions['chunks'])
     inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin'])
     inputs.extend(web/(name+'.mjs') for name in (
-        'blocks85','circuit83','compile86','geometry85','loop83','occlusion86',
-        'regions86','stats85','trim85'))
+        'blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
+        'regions86','region-codec88','stats85','trim85'))
     if len(set(inputs)) != len(inputs):
         raise ValueError('Duplicate public resource')
 files={Path(os.path.relpath(p,web)).as_posix():sha(p) for p in sorted(inputs)}

@@ -16,8 +16,16 @@ public class ResourceDirectoryTest {
         System.setProperty("java.awt.headless","true");
         System.setProperty("user.home",Files.createTempDirectory("dku-resources-").toString());
         var world=new CampusWorld();
-        check(SchoolResources.all().size()==56,"The offline catalog should contain 56 resources");
-        check(SchoolResources.categories().size()==8,"Resources should cover eight categories");
+        var bundled = new HashSet<String>();
+        try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+                GameAssets.open("data/campus-resources.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            reader.readLine();
+            for (String row; (row = reader.readLine()) != null; )
+                if (!row.isBlank()) check(bundled.add(row.split("\t",2)[0]),"Duplicate ID in the packaged TSV");
+        }
+        check(bundled.size()>=56,"The original resource catalog must remain available");
+        check(SchoolResources.categories().containsAll(List.of("IT与校园系统","住宿与生活","健康与运动","出行与访客",
+                "图书馆与创作","学习与教务","生涯与活动","餐饮与校园服务")),"Missing original resource categories");
         var ids=new HashSet<String>();
         for(var entry:SchoolResources.all()) {
             check(ids.add(entry.id()),"Duplicate resource ID");
@@ -30,6 +38,7 @@ public class ResourceDirectoryTest {
             for(String npc:entry.npcs()) check(world.npcs.stream().anyMatch(n->n.id.equals(npc)),
                     "Unknown NPC association: "+npc);
         }
+        check(ids.equals(bundled),"Every row in the packaged catalog should be searchable");
         for(var npc:world.npcs) check(SchoolResources.hasNPC(npc.id),"Missing contextual resources: "+npc.name);
         for(var place:world.places) check(SchoolResources.hasPlace(place.name),"Missing contextual resources: "+place.name);
         check(SchoolResources.search("WLS","","","").size()>=2,"English search should match resources");
@@ -42,7 +51,7 @@ public class ResourceDirectoryTest {
             try { testInterface(args.length==0?null:Path.of(args[0])); }
             catch(Exception exception) {throw new RuntimeException(exception);}
         });
-        System.out.println("PASS: 56 bundled resources, official source metadata, eight categories, bilingual search, "
+        System.out.println("PASS: "+ids.size()+" bundled resources, official source metadata, original categories, bilingual search, "
                 + "all NPC/place associations, browser dispatch, building/chat return, search typing and modal pause");
     }
 
@@ -115,7 +124,7 @@ public class ResourceDirectoryTest {
         check(panel.isVisible()&&!chat.isVisible()&&field(panel,"npcScope").equals(maya.id),
                 "Character resource buttons must show related resources and pause chat");
         ((JButton)field(panel,"clearScope")).doClick(0);
-        check(((JList<?>)field(panel,"results")).getModel().getSize()==56,"Clear scope must expose the full directory");
+        check(((JList<?>)field(panel,"results")).getModel().getSize()==SchoolResources.all().size(),"Clear scope must expose the full directory");
         panel.getActionMap().get("close").actionPerformed(null);
         check(chat.isVisible()&&(Integer)field(chat,"selectedIndex")==selected,
                 "Closing resources must restore the same conversation");

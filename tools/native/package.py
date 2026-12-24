@@ -47,14 +47,19 @@ manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest
 for launcher in ('Start-DKU.cjs','Start-DKU.txt','Open-Campus.cjs','启动DKU校园.cmd'):
     webpaths[Path(launcher)]=Path('tools/native')/launcher
-if '--v87' in sys.argv:
+if '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv:
     if 'pack/iris86.json' not in files or 'pack/loop83.bin' not in files:
-        raise SystemExit('Run python3 tools/native/build.py --v87 before packaging')
+        raise SystemExit('Run python3 tools/native/build.py --v91 before packaging')
+    from service_cards91 import export_guide
+    guide=release/'DKU-Resources-91.html'
+    export_guide(web/'native/pack/campus.json',guide)
+    webpaths[Path(guide.name)]=guide
     notes=Path('tools/native/release87')
+    webpaths[Path('PLAY91.md')]=notes/'PLAY91.md'
     for version in ('performance85','performance86'):
         key=Path(version)/'README.md'
         webpaths[key]=notes/key
-    archive('DKU-Web-87.zip',webpaths)
+    archive('DKU-Web-91.zip',webpaths)
     if '--web-only' not in sys.argv:
         app=r/'app87'
         data=json.loads((app/'pack/campus.json').read_bytes())
@@ -65,10 +70,10 @@ if '--v87' in sys.argv:
         paths.update(['fieldbook.gd','journal_data.gd','journal.tres'])
         entries={Path(name):app/name for name in paths}
         entries.update({p.relative_to(app):p for p in (app/'pack').iterdir() if p.is_file() and p.suffix in ('.bytes','.scn','.json','.res','.txt','.stand')})
-        for guide in ('EXTERIOR87.md','PERFORMANCE86.md'):
+        for guide in ('PLAY91.md','EXTERIOR87.md','PERFORMANCE86.md'):
             entries[Path(guide)]=notes/guide
-        archive('DKU-Godot-87-project.zip',entries)
-    print('V87 packages in',release)
+        archive('DKU-Godot-91-project.zip',entries)
+    print('V91 packages in',release)
     raise SystemExit(0)
 archive('DKU-Web-26.zip',webpaths)
 app=r/'app'

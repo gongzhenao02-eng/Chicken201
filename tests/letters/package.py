@@ -19,9 +19,18 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
             if not f.filename.startswith('BOOT-INF/classes/'):
                 z.writestr(f,base.read(f))
         if os.environ.get('INCLUDE_GAME'):
+            public = {
+                'walk.html', 'rooms.html', 'channels.js', 'channels.css', 'workspace.css',
+                'ocean.css', 'reef.css', 'current.css', 'tides.css', 'sky.css', 'campus-space.html',
+                'campus-space.css', 'campus-space.js', 'space-directory.js', 'space-bodies.css',
+                'social.html', 'social-hub.css', 'social-hub.js', 'social-posts.js', 'social-live.css',
+                'social-live.js', 'profile.html', 'lobby.css', 'lobby.js', 'world.html', 'world.css', 'world.js',
+                'campus.css', 'gestures.js', 'forum/index.html', 'forum/styles.css', 'forum/market.js',
+                'forum/assets/hero.jpg', 'DKU-Resources-91.html',
+            }
             with zipfile.ZipFile(os.environ['INCLUDE_GAME']) as game:
                 for name in game.namelist():
-                    if (name.startswith(('native/','assets/','vendor/','design/')) or name=='walk.html' or name in ['rooms.html', 'channels.js', 'channels.css', 'workspace.css', 'ocean.css', 'reef.css', 'current.css', 'tides.css', 'sky.css', 'campus-space.css', 'campus-space.js', 'space-directory.js', 'space-bodies.css', 'social.html', 'social-hub.css', 'social-hub.js', 'social-posts.js', 'social-live.css', 'social-live.js']) and '..' not in name.split('/'):
+                    if (name.startswith(('native/','assets/','vendor/','design/')) or name in public) and '..' not in name.split('/'):
                         z.writestr('BOOT-INF/classes/static/'+name,game.read(name))
         for folder in (out,Path('server/src/main/resources')):
             for f in folder.rglob('*'):

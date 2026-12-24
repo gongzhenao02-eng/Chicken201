@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 import numpy as np
 from mesh83 import Frame, basis, face, point, counts, tint, blocking
-from lanes83 import s, at, uv, ped, spread, ss, L, tree, pixel, grid
+from lanes83 import garden, s, at, uv, ped, spread, ss, L, tree, pixel, grid
 rng=random.Random(33842)
 leafrng=random.Random(849)
 pi=math.pi
@@ -200,7 +200,7 @@ def grow():
    if math.hypot(x-f.x,z-f.z)<math.hypot(w0,r0)+ell+.4:return False
   return True
  for t in (136,294,726):
-  d=ped(t)+spread(t)+.89
+  d=garden(t)+.89
   f=basis(t,d)
   if not room(t,d,f,1.57,.749,True) or spread(t)<.82:continue
   rest(f);reserved.append((t,d,2.1))
@@ -218,7 +218,7 @@ def grow():
    near=0<t<151 or t>2047 or 190<t<263
    t+=rng.uniform(5.2,12.1) if near else rng.uniform(12,24)
    if t>=L-5:break
-   d=(ped(t)+spread(t)+rng.uniform(1.784,4.91)) if side>0 else -rng.uniform(6.351,10.019)
+   d=(garden(t)+rng.uniform(1.784,4.91)) if side>0 else -rng.uniform(6.351,10.019)
    if (1140<t<1500 and d<0)or (t>2130 and d>0):d+=side*3.55
    f=basis(t,d);length=rng.uniform(1.34,3.526);depth=rng.uniform(.681,1.232)
    if any(abs(t-t0)<length+r+.7 and abs(d-d0)<depth+1.32 for t0,d0,r in reserved):continue
@@ -230,7 +230,7 @@ def grow():
  for side in [-1,1]:
   for q in np.arange(0,L,2.238):
    t=q+rng.random()*1.741
-   d=ped(t)+spread(t)+rng.uniform(.516,1.858) if side>0 else -rng.uniform(3.79,5.55)
+   d=garden(t)+rng.uniform(.516,1.858) if side>0 else -rng.uniform(3.79,5.55)
    if side<0 and (382<t<510 or 786<t<914 or 1366<t<1452 or 1998<t<2074):d-=1.92
    if not keep(t,d) or not green(at(t,d)) or any(abs(t-u)<w+.45 and abs(d-v)<1.2 for u,v,w in reserved):continue
    if rng.random()>.697:continue
@@ -288,12 +288,12 @@ def clear_walk():
   distance,idx=tree.query(key)
   if distance>6.12:continue
   t=ss[idx];pt,_,n=uv(t)
-  d=float(np.dot(key-pt,n));end=float(ped(t)+spread(t))
+  d=float(np.dot(key-pt,n));end=float(garden(t))
   if d< -3.448 or d>end+.103:continue
   best=None
   for delta in [0,-.84,.84,1.67,-1.67,2.47,-2.47,3.58,-3.58,4.65,-4.65,6.3,-6.3]:
    for ext in [.61,.93,1.24,1.68,2.16,2.73]:
-    u=t+delta;dd=float(ped(u)+spread(u)+ext)
+    u=t+delta;dd=float(garden(u)+ext)
     x,z=at(u,dd)
     if not free(x,z):continue
     score=math.hypot(delta,ext)+(4 if gap(u,.5) else 0)
@@ -316,8 +316,12 @@ def clear_walk():
   pos=np.array(vv)[:,[0,2]]
   _,idx=tree.query(pos)
   t=ss[idx];pt,_,n=uv(t);d=np.sum((pos-pt)*n,1)
-  end=ped(t)+spread(t)
+  end=garden(t)
   for i in np.where((d>=-3.45)&(d<end+.045))[0]:
    p=at(t[i],end[i]+(.951 if name=='grass' else .419))
    vv[i][0],vv[i][2]=round(float(p[0]),3),round(float(p[1]),3)
    counts['tuftsSetBack']+=1
+  # Keep the rack plinth and its approach free of transplanted ground cover.
+  for q in vv:
+   if -325.62<q[0]<-318.73 and -146.64<q[2]<-144.45:
+    q[2]=-144.22

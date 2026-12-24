@@ -17,11 +17,21 @@ from fieldwork import STOPS
 from survey37 import stops
 paths.update("path:"+stop[0] for stop in STOPS+stops())
 assert len(paths)==78
-assert len(legacy)==282 and len(d['doors'])==72
-assert set(d['targets'])==set(legacy)|paths and set(x[0] for x in d['footways'])==paths
+assert len(legacy)==383 and len(d['doors'])==72
+loop={'place:'+s['id'] for s in d.get('loop83',{}).get('sites',[])}-set(legacy)
+assert set(d['targets'])==set(legacy)|paths|loop and set(x[0] for x in d['footways'])==paths
 for route in paths:
     for field in ('title','body'):check(route,words['target.'+route+'.'+field])
-assert read('build/native/app/pack/campus.json')['words']==words
+shared=read('build/native/app/pack/campus.json')['words']
+extra={'target.'+key+'.'+field for key in loop for field in ('title','body')}
+assert set(words)-set(shared)==extra
+# The loop gives the existing pickup locker its photographed location label.
+updated={'target.place:food-pickup-locker.'+field for field in ('title','body')} if loop else set()
+assert {key for key,pair in shared.items() if words[key]!=pair}==updated
+if updated:
+    locker=next(s for s in d['loop83']['sites'] if s['id']=='food-pickup-locker')
+    assert words['target.place:food-pickup-locker.title']==[locker['cn'],locker['en']]
+    assert words['target.place:food-pickup-locker.body'][0]==locker['note']
 for k,pair in words.items():
     check(k,pair)
     assert k not in pair,k

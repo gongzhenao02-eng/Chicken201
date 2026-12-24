@@ -279,7 +279,7 @@ def build_places():
  for t in (11,49,77,105,135):
   drive([at(t,-7.78),at(t,-3.13)],1.794,.112,'aa957c')
  for t in [27,98,2125,2182,1520,554,738,1847]:
-  f=basis(t,float(ped(t)+spread(t)+.88)).sub(turn=pi)
+  f=basis(t,float(garden(t)+.88)).sub(turn=pi)
   x,z=np.rint(pixel(f.x,f.z)).astype(int)
   if grid[z,x]:bench(f)
  add('brook-walk','西溪木栏步道','Creek Walk',105,*at(105,-2.24),'沿溪保留树阵，按西门附近实拍补木板和深色双横栏。')

@@ -95,6 +95,28 @@ export function circuit(s,reverse=false){
   for(let j=1;j<=track.length;j++)points.push(track[(track.length+first+(reverse?-j:j))%track.length]);
   return {points};
 }
+// Both lines use the same pixel coordinates as Motion. Index once so the
+// location label never needs a full loop scan during a frame.
+export function loopVicinity(loop,scale){
+  const size=5*scale, buckets=new Map();
+  for(const [points,radius] of [[loop.carriageway,3.65],[loop.path,1.37]]){
+    for(const [x,y] of points){
+      const key=Math.floor(x/size)+4096*Math.floor(y/size);
+      if(!buckets.has(key))buckets.set(key,[]);
+      buckets.get(key).push([x,y,(radius*scale)**2]);
+    }
+  }
+  return (x,y)=>{
+    const origin=Math.floor(x/size)+4096*Math.floor(y/size);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      const rows=buckets.get(origin+i+4096*j);
+      if(!rows)continue;
+      for(const p of rows)if((x-p[0])**2+(y-p[1])**2<=p[2])return true;
+    }
+    return false;
+  };
+}
+
 export function paintCircuit(ctx,loop,a){
   ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
   ctx.beginPath();for(const [x,y] of loop.path)ctx.lineTo(x,y);ctx.closePath();

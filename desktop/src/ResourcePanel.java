@@ -177,7 +177,7 @@ public class ResourcePanel extends JPanel {
     private void refresh() {
         String chosen=category.getSelectedIndex()>0?(String)category.getSelectedItem():"";
         model.clear();
-        SchoolResources.search(search.getText(),chosen,placeScope,npcScope).forEach(model::addElement);
+        model.addAll(SchoolResources.search(search.getText(),chosen,placeScope,npcScope));
         countLabel.setText(model.size()+" 个资源 · 简介离线可读 · Esc: 返回");
         if(!model.isEmpty()) results.setSelectedIndex(0);
         else showSelected();

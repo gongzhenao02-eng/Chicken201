@@ -1,6 +1,6 @@
 // Injected immutable manifest. The active revision remains readable throughout installation.
 const prefix='dku-native:'+self.registration.scope+':';
-const name=prefix+'v87:'+revision;
+const name=prefix+'v88:'+revision;
 const localPreview=self.location.hostname==='127.0.0.1' || self.location.hostname==='localhost';
 const urls=new Map(Object.entries(files).map(([k,v])=>[new URL(k,self.registration.scope).href,v]));
 const media=/\.(bin|glb|wav|png|json|stand|otf|jpg|webp)$/;

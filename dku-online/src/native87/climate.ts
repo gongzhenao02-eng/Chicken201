@@ -5,6 +5,10 @@ export function defaultQuality(saved,coarse,shortSide,original){
  if(['dynamic','high','low','mobile'].includes(saved))return saved;
  return coarse&&shortSide<=820?'mobile':original;
 }
+export function lightMode(s,j){
+ const d=s.data.pond,p=s.prefs||d.prefs;
+ return s.sight?.light||(p.mode==='legacy'?d.legacy[j.sky]:p.mode==='auto'?d.hours[Math.floor(Date.now()/3600000+8)%24]:p.mode);
+}
 export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar'},layers=new Map();
  const original=p.quality;
@@ -190,7 +194,7 @@ export function environment(T,model,s,j){
    const p=s.prefs||d.prefs;
    const scale=budget(dt,p.quality,active);
    const eco=scale<.8;
-   const mode=s.sight?.light||(p.mode==='legacy'?d.legacy[j.sky]:p.mode==='auto'?d.hours[(new Date().getUTCHours()+8)%24]:p.mode);
+   const mode=lightMode(s,j);
    const still=j.quiet||reduce.matches;
    if(!still)clock+=Math.min(.08,Math.max(0,seconds));
    const air=resolveAir(d,p,mode,clock,Date.now()/1000,s.scene!=='campus'||s.closeup,eco,still);

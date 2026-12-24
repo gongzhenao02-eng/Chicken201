@@ -269,15 +269,7 @@ def foothold(s):
 
 
 def north_walk(s,x):
-    """3761. A pale, double-faced granite edge next to the brick strip."""
-    # A shallow sloping return connects the existing lip to the brick side.
-    for j in range(31):
-        mid=x-15+j
-        quad(s,'d0cec5',[(mid+u,y,z) for u,y,z in (
-            (-.492,.155,-229.466),(-.492,.116,-229.224),
-            (.492,.116,-229.224),(.492,.155,-229.466))],both=True)
-        tile(s,'6b6961',mid,.117,-229.193,.985,.027)
-        tile(s,'adaba2',mid,.117,-229.128,.982,.076)
+    """3761. The loop mesh now owns the entire curb and sloping return."""
     # Drained brick courses, discrete covers only in the narrow inner run.
     for pos in (x-9.5,x+5.5):
         tile(s,'464645',pos,.122,-228.391,.616,.604)

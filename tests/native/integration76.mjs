@@ -21,11 +21,34 @@ for(const [name,path] of Object.entries(injected)){
 }
 assert.equal(Object.keys(injected).length,5);
 assert.equal(data.doors.length??Object.keys(data.doors).length,72);
-assert.equal(Object.keys(data.targets).length,360);
+// The shared map has 78 walking stops in addition to its bilingual catalog.
+// V91 also publishes loop destinations, some of which reuse existing IDs.
+const shared=read('../../shared/language/targets.json');
+const targetIds=new Set([...Object.keys(shared),...data.footways.map(row=>row[0])]);
+assert.equal(targetIds.size,461);
+for(const site of data.loop83?.sites??[])targetIds.add('place:'+site.id);
+assert.deepEqual(new Set(Object.keys(data.targets)),targetIds);
+if(data.loop83)assert.equal(targetIds.size,475);
+const directory=read('../../server/src/main/resources/static/journal/services.json');
+const grouped=data.hub91.groups.flatMap(group=>group.items);
+assert.equal(data.hub91.groups.length,9);
+assert.equal(data.hub91.trails.length,14);
+assert.equal(grouped.length,157);
+assert.equal(new Set(grouped).size,grouped.length);
+for(const key of grouped){
+  assert.equal(data.targets[key].kind,'RESOURCE',key);
+  assert.equal(directory[key].url,data.targets[key].resource.url,key);
+}
+for(const trail of data.hub91.trails){
+  assert(trail.items.length);
+  for(const key of trail.items)assert(grouped.includes(key),key);
+}
 assert.equal(Object.keys(data.scenes).length,25);
 assert.equal(read('pack/npc-defaults.json').npcs.length,26);
 assert.equal(read('../../asset-packs/43 character and animation pack/cast.json').length,43);
-for(const path of ['community.html','ab/academic.glb','ab/guide.mjs','ab/plan.mjs','lab/index.html',
+for(const path of ['community.html','ab/academic.glb','ab/guide.mjs','ab/plan.mjs','ab/places.mjs',
+                   'ab/building.mjs','ab/paths.mjs','ab/appearance.mjs','ab/floor.mjs','ab/guide.css',
+                   'ab/grounds.jpg','ab/welcome.jpg','ab/LICENSE-flag-icons.txt','lab/index.html',
                    'lab/workbench.mjs','pack/student.bin','pack/student-motion.json','student.mjs','design/language.js']){
   assert.equal(createHash('sha256').update(bytes(path)).digest('hex'),files[path],path);
 }

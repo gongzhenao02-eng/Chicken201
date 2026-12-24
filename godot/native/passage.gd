@@ -11,22 +11,39 @@ var expanded=true
 var fold
 var halt
 var previous=[]
+var circle=PackedVector2Array()
+var uv_offset=PackedVector2Array()
+var white=PackedColorArray([Color.WHITE])
+
 
 func install(game):
     g=game
     g.hud.add_child(self)
-    position=Vector2(1043,159)
-    size=Vector2(132,132)
+    size=Vector2(136,136)
+    for i in 80:
+        circle.append(size*.5+Vector2.from_angle(i*TAU/80.)*64.)
     clip_contents=true
     mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
     gui_input.connect(func(e):
         if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
             g.show_page("map"))
-    fold=g.lookout.control(g.hud,"−",Vector2(1142,157),37,collapse,false,35)
-    halt=g.lookout.control(g.hud,"Stop",Vector2(1043,299),132,cancel,true,39)
+    fold=g.lookout.control(g.hud,"−",Vector2.ZERO,34,collapse,false,34)
+    halt=g.lookout.control(g.hud,"Stop",Vector2.ZERO,136,cancel,true,37)
+    g.hud.style(fold,17,g.hud.GLASS)
+    g.hud.style(halt,18,g.hud.GLASS)
+    get_viewport().size_changed.connect(locate)
+    locate()
     fold.hide()
     halt.hide()
     hide()
+
+func locate():
+    position=Vector2(get_viewport_rect().size.x-241,20)
+    fold.position=position+Vector2(106,0)
+    halt.position=position+Vector2(0,142 if expanded else 41)
+
+func _has_point(p:Vector2)->bool:
+    return p.distance_squared_to(size*.5)<=68.*68.
 
 func collapse():
     expanded=not expanded
@@ -43,7 +60,7 @@ func sync():
     fold.text="−" if expanded else "+"
     fold.tooltip_text=g.local(["收起或展开地图","Fold or expand map"])
     halt.text=g.local(["停止步行","Stop walk"])
-    halt.position.y=299 if expanded else 204
+    locate()
     if visible:queue_redraw()
 
 func _draw():
@@ -52,23 +69,33 @@ func _draw():
         var img=Image.new()
         if img.load_png_from_buffer(g.world.asset("atlas.png"))!=OK:return
         g.lookout.atlas_image=ImageTexture.create_from_image(img)
-    var screen=Rect2(Vector2.ZERO,size)
     var a=g.s.world(g.s.x,g.s.y)
     var center=Vector2(a.x,a.z)*2.+Vector2(850,560)
-    draw_rect(screen,Color("0f4146"))
-    draw_texture_rect_region(g.lookout.atlas_image,screen,Rect2(center-size,size*2.))
+    # Clip the atlas and the route at the same circular edge, without
+    # a second viewport, stencil pass or full-frame texture readback.
+    var tex=g.lookout.atlas_image
+    var uv=PackedVector2Array()
+    if uv_offset.is_empty():
+        for p in circle:uv_offset.append((2.*p-size)/tex.get_size())
+    var offset=center/tex.get_size()
+    for p in uv_offset:uv.append(offset+p)
+    draw_circle(size*.5,67.,Color("102b42e6"),true,-1,true)
+    draw_polygon(circle,white,uv,tex)
+    draw_circle(size*.5,66.5,Color("dbf2ff9a"),false,1.4,true)
     var points=PackedVector2Array([size*.5])
     var path=route.points if route else g.trip.get("points",[]) if g.trip else []
     for i in range(cursor if route else 0,path.size()):
         var b=g.s.world(path[i].x,path[i].y)
-        points.append(size*.5+Vector2(b.x-a.x,b.z-a.z))
+        var delta=Vector2(b.x-a.x,b.z-a.z)
+        points.append(size*.5+delta.limit_length(61.))
+        if delta.length_squared()>61.*61.:break
     if points.size()>1:
-        draw_polyline(points,Color("fff2cd"),6.,true)
-        draw_polyline(points,Color("bc502f"),3.,true)
-    draw_rect(Rect2(Vector2.ONE,size-Vector2.ONE*2.),Color("ffe8be"),false,2.)
+        draw_polyline(points,Color("ffffff"),6.,true)
+        draw_polyline(points,Color("168afa"),3.,true)
+    draw_string(ThemeDB.fallback_font,Vector2(63,21),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("102b42"))
     draw_set_transform(size*.5,-g.world.orbit.yaw)
     draw_circle(Vector2.ZERO,11.,Color.WHITE)
-    draw_colored_polygon(PackedVector2Array([Vector2(0,-15),Vector2(-8,9),Vector2(0,5),Vector2(8,9)]),Color("0e4148"))
+    draw_colored_polygon(PackedVector2Array([Vector2(0,-15),Vector2(-8,9),Vector2(0,5),Vector2(8,9)]),Color("102b42"))
 
 func cancel():
     if route:g.s.travel.stop()

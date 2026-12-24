@@ -46,15 +46,24 @@ class Security {
         // Limit the import map and the mesh decoder to the native game.
         http.addFilterAfter(new OncePerRequestFilter(){
             protected void doFilterInternal(HttpServletRequest q,HttpServletResponse r,FilterChain chain)throws IOException,ServletException{
-                if(q.getServletPath().startsWith("/native/"))
-                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-himuDWmHJj9k7NqZPO91aLforE+939ndLhAWdZKgCrc='; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
                 String page=q.getServletPath();
+                // Only the matching bundled page may run its pinned inline script.
+                if(page.startsWith("/native/") || page.equals("/DKU-Resources-91.html")) {
+                    String script=switch(page) {
+                        case "/native/community.html" -> "'sha256-nBOdt/snLUAWwSStqz3O9EWhNi3gNuHlHCChUzPAmBo='";
+                        case "/native/npc-director/editor.html" -> "'wasm-unsafe-eval' 'sha256-bJLFtnsNsFXaLlhzahSX+vOx+KMfDCcnRZTQ+QBpXA8='";
+                        case "/DKU-Resources-91.html" -> "'sha256-BRQ18TZJnMzhUqWA6ZFWMoDMkCEoxwn7d68I1c3jdHY='";
+                        default -> "'wasm-unsafe-eval' 'sha256-himuDWmHJj9k7NqZPO91aLforE+939ndLhAWdZKgCrc='";
+                    };
+                    String base=page.equals("/native/lab/")||page.equals("/native/lab/index.html")?"'self'":"'none'";
+                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' "+script+"; object-src 'none'; base-uri "+base+"; frame-ancestors 'none'");
+                }
                 if(page.equals("/api/pond/ws")){
                     String origin=q.getHeader("Origin");
                     String host=q.getHeader("Host");
                     if(host==null||!((q.isSecure()?"https://":"http://")+host).equals(origin)||(!q.isSecure()&&!q.getRemoteAddr().equals("127.0.0.1")&&!q.getRemoteAddr().equals("0:0:0:0:0:0:0:1"))){r.sendError(403);return;}
                 }
-                if(page.equals("/social.html")||page.equals("/rooms.html")){
+                if(page.equals("/social.html")||page.equals("/rooms.html")||page.equals("/world.html")||page.equals("/profile.html")||page.equals("/forum/index.html")||page.equals("/forum/")){
                     boolean embedded=page.equals("/rooms.html");
                     if(embedded) r.setHeader("X-Frame-Options","SAMEORIGIN");
                     r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors "+(embedded?"'self'":"'none'"));
@@ -70,6 +79,9 @@ class Security {
                                         .requestMatchers(
                                                 "/",
                                                 "/index.html","/native/**","/assets/**","/vendor/**","/walk.html","/design/**",
+                                                "/profile.html","/lobby.js","/lobby.css","/world.html","/world.js","/world.css","/campus.css","/gestures.js",
+                                                "/forum/","/forum/index.html","/forum/styles.css","/forum/market.js","/forum/assets/hero.jpg",
+                                                "/campus-space.html","/DKU-Resources-91.html",
                                                 "/rooms.html","/channels.js","/channels.css","/workspace.css","/ocean.css","/reef.css","/current.css","/tides.css","/sky.css","/campus-space.css","/campus-space.js","/space-directory.js","/space-bodies.css","/social.html","/social-hub.css","/social-hub.js","/social-posts.js","/social-live.css","/social-live.js",
                                                 "/app.js",
                                                 "/ui.js",

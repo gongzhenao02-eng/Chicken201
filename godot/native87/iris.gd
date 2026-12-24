@@ -11,10 +11,28 @@ class Batch:
     var node:MultiMeshInstance3D
     var written:Array=[]
     var count:int=0
+    var submitted:int=0
     func _init(instance:MultiMeshInstance3D):
         node=instance
         mm=instance.multimesh
         written.resize(mm.instance_count)
+
+    # Keep the hot slot checks on the object that owns the data. GDScript
+    # accesses these members directly instead of resolving dst.* per slot.
+    func put(at:Transform3D,active:Array):
+        if count==0:active.append(self)
+        if written[count]!=at:
+            written[count]=at
+            mm.set_instance_transform(count,at)
+        count+=1
+
+    # Setup and this method are the only writers of the visibility count.
+    func submit():
+        if submitted==count:return
+        mm.visible_instance_count=count
+        if submitted==0 or count==0:node.visible=count>0
+        submitted=count
+
 var batches:Dictionary={}
 const Visibility=preload("res://visibility82.gd")
 var indices={}
@@ -27,6 +45,10 @@ class Patch:
     var items:Array=[]
     var extent:AABB
     var padding:=0.0
+    var primary:Batch
+    var secondary:Batch
+    var horizon:Batch
+    var ridge:Batch
 
 # Prepare immutable transforms once. A sphere encloses both the tile's
 # centres and the largest per-object culling margin (including bird flight).
@@ -212,15 +234,18 @@ func init(data,finishes):
 
 func index_room(scene:String):
     indices[scene]=Visibility.new(patches.get(scene,{}),bounds,groups,WIDTHS)
+    # Batches never change while visiting a room. Resolve their keys once
+    # after the landmark pass instead of hashing them for every camera turn.
+    var index:Visibility=indices[scene]
+    for i in index.patches.size():
+        var patch:Patch=index.patches[i]
+        var model:Visibility.Model=index.models[i]
+        patch.primary=batches[model.kind]
+        patch.secondary=batches[model.alt] if model.alternate else patch.primary
+        if model.tree:
+            patch.horizon=batches[model.sky]
+            patch.ridge=batches[model.distant]
     mark.clear()
-
-func put(dst:Batch,at:Transform3D):
-    var i:=dst.count
-    if i==0:active.append(dst)
-    if dst.written[i]!=at:
-        dst.written[i]=at
-        dst.mm.set_instance_transform(i,at)
-    dst.count=i+1
 
 func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet:bool,yaw:float=0.,actor=null,reach:float=0.,air=null,lookout:bool=false):
     var player:Vector3=aim if actor==null else actor
@@ -282,6 +307,7 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
     index.select(aim,sn,cs,a,b,reach,rx,ry)
     var level:int=0 if eco else (2 if full else 1)
     var aim_xz:=Vector2(aim.x,aim.z)
+    var player_xz:=Vector2(player.x,player.z)
     var near_detail:float=16. if eco else (38. if full else 25.)
     var lamp_on:bool=mode=="gold" or mode=="night"
     var night:bool=mode=="night"
@@ -291,6 +317,12 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
     var wide_tree:=ry>(17. if eco else 29.)
     var horizon:=39. if eco else (82. if full else 63.)
     var ridge_at:=68. if eco else (144. if full else 105.)
+    var wide:=not reach and ry>height_limit
+    var ground_limit:=361. if eco else (1600. if full else 900.)
+    var far_limit:=184. if eco else 286.
+    var wide_near:=ry>(15. if eco else 21.)
+    var wide_canopy:=ry>(33. if eco else 52.)
+    var far_canopy:=39. if eco else 66.
     for i in index.selected:
         var patch:Patch=index.patches[i]
         var offset:=patch.center-aim
@@ -301,51 +333,69 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
         var span:=maxf(0.,(depth_max+radius)/reach) if reach else 1.
         if absf(offset.x*cs-offset.z*sn)>rx*span+radius or absf(offset.y*b-along*a)>ry*span+radius:continue
         var rule:Visibility.Model=index.models[i]
-        var kind:String=rule.kind
-        var tree:=rule.tree
-        var small:=rule.small
-        var shore:=rule.shore
-        if small and (eco or ry>21) or shore and (ry>44 or current_leaves==3):continue
-        if rule.winter and current_leaves!=3:continue
-        if kind=="ginkgo" and current_leaves!=2 or kind=="petals" and current_leaves!=0:continue
-        if kind=="butterfly" and (night or current_leaves==3 or wet):continue
-        if kind=="bird" and (night or wet):continue
-        var bound:=rule.bound
-        var alternate:bool=rule.alternate
-        var single:bool=not (alternate or tree or small or shore or rule.fine or rule.detail)
         var threshold:float=rule.limits[level]
-        var depth_only:=rule.depth_only
-        var culled_at_end:=depth_only and rule.fine and not alternate
-        var wide:=not reach and ry>height_limit
-        # The enclosing sphere includes all child origins. A whole patch of
-        # fine trim can be rejected before resolving each window individually.
+        var bound:=rule.bound
+        var culled_at_end:=rule.trim
+        if rule.winter and current_leaves!=3:continue
         if culled_at_end and (wide or (reach and depth_max>threshold+radius)):continue
-        var primary:Batch=batches[kind]
-        var secondary:Batch=batches[rule.alt] if alternate else primary
-        if small or shore or rule.detail:
-            var max_distance:=64. if shore else (17. if small else near_detail)
-            var centre44:=Vector2(patch.center.x,patch.center.z)
-            var anchor:=Vector2(player.x,player.z) if rule.detail else aim_xz
-            if minf(centre44.distance_squared_to(lens44),centre44.distance_squared_to(anchor))>(max_distance+radius)**2:continue
+        var primary:=patch.primary
+        var secondary:=patch.secondary
+        var depth_only:=rule.depth_only
+        var alternate:=rule.alternate
+        var skyline_batch:Batch
+        var ridge_batch:Batch
+        var kind:String
+        var tree:bool
+        var small:bool
+        var shore:bool
+        var single:bool
+        if not depth_only:
+            skyline_batch=patch.horizon
+            ridge_batch=patch.ridge
+            kind=rule.kind
+            tree=rule.tree
+            small=rule.small
+            shore=rule.shore
+            single=rule.single
+            if small and (eco or ry>21) or shore and (ry>44 or current_leaves==3):continue
+            if kind=="ginkgo" and current_leaves!=2 or kind=="petals" and current_leaves!=0:continue
+            if kind=="butterfly" and (night or current_leaves==3 or wet):continue
+            if kind=="bird" and (night or wet):continue
+            if small or shore or rule.detail:
+                var max_distance:=64. if shore else (17. if small else near_detail)
+                var centre44:=Vector2(patch.center.x,patch.center.z)
+                var anchor:=player_xz if rule.detail else aim_xz
+                if minf(centre44.distance_squared_to(lens44),centre44.distance_squared_to(anchor))>(max_distance+radius)**2:continue
+            # Resolve seasonal substitutions per patch, including the legacy
+            # winter convention where the skyline uses the normal bare LOD.
+            if tree and current_leaves==0 and kind=="canopy2":
+                primary=batches.blossom
+                secondary=batches.farblossom
+                skyline_batch=batches.skyblossom
+                ridge_batch=batches.ridgeblossom
+            elif tree and current_leaves==3 and rule.bare:
+                primary=batches.bare
+                secondary=batches.farbare
+                skyline_batch=null
+                ridge_batch=batches.ridgebare
         for item:Array in patch.items:
             var pos:Vector3=item[0]
-            var k:float=item[1]
             var r:float=item[2]
             var dx:=pos.x-aim.x
             var dz:=pos.z-aim.z
             var depth:=dx*sn+dz*cs
+            var k:float=item[1]
             var dy:=pos.y+bound.x*k-aim.y
             var ahead:=reach-dy*a-depth*b
             if reach and (ahead< -r or ahead>210+r):continue
             var spread:=maxf(0.,(ahead+r)/reach) if reach else 1.
             if absf(dx*cs-dz*sn)>rx*spread+r or absf(dy*b-depth*a)>ry*spread+r:continue
+            # Survey props need depth checks only. The same frustum test
+            # serves all props, including animated foliage and silhouettes.
             if depth_only:
-                if alternate or culled_at_end:
-                    var z:=ahead if reach else sqrt(dx*dx+dz*dz)
-                    if wide or z>threshold:
-                        if alternate:put(secondary,item[3])
-                        continue
-                put(primary,item[3])
+                if (alternate or culled_at_end) and (wide or (ahead if reach else sqrt(dx*dx+dz*dz))>threshold):
+                    if alternate:secondary.put(item[3],active)
+                else:primary.put(item[3],active)
                 continue
             var side:=absf((pos.x-player.x)*cs-(pos.z-player.z)*sn)
             var forward:=(pos.x-player.x)*sn+(pos.z-player.z)*cs
@@ -353,48 +403,49 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
             # In scenic views the raised trees are part of the foreground.
             var cover:float=item[5]
             if cover>0. and not (lookout and pos.y>.46) and side<2.46*cover+.48 and forward>0 and forward*a<b*(5.75*cover-player.y)+1.9*cover:continue
+            if tree:
+                var crown:=clampf(.35+.565*k,.71,1.)
+                var dist:=side*side+forward*forward
+                var use_far:=wide_tree or dist>near_tree*crown*crown
+                var lod:=ahead if reach else sqrt(dx*dx+dz*dz)
+                var skyline:=lod>horizon*crown if reach>0. else (not full and (wide_canopy or lod>far_canopy))
+                var destination:=secondary if use_far else primary
+                if skyline:
+                    if reach>0. and lod>ridge_at*crown:destination=ridge_batch
+                    elif skyline_batch:destination=skyline_batch
+                destination.put(item[3],active)
+                shades.put(item[4],active)
+                continue
             if rule.width>0. and forward>-.38 and side<rule.width*k+.85 and forward*a<(bound.x+bound.y)*k*b+.5:continue
             if kind=="cord" and forward>0 and (4.08*k-2.93)*b<forward*a:continue
             # No LOD or distance rule can change the outcome for these.
-            if single and kind!="lantern":
-                put(primary,item[3])
-                if item[4]!=null:put(shades,item[4])
+            if single:
+                primary.put(item[3],active)
+                if item[4]!=null:shades.put(item[4],active)
                 continue
             var dist2:=side*side+forward*forward
-            if reach and not tree:dist2=minf(dist2,lens44.distance_squared_to(Vector2(pos.x,pos.z)))
+            if reach:dist2=minf(dist2,lens44.distance_squared_to(Vector2(pos.x,pos.z)))
             if rule.detail and dist2>(near_detail+r)*(near_detail+r):continue
-            var far:=ry>(15 if eco else 21) or dist2>(184 if eco else 286)
-            var crown87:=clampf(.35+.565*k,.71,1.) if tree else 1.
-            if tree:far=wide_tree or dist2>near_tree*crown87*crown87
+            var far:=wide_near or dist2>far_limit
             if small and far or shore and dist2>4096.:continue
-            if kind=="v38Ground" and dist2>(361 if eco else (1600 if full else 900)):continue
+            if rule.ground and dist2>ground_limit:continue
             var depth_lod:=ahead if reach else sqrt(dx*dx+dz*dz)
             if rule.screen:
                 far=depth_lod>(48. if eco else 85.) or ry>40.
             elif rule.skirt and k<.6:
                 far=depth_lod>(6. if eco else 11.)
             if rule.survey:
-                far=(not reach and ry>height_limit) or depth_lod>threshold
+                far=wide or depth_lod>threshold
                 if far and not alternate and rule.fine:continue
-            var skyline:=tree and (depth_lod>horizon*crown87 if reach>0 else (not full and (ry>(33 if eco else 52) or depth_lod>(39 if eco else 66))))
             if shore:far=not full and (ry>14 or depth_lod>(9 if eco else 16))
-            var kind_id:=rule.alt if far and alternate else kind
-            var ridge:=skyline and reach>0. and depth_lod>ridge_at*crown87
-            if skyline:kind_id=rule.distant if ridge else rule.sky
-            if current_leaves==0 and kind=="canopy2":kind_id=("ridgeblossom" if ridge else "skyblossom") if skyline else ("farblossom" if far else "blossom")
-            if current_leaves==3 and rule.bare:kind_id="ridgebare" if ridge else ("farbare" if far else "bare")
-            put(batches[kind_id],item[3])
+            var target:=secondary if far else primary
+            target.put(item[3],active)
             if kind=="lantern" and lamp_on:
                 var bulb:=pos+Vector3(.275*k*sn,3.02*k,.275*k*cs)
-                put(glows,Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-angle).scaled(Vector3.ONE*(1.16*k)),bulb))
-            if item[4]!=null:put(shades,item[4])
+                glows.put(Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-angle).scaled(Vector3.ONE*(1.16*k)),bulb),active)
+            if item[4]!=null:shades.put(item[4],active)
     # Only last frame's active batches can disappear. Unchanged visible
     # counts do not need another round trip to the renderer.
     for dst:Batch in previous:
-        if dst.count==0:
-            dst.mm.visible_instance_count=0
-            dst.node.visible=false
-    for dst:Batch in active:
-        if dst.mm.visible_instance_count!=dst.count:
-            dst.mm.visible_instance_count=dst.count
-            dst.node.visible=true
+        if dst.count==0:dst.submit()
+    for dst:Batch in active:dst.submit()

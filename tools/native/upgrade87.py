@@ -55,12 +55,24 @@ def compile_outdoors(stage):
     return pack
 
 
-def upgrade():
+def recover_v88(path):
+    # Inclusive [row, start, end] runs from the final V88-to-V89 mask
+    # difference. Both clients use this existing relocation table and
+    # move only saves that are still blocked when they are loaded.
+    data = json.loads(path.read_bytes())
+    closed = json.loads((tools/'closed89.json').read_bytes())
+    table = data['siteRecovery77']
+    table.extend(run for run in closed if run not in table)
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
+def upgrade(compress=True):
     if not (source/'campus.json').is_file() or not (target/'landmarks.bin').is_file():
         raise SystemExit('Build the shared campus and Web landmarks before running upgrade87.py.')
     with tempfile.TemporaryDirectory(prefix='v87-', dir=build) as tmp:
         stage = Path(tmp)
         pack = compile_outdoors(stage)
+        recover_v88(pack/'campus.json')
         campus = json.loads((pack/'campus.json').read_bytes())
         regions = json.loads((pack/'iris86.json').read_bytes())
         if regions['sha256'] != campus['assets']['iris.bin']['sha256']:
@@ -70,9 +82,14 @@ def upgrade():
                              [(c['file'], c) for c in regions['chunks']]):
             if (pack/name).stat().st_size != record['bytes'] or digest(pack/name) != record['sha256']:
                 raise ValueError('Generated asset check failed: '+name)
+        if compress:
+            from transport88 import encode
+            encode(pack)
+            regions = json.loads((pack/'iris86.json').read_bytes())
+            pages = [entry['file'] for entry in regions['chunks']]
         for name in [*pages, 'iris86.json', 'loop83.bin', 'campus.stand', 'campus.json']:
             (pack/name).replace(target/name)
-        for path in target.glob('iris86-??.bin'):
+        for path in target.glob('iris86-??*.bin'):
             if path.name not in pages:
                 path.unlink()
         # Retain the exact monolithic source for the native Godot baker.
@@ -81,7 +98,7 @@ def upgrade():
         (stage/'loop84-source/signs84.png').replace(build/'signs84.png')
         for name in ('loop84-source/stats84.json', 'exterior87/metrics.json'):
             (stage/name).replace(build/Path(name).name)
-        print('Web V87', len(pages), 'regions', campus['exterior87']['triangles'], 'outdoor triangles')
+        print('Web V91', len(pages), 'regions', campus['exterior87']['triangles'], 'outdoor triangles')
 
 
 if __name__ == '__main__':

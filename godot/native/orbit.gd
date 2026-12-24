@@ -127,10 +127,9 @@ func install(hud,center:Callable):
     compass=Button.new()
     compass.name="North"
     compass.size=Vector2(54,54)
-    compass.position=Vector2(1122,92)
+    compass.position=Vector2(hud.get_viewport().get_visible_rect().size.x-90,24)
     compass.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-    for state in ["normal","pressed","hover"]:
-        compass.add_theme_stylebox_override(state,hud.surface(Color("104953ed" if state=="normal" else "24746d"),27,Color("ffe4a9")))
+    hud.style(compass,27,hud.GLASS)
     hud.add_child(compass)
     compass.pressed.connect(center)
     compass.draw.connect(draw_compass)
@@ -150,13 +149,14 @@ func sync(world,j,left):
         compass.set_meta("heading",yaw)
         compass.queue_redraw()
     var size=pad.get_viewport_rect().size
-    pad.position=Vector2(size.x-170 if left else 26,size.y-246)
+    compass.position=Vector2(size.x-90,24)
+    pad.position=Vector2(size.x-170 if left else 26,size.y-170)
 
 func draw_compass():
     compass.draw_set_transform(Vector2(27,27),yaw)
-    compass.draw_string(ThemeDB.fallback_font,Vector2(-5,-9),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("ffe9b8"))
-    compass.draw_colored_polygon(PackedVector2Array([Vector2(0,-7),Vector2(7,5),Vector2(0,2),Vector2(-7,5)]),Color("ffbf68"))
-    compass.draw_colored_polygon(PackedVector2Array([Vector2(0,17),Vector2(7,5),Vector2(0,8),Vector2(-7,5)]),Color("94e7d2"))
+    compass.draw_string(ThemeDB.fallback_font,Vector2(-5,-9),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("e3f6ff"))
+    compass.draw_colored_polygon(PackedVector2Array([Vector2(0,-7),Vector2(7,5),Vector2(0,2),Vector2(-7,5)]),Color("ffbc65"))
+    compass.draw_colored_polygon(PackedVector2Array([Vector2(0,17),Vector2(7,5),Vector2(0,8),Vector2(-7,5)]),Color("5de2b7"))
     compass.draw_set_transform(Vector2.ZERO)
 
 func draw_pad():

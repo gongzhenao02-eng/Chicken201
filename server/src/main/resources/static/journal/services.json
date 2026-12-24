@@ -3,8 +3,8 @@
   "url": "https://dkuhub.dku.edu.cn/",
   "status": "unverified",
   "destination": "",
-  "featured": false,
   "checked": "2026-12-15",
+  "featured": false,
   "version": "15.1",
   "source": "https://ctl.dukekunshan.edu.cn/faculty-frequently-asked-questions",
   "anchor": "place:administration-building",
@@ -34,8 +34,8 @@
   "url": "https://canvas.duke.edu/",
   "status": "unverified",
   "destination": "",
-  "featured": false,
   "checked": "2026-12-15",
+  "featured": false,
   "version": "15.1",
   "source": "https://ctl.dukekunshan.edu.cn/archives/canvas/for-students",
   "anchor": "place:academic-building",
@@ -65,8 +65,8 @@
   "url": "https://registrar.dukekunshan.edu.cn/academic-calendar/",
   "status": "public",
   "destination": "https://registrar.dukekunshan.edu.cn/academic-calendar/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://registrar.dukekunshan.edu.cn/academic-calendar/",
   "anchor": "place:administration-building",
@@ -96,8 +96,8 @@
   "url": "https://registrar.dukekunshan.edu.cn/student-records-and-resources/",
   "status": "public",
   "destination": "https://registrar.dukekunshan.edu.cn/student-records-and-resources/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://registrar.dukekunshan.edu.cn/student-records-and-resources/",
   "anchor": "place:administration-building",
@@ -127,8 +127,8 @@
   "url": "https://academic-advising.dukekunshan.edu.cn/resources-for-students/",
   "status": "public",
   "destination": "https://academic-advising.dukekunshan.edu.cn/resources-for-students/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://academic-advising.dukekunshan.edu.cn/resources-for-students/",
   "anchor": "place:administration-building",
@@ -158,8 +158,8 @@
   "url": "https://academic-advising.dukekunshan.edu.cn/tutoring-service/",
   "status": "public",
   "destination": "https://academic-advising.dukekunshan.edu.cn/tutoring-service/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://academic-advising.dukekunshan.edu.cn/tutoring-service/",
   "anchor": "place:administration-building",
@@ -189,8 +189,8 @@
   "url": "https://lcc.dukekunshan.edu.cn/writing-coaching/",
   "status": "public",
   "destination": "https://lcc.dukekunshan.edu.cn/writing-coaching/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://lcc.dukekunshan.edu.cn/writing-coaching/",
   "anchor": "place:academic-building",
@@ -220,8 +220,8 @@
   "url": "https://lcc.dukekunshan.edu.cn/writing-and-language-studio/",
   "status": "public",
   "destination": "https://lcc.dukekunshan.edu.cn/writing-and-language-studio/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://lcc.dukekunshan.edu.cn/writing-and-language-studio/",
   "anchor": "place:academic-building",
@@ -251,8 +251,8 @@
   "url": "https://library.dukekunshan.edu.cn/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/",
   "anchor": "place:library",
@@ -282,8 +282,8 @@
   "url": "https://library.dukekunshan.edu.cn/library-spaces/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/library-spaces/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/library-spaces/",
   "anchor": "place:library",
@@ -313,8 +313,8 @@
   "url": "https://library.dukekunshan.edu.cn/game-studio/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/game-studio/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/game-studio/",
   "anchor": "place:library",
@@ -344,8 +344,8 @@
   "url": "https://ine.dukekunshan.edu.cn/innovation-lab/overview/",
   "status": "public",
   "destination": "https://ine.dukekunshan.edu.cn/innovation-lab/overview/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://ine.dukekunshan.edu.cn/innovation-lab/overview/",
   "anchor": "place:innovation-building",
@@ -375,8 +375,8 @@
   "url": "https://it.dukekunshan.edu.cn/",
   "status": "public",
   "destination": "https://it.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://it.dukekunshan.edu.cn/news-and-maintenance/",
   "anchor": "place:library",
@@ -403,13 +403,13 @@
   "category": "IT与校园系统"
  },
  "resource:it-start": {
-  "url": "https://it.dukekunshan.edu.cn/quick-start-manual-for-new-students/",
-  "status": "redirect",
+  "url": "https://it.dukekunshan.edu.cn/information-for/students/get-started/",
+  "status": "public",
   "destination": "https://it.dukekunshan.edu.cn/information-for/students/get-started/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
-  "source": "https://it.dukekunshan.edu.cn/quick-start-manual-for-new-students/",
+  "source": "https://it.dukekunshan.edu.cn/information-for/students/get-started/",
   "anchor": "place:academic-building",
   "steps": [
    [
@@ -434,13 +434,13 @@
   "category": "IT与校园系统"
  },
  "resource:eprint": {
-  "url": "https://it.dukekunshan.edu.cn/eprint-information/",
-  "status": "redirect",
+  "url": "https://it.dukekunshan.edu.cn/instructions/eprint/for-dkuers/",
+  "status": "public",
   "destination": "https://it.dukekunshan.edu.cn/instructions/eprint/for-dkuers/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
-  "source": "https://it.dukekunshan.edu.cn/eprint-information/",
+  "source": "https://it.dukekunshan.edu.cn/instructions/eprint/for-dkuers/",
   "anchor": "door:library-east-1ujcrvu",
   "steps": [
    [
@@ -468,8 +468,8 @@
   "url": "https://student.rms.dukekunshan.edu.cn/page/homepage",
   "status": "unverified",
   "destination": "",
-  "featured": false,
   "checked": "2026-12-15",
+  "featured": false,
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/residence-life/room-assignments/",
   "anchor": "place:graduate-student-center",
@@ -499,8 +499,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/",
   "anchor": "place:employee-center-courtyard",
@@ -530,8 +530,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/residence-life/about/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/about/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/residence-life/about/",
   "anchor": "place:community-center-e",
@@ -561,8 +561,8 @@
   "url": "https://careerservices.dukekunshan.edu.cn/",
   "status": "public",
   "destination": "https://careerservices.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://careerservices.dukekunshan.edu.cn/",
   "anchor": "place:community-center-e",
@@ -592,8 +592,8 @@
   "url": "https://globaled.dukekunshan.edu.cn/outbound/programs/",
   "status": "public",
   "destination": "https://globaled.dukekunshan.edu.cn/outbound/programs/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://globaled.dukekunshan.edu.cn/outbound/programs/",
   "anchor": "place:community-center-e",
@@ -623,8 +623,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/clubs-organizations/",
   "anchor": "point:clubs",
@@ -654,8 +654,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/",
   "anchor": "place:community-center-e",
@@ -685,8 +685,8 @@
   "url": "https://clinic.dukekunshan.edu.cn/",
   "status": "public",
   "destination": "https://clinic.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://clinic.dukekunshan.edu.cn/",
   "anchor": "place:community-center-e",
@@ -716,8 +716,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/caps/caps-hours/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/caps/caps-hours/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/caps/caps-hours/",
   "anchor": "place:community-center-e",
@@ -747,8 +747,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/saso/about/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/saso/about/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/saso/about/",
   "anchor": "place:community-center-e",
@@ -778,8 +778,8 @@
   "url": "https://athletics.dukekunshan.edu.cn/sport-complex/facilities/",
   "status": "public",
   "destination": "https://athletics.dukekunshan.edu.cn/sport-complex/facilities/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://athletics.dukekunshan.edu.cn/sport-complex/facilities/",
   "anchor": "place:outdoor-basketball-court",
@@ -809,8 +809,8 @@
   "url": "https://athletics.dukekunshan.edu.cn/sport-complex/hours/",
   "status": "public",
   "destination": "https://athletics.dukekunshan.edu.cn/sport-complex/hours/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://athletics.dukekunshan.edu.cn/sport-complex/hours/",
   "anchor": "place:soccer-field",
@@ -840,8 +840,8 @@
   "url": "https://www.dukekunshan.edu.cn/about/maps-directions/",
   "status": "public",
   "destination": "https://www.dukekunshan.edu.cn/about/maps-directions/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://www.dukekunshan.edu.cn/about/maps-directions/",
   "anchor": "place:north-gate",
@@ -871,8 +871,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-overview-and-campus-resources/",
   "anchor": "place:administration-building",
@@ -902,8 +902,8 @@
   "url": "https://registrar.dukekunshan.edu.cn/",
   "status": "public",
   "destination": "https://registrar.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://registrar.dukekunshan.edu.cn/",
   "anchor": "place:academic-building",
@@ -930,13 +930,13 @@
   "category": "学习与教务"
  },
  "resource:majors": {
-  "url": "https://ugstudies.dukekunshan.edu.cn/academics/majors/",
+  "url": "https://academic-services.dukekunshan.edu.cn/academics/majors/",
   "status": "public",
   "destination": "https://academic-services.dukekunshan.edu.cn/academics/majors/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
-  "source": "https://ugstudies.dukekunshan.edu.cn/academics/majors/",
+  "source": "https://academic-services.dukekunshan.edu.cn/academics/majors/",
   "anchor": "place:academic-building",
   "steps": [
    [
@@ -961,13 +961,13 @@
   "category": "学习与教务"
  },
  "resource:academic-policies": {
-  "url": "https://ugstudies.dukekunshan.edu.cn/academic-policies-and-procedures/",
+  "url": "https://academic-services.dukekunshan.edu.cn/academic-policies-and-procedures/",
   "status": "public",
   "destination": "https://academic-services.dukekunshan.edu.cn/academic-policies-and-procedures/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
-  "source": "https://ugstudies.dukekunshan.edu.cn/academic-policies-and-procedures/",
+  "source": "https://academic-services.dukekunshan.edu.cn/academic-policies-and-procedures/",
   "anchor": "place:administration-building",
   "steps": [
    [
@@ -995,8 +995,8 @@
   "url": "https://academic-advising.dukekunshan.edu.cn/new-students/",
   "status": "public",
   "destination": "https://academic-advising.dukekunshan.edu.cn/new-students/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://academic-advising.dukekunshan.edu.cn/new-students/",
   "anchor": "place:academic-building",
@@ -1026,8 +1026,8 @@
   "url": "https://signature-work.dukekunshan.edu.cn/signature-work-overview/",
   "status": "public",
   "destination": "https://signature-work.dukekunshan.edu.cn/signature-work-overview/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://signature-work.dukekunshan.edu.cn/signature-work-overview/",
   "anchor": "place:duke-kunshan-observatory",
@@ -1057,8 +1057,8 @@
   "url": "https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/",
   "status": "public",
   "destination": "https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://signature-work.dukekunshan.edu.cn/undergraduate-research-programs-and-grants-for-signature-work/",
   "anchor": "place:innovation-building",
@@ -1088,8 +1088,8 @@
   "url": "https://library.dukekunshan.edu.cn/floor-plan/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/floor-plan/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/floor-plan/",
   "anchor": "place:library",
@@ -1119,8 +1119,8 @@
   "url": "https://library.dukekunshan.edu.cn/locations-hours/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/locations-hours/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/locations-hours/",
   "anchor": "place:library",
@@ -1150,8 +1150,8 @@
   "url": "https://library.dukekunshan.edu.cn/borrowing/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/borrowing/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/borrowing/",
   "anchor": "place:library",
@@ -1181,8 +1181,8 @@
   "url": "https://library.dukekunshan.edu.cn/equipment-lending/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/equipment-lending/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/equipment-lending/",
   "anchor": "place:library",
@@ -1212,8 +1212,8 @@
   "url": "https://library.dukekunshan.edu.cn/document-delivery-service/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/document-delivery-service/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/document-delivery-service/",
   "anchor": "place:library",
@@ -1243,8 +1243,8 @@
   "url": "https://library.dukekunshan.edu.cn/library-spaces/",
   "status": "public",
   "destination": "https://library.dukekunshan.edu.cn/library-spaces/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://library.dukekunshan.edu.cn/library-spaces/",
   "anchor": "place:library",
@@ -1271,13 +1271,13 @@
   "category": "图书馆与创作"
  },
  "resource:network-vpn": {
-  "url": "https://it.dukekunshan.edu.cn/dku-vpn-setup/",
-  "status": "redirect",
+  "url": "https://it.dukekunshan.edu.cn/instructions/vpn/",
+  "status": "public",
   "destination": "https://it.dukekunshan.edu.cn/instructions/vpn/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
-  "source": "https://it.dukekunshan.edu.cn/dku-vpn-setup/",
+  "source": "https://it.dukekunshan.edu.cn/instructions/vpn/",
   "anchor": "place:academic-building",
   "steps": [
    [
@@ -1302,13 +1302,13 @@
   "category": "IT与校园系统"
  },
  "resource:room-booking": {
-  "url": "https://it.dukekunshan.edu.cn/announcements/self-service-room-booking-now-available/",
-  "status": "redirect",
+  "url": "https://it.dukekunshan.edu.cn/news-and-updates/self-service-room-booking-now-available/",
+  "status": "public",
   "destination": "https://it.dukekunshan.edu.cn/news-and-updates/self-service-room-booking-now-available/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
-  "source": "https://it.dukekunshan.edu.cn/announcements/self-service-room-booking-now-available/",
+  "source": "https://it.dukekunshan.edu.cn/news-and-updates/self-service-room-booking-now-available/",
   "anchor": "place:academic-building",
   "steps": [
    [
@@ -1336,8 +1336,8 @@
   "url": "https://careerservices.dukekunshan.edu.cn/1-on-1services/",
   "status": "public",
   "destination": "https://careerservices.dukekunshan.edu.cn/1-on-1services/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://careerservices.dukekunshan.edu.cn/1-on-1services/",
   "anchor": "place:community-center-e",
@@ -1367,8 +1367,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/international-student/about-us/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/international-student/about-us/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/international-student/about-us/",
   "anchor": "place:community-center-e",
@@ -1398,8 +1398,8 @@
   "url": "https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/",
   "status": "public",
   "destination": "https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://globaled.dukekunshan.edu.cn/visiting/highlights/housing-and-dining/",
   "anchor": "place:community-center-w",
@@ -1429,8 +1429,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/",
+  "checked": "2026-12-24",
   "featured": true,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/residence-life/amenities-policies/",
   "anchor": "place:community-center-w",
@@ -1460,8 +1460,8 @@
   "url": "https://admissions.dukekunshan.edu.cn/en/visit-us/",
   "status": "public",
   "destination": "https://admissions.dukekunshan.edu.cn/en/visit-us/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://admissions.dukekunshan.edu.cn/en/visit-us/",
   "anchor": "place:duke-kunshan-square",
@@ -1491,8 +1491,8 @@
   "url": "https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf",
   "status": "public",
   "destination": "https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://newstatic.dukekunshan.edu.cn/operation-files/Instruction-of-DKU-Access-and-Visitor-Management-System-1.pdf",
   "anchor": "place:north-gate",
@@ -1522,8 +1522,8 @@
   "url": "https://www.dukekunshan.edu.cn/about/maps-directions/",
   "status": "public",
   "destination": "https://www.dukekunshan.edu.cn/about/maps-directions/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://www.dukekunshan.edu.cn/about/maps-directions/",
   "anchor": "place:north-gate",
@@ -1553,8 +1553,8 @@
   "url": "https://www.dukekunshan.edu.cn/photo-gallery/",
   "status": "public",
   "destination": "https://www.dukekunshan.edu.cn/photo-gallery/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://www.dukekunshan.edu.cn/photo-gallery/",
   "anchor": "place:academic-building",
@@ -1584,8 +1584,8 @@
   "url": "https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/",
   "status": "public",
   "destination": "https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://news.dukekunshan.edu.cn/campus-news/dku-opens-its-first-observatory/",
   "anchor": "place:duke-kunshan-observatory",
@@ -1615,8 +1615,8 @@
   "url": "https://athletics.dukekunshan.edu.cn/sport-clubs-hub/",
   "status": "public",
   "destination": "https://athletics.dukekunshan.edu.cn/sport-clubs-hub/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://athletics.dukekunshan.edu.cn/sport-clubs-hub/",
   "anchor": "place:outdoor-basketball-court",
@@ -1646,8 +1646,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/caps/on-campus-university-resources/",
   "anchor": "place:community-center-e",
@@ -1677,8 +1677,8 @@
   "url": "https://campus-life.dukekunshan.edu.cn/residence-life/about/",
   "status": "public",
   "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/about/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://campus-life.dukekunshan.edu.cn/residence-life/about/",
   "anchor": "place:employee-center-courtyard",
@@ -1708,8 +1708,8 @@
   "url": "https://www.dukekunshan.edu.cn/conference-center/",
   "status": "public",
   "destination": "https://www.dukekunshan.edu.cn/conference-center/",
+  "checked": "2026-12-24",
   "featured": false,
-  "checked": "2026-12-15",
   "version": "15.1",
   "source": "https://www.dukekunshan.edu.cn/conference-center/",
   "anchor": "place:conference-center",
@@ -1734,5 +1734,3136 @@
    "Find conference facilities, accommodation and reception information."
   ],
   "category": "出行与访客"
+ },
+ "resource:dku-terms": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/dkudefinitions/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/dkudefinitions/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/dkudefinitions/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "DKU 术语与缩写",
+   "DKU glossary"
+  ],
+  "purpose": [
+   "碰到陌生缩写时，查学校整理的校园用语和课程术语。",
+   "Look up unfamiliar abbreviations and academic terms in the campus glossary."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:advising-faq": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/advisiong-faqs/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/advisiong-faqs/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/advisiong-faqs/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "导师面谈准备",
+   "Advising FAQ"
+  ],
+  "purpose": [
+   "先列出感兴趣的专业和课程，再按问答清单准备导师面谈。",
+   "Prepare a shortlist of majors and courses with the advising team's FAQ."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:arc-coaching": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/academic-success-coaching/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/academic-success-coaching/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/academic-success-coaching/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "ARC 一对一学习规划",
+   "ARC academic coaching"
+  ],
+  "purpose": [
+   "查看一对一面谈流程，带上时间安排或复习难题制定学习计划。",
+   "Review the individual coaching process for study habits and time management."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:arc-workshops": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/events-workshops/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/events-workshops/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/events-workshops/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "ARC 学习工作坊",
+   "ARC workshops"
+  ],
+  "purpose": [
+   "按想练习的学习技能查找工作坊，再确认本学期是否开设。",
+   "Browse learning workshops by skill and check which sessions are offered this term."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:peer-tutor-role": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/peer-tutor-program/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/peer-tutor-program/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/peer-tutor-program/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "申请担任同伴导师",
+   "Become a peer tutor"
+  ],
+  "purpose": [
+   "阅读同伴导师的工作说明，了解如何留意 ARC 招募通知和说明会。",
+   "Check the peer tutor role description and where ARC announces recruitment sessions."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:academic-access": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/academic-accommodations/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/academic-accommodations/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/academic-accommodations/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "无障碍学习支持",
+   "Academic accommodations"
+  ],
+  "purpose": [
+   "查看学校提供的学习便利措施和联系学生支持办公室的方式。",
+   "Review academic accommodations and find the Student Accommodation Services Office."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:integrity-guide": {
+  "url": "https://academic-services.dukekunshan.edu.cn/academic-integrity/",
+  "status": "public",
+  "destination": "https://academic-services.dukekunshan.edu.cn/academic-integrity/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-services.dukekunshan.edu.cn/academic-integrity/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学术诚信指引",
+   "Academic integrity"
+  ],
+  "purpose": [
+   "准备合作作业或论文时，核对本科生学术诚信要求。",
+   "Check undergraduate integrity expectations when preparing group work or writing assignments."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:faculty-directory": {
+  "url": "https://faculty.dukekunshan.edu.cn/",
+  "status": "public",
+  "destination": "https://faculty.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://faculty.dukekunshan.edu.cn/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "查找教师与导师",
+   "Faculty directory"
+  ],
+  "purpose": [
+   "用姓名或学术职称查找教师主页，了解潜在导师的研究方向。",
+   "Search by name or academic title and browse potential mentors' profiles."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:faculty-lunch": {
+  "url": "https://academic-services.dukekunshan.edu.cn/opportunities-initiatives/opportunities-for-students/",
+  "status": "public",
+  "destination": "https://academic-services.dukekunshan.edu.cn/opportunities-initiatives/opportunities-for-students/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-services.dukekunshan.edu.cn/opportunities-initiatives/opportunities-for-students/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "FLUNCH 师生午餐",
+   "FLUNCH with a professor"
+  ],
+  "purpose": [
+   "先和老师约好午餐时间与地点，再查看校内午餐券的申请说明。",
+   "Agree on a lunch time and place with your professor, then check the campus coupon process."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:summer-research": {
+  "url": "https://academic-services.dukekunshan.edu.cn/student-summer-research-program/summer-ug-research-program/",
+  "status": "public",
+  "destination": "https://academic-services.dukekunshan.edu.cn/student-summer-research-program/summer-ug-research-program/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-services.dukekunshan.edu.cn/student-summer-research-program/summer-ug-research-program/",
+  "anchor": "place:innovation-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SRS 暑期科研",
+   "Summer Research Scholars"
+  ],
+  "purpose": [
+   "查看教师指导的暑期科研项目，核对参与资格、申请材料与本轮安排。",
+   "Check eligibility, materials and the current cycle for faculty-supervised summer projects."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:independent-study": {
+  "url": "https://academic-services.dukekunshan.edu.cn/ug-research-overview/independent-studies-research-independent-studies/",
+  "status": "public",
+  "destination": "https://academic-services.dukekunshan.edu.cn/ug-research-overview/independent-studies-research-independent-studies/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-services.dukekunshan.edu.cn/ug-research-overview/independent-studies-research-independent-studies/",
+  "anchor": "place:innovation-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "独立学习与独立研究",
+   "Independent study"
+  ],
+  "purpose": [
+   "比较两类独立学习课程的成果要求，和指导老师讨论选题及申请。",
+   "Compare the two independent study options and discuss a topic and application with a faculty supervisor."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-grant": {
+  "url": "https://academic-services.dukekunshan.edu.cn/ug-research-overview/duke-kunshan-university-signature-work-research-grants/",
+  "status": "public",
+  "destination": "https://academic-services.dukekunshan.edu.cn/ug-research-overview/duke-kunshan-university-signature-work-research-grants/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-services.dukekunshan.edu.cn/ug-research-overview/duke-kunshan-university-signature-work-research-grants/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SWRG 毕业研究经费",
+   "Signature Work research grants"
+  ],
+  "purpose": [
+   "按已获批的研究计划查可申请的经费范围和材料要求。",
+   "Review eligible expenses and application materials for approved Signature Work projects."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-milestones": {
+  "url": "https://signature-work.dukekunshan.edu.cn/signature-work-milestones-and-timeline/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/signature-work-milestones-and-timeline/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/signature-work-milestones-and-timeline/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SW 任务时间线",
+   "Signature Work milestones"
+  ],
+  "purpose": [
+   "按年级查看选题报告、作品集和最终成果分别在哪个阶段提交。",
+   "Check when the proposal, portfolio and final product are due by year of study."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-calendar": {
+  "url": "https://signature-work.dukekunshan.edu.cn/signature-work-academic-calendar/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/signature-work-academic-calendar/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/signature-work-academic-calendar/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SW 分届日历",
+   "Signature Work calendar"
+  ],
+  "purpose": [
+   "按毕业届别查找本届的项目日期与展示安排。",
+   "Select the relevant graduating class for dated project and presentation milestones."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-thematic": {
+  "url": "https://signature-work.dukekunshan.edu.cn/sw-thematic-courses/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/sw-thematic-courses/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/sw-thematic-courses/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SW 主题课程",
+   "SW thematic courses"
+  ],
+  "purpose": [
+   "选课前查看主题课程和项目选题如何衔接，再与导师核对。",
+   "Check how thematic courses should relate to your project before confirming choices with your mentor."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-rcr": {
+  "url": "https://signature-work.dukekunshan.edu.cn/responsible-conduct-of-research-rcr/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/responsible-conduct-of-research-rcr/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/responsible-conduct-of-research-rcr/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "RCR 科研规范培训",
+   "Research conduct training"
+  ],
+  "purpose": [
+   "查阅负责任研究培训的内容，核对项目所需的学习要求。",
+   "Review responsible conduct of research training and the requirements for your project."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-archive": {
+  "url": "https://signature-work.dukekunshan.edu.cn/signature-work-archive/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/signature-work-archive/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/signature-work-archive/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SW 历届项目档案",
+   "Signature Work archive"
+  ],
+  "purpose": [
+   "从学校档案入口浏览往届成果，参考选题范围与呈现方式。",
+   "Explore past projects through the university archive for topic and presentation ideas."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-ai-policy": {
+  "url": "https://signature-work.dukekunshan.edu.cn/signature-work-generative-ai-policy/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/signature-work-generative-ai-policy/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/signature-work-generative-ai-policy/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SW 生成式 AI 使用规范",
+   "SW generative AI policy"
+  ],
+  "purpose": [
+   "使用生成式工具前，先核对允许的辅助用途和披露要求。",
+   "Check permitted uses and disclosure requirements before using generative tools in Signature Work."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:sw-templates": {
+  "url": "https://signature-work.dukekunshan.edu.cn/signature-work-product-templates/",
+  "status": "public",
+  "destination": "https://signature-work.dukekunshan.edu.cn/signature-work-product-templates/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://signature-work.dukekunshan.edu.cn/signature-work-product-templates/",
+  "anchor": "place:duke-kunshan-observatory",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "SW 论文与作品模板",
+   "Signature Work templates"
+  ],
+  "purpose": [
+   "按学科选择模板，下载对应文件并保留学校要求的首页。",
+   "Choose a template by discipline and retain the required introductory page."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:duke-study-away": {
+  "url": "https://globaled.dukekunshan.edu.cn/outbound/programs/duke/",
+  "status": "public",
+  "destination": "https://globaled.dukekunshan.edu.cn/outbound/programs/duke/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://globaled.dukekunshan.edu.cn/outbound/programs/duke/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Duke 访学项目",
+   "Study away at Duke"
+  ],
+  "purpose": [
+   "对照杜伦和海洋实验室的课程与项目介绍，准备访学计划。",
+   "Compare the Durham and Marine Lab options when planning a Duke semester."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:duke-credit": {
+  "url": "https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/duke-dku-credit-transfer/",
+  "status": "public",
+  "destination": "https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/duke-dku-credit-transfer/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/duke-dku-credit-transfer/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Duke 课程转学分",
+   "Duke credit transfer"
+  ],
+  "purpose": [
+   "查看杜克本部及海洋实验室课程如何换算、转回 DKU。",
+   "Review how Duke and Marine Lab courses transfer back to DKU."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:host-credit": {
+  "url": "https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/host-dku-credit-transfer/",
+  "status": "public",
+  "destination": "https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/host-dku-credit-transfer/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://globaled.dukekunshan.edu.cn/outbound/prepare/academics-credits/host-dku-credit-transfer/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "其他院校转学分",
+   "Host credit transfer"
+  ],
+  "purpose": [
+   "参加获批的非 Duke 项目前，核对课程认定和转学分流程。",
+   "Check course approval and transfer steps for approved programs outside Duke."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:go-programs": {
+  "url": "https://globaled.dukekunshan.edu.cn/outbound/programs/go/",
+  "status": "public",
+  "destination": "https://globaled.dukekunshan.edu.cn/outbound/programs/go/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://globaled.dukekunshan.edu.cn/outbound/programs/go/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "GO 全球访学项目",
+   "Global Opportunities"
+  ],
+  "purpose": [
+   "查看学校认可的海外项目，按地点和课程方向筛选访学选择。",
+   "Browse approved Global Opportunities programs by destination and academic fit."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:whu-exchange": {
+  "url": "https://globaled.dukekunshan.edu.cn/outbound/programs/exchange/",
+  "status": "public",
+  "destination": "https://globaled.dukekunshan.edu.cn/outbound/programs/exchange/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://globaled.dukekunshan.edu.cn/outbound/programs/exchange/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "武汉大学交换项目",
+   "Wuhan University exchange"
+  ],
+  "purpose": [
+   "查阅武汉大学交换项目介绍与申请说明。",
+   "Check the Wuhan University exchange program details and application overview."
+  ],
+  "category": "学习与教务"
+ },
+ "resource:career-library": {
+  "url": "https://careerservices.dukekunshan.edu.cn/resource-library/",
+  "status": "public",
+  "destination": "https://careerservices.dukekunshan.edu.cn/resource-library/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://careerservices.dukekunshan.edu.cn/resource-library/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "简历与求职信工具箱",
+   "Résumé and cover letter resources"
+  ],
+  "purpose": [
+   "从职业中心进入 Canvas 资料库，找简历模板、求职信指南和讲座回放。",
+   "Follow the Career Services link to Canvas for résumé templates, cover letter guides and recordings."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:career-workshops": {
+  "url": "https://careerservices.dukekunshan.edu.cn/careerworkshops/",
+  "status": "public",
+  "destination": "https://careerservices.dukekunshan.edu.cn/careerworkshops/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://careerservices.dukekunshan.edu.cn/careerworkshops/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "求职与面试工作坊",
+   "Career workshops"
+  ],
+  "purpose": [
+   "查看中英文简历、模拟面试和职业探索工作坊的主题。",
+   "Explore workshops on bilingual résumés, mock interviews and career exploration."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:alumni-network": {
+  "url": "https://careerservices.dukekunshan.edu.cn/alumni/",
+  "status": "public",
+  "destination": "https://careerservices.dukekunshan.edu.cn/alumni/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://careerservices.dukekunshan.edu.cn/alumni/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校友与职业交流",
+   "Alumni networking"
+  ],
+  "purpose": [
+   "查看如何联系 DKU 和 Duke 校友，了解行业和职业方向。",
+   "Learn how to connect with DKU and Duke alumni to explore career paths."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:grad-application": {
+  "url": "https://careerservices.dukekunshan.edu.cn/graduateschool/",
+  "status": "public",
+  "destination": "https://careerservices.dukekunshan.edu.cn/graduateschool/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://careerservices.dukekunshan.edu.cn/graduateschool/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "研究生申请与宣讲",
+   "Graduate applications"
+  ],
+  "purpose": [
+   "从职业中心查找研究生项目宣讲信息，整理想向招生团队了解的问题。",
+   "Find graduate program information sessions and prepare questions for admissions teams."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:internship-jobs": {
+  "url": "https://careerservices.dukekunshan.edu.cn/internship-and-jobs/",
+  "status": "public",
+  "destination": "https://careerservices.dukekunshan.edu.cn/internship-and-jobs/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://careerservices.dukekunshan.edu.cn/internship-and-jobs/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "实习与全职岗位",
+   "Internships and jobs"
+  ],
+  "purpose": [
+   "了解职业中心发布校外岗位和企业宣讲信息的渠道。",
+   "Find where Career Services shares internship opportunities, jobs and employer events."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:student-worker": {
+  "url": "https://careerservices.dukekunshan.edu.cn/studentwork/",
+  "status": "public",
+  "destination": "https://careerservices.dukekunshan.edu.cn/studentwork/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://careerservices.dukekunshan.edu.cn/studentwork/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校内学生岗位",
+   "Student Worker Program"
+  ],
+  "purpose": [
+   "了解校内行政和研究支持岗位，查看学校的学生工作项目说明。",
+   "Explore campus administration and research support roles through the Student Worker Program."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:book-renew": {
+  "url": "https://library.dukekunshan.edu.cn/request-materials/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/request-materials/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/request-materials/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "图书预约与续借",
+   "Hold, recall and renew"
+  ],
+  "purpose": [
+   "借期快到了，或想借的书已被借走？按情况查看续借、预约或催还步骤。",
+   "Check how to renew a loan, place a hold or recall a checked-out item."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:book-locator": {
+  "url": "https://library.dukekunshan.edu.cn/find-item-locations/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/find-item-locations/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/find-item-locations/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "馆藏与书架位置",
+   "Find a book on the shelf"
+  ],
+  "purpose": [
+   "在检索结果中找到馆藏代码，再对照表格确定书架所在楼层或房间。",
+   "Match a catalog location code to the right floor or room before heading to the shelves."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:poster-print": {
+  "url": "https://library.dukekunshan.edu.cn/poster-printing/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/poster-printing/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/poster-printing/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学术海报打印",
+   "Poster printing"
+  ],
+  "purpose": [
+   "交稿前查海报尺寸、文件格式、收费与打印日，再从页面进入申请表。",
+   "Check file requirements, sizes, prices and printing days before submitting a poster request."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:library-devices": {
+  "url": "https://library.dukekunshan.edu.cn/public-devices/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/public-devices/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/public-devices/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "馆内电脑与显示器",
+   "Library workstations"
+  ],
+  "purpose": [
+   "按楼层查公用电脑、显示器和打印机，核对设备的登录要求及预装软件。",
+   "Find a public computer, monitor or printer and check the software and sign-in requirements."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:library-suggest": {
+  "url": "https://library.dukekunshan.edu.cn/recommend-resources/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/recommend-resources/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/recommend-resources/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "馆藏荐购",
+   "Suggest a purchase"
+  ],
+  "purpose": [
+   "馆里缺一本书或一部影片？先查对应类别的申请条件，再向图书馆推荐。",
+   "Check the request criteria and suggest a book or film for the library to purchase."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:ask-librarian": {
+  "url": "https://library.dukekunshan.edu.cn/ask-a-librarian/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/ask-a-librarian/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/ask-a-librarian/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "咨询图书馆员",
+   "Ask a librarian"
+  ],
+  "purpose": [
+   "按教材、采购或一般问题找对应邮箱，也可查看在线咨询是否开放。",
+   "Find the right contact for textbooks, purchases or general questions and check chat availability."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:course-reserves": {
+  "url": "https://library.dukekunshan.edu.cn/course-reserves/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/course-reserves/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/course-reserves/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "课程教材短借",
+   "Course reserves"
+  ],
+  "purpose": [
+   "查询本期课程的纸质教材放在哪里、可借多久及何时归还。",
+   "Check where to find printed course reserves and when a short-term loan must be returned."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:textbook-forms": {
+  "url": "https://library.dukekunshan.edu.cn/textbooks/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/textbooks/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/textbooks/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "教材政策与表单",
+   "Textbooks and forms"
+  ],
+  "purpose": [
+   "查电子教材获取方式、教材费政策和相关申请表。",
+   "Look up electronic textbook access, fee policies and request forms."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:reading-list": {
+  "url": "https://library.dukekunshan.edu.cn/leganto/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/leganto/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/leganto/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Canvas 课程阅读清单",
+   "Leganto reading lists"
+  ],
+  "purpose": [
+   "了解如何从 Canvas 课程页找到老师在 Leganto 中列出的必读与推荐阅读。",
+   "Find required and recommended readings in a Canvas course that uses Leganto."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:course-guides": {
+  "url": "https://library.dukekunshan.edu.cn/course-guides/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/course-guides/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/course-guides/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "分课程文献指南",
+   "Course research guides"
+  ],
+  "purpose": [
+   "从 EAP101、公共政策等课程的馆员指南示例入手，查找适合选题的资料。",
+   "Browse sample guides for EAP101, public policy and other courses to start a literature search."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:dku-databases": {
+  "url": "https://library.dukekunshan.edu.cn/academic-databases/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/academic-databases/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/academic-databases/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校订数据库与电子期刊",
+   "DKU research databases"
+  ],
+  "purpose": [
+   "查 ScienceDirect、Wind、CnOpenData 和语料库的收录内容与校内访问条件。",
+   "Check access terms for ScienceDirect, Wind, CnOpenData and language corpora available through DKU."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:citation-tools": {
+  "url": "https://library.dukekunshan.edu.cn/citation-management-tools/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/citation-management-tools/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/citation-management-tools/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Zotero 与 EndNote 引文管理",
+   "Zotero and EndNote"
+  ],
+  "purpose": [
+   "比较两款工具，查找安装指引，整理文献、PDF 与论文参考书目。",
+   "Compare the tools and follow setup guidance to organize papers, PDFs and bibliographies."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:data-consult": {
+  "url": "https://library.dukekunshan.edu.cn/data-and-visualization-services/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/data-and-visualization-services/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/data-and-visualization-services/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "数据分析与可视化咨询",
+   "Data and visualization help"
+  ],
+  "purpose": [
+   "从研究问题出发，查看馆员能在哪些环节协助找数据、选工具或制作图表。",
+   "Check how librarians can help you find data, choose analysis tools or build a visualization."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:dataset-search": {
+  "url": "https://library.dukekunshan.edu.cn/data_resource_search_tool/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/data_resource_search_tool/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/data_resource_search_tool/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "数据集检索工具",
+   "Dataset finder"
+  ],
+  "purpose": [
+   "用图书馆的检索面板筛选研究数据源，查找可用于分析的数据集和微观数据。",
+   "Use the library dashboard to narrow your search for datasets and microdata."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:library-workshops": {
+  "url": "https://library.dukekunshan.edu.cn/library-workshops/",
+  "status": "public",
+  "destination": "https://library.dukekunshan.edu.cn/library-workshops/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://library.dukekunshan.edu.cn/library-workshops/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "检索与数据工作坊回放",
+   "Library workshop archive"
+  ],
+  "purpose": [
+   "按主题回顾数据库、引文管理和可视化工作坊，查找已发布的录像。",
+   "Browse past sessions on databases, citations and visualization and check for available recordings."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:wls-materials": {
+  "url": "https://lcc.dukekunshan.edu.cn/home-2/",
+  "status": "public",
+  "destination": "https://lcc.dukekunshan.edu.cn/home-2/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://lcc.dukekunshan.edu.cn/home-2/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "WLS 写作与语言讲义",
+   "WLS writing handouts"
+  ],
+  "purpose": [
+   "下载实验报告、Word 排版和申请文书构思讲义。查看完整资源可能需要登录。",
+   "Find handouts on lab reports, Word formatting and application essays. The full collection requires sign-in."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:netid-setup": {
+  "url": "https://it.dukekunshan.edu.cn/services-and-tools/netid-activation/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/services-and-tools/netid-activation/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/services-and-tools/netid-activation/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "NetID 初次激活",
+   "Activate a NetID"
+  ],
+  "purpose": [
+   "收到学校的激活邮件后，先查准备清单，再按官方流程完成首次设置。",
+   "Review the checklist and follow the university activation guide after receiving your NetID email."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:duo-mfa": {
+  "url": "https://it.dukekunshan.edu.cn/instructions/duo/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/instructions/duo/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/instructions/duo/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Duo 与多因素验证",
+   "Duo and MFA"
+  ],
+  "purpose": [
+   "查看校方支持的验证方式和手机设置说明，按设备情况选择对应流程。",
+   "Review the supported verification methods and find setup instructions for your device."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:student-email": {
+  "url": "https://it.dukekunshan.edu.cn/instructions/email/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/instructions/email/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/instructions/email/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学生邮箱设置",
+   "Student email setup"
+  ],
+  "purpose": [
+   "了解学校邮箱地址和 Microsoft 365 的访问方式，按设备查收发邮件的设置。",
+   "Look up your university email address format and learn how to access Microsoft 365 mail on your devices."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:campus-wifi": {
+  "url": "https://it.dukekunshan.edu.cn/instructions/wi-fi/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/instructions/wi-fi/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/instructions/wi-fi/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校园无线网络",
+   "Campus Wi-Fi"
+  ],
+  "purpose": [
+   "按学生、访客或跨校使用场景，查 DKU、DKU-Visitor 与 eduroam 的连接说明。",
+   "Choose the guide for DKU, guest Wi-Fi or eduroam based on which network you need."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:student-software": {
+  "url": "https://it.dukekunshan.edu.cn/services-and-tools/software/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/services-and-tools/software/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/services-and-tools/software/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学校授权软件",
+   "Licensed software"
+  ],
+  "purpose": [
+   "查找 MATLAB 等软件的校方说明，核对使用资格与下载入口。",
+   "Check license eligibility and university download instructions for software such as MATLAB."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:zoom-setup": {
+  "url": "https://it.dukekunshan.edu.cn/instructions/zoom/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/instructions/zoom/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/instructions/zoom/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Zoom 课程与会议",
+   "Zoom setup"
+  ],
+  "purpose": [
+   "首次参加线上课或要切换为学校 Zoom 账号时，查看启用步骤与常见问题。",
+   "Find setup steps for online classes or learn how to switch an existing Zoom account to Duke."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:room-eligibility": {
+  "url": "https://it.dukekunshan.edu.cn/instructions/book-rooms/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/instructions/book-rooms/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/instructions/book-rooms/",
+  "anchor": "place:academic-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "教室与研讨室预约权限",
+   "Room booking eligibility"
+  ],
+  "purpose": [
+   "先按楼栋和房间号查学生能否预订，再根据对应的预约方式进入系统。",
+   "Look up a room by building and number to check student eligibility and the correct reservation method."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:it-status": {
+  "url": "https://it.dukekunshan.edu.cn/scheduled-maintenance/",
+  "status": "public",
+  "destination": "https://it.dukekunshan.edu.cn/scheduled-maintenance/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://it.dukekunshan.edu.cn/scheduled-maintenance/",
+  "anchor": "place:library",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "系统故障与维护公告",
+   "IT service status"
+  ],
+  "purpose": [
+   "登录或服务异常时，查看 IT 官网公布的故障、维护计划和订阅入口。",
+   "Check the IT page for incidents, scheduled maintenance and service notification subscriptions."
+  ],
+  "category": "IT与校园系统"
+ },
+ "resource:inhub-tools": {
+  "url": "https://ine.dukekunshan.edu.cn/innovation-lab/equipment/",
+  "status": "public",
+  "destination": "https://ine.dukekunshan.edu.cn/innovation-lab/equipment/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://ine.dukekunshan.edu.cn/innovation-lab/equipment/",
+  "anchor": "place:innovation-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "创客设备目录",
+   "Innovation Hub equipment"
+  ],
+  "purpose": [
+   "按关键词、设备类别或使用权限筛选工具，提前核对项目所需设备。",
+   "Filter makerspace equipment by keyword, category or access level before planning a project."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:inhub-booking": {
+  "url": "https://ine.dukekunshan.edu.cn/innovation-lab/appointment/",
+  "status": "public",
+  "destination": "https://ine.dukekunshan.edu.cn/innovation-lab/appointment/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://ine.dukekunshan.edu.cn/innovation-lab/appointment/",
+  "anchor": "place:innovation-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "创客预约与 3D 打印",
+   "Maker bookings and 3D printing"
+  ],
+  "purpose": [
+   "区分现场使用、设备外借与工作空间预约，也可在此申请 3D 打印。",
+   "Choose on-site equipment, checkout or workspace booking, or start a 3D printing request."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:dii-incubator": {
+  "url": "https://ine.dukekunshan.edu.cn/dii/overview/",
+  "status": "public",
+  "destination": "https://ine.dukekunshan.edu.cn/dii/overview/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://ine.dukekunshan.edu.cn/dii/overview/",
+  "anchor": "place:innovation-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "Dii 创业孵化",
+   "Dii student incubator"
+  ],
+  "purpose": [
+   "了解学生团队如何探索创业想法、获取项目支持和参与孵化计划。",
+   "Explore the incubator and its support for student teams developing ideas into projects."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:co-innovate": {
+  "url": "https://ine.dukekunshan.edu.cn/u-corp/",
+  "status": "public",
+  "destination": "https://ine.dukekunshan.edu.cn/u-corp/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://ine.dukekunshan.edu.cn/u-corp/",
+  "anchor": "place:innovation-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校企与社区合作项目",
+   "Co-Innovate projects"
+  ],
+  "purpose": [
+   "查找与企业或社区机构合作、围绕实际问题开展跨学科实践的项目。",
+   "Explore interdisciplinary projects built around challenges from companies and community partners."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:media-catalog": {
+  "url": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-list/",
+  "status": "public",
+  "destination": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-list/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-list/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "媒体艺术器材目录",
+   "Media arts gear catalog"
+  ],
+  "purpose": [
+   "按类别或型号查相机、灯光与动捕设备，留意培训要求和借用资格。",
+   "Search for cameras, lights and tracking gear by type or model and check training requirements."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:media-loans": {
+  "url": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-rental-flow/",
+  "status": "public",
+  "destination": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-rental-flow/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-rental-flow/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "摄影器材借用流程",
+   "Media equipment checkout"
+  ],
+  "purpose": [
+   "按专业和首次借用情况查看器材室的申请、审批与领取流程。",
+   "Follow the checkout chart for your major and prior borrowing history to review approval and pickup steps."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:digital-kunshan": {
+  "url": "https://news.dukekunshan.edu.cn/zh-hans/people-story/kunshan-digital-humanities-exhibition-at-a-glance/",
+  "status": "public",
+  "destination": "https://news.dukekunshan.edu.cn/zh-hans/people-story/kunshan-digital-humanities-exhibition-at-a-glance/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://news.dukekunshan.edu.cn/zh-hans/people-story/kunshan-digital-humanities-exhibition-at-a-glance/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "昆山数字人文项目案例",
+   "Kunshan digital humanities"
+  ],
+  "purpose": [
+   "阅读往届校园展报道，参考同学怎样用摄影和数字作品记录昆山。",
+   "Read a past exhibition report in Chinese to see how DKU students documented Kunshan through photography and digital work."
+  ],
+  "category": "图书馆与创作"
+ },
+ "resource:residence-halls": {
+  "url": "https://campus-life.dukekunshan.edu.cn/residence-life/residence-halls/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/residence-halls/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/residence-life/residence-halls/",
+  "anchor": "place:employee-center-courtyard",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "宿舍楼与公共空间",
+   "Residence halls"
+  ],
+  "purpose": [
+   "对比不同宿舍楼的房型、自习区、公共厨房和休息区。",
+   "Compare rooms, study areas, shared kitchens and lounges across residence halls."
+  ],
+  "category": "住宿与生活"
+ },
+ "resource:room-assignment": {
+  "url": "https://campus-life.dukekunshan.edu.cn/residence-life/room-assignments/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/room-assignments/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/residence-life/room-assignments/",
+  "anchor": "place:graduate-student-center",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "选房与宿舍分配",
+   "Room assignments"
+  ],
+  "purpose": [
+   "查找 Mercury 选房流程、住宿偏好和分配说明。",
+   "Check how to submit housing preferences in Mercury and how rooms are assigned."
+  ],
+  "category": "住宿与生活"
+ },
+ "resource:living-communities": {
+  "url": "https://campus-life.dukekunshan.edu.cn/residence-life/living-learning-communities/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/living-learning-communities/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/residence-life/living-learning-communities/",
+  "anchor": "place:employee-center-courtyard",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "主题住宿社区",
+   "Living Learning Communities"
+  ],
+  "purpose": [
+   "按艺术、领导力等兴趣了解 LLC 的活动和参与要求。",
+   "Explore themed residential communities and see what participation involves."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:residence-roles": {
+  "url": "https://campus-life.dukekunshan.edu.cn/residence-life/get-involved/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/residence-life/get-involved/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/residence-life/get-involved/",
+  "anchor": "place:employee-center-courtyard",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "宿舍助理岗位",
+   "Residence Life roles"
+  ],
+  "purpose": [
+   "比较 RA、社区研究助理与前台助理的职责。",
+   "Compare resident assistant, learning community and office roles."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:sports-loans": {
+  "url": "https://athletics.dukekunshan.edu.cn/fitness-and-wellness/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/fitness-and-wellness/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/fitness-and-wellness/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "借球拍和自行车",
+   "Sports gear and bikes"
+  ],
+  "purpose": [
+   "查看体育馆可借器材、前台借还规则和自行车预约方式。",
+   "Find the equipment list, front desk return rules and bicycle reservation instructions."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:athletics-calendar": {
+  "url": "https://athletics.dukekunshan.edu.cn/calendar/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/calendar/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/calendar/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "体育活动日历",
+   "Athletics calendar"
+  ],
+  "purpose": [
+   "按月、周或日查看体育活动的场地和时间。",
+   "Switch between month, week and day views to check event times and venues."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:fitness-programs": {
+  "url": "https://athletics.dukekunshan.edu.cn/sport-complex/programs-and-services/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/sport-complex/programs-and-services/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/sport-complex/programs-and-services/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "团课、游泳与攀岩",
+   "Classes, swimming and climbing"
+  ],
+  "purpose": [
+   "查找团体健身课、动感单车、游泳课和攀岩墙的使用说明。",
+   "Explore group fitness, spinning, swimming lessons and climbing wall programs."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:athletics-rules": {
+  "url": "https://athletics.dukekunshan.edu.cn/sport-complex/home-v2-2/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/sport-complex/home-v2-2/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/sport-complex/home-v2-2/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "体育馆使用规则",
+   "Sports Complex rules"
+  ],
+  "purpose": [
+   "查各场地使用规则和器材借还要求。",
+   "Check facility rules and equipment return requirements before visiting."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:sports-entry": {
+  "url": "https://athletics.dukekunshan.edu.cn/sport-complex/membership-information/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/sport-complex/membership-information/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/sport-complex/membership-information/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "体育馆入场资格",
+   "Sports Complex membership"
+  ],
+  "purpose": [
+   "核对不同身份对应的会员资格与体育馆入场条件。",
+   "Check membership categories and entry conditions for the Sports Complex."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:pe-courses": {
+  "url": "https://athletics.dukekunshan.edu.cn/physical-education/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/physical-education/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/physical-education/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "体育选课与体测",
+   "Physical education"
+  ],
+  "purpose": [
+   "查看 PE 课程名称、课号、学分和体测说明。",
+   "Look up PE course codes, credits and fitness assessment information."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:dku-moves": {
+  "url": "https://athletics.dukekunshan.edu.cn/dku-moves/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/dku-moves/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/dku-moves/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "DKU Moves 运动挑战",
+   "DKU Moves"
+  ],
+  "purpose": [
+   "了解 DKU Moves 和 Trailblazer 的集体运动挑战。",
+   "Explore how DKU Moves and Trailblazer team challenges work."
+  ],
+  "category": "健康与运动"
+ },
+ "resource:sports-work": {
+  "url": "https://athletics.dukekunshan.edu.cn/student-worker-recruitment/",
+  "status": "public",
+  "destination": "https://athletics.dukekunshan.edu.cn/student-worker-recruitment/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://athletics.dukekunshan.edu.cn/student-worker-recruitment/",
+  "anchor": "place:outdoor-basketball-court",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "体育馆学生岗位",
+   "Athletics student jobs"
+  ],
+  "purpose": [
+   "了解场馆服务、赛事组织和体育媒体等学生岗位的职责。",
+   "Compare campus sports jobs in facility services, event operations and media."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:engagement-jobs": {
+  "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/get-involved/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/get-involved/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/get-involved/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学生活动助理岗位",
+   "Campus Engagement jobs"
+  ],
+  "purpose": [
+   "查看学生活动策划、社团服务和新生项目的助理岗位。",
+   "Find assistant roles in programming, club support and first-year activities."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:first-year-life": {
+  "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/first-year-experience/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/first-year-experience/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/first-year-experience/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "新生课外体验",
+   "First-Year Experience"
+  ],
+  "purpose": [
+   "了解新生如何参加课外项目、认识同学和寻找校园支持。",
+   "Discover first-year programs for meeting peers and finding campus support."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:campus-traditions": {
+  "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校园节日与传统",
+   "Campus traditions"
+  ],
+  "purpose": [
+   "浏览中秋等校园庆典的活动形式，寻找参与灵感。",
+   "Discover campus traditions such as the Mid-Autumn Festival celebration."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:campus-board": {
+  "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/campus-activities-board/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/campus-activities-board/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/campus-programs/campus-activities-board/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校园活动委员会",
+   "Campus Activities Board"
+  ],
+  "purpose": [
+   "了解学生团队如何策划全校活动，查找 CAB 团队信息。",
+   "Meet the student team behind campus-wide programs and learn what CAB does."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:campus-arts": {
+  "url": "https://campus-life.dukekunshan.edu.cn/campus-engagement/arts-culture/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/campus-engagement/arts-culture/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/campus-engagement/arts-culture/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "艺术节与文化活动",
+   "Arts and culture"
+  ],
+  "purpose": [
+   "了解艺术与音乐节、展览和工作坊等项目。",
+   "Explore the Arts and Music Festival, exhibitions and workshops."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:volunteer-service": {
+  "url": "https://campus-life.dukekunshan.edu.cn/css/volunteer-services/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/css/volunteer-services/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/css/volunteer-services/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "志愿服务与支教",
+   "Volunteer programs"
+  ],
+  "purpose": [
+   "浏览 DKU 志愿者协会的支教与社区服务项目。",
+   "Explore teaching and community projects organized by the DKU Volunteer Association."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:social-practice": {
+  "url": "https://campus-life.dukekunshan.edu.cn/css/social-practice/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/css/social-practice/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/css/social-practice/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "社会实践与校外考察",
+   "Social practice"
+  ],
+  "purpose": [
+   "了解社会实践项目，查看往期校外走访和实地考察案例。",
+   "Browse social practice projects and examples of off-campus field trips."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:saso-process": {
+  "url": "https://campus-life.dukekunshan.edu.cn/saso/application-process/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/saso/application-process/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/saso/application-process/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "无障碍支持办理流程",
+   "Accessibility application steps"
+  ],
+  "purpose": [
+   "查看 SASO 的申请、材料准备和后续安排说明。",
+   "Review SASO application steps, documentation and follow-up procedures."
+  ],
+  "category": "学生支持"
+ },
+ "resource:saso-request": {
+  "url": "https://campus-life.dukekunshan.edu.cn/saso/make-a-request/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/saso/make-a-request/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/saso/make-a-request/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "无障碍支持申请入口",
+   "Request accommodations"
+  ],
+  "purpose": [
+   "在 SASO 官网页面核对申请要求并进入校方表单。",
+   "Review the requirements and open the accommodation request form from SASO."
+  ],
+  "category": "学生支持"
+ },
+ "resource:saso-tools": {
+  "url": "https://campus-life.dukekunshan.edu.cn/saso/resources/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/saso/resources/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/saso/resources/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "无障碍文档转换与手册",
+   "Accessible documents"
+  ],
+  "purpose": [
+   "查找无障碍文档转换工具和学生支持手册。",
+   "Find the accessible document converter and student accessibility handbook."
+  ],
+  "category": "学生支持"
+ },
+ "resource:arrival-month": {
+  "url": "https://campus-life.dukekunshan.edu.cn/international-student/after-arrival-first-30-days-overview/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/international-student/after-arrival-first-30-days-overview/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/international-student/after-arrival-first-30-days-overview/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "国际生到校首月",
+   "First month at DKU"
+  ],
+  "purpose": [
+   "查到校交通、报到、迎新与首月学业规划的官方指引。",
+   "Find official guidance on arrival, check-in, orientation and academic planning."
+  ],
+  "category": "学生支持"
+ },
+ "resource:culture-expo": {
+  "url": "https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-event-activities/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-event-activities/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/international-student/life-and-community-event-activities/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "世界文化博览会",
+   "World Culture Expo"
+  ],
+  "purpose": [
+   "浏览国际学生服务办公室的全球文化月和文化博览会活动。",
+   "Explore Global Culture Month and World Culture Expo through International Student Services."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:dku-web-index": {
+  "url": "https://www.dukekunshan.edu.cn/about/dku-web-a-z/",
+  "status": "public",
+  "destination": "https://www.dukekunshan.edu.cn/about/dku-web-a-z/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://www.dukekunshan.edu.cn/about/dku-web-a-z/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学校网站 A–Z 索引",
+   "DKU web index"
+  ],
+  "purpose": [
+   "按英文首字母查院系、办公室、研究中心和学校系统。",
+   "Browse academic divisions, offices, research centers and campus systems by initial."
+  ],
+  "category": "学生支持"
+ },
+ "resource:dku-contacts": {
+  "url": "https://www.dukekunshan.edu.cn/about/contact/",
+  "status": "public",
+  "destination": "https://www.dukekunshan.edu.cn/about/contact/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://www.dukekunshan.edu.cn/about/contact/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "校方总机与部门邮箱",
+   "University contacts"
+  ],
+  "purpose": [
+   "查校方总机、邮寄地址和本科生事务等办公室的邮箱。",
+   "Find the main phone number, mailing address and program office emails."
+  ],
+  "category": "学生支持"
+ },
+ "resource:kunshan-transit": {
+  "url": "https://graduate.dukekunshan.edu.cn/living-in-kunshan/",
+  "status": "public",
+  "destination": "https://graduate.dukekunshan.edu.cn/living-in-kunshan/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://graduate.dukekunshan.edu.cn/living-in-kunshan/",
+  "anchor": "place:north-gate",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "昆山周边与出行",
+   "Getting around Kunshan"
+  ],
+  "purpose": [
+   "查昆山南站与学校的交通概况，了解前往上海和苏州的选择。",
+   "Review connections to Kunshan South Railway Station, Shanghai and Suzhou."
+  ],
+  "category": "出行与访客"
+ },
+ "resource:gsi-campus": {
+  "url": "https://gsi.dukekunshan.edu.cn/campus-life/",
+  "status": "public",
+  "destination": "https://gsi.dukekunshan.edu.cn/campus-life/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://gsi.dukekunshan.edu.cn/campus-life/",
+  "anchor": "place:community-center-w",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "暑校餐饮与到校路线",
+   "Summer campus guide"
+  ],
+  "purpose": [
+   "查暑校指南中的社区中心西楼餐厅位置、住宿介绍和机场到校路线。",
+   "Find the CCTW cafeteria, housing information and airport routes in the summer program guide."
+  ],
+  "category": "餐饮与校园服务"
+ },
+ "resource:events-calendar": {
+  "url": "https://calendar.dukekunshan.edu.cn/featured",
+  "status": "public",
+  "destination": "https://calendar.dukekunshan.edu.cn/featured",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://calendar.dukekunshan.edu.cn/featured",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "精选活动日历",
+   "Featured events"
+  ],
+  "purpose": [
+   "按日期、地点、对象和关键词筛选校方发布的精选活动。",
+   "Filter the university’s featured events by date, audience, location or keyword."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:campus-news": {
+  "url": "https://news.dukekunshan.edu.cn/",
+  "status": "public",
+  "destination": "https://news.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://news.dukekunshan.edu.cn/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "昆杜新闻",
+   "DKU News"
+  ],
+  "purpose": [
+   "浏览校园动态、师生故事和学术研究报道。",
+   "Read campus updates, student stories and research news."
+  ],
+  "category": "生涯与活动"
+ },
+ "resource:css-office": {
+  "url": "https://campus-life.dukekunshan.edu.cn/css/welcome/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/css/welcome/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/css/welcome/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "中国学生服务",
+   "Chinese Student Services"
+  ],
+  "purpose": [
+   "查看中国学生服务办公室的服务范围和联系入口。",
+   "Explore the office’s services and contact options."
+  ],
+  "category": "学生支持"
+ },
+ "resource:case-management": {
+  "url": "https://campus-life.dukekunshan.edu.cn/office-of-case-management/how-to-request-support-from-office-of-case-management/",
+  "status": "public",
+  "destination": "https://campus-life.dukekunshan.edu.cn/office-of-case-management/how-to-request-support-from-office-of-case-management/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://campus-life.dukekunshan.edu.cn/office-of-case-management/how-to-request-support-from-office-of-case-management/",
+  "anchor": "place:community-center-e",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学生个案支持",
+   "Case management"
+  ],
+  "purpose": [
+   "了解如何联系学生个案管理办公室以及如何提交支持请求。",
+   "Find out how to contact the office and request support."
+  ],
+  "category": "学生支持"
+ },
+ "resource:global-health": {
+  "url": "https://globalhealth.dukekunshan.edu.cn/",
+  "status": "public",
+  "destination": "https://globalhealth.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://globalhealth.dukekunshan.edu.cn/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "全球健康研究中心",
+   "Global Health Research Center"
+  ],
+  "purpose": [
+   "按研究方向了解中心项目与团队。",
+   "Explore research areas, projects and teams."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:environment-center": {
+  "url": "https://env.dukekunshan.edu.cn/research-center/about/",
+  "status": "public",
+  "destination": "https://env.dukekunshan.edu.cn/research-center/about/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://env.dukekunshan.edu.cn/research-center/about/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "环境研究中心",
+   "Environmental Research Center"
+  ],
+  "purpose": [
+   "了解环境与政策领域的研究方向和跨学科合作。",
+   "Explore research in environmental policy and interdisciplinary collaboration."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:dirc": {
+  "url": "https://dirc.dukekunshan.edu.cn/",
+  "status": "public",
+  "destination": "https://dirc.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://dirc.dukekunshan.edu.cn/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "数字创新研究中心",
+   "Digital Innovation Research Center"
+  ],
+  "purpose": [
+   "了解数字技术研究方向，浏览中心的团队、项目和活动。",
+   "Explore digital research teams, projects and events."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:humanities-center": {
+  "url": "https://sites.duke.edu/dkuhumanities/",
+  "status": "public",
+  "destination": "https://sites.duke.edu/dkuhumanities/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://sites.duke.edu/dkuhumanities/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "人文研究中心",
+   "Humanities Research Center"
+  ],
+  "purpose": [
+   "查找人文研究项目、读书会与学术活动。",
+   "Explore humanities projects, reading groups and events."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:cscc": {
+  "url": "https://cscc.dukekunshan.edu.cn/",
+  "status": "public",
+  "destination": "https://cscc.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://cscc.dukekunshan.edu.cn/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "当代中国研究中心",
+   "Center for the Study of Contemporary China"
+  ],
+  "purpose": [
+   "查看当代中国研究项目、学者与活动。",
+   "Browse research projects, scholars and events on contemporary China."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:zuchongzhi": {
+  "url": "https://zuchongzhi.dukekunshan.edu.cn/",
+  "status": "public",
+  "destination": "https://zuchongzhi.dukekunshan.edu.cn/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://zuchongzhi.dukekunshan.edu.cn/",
+  "anchor": "",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "祖冲之数学与计算科学中心",
+   "Zu Chongzhi Center"
+  ],
+  "purpose": [
+   "查看数学与计算科学研究方向和学术研讨会。",
+   "Explore mathematics and computational sciences research and seminars."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:whu-duke": {
+  "url": "https://www.dukekunshan.edu.cn/whu-duke-research-institute-at-duke-kunshan-university/",
+  "status": "public",
+  "destination": "https://www.dukekunshan.edu.cn/whu-duke-research-institute-at-duke-kunshan-university/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://www.dukekunshan.edu.cn/whu-duke-research-institute-at-duke-kunshan-university/",
+  "anchor": "place:whu-duke-research-institute",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "武大杜克研究院",
+   "WHU-Duke Research Institute"
+  ],
+  "purpose": [
+   "阅读研究院介绍，了解合作研究方向。",
+   "Learn about the joint institute and its research areas."
+  ],
+  "category": "科研与项目"
+ },
+ "resource:advisor-dropin": {
+  "url": "https://academic-advising.dukekunshan.edu.cn/academic-advising-drop-in-hours/",
+  "status": "public",
+  "destination": "https://academic-advising.dukekunshan.edu.cn/academic-advising-drop-in-hours/",
+  "checked": "2026-12-24",
+  "featured": false,
+  "version": "15.1",
+  "source": "https://academic-advising.dukekunshan.edu.cn/academic-advising-drop-in-hours/",
+  "anchor": "place:administration-building",
+  "steps": [
+   [
+    "查看用途与关联地点",
+    "在来源页核对要求",
+    "按原页面说明办理"
+   ],
+   [
+    "Check the purpose and location",
+    "Verify requirements at the source",
+    "Follow the instructions there"
+   ]
+  ],
+  "title": [
+   "学业咨询开放时段",
+   "Advising drop-in hours"
+  ],
+  "purpose": [
+   "查看无需提前预约的学业咨询时段和参加方式。",
+   "Check when drop-in advising is available and how to join."
+  ],
+  "category": "学习与教务"
  }
 }

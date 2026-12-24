@@ -58,6 +58,22 @@ for(const door of data.doors){
  if(inactive.includes(door.id))continue;
  start();trial('outside '+door.id,{points:approach(s,door.outside.x,door.outside.y)});
 }
+// The directory uses the tiled graph. A direct grid search can succeed even
+// when the graph still runs through a newly planted tree or a curb.
+const targets=new Set([...data.scenes.campus.doors,...data.lookouts.map(p=>p.to),
+  ...data.footways.map(p=>p[0]),...Object.values(data.targets)
+    .filter(t=>t.kind==='PLACE'&&t.doors?.length).map(t=>t.id)]);
+for(const id of targets){
+  start();trial('directory '+id,route.plan(s,id));
+}
+for(const door of data.doors){
+  const live=door.active?door:s.doors[door.replacement];
+  start();
+  const plan=route.plan(s,door.id);
+  if(plan?.goal!==live.id)throw Error('Wrong door for '+door.id);
+  if(!door.active)trial('alias '+door.id,plan);
+  start(live.outside);trial('return '+door.id,route.plan(s,'place:south-gate'));
+}
 const entries=[];
 for(const d of data.doors){
  if(inactive.includes(d.id))continue;

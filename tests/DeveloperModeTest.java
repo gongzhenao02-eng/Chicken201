@@ -107,8 +107,9 @@ public class DeveloperModeTest {
                 "Library's edited person remains in the correct building scene");
         var didSave = new java.util.concurrent.atomic.AtomicBoolean();
         var eventLoop=java.awt.Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
-        var wait=new javax.swing.Timer(7000,e -> eventLoop.exit());
-        wait.setRepeats(false);
+        // Keep the windowless AWT loop alive while SwingWorker validates the draft.
+        final long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(7);
+        var wait = new javax.swing.Timer(100, e -> { if (System.nanoTime() >= deadline) eventLoop.exit(); });
         var editor = new ContentEditor(saved, catalog, actor -> null, developer::commitCampusContent,
                 () -> { didSave.set(true); eventLoop.exit(); }, () -> { });
         ((JTextField) field(editor, "title")).setText("工作台保存测试");

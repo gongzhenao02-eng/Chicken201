@@ -5,7 +5,7 @@
 在仓库根目录运行 `bash tools/native/launch.sh web`。Windows 可在装好根目录说明中的依赖后依次运行这两条命令。
 
 ```powershell
-python -X utf8 tools/native/build.py
+python -X utf8 tools/native/build.py --v91
 python -m http.server 8092 --bind 127.0.0.1 --directory dku-online
 ```
 

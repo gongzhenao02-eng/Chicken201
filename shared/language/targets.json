@@ -3199,5 +3199,1116 @@
       "Seat 4"
     ],
     "aliases": []
+  },
+  "resource:dku-terms": {
+    "title": [
+      "DKU 术语与缩写",
+      "DKU glossary"
+    ],
+    "aliases": [],
+    "body": [
+      "碰到陌生缩写时，查学校整理的校园用语和课程术语。",
+      "Look up unfamiliar abbreviations and academic terms in the campus glossary."
+    ]
+  },
+  "resource:advising-faq": {
+    "title": [
+      "导师面谈准备",
+      "Advising FAQ"
+    ],
+    "aliases": [],
+    "body": [
+      "先列出感兴趣的专业和课程，再按问答清单准备导师面谈。",
+      "Prepare a shortlist of majors and courses with the advising team's FAQ."
+    ]
+  },
+  "resource:arc-coaching": {
+    "title": [
+      "ARC 一对一学习规划",
+      "ARC academic coaching"
+    ],
+    "aliases": [],
+    "body": [
+      "查看一对一面谈流程，带上时间安排或复习难题制定学习计划。",
+      "Review the individual coaching process for study habits and time management."
+    ]
+  },
+  "resource:arc-workshops": {
+    "title": [
+      "ARC 学习工作坊",
+      "ARC workshops"
+    ],
+    "aliases": [],
+    "body": [
+      "按想练习的学习技能查找工作坊，再确认本学期是否开设。",
+      "Browse learning workshops by skill and check which sessions are offered this term."
+    ]
+  },
+  "resource:peer-tutor-role": {
+    "title": [
+      "申请担任同伴导师",
+      "Become a peer tutor"
+    ],
+    "aliases": [],
+    "body": [
+      "阅读同伴导师的工作说明，了解如何留意 ARC 招募通知和说明会。",
+      "Check the peer tutor role description and where ARC announces recruitment sessions."
+    ]
+  },
+  "resource:academic-access": {
+    "title": [
+      "无障碍学习支持",
+      "Academic accommodations"
+    ],
+    "aliases": [],
+    "body": [
+      "查看学校提供的学习便利措施和联系学生支持办公室的方式。",
+      "Review academic accommodations and find the Student Accommodation Services Office."
+    ]
+  },
+  "resource:integrity-guide": {
+    "title": [
+      "学术诚信指引",
+      "Academic integrity"
+    ],
+    "aliases": [],
+    "body": [
+      "准备合作作业或论文时，核对本科生学术诚信要求。",
+      "Check undergraduate integrity expectations when preparing group work or writing assignments."
+    ]
+  },
+  "resource:faculty-directory": {
+    "title": [
+      "查找教师与导师",
+      "Faculty directory"
+    ],
+    "aliases": [],
+    "body": [
+      "用姓名或学术职称查找教师主页，了解潜在导师的研究方向。",
+      "Search by name or academic title and browse potential mentors' profiles."
+    ]
+  },
+  "resource:faculty-lunch": {
+    "title": [
+      "FLUNCH 师生午餐",
+      "FLUNCH with a professor"
+    ],
+    "aliases": [],
+    "body": [
+      "先和老师约好午餐时间与地点，再查看校内午餐券的申请说明。",
+      "Agree on a lunch time and place with your professor, then check the campus coupon process."
+    ]
+  },
+  "resource:summer-research": {
+    "title": [
+      "SRS 暑期科研",
+      "Summer Research Scholars"
+    ],
+    "aliases": [],
+    "body": [
+      "查看教师指导的暑期科研项目，核对参与资格、申请材料与本轮安排。",
+      "Check eligibility, materials and the current cycle for faculty-supervised summer projects."
+    ]
+  },
+  "resource:independent-study": {
+    "title": [
+      "独立学习与独立研究",
+      "Independent study"
+    ],
+    "aliases": [],
+    "body": [
+      "比较两类独立学习课程的成果要求，和指导老师讨论选题及申请。",
+      "Compare the two independent study options and discuss a topic and application with a faculty supervisor."
+    ]
+  },
+  "resource:sw-grant": {
+    "title": [
+      "SWRG 毕业研究经费",
+      "Signature Work research grants"
+    ],
+    "aliases": [],
+    "body": [
+      "按已获批的研究计划查可申请的经费范围和材料要求。",
+      "Review eligible expenses and application materials for approved Signature Work projects."
+    ]
+  },
+  "resource:sw-milestones": {
+    "title": [
+      "SW 任务时间线",
+      "Signature Work milestones"
+    ],
+    "aliases": [],
+    "body": [
+      "按年级查看选题报告、作品集和最终成果分别在哪个阶段提交。",
+      "Check when the proposal, portfolio and final product are due by year of study."
+    ]
+  },
+  "resource:sw-calendar": {
+    "title": [
+      "SW 分届日历",
+      "Signature Work calendar"
+    ],
+    "aliases": [],
+    "body": [
+      "按毕业届别查找本届的项目日期与展示安排。",
+      "Select the relevant graduating class for dated project and presentation milestones."
+    ]
+  },
+  "resource:sw-thematic": {
+    "title": [
+      "SW 主题课程",
+      "SW thematic courses"
+    ],
+    "aliases": [],
+    "body": [
+      "选课前查看主题课程和项目选题如何衔接，再与导师核对。",
+      "Check how thematic courses should relate to your project before confirming choices with your mentor."
+    ]
+  },
+  "resource:sw-rcr": {
+    "title": [
+      "RCR 科研规范培训",
+      "Research conduct training"
+    ],
+    "aliases": [],
+    "body": [
+      "查阅负责任研究培训的内容，核对项目所需的学习要求。",
+      "Review responsible conduct of research training and the requirements for your project."
+    ]
+  },
+  "resource:sw-archive": {
+    "title": [
+      "SW 历届项目档案",
+      "Signature Work archive"
+    ],
+    "aliases": [],
+    "body": [
+      "从学校档案入口浏览往届成果，参考选题范围与呈现方式。",
+      "Explore past projects through the university archive for topic and presentation ideas."
+    ]
+  },
+  "resource:sw-ai-policy": {
+    "title": [
+      "SW 生成式 AI 使用规范",
+      "SW generative AI policy"
+    ],
+    "aliases": [],
+    "body": [
+      "使用生成式工具前，先核对允许的辅助用途和披露要求。",
+      "Check permitted uses and disclosure requirements before using generative tools in Signature Work."
+    ]
+  },
+  "resource:sw-templates": {
+    "title": [
+      "SW 论文与作品模板",
+      "Signature Work templates"
+    ],
+    "aliases": [],
+    "body": [
+      "按学科选择模板，下载对应文件并保留学校要求的首页。",
+      "Choose a template by discipline and retain the required introductory page."
+    ]
+  },
+  "resource:duke-study-away": {
+    "title": [
+      "Duke 访学项目",
+      "Study away at Duke"
+    ],
+    "aliases": [],
+    "body": [
+      "对照杜伦和海洋实验室的课程与项目介绍，准备访学计划。",
+      "Compare the Durham and Marine Lab options when planning a Duke semester."
+    ]
+  },
+  "resource:duke-credit": {
+    "title": [
+      "Duke 课程转学分",
+      "Duke credit transfer"
+    ],
+    "aliases": [],
+    "body": [
+      "查看杜克本部及海洋实验室课程如何换算、转回 DKU。",
+      "Review how Duke and Marine Lab courses transfer back to DKU."
+    ]
+  },
+  "resource:host-credit": {
+    "title": [
+      "其他院校转学分",
+      "Host credit transfer"
+    ],
+    "aliases": [],
+    "body": [
+      "参加获批的非 Duke 项目前，核对课程认定和转学分流程。",
+      "Check course approval and transfer steps for approved programs outside Duke."
+    ]
+  },
+  "resource:go-programs": {
+    "title": [
+      "GO 全球访学项目",
+      "Global Opportunities"
+    ],
+    "aliases": [],
+    "body": [
+      "查看学校认可的海外项目，按地点和课程方向筛选访学选择。",
+      "Browse approved Global Opportunities programs by destination and academic fit."
+    ]
+  },
+  "resource:whu-exchange": {
+    "title": [
+      "武汉大学交换项目",
+      "Wuhan University exchange"
+    ],
+    "aliases": [],
+    "body": [
+      "查阅武汉大学交换项目介绍与申请说明。",
+      "Check the Wuhan University exchange program details and application overview."
+    ]
+  },
+  "resource:career-library": {
+    "title": [
+      "简历与求职信工具箱",
+      "Résumé and cover letter resources"
+    ],
+    "aliases": [],
+    "body": [
+      "从职业中心进入 Canvas 资料库，找简历模板、求职信指南和讲座回放。",
+      "Follow the Career Services link to Canvas for résumé templates, cover letter guides and recordings."
+    ]
+  },
+  "resource:career-workshops": {
+    "title": [
+      "求职与面试工作坊",
+      "Career workshops"
+    ],
+    "aliases": [],
+    "body": [
+      "查看中英文简历、模拟面试和职业探索工作坊的主题。",
+      "Explore workshops on bilingual résumés, mock interviews and career exploration."
+    ]
+  },
+  "resource:alumni-network": {
+    "title": [
+      "校友与职业交流",
+      "Alumni networking"
+    ],
+    "aliases": [],
+    "body": [
+      "查看如何联系 DKU 和 Duke 校友，了解行业和职业方向。",
+      "Learn how to connect with DKU and Duke alumni to explore career paths."
+    ]
+  },
+  "resource:grad-application": {
+    "title": [
+      "研究生申请与宣讲",
+      "Graduate applications"
+    ],
+    "aliases": [],
+    "body": [
+      "从职业中心查找研究生项目宣讲信息，整理想向招生团队了解的问题。",
+      "Find graduate program information sessions and prepare questions for admissions teams."
+    ]
+  },
+  "resource:internship-jobs": {
+    "title": [
+      "实习与全职岗位",
+      "Internships and jobs"
+    ],
+    "aliases": [],
+    "body": [
+      "了解职业中心发布校外岗位和企业宣讲信息的渠道。",
+      "Find where Career Services shares internship opportunities, jobs and employer events."
+    ]
+  },
+  "resource:student-worker": {
+    "title": [
+      "校内学生岗位",
+      "Student Worker Program"
+    ],
+    "aliases": [],
+    "body": [
+      "了解校内行政和研究支持岗位，查看学校的学生工作项目说明。",
+      "Explore campus administration and research support roles through the Student Worker Program."
+    ]
+  },
+  "resource:book-renew": {
+    "title": [
+      "图书预约与续借",
+      "Hold, recall and renew"
+    ],
+    "aliases": [],
+    "body": [
+      "借期快到了，或想借的书已被借走？按情况查看续借、预约或催还步骤。",
+      "Check how to renew a loan, place a hold or recall a checked-out item."
+    ]
+  },
+  "resource:book-locator": {
+    "title": [
+      "馆藏与书架位置",
+      "Find a book on the shelf"
+    ],
+    "aliases": [],
+    "body": [
+      "在检索结果中找到馆藏代码，再对照表格确定书架所在楼层或房间。",
+      "Match a catalog location code to the right floor or room before heading to the shelves."
+    ]
+  },
+  "resource:poster-print": {
+    "title": [
+      "学术海报打印",
+      "Poster printing"
+    ],
+    "aliases": [],
+    "body": [
+      "交稿前查海报尺寸、文件格式、收费与打印日，再从页面进入申请表。",
+      "Check file requirements, sizes, prices and printing days before submitting a poster request."
+    ]
+  },
+  "resource:library-devices": {
+    "title": [
+      "馆内电脑与显示器",
+      "Library workstations"
+    ],
+    "aliases": [],
+    "body": [
+      "按楼层查公用电脑、显示器和打印机，核对设备的登录要求及预装软件。",
+      "Find a public computer, monitor or printer and check the software and sign-in requirements."
+    ]
+  },
+  "resource:library-suggest": {
+    "title": [
+      "馆藏荐购",
+      "Suggest a purchase"
+    ],
+    "aliases": [],
+    "body": [
+      "馆里缺一本书或一部影片？先查对应类别的申请条件，再向图书馆推荐。",
+      "Check the request criteria and suggest a book or film for the library to purchase."
+    ]
+  },
+  "resource:ask-librarian": {
+    "title": [
+      "咨询图书馆员",
+      "Ask a librarian"
+    ],
+    "aliases": [],
+    "body": [
+      "按教材、采购或一般问题找对应邮箱，也可查看在线咨询是否开放。",
+      "Find the right contact for textbooks, purchases or general questions and check chat availability."
+    ]
+  },
+  "resource:course-reserves": {
+    "title": [
+      "课程教材短借",
+      "Course reserves"
+    ],
+    "aliases": [],
+    "body": [
+      "查询本期课程的纸质教材放在哪里、可借多久及何时归还。",
+      "Check where to find printed course reserves and when a short-term loan must be returned."
+    ]
+  },
+  "resource:textbook-forms": {
+    "title": [
+      "教材政策与表单",
+      "Textbooks and forms"
+    ],
+    "aliases": [],
+    "body": [
+      "查电子教材获取方式、教材费政策和相关申请表。",
+      "Look up electronic textbook access, fee policies and request forms."
+    ]
+  },
+  "resource:reading-list": {
+    "title": [
+      "Canvas 课程阅读清单",
+      "Leganto reading lists"
+    ],
+    "aliases": [],
+    "body": [
+      "了解如何从 Canvas 课程页找到老师在 Leganto 中列出的必读与推荐阅读。",
+      "Find required and recommended readings in a Canvas course that uses Leganto."
+    ]
+  },
+  "resource:course-guides": {
+    "title": [
+      "分课程文献指南",
+      "Course research guides"
+    ],
+    "aliases": [],
+    "body": [
+      "从 EAP101、公共政策等课程的馆员指南示例入手，查找适合选题的资料。",
+      "Browse sample guides for EAP101, public policy and other courses to start a literature search."
+    ]
+  },
+  "resource:dku-databases": {
+    "title": [
+      "校订数据库与电子期刊",
+      "DKU research databases"
+    ],
+    "aliases": [],
+    "body": [
+      "查 ScienceDirect、Wind、CnOpenData 和语料库的收录内容与校内访问条件。",
+      "Check access terms for ScienceDirect, Wind, CnOpenData and language corpora available through DKU."
+    ]
+  },
+  "resource:citation-tools": {
+    "title": [
+      "Zotero 与 EndNote 引文管理",
+      "Zotero and EndNote"
+    ],
+    "aliases": [],
+    "body": [
+      "比较两款工具，查找安装指引，整理文献、PDF 与论文参考书目。",
+      "Compare the tools and follow setup guidance to organize papers, PDFs and bibliographies."
+    ]
+  },
+  "resource:data-consult": {
+    "title": [
+      "数据分析与可视化咨询",
+      "Data and visualization help"
+    ],
+    "aliases": [],
+    "body": [
+      "从研究问题出发，查看馆员能在哪些环节协助找数据、选工具或制作图表。",
+      "Check how librarians can help you find data, choose analysis tools or build a visualization."
+    ]
+  },
+  "resource:dataset-search": {
+    "title": [
+      "数据集检索工具",
+      "Dataset finder"
+    ],
+    "aliases": [],
+    "body": [
+      "用图书馆的检索面板筛选研究数据源，查找可用于分析的数据集和微观数据。",
+      "Use the library dashboard to narrow your search for datasets and microdata."
+    ]
+  },
+  "resource:library-workshops": {
+    "title": [
+      "检索与数据工作坊回放",
+      "Library workshop archive"
+    ],
+    "aliases": [],
+    "body": [
+      "按主题回顾数据库、引文管理和可视化工作坊，查找已发布的录像。",
+      "Browse past sessions on databases, citations and visualization and check for available recordings."
+    ]
+  },
+  "resource:wls-materials": {
+    "title": [
+      "WLS 写作与语言讲义",
+      "WLS writing handouts"
+    ],
+    "aliases": [],
+    "body": [
+      "下载实验报告、Word 排版和申请文书构思讲义。查看完整资源可能需要登录。",
+      "Find handouts on lab reports, Word formatting and application essays. The full collection requires sign-in."
+    ]
+  },
+  "resource:netid-setup": {
+    "title": [
+      "NetID 初次激活",
+      "Activate a NetID"
+    ],
+    "aliases": [],
+    "body": [
+      "收到学校的激活邮件后，先查准备清单，再按官方流程完成首次设置。",
+      "Review the checklist and follow the university activation guide after receiving your NetID email."
+    ]
+  },
+  "resource:duo-mfa": {
+    "title": [
+      "Duo 与多因素验证",
+      "Duo and MFA"
+    ],
+    "aliases": [],
+    "body": [
+      "查看校方支持的验证方式和手机设置说明，按设备情况选择对应流程。",
+      "Review the supported verification methods and find setup instructions for your device."
+    ]
+  },
+  "resource:student-email": {
+    "title": [
+      "学生邮箱设置",
+      "Student email setup"
+    ],
+    "aliases": [],
+    "body": [
+      "了解学校邮箱地址和 Microsoft 365 的访问方式，按设备查收发邮件的设置。",
+      "Look up your university email address format and learn how to access Microsoft 365 mail on your devices."
+    ]
+  },
+  "resource:campus-wifi": {
+    "title": [
+      "校园无线网络",
+      "Campus Wi-Fi"
+    ],
+    "aliases": [],
+    "body": [
+      "按学生、访客或跨校使用场景，查 DKU、DKU-Visitor 与 eduroam 的连接说明。",
+      "Choose the guide for DKU, guest Wi-Fi or eduroam based on which network you need."
+    ]
+  },
+  "resource:student-software": {
+    "title": [
+      "学校授权软件",
+      "Licensed software"
+    ],
+    "aliases": [],
+    "body": [
+      "查找 MATLAB 等软件的校方说明，核对使用资格与下载入口。",
+      "Check license eligibility and university download instructions for software such as MATLAB."
+    ]
+  },
+  "resource:zoom-setup": {
+    "title": [
+      "Zoom 课程与会议",
+      "Zoom setup"
+    ],
+    "aliases": [],
+    "body": [
+      "首次参加线上课或要切换为学校 Zoom 账号时，查看启用步骤与常见问题。",
+      "Find setup steps for online classes or learn how to switch an existing Zoom account to Duke."
+    ]
+  },
+  "resource:room-eligibility": {
+    "title": [
+      "教室与研讨室预约权限",
+      "Room booking eligibility"
+    ],
+    "aliases": [],
+    "body": [
+      "先按楼栋和房间号查学生能否预订，再根据对应的预约方式进入系统。",
+      "Look up a room by building and number to check student eligibility and the correct reservation method."
+    ]
+  },
+  "resource:it-status": {
+    "title": [
+      "系统故障与维护公告",
+      "IT service status"
+    ],
+    "aliases": [],
+    "body": [
+      "登录或服务异常时，查看 IT 官网公布的故障、维护计划和订阅入口。",
+      "Check the IT page for incidents, scheduled maintenance and service notification subscriptions."
+    ]
+  },
+  "resource:inhub-tools": {
+    "title": [
+      "创客设备目录",
+      "Innovation Hub equipment"
+    ],
+    "aliases": [],
+    "body": [
+      "按关键词、设备类别或使用权限筛选工具，提前核对项目所需设备。",
+      "Filter makerspace equipment by keyword, category or access level before planning a project."
+    ]
+  },
+  "resource:inhub-booking": {
+    "title": [
+      "创客预约与 3D 打印",
+      "Maker bookings and 3D printing"
+    ],
+    "aliases": [],
+    "body": [
+      "区分现场使用、设备外借与工作空间预约，也可在此申请 3D 打印。",
+      "Choose on-site equipment, checkout or workspace booking, or start a 3D printing request."
+    ]
+  },
+  "resource:dii-incubator": {
+    "title": [
+      "Dii 创业孵化",
+      "Dii student incubator"
+    ],
+    "aliases": [],
+    "body": [
+      "了解学生团队如何探索创业想法、获取项目支持和参与孵化计划。",
+      "Explore the incubator and its support for student teams developing ideas into projects."
+    ]
+  },
+  "resource:co-innovate": {
+    "title": [
+      "校企与社区合作项目",
+      "Co-Innovate projects"
+    ],
+    "aliases": [],
+    "body": [
+      "查找与企业或社区机构合作、围绕实际问题开展跨学科实践的项目。",
+      "Explore interdisciplinary projects built around challenges from companies and community partners."
+    ]
+  },
+  "resource:media-catalog": {
+    "title": [
+      "媒体艺术器材目录",
+      "Media arts gear catalog"
+    ],
+    "aliases": [],
+    "body": [
+      "按类别或型号查相机、灯光与动捕设备，留意培训要求和借用资格。",
+      "Search for cameras, lights and tracking gear by type or model and check training requirements."
+    ]
+  },
+  "resource:media-loans": {
+    "title": [
+      "摄影器材借用流程",
+      "Media equipment checkout"
+    ],
+    "aliases": [],
+    "body": [
+      "按专业和首次借用情况查看器材室的申请、审批与领取流程。",
+      "Follow the checkout chart for your major and prior borrowing history to review approval and pickup steps."
+    ]
+  },
+  "resource:digital-kunshan": {
+    "title": [
+      "昆山数字人文项目案例",
+      "Kunshan digital humanities"
+    ],
+    "aliases": [],
+    "body": [
+      "阅读往届校园展报道，参考同学怎样用摄影和数字作品记录昆山。",
+      "Read a past exhibition report in Chinese to see how DKU students documented Kunshan through photography and digital work."
+    ]
+  },
+  "resource:residence-halls": {
+    "title": [
+      "宿舍楼与公共空间",
+      "Residence halls"
+    ],
+    "aliases": [],
+    "body": [
+      "对比不同宿舍楼的房型、自习区、公共厨房和休息区。",
+      "Compare rooms, study areas, shared kitchens and lounges across residence halls."
+    ]
+  },
+  "resource:room-assignment": {
+    "title": [
+      "选房与宿舍分配",
+      "Room assignments"
+    ],
+    "aliases": [],
+    "body": [
+      "查找 Mercury 选房流程、住宿偏好和分配说明。",
+      "Check how to submit housing preferences in Mercury and how rooms are assigned."
+    ]
+  },
+  "resource:living-communities": {
+    "title": [
+      "主题住宿社区",
+      "Living Learning Communities"
+    ],
+    "aliases": [],
+    "body": [
+      "按艺术、领导力等兴趣了解 LLC 的活动和参与要求。",
+      "Explore themed residential communities and see what participation involves."
+    ]
+  },
+  "resource:residence-roles": {
+    "title": [
+      "宿舍助理岗位",
+      "Residence Life roles"
+    ],
+    "aliases": [],
+    "body": [
+      "比较 RA、社区研究助理与前台助理的职责。",
+      "Compare resident assistant, learning community and office roles."
+    ]
+  },
+  "resource:sports-loans": {
+    "title": [
+      "借球拍和自行车",
+      "Sports gear and bikes"
+    ],
+    "aliases": [],
+    "body": [
+      "查看体育馆可借器材、前台借还规则和自行车预约方式。",
+      "Find the equipment list, front desk return rules and bicycle reservation instructions."
+    ]
+  },
+  "resource:athletics-calendar": {
+    "title": [
+      "体育活动日历",
+      "Athletics calendar"
+    ],
+    "aliases": [],
+    "body": [
+      "按月、周或日查看体育活动的场地和时间。",
+      "Switch between month, week and day views to check event times and venues."
+    ]
+  },
+  "resource:fitness-programs": {
+    "title": [
+      "团课、游泳与攀岩",
+      "Classes, swimming and climbing"
+    ],
+    "aliases": [],
+    "body": [
+      "查找团体健身课、动感单车、游泳课和攀岩墙的使用说明。",
+      "Explore group fitness, spinning, swimming lessons and climbing wall programs."
+    ]
+  },
+  "resource:athletics-rules": {
+    "title": [
+      "体育馆使用规则",
+      "Sports Complex rules"
+    ],
+    "aliases": [],
+    "body": [
+      "查各场地使用规则和器材借还要求。",
+      "Check facility rules and equipment return requirements before visiting."
+    ]
+  },
+  "resource:sports-entry": {
+    "title": [
+      "体育馆入场资格",
+      "Sports Complex membership"
+    ],
+    "aliases": [],
+    "body": [
+      "核对不同身份对应的会员资格与体育馆入场条件。",
+      "Check membership categories and entry conditions for the Sports Complex."
+    ]
+  },
+  "resource:pe-courses": {
+    "title": [
+      "体育选课与体测",
+      "Physical education"
+    ],
+    "aliases": [],
+    "body": [
+      "查看 PE 课程名称、课号、学分和体测说明。",
+      "Look up PE course codes, credits and fitness assessment information."
+    ]
+  },
+  "resource:dku-moves": {
+    "title": [
+      "DKU Moves 运动挑战",
+      "DKU Moves"
+    ],
+    "aliases": [],
+    "body": [
+      "了解 DKU Moves 和 Trailblazer 的集体运动挑战。",
+      "Explore how DKU Moves and Trailblazer team challenges work."
+    ]
+  },
+  "resource:sports-work": {
+    "title": [
+      "体育馆学生岗位",
+      "Athletics student jobs"
+    ],
+    "aliases": [],
+    "body": [
+      "了解场馆服务、赛事组织和体育媒体等学生岗位的职责。",
+      "Compare campus sports jobs in facility services, event operations and media."
+    ]
+  },
+  "resource:engagement-jobs": {
+    "title": [
+      "学生活动助理岗位",
+      "Campus Engagement jobs"
+    ],
+    "aliases": [],
+    "body": [
+      "查看学生活动策划、社团服务和新生项目的助理岗位。",
+      "Find assistant roles in programming, club support and first-year activities."
+    ]
+  },
+  "resource:first-year-life": {
+    "title": [
+      "新生课外体验",
+      "First-Year Experience"
+    ],
+    "aliases": [],
+    "body": [
+      "了解新生如何参加课外项目、认识同学和寻找校园支持。",
+      "Discover first-year programs for meeting peers and finding campus support."
+    ]
+  },
+  "resource:campus-traditions": {
+    "title": [
+      "校园节日与传统",
+      "Campus traditions"
+    ],
+    "aliases": [],
+    "body": [
+      "浏览中秋等校园庆典的活动形式，寻找参与灵感。",
+      "Discover campus traditions such as the Mid-Autumn Festival celebration."
+    ]
+  },
+  "resource:campus-board": {
+    "title": [
+      "校园活动委员会",
+      "Campus Activities Board"
+    ],
+    "aliases": [],
+    "body": [
+      "了解学生团队如何策划全校活动，查找 CAB 团队信息。",
+      "Meet the student team behind campus-wide programs and learn what CAB does."
+    ]
+  },
+  "resource:campus-arts": {
+    "title": [
+      "艺术节与文化活动",
+      "Arts and culture"
+    ],
+    "aliases": [],
+    "body": [
+      "了解艺术与音乐节、展览和工作坊等项目。",
+      "Explore the Arts and Music Festival, exhibitions and workshops."
+    ]
+  },
+  "resource:volunteer-service": {
+    "title": [
+      "志愿服务与支教",
+      "Volunteer programs"
+    ],
+    "aliases": [],
+    "body": [
+      "浏览 DKU 志愿者协会的支教与社区服务项目。",
+      "Explore teaching and community projects organized by the DKU Volunteer Association."
+    ]
+  },
+  "resource:social-practice": {
+    "title": [
+      "社会实践与校外考察",
+      "Social practice"
+    ],
+    "aliases": [],
+    "body": [
+      "了解社会实践项目，查看往期校外走访和实地考察案例。",
+      "Browse social practice projects and examples of off-campus field trips."
+    ]
+  },
+  "resource:saso-process": {
+    "title": [
+      "无障碍支持办理流程",
+      "Accessibility application steps"
+    ],
+    "aliases": [],
+    "body": [
+      "查看 SASO 的申请、材料准备和后续安排说明。",
+      "Review SASO application steps, documentation and follow-up procedures."
+    ]
+  },
+  "resource:saso-request": {
+    "title": [
+      "无障碍支持申请入口",
+      "Request accommodations"
+    ],
+    "aliases": [],
+    "body": [
+      "在 SASO 官网页面核对申请要求并进入校方表单。",
+      "Review the requirements and open the accommodation request form from SASO."
+    ]
+  },
+  "resource:saso-tools": {
+    "title": [
+      "无障碍文档转换与手册",
+      "Accessible documents"
+    ],
+    "aliases": [],
+    "body": [
+      "查找无障碍文档转换工具和学生支持手册。",
+      "Find the accessible document converter and student accessibility handbook."
+    ]
+  },
+  "resource:arrival-month": {
+    "title": [
+      "国际生到校首月",
+      "First month at DKU"
+    ],
+    "aliases": [],
+    "body": [
+      "查到校交通、报到、迎新与首月学业规划的官方指引。",
+      "Find official guidance on arrival, check-in, orientation and academic planning."
+    ]
+  },
+  "resource:culture-expo": {
+    "title": [
+      "世界文化博览会",
+      "World Culture Expo"
+    ],
+    "aliases": [],
+    "body": [
+      "浏览国际学生服务办公室的全球文化月和文化博览会活动。",
+      "Explore Global Culture Month and World Culture Expo through International Student Services."
+    ]
+  },
+  "resource:dku-web-index": {
+    "title": [
+      "学校网站 A–Z 索引",
+      "DKU web index"
+    ],
+    "aliases": [],
+    "body": [
+      "按英文首字母查院系、办公室、研究中心和学校系统。",
+      "Browse academic divisions, offices, research centers and campus systems by initial."
+    ]
+  },
+  "resource:dku-contacts": {
+    "title": [
+      "校方总机与部门邮箱",
+      "University contacts"
+    ],
+    "aliases": [],
+    "body": [
+      "查校方总机、邮寄地址和本科生事务等办公室的邮箱。",
+      "Find the main phone number, mailing address and program office emails."
+    ]
+  },
+  "resource:kunshan-transit": {
+    "title": [
+      "昆山周边与出行",
+      "Getting around Kunshan"
+    ],
+    "aliases": [],
+    "body": [
+      "查昆山南站与学校的交通概况，了解前往上海和苏州的选择。",
+      "Review connections to Kunshan South Railway Station, Shanghai and Suzhou."
+    ]
+  },
+  "resource:gsi-campus": {
+    "title": [
+      "暑校餐饮与到校路线",
+      "Summer campus guide"
+    ],
+    "aliases": [],
+    "body": [
+      "查暑校指南中的社区中心西楼餐厅位置、住宿介绍和机场到校路线。",
+      "Find the CCTW cafeteria, housing information and airport routes in the summer program guide."
+    ]
+  },
+  "resource:events-calendar": {
+    "title": [
+      "精选活动日历",
+      "Featured events"
+    ],
+    "aliases": [],
+    "body": [
+      "按日期、地点、对象和关键词筛选校方发布的精选活动。",
+      "Filter the university’s featured events by date, audience, location or keyword."
+    ]
+  },
+  "resource:campus-news": {
+    "title": [
+      "昆杜新闻",
+      "DKU News"
+    ],
+    "aliases": [],
+    "body": [
+      "浏览校园动态、师生故事和学术研究报道。",
+      "Read campus updates, student stories and research news."
+    ]
+  },
+  "resource:css-office": {
+    "title": [
+      "中国学生服务",
+      "Chinese Student Services"
+    ],
+    "aliases": [],
+    "body": [
+      "查看中国学生服务办公室的服务范围和联系入口。",
+      "Explore the office’s services and contact options."
+    ]
+  },
+  "resource:case-management": {
+    "title": [
+      "学生个案支持",
+      "Case management"
+    ],
+    "aliases": [],
+    "body": [
+      "了解如何联系学生个案管理办公室以及如何提交支持请求。",
+      "Find out how to contact the office and request support."
+    ]
+  },
+  "resource:global-health": {
+    "title": [
+      "全球健康研究中心",
+      "Global Health Research Center"
+    ],
+    "aliases": [],
+    "body": [
+      "按研究方向了解中心项目与团队。",
+      "Explore research areas, projects and teams."
+    ]
+  },
+  "resource:environment-center": {
+    "title": [
+      "环境研究中心",
+      "Environmental Research Center"
+    ],
+    "aliases": [],
+    "body": [
+      "了解环境与政策领域的研究方向和跨学科合作。",
+      "Explore research in environmental policy and interdisciplinary collaboration."
+    ]
+  },
+  "resource:dirc": {
+    "title": [
+      "数字创新研究中心",
+      "Digital Innovation Research Center"
+    ],
+    "aliases": [],
+    "body": [
+      "了解数字技术研究方向，浏览中心的团队、项目和活动。",
+      "Explore digital research teams, projects and events."
+    ]
+  },
+  "resource:humanities-center": {
+    "title": [
+      "人文研究中心",
+      "Humanities Research Center"
+    ],
+    "aliases": [],
+    "body": [
+      "查找人文研究项目、读书会与学术活动。",
+      "Explore humanities projects, reading groups and events."
+    ]
+  },
+  "resource:cscc": {
+    "title": [
+      "当代中国研究中心",
+      "Center for the Study of Contemporary China"
+    ],
+    "aliases": [],
+    "body": [
+      "查看当代中国研究项目、学者与活动。",
+      "Browse research projects, scholars and events on contemporary China."
+    ]
+  },
+  "resource:zuchongzhi": {
+    "title": [
+      "祖冲之数学与计算科学中心",
+      "Zu Chongzhi Center"
+    ],
+    "aliases": [],
+    "body": [
+      "查看数学与计算科学研究方向和学术研讨会。",
+      "Explore mathematics and computational sciences research and seminars."
+    ]
+  },
+  "resource:whu-duke": {
+    "title": [
+      "武大杜克研究院",
+      "WHU-Duke Research Institute"
+    ],
+    "aliases": [],
+    "body": [
+      "阅读研究院介绍，了解合作研究方向。",
+      "Learn about the joint institute and its research areas."
+    ]
+  },
+  "resource:advisor-dropin": {
+    "title": [
+      "学业咨询开放时段",
+      "Advising drop-in hours"
+    ],
+    "aliases": [],
+    "body": [
+      "查看无需提前预约的学业咨询时段和参加方式。",
+      "Check when drop-in advising is available and how to join."
+    ]
   }
 }

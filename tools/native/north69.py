@@ -86,11 +86,10 @@ def walkway(s,x):
     # from the drive (z -229.71) along its full length.
     a=Plane(s,x,0,0,1)
     paving(a,0,-228.486,31,1.177,.113,.538,.211,True,'9b9389')
-    for j in range(58):
-        box(s,'968e86',x+(j-28.5)*31/58,.087,-229.297,31/58-.01,.055,.434)
-    box(s,'8a857a',x,.054,-228.698,31,.102,1.601)
+    # The continuous loop supplies the dropped granite edge, including ramps.
+    # Leave only the brick bed and its garden-side restraint at this level.
+    box(s,'756e64',x,.054,-228.486,31,.102,1.177)
     for j in range(31):
-        box(s,'b9b9b2',x-15+j,.077,-229.523,.986,.154,.118)
         box(s,'97938a',x-15+j,.066,EDGE,.986,.132,.086)
 
 

@@ -1,13 +1,13 @@
 """Tile the eroded walk mask into exact rectangles. Only overlapping edges connect."""
 from pathlib import Path
 import json,math,re
-def compile_routes(d):
+def compile_navigation(d, geometry):
     tiles=[]
     joints=[]
     lookup=[bytes((n>>i)&1 for i in range(8)) for n in range(256)]
     for scene,info in d['scenes'].items():
         w,h=info['w'],info['h']
-        bits=bytearray(b''.join(lookup[b] for b in Path('server/src/main/resources/geometry',scene+'.stand').read_bytes()))
+        bits=bytearray(b''.join(lookup[b] for b in (geometry/(scene+'.stand')).read_bytes()))
         # Keep paths on the approach side of every automatic transition.
         for door in d['doors']:
             if not door['active'] or scene not in ['campus',door['scene']]:continue
@@ -45,19 +45,7 @@ def compile_routes(d):
                     left=index;row[k]=index;x=end+1
             prev=row
         info['slice']=[start,len(tiles)]
-    d['nav']={'revision':9,'tiles':tiles,'edges':joints}
-    d['terms']=json.loads(Path('shared/journey/terms.json').read_text())
-    aliases=json.loads(Path('shared/language/targets.json').read_text())
-    for k,t in d['targets'].items():
-        t['names']=aliases[k]['aliases']
-        if t['kind']=='RESOURCE':
-            places=t['resource'].get('places','').split('|')
-            t['anchor']=next((v['id'] for v in d['targets'].values() if v['kind']=='PLACE' and v['title'] in places),'')
-    assert set(d['terms'])-set(d['targets'])=={'events'}
     print('Nav',len(tiles),'rectangles,',len(joints),'edges')
-    import collections
-    d['targets']['resource:eprint']['anchor']='door:library-east-1ujcrvu'
-    d['targets']['resource:clubs']['anchor']='point:clubs'
     # A hinge is on the shared edge of the two eroded rectangles, so the
     # segments on either side stay entirely in one convex walkable region.
     coords=[[(a+c)/2,(b+e)/2] for a,b,c,e in tiles]
@@ -86,6 +74,19 @@ def compile_routes(d):
             b=attach(door['scene'],door['inside'])
             ports.append([a,b,door['id']])
     d['nav']=dict(revision=9,tiles=tiles,coords=coords,arcs=arcs,ports=ports)
+
+def compile_routes(d):
+    compile_navigation(d, Path("server/src/main/resources/geometry"))
+    d['terms']=json.loads(Path('shared/journey/terms.json').read_text())
+    aliases=json.loads(Path('shared/language/targets.json').read_text())
+    for k,t in d['targets'].items():
+        t['names']=aliases[k]['aliases']
+        if t['kind']=='RESOURCE':
+            places=t['resource'].get('places','').split('|')
+            t['anchor']=next((v['id'] for v in d['targets'].values() if v['kind']=='PLACE' and v['title'] in places),'')
+    assert set(d['terms'])-set(d['targets'])=={'events'}
+    d['targets']['resource:eprint']['anchor']='door:library-east-1ujcrvu'
+    d['targets']['resource:clubs']['anchor']='point:clubs'
     import unicodedata
     def norm(x):
         return re.sub(r'[\s\-·_:/’\'.,，。？?]+','',unicodedata.normalize('NFKC',x).lower())

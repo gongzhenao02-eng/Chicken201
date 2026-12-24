@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>DKU Online · 校园资源</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#122d42;font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif}button,input,select{font:inherit;color:inherit}button,a,select{cursor:pointer}button{border:none;background:none}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffab68;outline-offset:2px}
+main{max-width:1100px;margin:auto;padding:24px 30px 55px}header,.bar,.actions,.link,.line{display:flex;align-items:center;gap:10px}header,.bar,.line{justify-content:space-between}header{margin-bottom:18px}.brand{display:flex;align-items:center;gap:10px;letter-spacing:.14em;font-weight:760;font-size:13px}
+#lang,select{border:1px solid #d5dde6;border-radius:10px;background:white;padding:6px 13px;font-size:14px}
+.hero{isolation:isolate;position:relative;background:linear-gradient(115deg,#0e304c,#0d5968);color:white;border-radius:24px;overflow:hidden;padding:31px 36px 28px}
+#bridge{position:absolute;right:-30px;bottom:-1px;width:52%;z-index:-1;opacity:.65}
+h1{margin:0 0 6px;font-size:clamp(26px,4.2vw,36px);letter-spacing:.035em;line-height:1.35}
+#tag{font-size:14px;color:#c7e7ea;margin:0 0 22px}
+.search{display:flex;align-items:center;gap:10px;background:white;border-radius:14px;padding:0 14px;color:#1a5968;max-width:580px}
+input{display:block;border:0;background:none;min-width:0;padding:14px 0;flex:1;font-size:16px}
+#quick{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+#quick a{text-decoration:none;color:white;padding:6px 13px;border-radius:9px;background:#ffffff1a;border:1px solid #ffffff33;font-size:13px}
+#quick a:hover{background:#ffffff38}
+.bar{margin:22px 0 12px;flex-wrap:wrap}.actions{gap:6px;flex-wrap:wrap}.actions button{font-size:14px;font-weight:610;padding:8px 16px;border-radius:12px;color:#455c71}.actions button[aria-pressed=true]{background:#143a58;color:white}
+select{max-width:100%}#meta{color:#516678;font-size:13px;margin:0 0 14px}
+#results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,304px),1fr));gap:13px}
+article{display:flex;flex-direction:column;padding:15px 19px 17px;border-radius:17px;background:white;border:1px solid #e4eaed;gap:7px;min-width:0}article:hover{border-color:#9ec7cc}
+.line small{font-size:12px;font-weight:650;color:#08766f;background:#e8f6f3;padding:3px 9px;border-radius:7px}
+article button{border-radius:10px;padding:4px;color:#738798;display:flex;align-items:center}article button[aria-pressed=true]{background:#fff0cf;color:#ac5813}
+h2{margin:0;font-size:17px;line-height:1.45;overflow-wrap:anywhere}article p{font-size:14px;color:#51677b;margin:0 0 9px}
+.link{font-size:13px;color:#075ea9;text-decoration:none;justify-content:space-between;margin-top:auto;padding-top:9px;border-top:1px solid #e7edf0;overflow-wrap:anywhere}.link:hover,h2 a:hover{text-decoration:underline}h2 a{color:inherit;text-decoration:none}.link svg{flex:none}
+#next{display:block;margin:20px auto;color:#085da9;background:#e6eff7;padding:9px 20px;border-radius:12px}#next[hidden]{display:none}footer{font-size:12px;color:#5a6e81;border-top:1px solid #d8e2ea;margin-top:25px;padding-top:16px}
+@media(max-width:650px){main{padding:15px 14px 28px}.hero{padding:22px 17px;border-radius:18px}#bridge{width:79%;opacity:.32}#tag{font-size:13px}.actions{width:100%;justify-content:space-between}.actions button{padding:7px 12px}select{width:100%;padding:10px}#quick{gap:7px}#quick a{padding:6px 10px}.bar{margin-top:16px}#results{gap:10px}article{padding:12px 15px 15px}input{font-size:15px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" fill="none"><rect width="32" height="32" rx="10" fill="#115377"/><path d="M5 20h22M7 17l9-8 9 8M12 17l4-4 4 4M9 24h14" stroke="#acffdf" stroke-width="2" stroke-linecap="round"/></svg>DKU ONLINE</div><button id="lang">English</button></header>
+<section class="hero">
+<svg id="bridge" viewBox="0 0 540 225" aria-hidden="true" fill="none" stroke="#83d7cf" stroke-width="1.7"><path d="M0 176h540M50 187h412M153 203h186M356 211h156M244 164V64l54-13 59 15v98M244 64l53 14 60-12M297 78v86M257 68v96m14-92v92m13-89v89M311 76v88m15-91v91m15-95v95M169 134v-34h75m113 12h183M357 96h183M393 96v68m28-68v68m29-68v68m43-68v68M66 164h486M84 156l84-33h229l88 33zM138 156v20m33-20v20m218-20v20m30-20v20M183 108h48M179 115h58"/><circle cx="425" cy="53" r="24" fill="#ffbf7d" stroke="none"/><path stroke="white" d="M305 190h189m-84 9h86m-393-31h407"/></svg>
+<h1 id="title">校园资源</h1><p id="tag"></p>
+<label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="query" maxlength="100" autocomplete="off"></label>
+<div id="quick"></div></section>
+<div class="bar"><div class="actions" id="tabs"></div><select id="filter"></select></div>
+<p id="meta" aria-live="polite"></p><section id="results"></section><button id="next" hidden></button><footer id="note"></footer>
+</main>
+<script>
+const {groups,trails,rows}=/*GUIDE*/;
+const get=id=>document.getElementById(id),filter=get('filter'),query=get('query'),fav='dku.guide91.favs';
+let lang=0,mode=0,topic='',limit=18,pins=new Set(),writable=true;
+try{pins=new Set(JSON.parse(localStorage.getItem(fav)||'[]').filter(k=>Object.hasOwn(rows,k)))}catch{writable=false}
+const t=(a,b)=>lang?b:a,local=item=>t(item.zh,item.en);
+function add(parent,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n}
+function link(el,url){el.href=url;el.target='_blank';el.rel='noopener noreferrer';return el}
+function glyph(parent,star,filled=false){
+ const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ s.setAttribute('width',star?21:17);s.setAttribute('height',star?21:17);s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('fill',filled?'currentColor':'none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.8');p.setAttribute('stroke-linejoin','round');p.setAttribute('stroke-linecap','round');
+ p.setAttribute('d',star?'M5 3h14v18l-7-5-7 5Z':'M5 19 19 5M6 5h13v13');s.append(p);parent.append(s)
+}
+function controls(){
+ document.documentElement.lang=t('zh-Hans','en');get('lang').textContent=t('English','中文');
+ get('title').textContent=t('校园资源','Campus resources');
+ get('tag').textContent=t('昆山杜克大学  ·  '+Object.keys(rows).length+' 项资源  /  '+trails.length+' 份办事清单','Duke Kunshan University  ·  '+Object.keys(rows).length+' services  /  '+trails.length+' checklists');
+ query.placeholder=t('搜选课、打印、Zotero、体育馆…','Search printing, tutoring, Zotero…');query.setAttribute('aria-label',query.placeholder);
+ get('quick').replaceChildren();
+ for(const [id,name] of [['canvas','Canvas'],['dkuhub','DKUHub'],['student-email',t('校园邮箱','Email')],['calendar',t('校历','Calendar')],['room-booking',t('空间预约','Book a room')],['events-calendar',t('活动','Events')]])link(add(get('quick'),'a',name+' ↗'),rows['resource:'+id][2]);
+ get('tabs').replaceChildren();
+ [t('全部资源','Directory'),t('办事清单','Tasks'),t('我的收藏','Saved')].forEach((text,i)=>{
+  const b=add(get('tabs'),'button',text);b.setAttribute('aria-pressed',String(i===mode));b.onclick=()=>{mode=i;topic=i===1?trails[0].id:'';query.value='';limit=18;controls()}
+ });
+ filter.replaceChildren();filter.hidden=mode===2;filter.setAttribute('aria-label',t('选择范围','Choose a topic'));
+ if(mode===0)add(filter,'option',t('所有分类','All topics')).value='';
+ for(const item of mode===1?trails:groups)add(filter,'option',local(item)).value=item.id;
+ filter.value=topic;render()
+}
+function norm(s){return s.normalize('NFKC').toLowerCase().replace(/[\s.\-_·]/g,'')}
+function render(){
+ const entry=(mode===1?trails:groups).find(g=>g.id===topic);
+ const all=mode===2?[...pins]:entry?entry.items:Object.keys(rows);
+ const q=query.value.trim().split(/\s+/).map(norm);
+ const hits=all.filter(id=>q.every(part=>norm(rows[id].slice(0,4).flat().join(' ')).includes(part)));
+ get('meta').textContent=(mode===1?t(entry.cn,entry.us)+'  ·  ':'')+(hits.length?t(hits.length+' 项',hits.length+' results'):mode===2&&!pins.size?t('点资源卡片右上角的书签即可收藏。','Use the bookmark on any card to save it.'):t('没有匹配，请换个关键词或分类。','No results. Try another term or topic.'));
+ const root=get('results');root.replaceChildren();
+ for(const id of hits.slice(0,limit)){
+  const [titles,body,url,,group,status]=rows[id],item=add(root,'article'),head=add(item,'div');head.className='line';
+  const mark=mode===1?String(all.indexOf(id)+1).padStart(2,'0')+'  ·  ':'';
+  add(head,'small',mark+local(groups.find(g=>g.id===group))+(status==='unverified'?t(' · 需登录',' · Sign in'):''));
+  const b=add(head,'button');b.setAttribute('aria-pressed',String(pins.has(id)));b.title=t('收藏','Save')+' · '+titles[lang];b.setAttribute('aria-label',b.title);glyph(b,true,pins.has(id));
+  b.onclick=()=>{if(pins.has(id))pins.delete(id);else pins.add(id);try{localStorage.setItem(fav,JSON.stringify([...pins]))}catch{writable=false}
+    if(mode===2||!writable){render();return}b.replaceChildren();glyph(b,true,pins.has(id));b.setAttribute('aria-pressed',String(pins.has(id)))};
+  const h=add(item,'h2');link(add(h,'a',titles[lang]),url);add(item,'p',body[lang]);
+  const open=link(add(item,'a',new URL(url).hostname),url);open.className='link';glyph(open,false)
+ }
+ get('next').hidden=hits.length<=limit;get('next').textContent=t('继续查看','Show more')+'  ·  '+Math.max(0,hits.length-limit);
+ get('note').textContent=t('学生整理 · 2026.12.24 核对公开入口。目录可离线搜索，打开官网需要联网。收藏只保存在当前浏览器。','Student guide · Public links checked Dec 24, 2026. Search offline and connect to open official sites. Saves stay in this browser.')+(writable?'':t(' 当前仅本次打开有效。',' Saves in this window are temporary.'))
+}
+filter.onchange=()=>{topic=filter.value;query.value='';limit=18;render()};query.oninput=()=>{limit=18;render()};get('next').onclick=()=>{limit+=18;render()};get('lang').onclick=()=>{lang=1-lang;controls()};controls()
+</script></body></html>

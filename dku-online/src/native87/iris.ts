@@ -1,3 +1,4 @@
+import {compactIndices88} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 import {classify,sectorIndex} from './visibility82.mjs';
 import * as T from 'three';
@@ -112,7 +113,7 @@ export function architecture(model,bands=[]){
 // The opaque relief shader draws both sides and derives its normals from
 // screen derivatives. Keep the last face, retaining the original depth order.
 // Never weld positions or touch the packed model, glass, or shared geometry.
-export function compactRelief(batches){
+export function compactRelief(batches,decoded=null){
   const unique=new Set(),shared=new Set();
   for(const {geometry} of batches){
     if(unique.has(geometry))shared.add(geometry);
@@ -124,17 +125,15 @@ export function compactRelief(batches){
        !m.depthWrite||g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity||shared.has(g))continue;
     const ix=g.index?.array;
     if(!(ix instanceof Uint16Array)||ix.length<6)continue;
-    if(scratch.length<ix.length)scratch=new Uint16Array(ix.length);
-    let n=0;
-    for(let i=0;i<ix.length;i+=3){
-      const a=ix[i],b=ix[i+1],c=ix[i+2];
-      // Four faces per cluster, two per quad, one per triangle.
-      if((i+14<ix.length&&a===ix[i+12]&&b===ix[i+14]&&c===ix[i+13])||
-         (i+8<ix.length&&a===ix[i+8]&&b===ix[i+7]&&c===ix[i+6])||
-         (i+5<ix.length&&a===ix[i+3]&&b===ix[i+5]&&c===ix[i+4]))continue;
-      scratch[n++]=a;scratch[n++]=b;scratch[n++]=c;
+    let reduced;
+    // Geometry sharing, material and draw-range checks above remain the
+    // authority, even when the worker has prepared a candidate index.
+    if(decoded?.has(g))reduced=decoded.get(g);
+    else{
+      if(scratch.length<ix.length)scratch=new Uint16Array(ix.length);
+      reduced=compactIndices88(ix,scratch);
     }
-    if(n<ix.length)g.setIndex(new T.BufferAttribute(scratch.slice(0,n),1));
+    if(reduced)g.setIndex(new T.BufferAttribute(reduced,1));
   }
 }
 
@@ -413,6 +412,7 @@ export async function court(world,data,outdoor,prepared=null){
   for(const room of Object.values(data.iris))
     for(const [key,list] of Object.entries(room))counts[key]=Math.max(counts[key]||0,list.length);
   const maxCount=Object.values(counts).reduce((a,b)=>a+b,0);
+  const treeCapacity=Object.entries(counts).reduce((n,[name,count])=>n+(name.startsWith('canopy')?count:0),0);
   counts.blossom=counts.canopy2;
   const winterCrown={canopy1:'bare1',canopy2:'bare2',canopy3:'bare3',canopy4:'bare',canopy6:'bare6'};
   for(const [kind,winter] of Object.entries(winterCrown))counts[winter]=counts[kind]||0;
@@ -434,7 +434,9 @@ export async function court(world,data,outdoor,prepared=null){
     // Only these large batches have interchangeable drawing order. Keep
     // authored order for transparent panes, signs and other survey props.
     if(key==='shade'||/^(canopy|distant|horizon|ridge)/.test(key)){
-      g.userData.stable={index:new Map(),seen:new Uint32Array(n),waiting:[]};
+      const Slot=n<=65535?Uint16Array:Uint32Array;
+      const index=new Slot(key==='shade'?maxCount:treeCapacity);
+      g.userData.stable={index,seen:new Uint32Array(n),waiting:[]};
     }
     if(!page||page.children.length===16){
       page=new T.Group();
@@ -485,6 +487,7 @@ export async function court(world,data,outdoor,prepared=null){
     const sets=[];
     patches.set(scene,sets);
     const crowns=new Map();
+    let shadeId=0,treeId=0;
     // Petal litter marks the documented flowering trees. A low fork in
     // a hedge or the AB beds does not imply a flowering magnolia.
     const flowerSites=new Set((room.petals||[]).map(([a,,b])=>a+','+b));
@@ -582,6 +585,10 @@ export async function court(world,data,outdoor,prepared=null){
         patch.radius=Math.max(patch.radius,box?1.8:r);
         const w=(tree?2.61:kind.startsWith('fw55Club')?2.07:kind.startsWith('bed')?1.62:1.06)*k;
         const shadow=shade?new T.Matrix4().makeRotationX(-Math.PI/2).scale(new T.Vector3(w,w*.84,1)).setPosition(a+.19*w,h+.031,b+.11*w):null;
+        // Fallback winter meshes can receive multiple species. Give each tree a
+        // unique ID within its scene. A shadow has a separate index.
+        if(tree)pose.placement88=treeId++;
+        if(shadow)shadow.placement88=shadeId++;
         const cover=tree?k:(kind==='fwLime'||kind==='fwFineTree'||kind==='fw50Wash'||kind.startsWith('fw69SeatFork'))?(crowns.get(a+','+b)||0):0;
         const bloom=kind==='canopy2'&&flowerSites.has(a+','+b);
         const clip=plantBox?plantBox.clone().applyMatrix4(pose):box;
@@ -604,9 +611,34 @@ export async function court(world,data,outdoor,prepared=null){
         batch:batches[kind],width:widths[kind]||0,
         ridge:tree?batches[kind.replace('canopy','ridge')]:null,horizon:tree?batches[kind.replace('canopy','horizon')]:null});
     }
-    indices.set(scene,sectorIndex(sets));
+    indices.set(scene,spatialIndex(sets));
   }
-  const active=[],empty=sectorIndex([]);
+  // The broad phase can admit several thousand tiles during a quick pan.
+  // Keep numeric rejection tests sequential and avoid following matrix,
+  // material and instance references for the large majority outside the lens.
+  // Rebuild only when a placement is retired, never while steering the camera.
+  function spatialIndex(sets){
+    const index=sectorIndex(sets);
+    const entries=index.entries;
+    let n=0;
+    for(const entry of entries)n+=entry.tile.items.length;
+    // Preserve double precision at the same lens and distance thresholds.
+    const bounds=new Float64Array(entries.length*4);
+    const points=new Float64Array(n*4);
+    let offset=0;
+    for(let i=0;i<entries.length;i++){
+      const {center,radius,items}=entries[i].tile;
+      const p=i*4;
+      bounds[p]=center.x;bounds[p+1]=center.y;bounds[p+2]=center.z;bounds[p+3]=radius;
+      entries[i].offset=offset;
+      for(const item of items){
+        const c=item.center;
+        points[offset++]=c.x;points[offset++]=c.y;points[offset++]=c.z;points[offset++]=item.r;
+      }
+    }
+    return {...index,bounds,points};
+  }
+  const active=[],empty=spatialIndex([]);
   let revision=0;
   function write(batch,cache,i,pose){
     cache.slots[i]=pose;
@@ -619,8 +651,10 @@ export async function court(world,data,outdoor,prepared=null){
     if(i===0){active.push(batch);cache.first=-1;}
     const stable=cache.stable;
     if(stable){
-      const slot=stable.index.get(pose);
-      if(slot===undefined)stable.waiting.push(pose);
+      // One-based slot hints cost no hashing or per-frame map churn. Verify
+      // identity in case an old slot was reused, truncated or in another scene.
+      const slot=stable.index[pose.placement88]-1;
+      if(slot<0||cache.slots[slot]!==pose)stable.waiting.push(pose);
       else stable.seen[slot]=revision;
     }else if(pose===sm||cache.slots[i]!==pose)write(batch,cache,i,pose);
   }
@@ -637,14 +671,12 @@ export async function court(world,data,outdoor,prepared=null){
     if(n===slots.length&&!waiting.length)return;
     for(let i=n;i<slots.length;i++){
       if(seen[i]===revision)waiting.push(slots[i]);
-      index.delete(slots[i]);
     }
     slots.length=n;
     for(let i=0,k=0;k<waiting.length;i++){
       if(seen[i]===revision)continue;
       const pose=waiting[k++];
-      index.delete(slots[i]);
-      index.set(pose,i);
+      index[pose.placement88]=i+1;
       write(batch,cache,i,pose);
     }
     waiting.length=0;
@@ -733,23 +765,27 @@ export async function court(world,data,outdoor,prepared=null){
     const level=eco?0:full?2:1,nearDetail=eco?16:full?38:25;
     const index=indices.get(scene)||empty;
     const pad=allowReflection?4.5:0;
-    const bits=index.select(x,y,z,sin,cos,sa,ca,rx+pad,ry+pad,reach,margin,slope);
+    const maxRX=rx+pad,maxRY=ry+pad;
+    const bits=index.select(x,y,z,sin,cos,sa,ca,maxRX,maxRY,reach,margin,slope);
+    const {bounds,points}=index;
     for(let page=0;page<bits.length;page++){
       let mask=bits[page];
       while(mask){
         const i=(page<<5)+31-Math.clz32(mask&-mask);
         mask&=mask-1;
-        const {group,tile}=index.entries[i];
-        const {center,radius,items}=tile;
-        const {kind,tree,shore,small,bound,wing,alternate,horizon,ridge,rule,batch:base,width}=group;
-        const reflected=allowReflection&&base.layers.isEnabled(2);
-        const viewRX=reflected?rx+4.5:rx,viewRY=reflected?ry+4.5:ry;
-        const u=center.x-x,v=center.z-z,t=center.y-y,along=u*sin+v*cos;
+        const p=i*4;
+        const u=bounds[p]-x,v=bounds[p+2]-z,t=bounds[p+1]-y,radius=bounds[p+3],along=u*sin+v*cos;
         const depth=reach-t*sa-along*ca;
         const extent=radius+margin+slope*(Math.abs(depth)+radius);
         if(reach&&(depth< -extent||depth>210+radius))continue;
         const span=reach?(depth+extent)/reach:1;
-        if(Math.abs(u*cos-v*sin)>viewRX*span+extent||Math.abs(t*ca-along*sa)>viewRY*span+extent)continue;
+        const right=Math.abs(u*cos-v*sin),up=Math.abs(t*ca-along*sa);
+        if(right>maxRX*span+extent||up>maxRY*span+extent)continue;
+        const entry=index.entries[i],group=entry.group;
+        const reflected=allowReflection&&group.batch.layers.isEnabled(2);
+        const viewRX=reflected?maxRX:rx,viewRY=reflected?maxRY:ry;
+        if(allowReflection&&!reflected&&(right>rx*span+extent||up>ry*span+extent))continue;
+        const {kind,tree,shore,small,bound,wing,alternate,horizon,ridge,rule,batch:base,width}=group;
         if((small||shore||rule.shortRange)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>
             ((shore?64:small?17:nearDetail)+radius)**2)continue;
         // Dense rows of facade details have no far mesh. Their original
@@ -765,9 +801,10 @@ export async function court(world,data,outdoor,prepared=null){
         if(kind==='butterfly'&&(mode==='night'||currentLeaves===3||wet))continue;
         if(kind==='bird'&&(mode==='night'||wet))continue;
         if(wing&&frustum&&!reflected&&!guarded.intersectsBox(wing[0])&&!guarded.intersectsBox(wing[1]))continue;
-        for(const {a,h,b,k,center:mid,r,pose,shadow,cover,box,bloom} of items){
-          const dx=mid.x-x,dz=mid.z-z;
-          const depth=dx*sin+dz*cos,dy=mid.y-y;
+        const items=entry.tile.items;
+        for(let q=0,kp=entry.offset;q<items.length;q++,kp+=4){
+          const dx=points[kp]-x,dz=points[kp+2]-z,dy=points[kp+1]-y,r=points[kp+3];
+          const depth=dx*sin+dz*cos;
           const ahead=reach-dy*sa-depth*ca;
           if(reach&&ahead>fineLimit)continue;
           const size=r+margin+slope*(Math.abs(ahead)+r);
@@ -775,6 +812,7 @@ export async function court(world,data,outdoor,prepared=null){
           const spread=reach?(ahead+size)/reach:1;
           const right=Math.abs(dx*cos-dz*sin),up=Math.abs(dy*ca-depth*sa);
           if(right>viewRX*spread+size||up>viewRY*spread+size)continue;
+          const {a,h,b,k,pose,shadow,cover,box,bloom}=items[q];
           // Reflected objects can be visible outside the main lens.
           let outside=0;
           if(frustum&&!reflected){
@@ -1016,7 +1054,7 @@ export async function court(world,data,outdoor,prepared=null){
       for(const tile of set.tiles)tile.items=tile.items.filter(({a,b})=>!omit.get(set.kind)(a,b));
     }
     patches.set('campus',sets);
-    indices.set('campus',sectorIndex(sets));
+    indices.set('campus',spatialIndex(sets));
   };
   draw.stream=lib.stream;
   draw.active86=active;

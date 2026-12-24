@@ -2,7 +2,7 @@
 Pass split/join/verify followed by an optional pack path. 'split' leaves the input alone; 'join' checks the
 original SHA-256 before restoring the file used by the modelling tools.
 """
-import json,struct,sys,math,hashlib
+import gzip,json,struct,sys,math,hashlib
 from collections import defaultdict
 from pathlib import Path
 here=Path(__file__).resolve()
@@ -79,6 +79,9 @@ def reassemble():
  src=[]
  for c in m['chunks']:
   b=(pack/c['file']).read_bytes()
+  if c.get('encoding')=='gzip':
+   assert len(b)==c['wireBytes']
+   b=gzip.decompress(b)
   assert len(b)==c['bytes']and sha(b)==c['sha256']
   src.append(b)
  off=m['header']

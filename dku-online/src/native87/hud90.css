@@ -1,0 +1,314 @@
+/* V90. The central canvas stays clear. Transparent tints, outlines and
+   pre-drawn vectors avoid sampling the WebGL buffer for backdrop blurs. */
+:root{
+  --edge90:clamp(16px,1.65vw,30px);
+  --top90:calc(env(safe-area-inset-top) + var(--edge90));
+  --bottom90:calc(env(safe-area-inset-bottom) + var(--edge90));
+  --right90:calc(env(safe-area-inset-right) + var(--edge90));
+  --left90:calc(env(safe-area-inset-left) + var(--edge90));
+  --glass90:linear-gradient(145deg,#1a384fea,#0d2338db);
+  --rim90:1px solid #d1efff55;
+  --shade90:0 6px 20px #05182e35,inset 0 1px 0 #f6ffff18;
+  --rail90:72px;--dock90:clamp(54px,7.55dvh,71px);
+  --profile90:62px;--panel90:244px;--map90:clamp(112px,15dvh,151px);
+  --tool90:54px;--jump90:76px;--dash90:65px;--gap90:15px;
+  --move90:var(--right90);--moveleft90:auto
+}
+#fieldbook,#sceneMeta,#travel-deck,#shoreDial{font-family:var(--wj-body);-webkit-tap-highlight-color:transparent;user-select:none}
+#fieldbook{inset:0;pointer-events:none}
+#fieldbook>button,#fieldbook #pace,#fieldbook #compass,#travel-deck #lens,#travel-deck #dash,
+#campusRail,#sceneMeta,#head,#wayfinder,#shoreDial button:first-child{
+  color:#f7fbff;background:var(--glass90);border:var(--rim90);box-shadow:var(--shade90);
+  border-radius:22px;backdrop-filter:none;outline-offset:3px
+}
+#fieldbook button,#sceneMeta button,#shoreDial button,#travel-deck button{
+  pointer-events:auto;font-family:inherit;touch-action:manipulation;
+  transition:background-color .15s,box-shadow .15s,transform .14s;color:#f3f8ff
+}
+#fieldbook button:focus-visible,#sceneMeta button:focus-visible,#travel-deck button:focus-visible,#shoreDial button:focus-visible{outline:2px solid #ffdf94;outline-offset:1px}
+#fieldbook button>*:not(.campus-portrait),#sceneMeta button>*,.campus-icon{pointer-events:none}
+#fieldbook :is([hidden]),#sceneMeta [hidden],#sceneMeta[hidden],#travel-deck[hidden],#fieldbook #compass[hidden]{display:none!important}
+#fieldbook .campus-icon,#sceneMeta .campus-icon,#travel-deck .campus-icon{display:block;width:29px;height:29px;flex:none;overflow:visible}
+#fieldbook #campusRail{
+  position:fixed;right:var(--right90);top:50%;transform:translateY(-48%);width:var(--rail90);
+  padding:6px;display:flex;flex-direction:column;gap:0;pointer-events:auto;border-radius:26px;
+  background:linear-gradient(165deg,#19384eea 0%,#10283fda 48%,#0f243ce8 100%)
+}
+#fieldbook #campusRail button{
+  position:relative;display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;height:var(--dock90);min-height:0;padding:0 1px;gap:4px;border:0;border-radius:16px;
+  background:transparent;box-shadow:none;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:.055em
+}
+#campusRail [data-action=today]{--accent:#ffbd65}
+#campusRail [data-action=map]{--accent:#65efbb}
+#campusRail [data-action=journal]{--accent:#84caff}
+#campusRail [data-action=resources]{--accent:#57e5eb}
+#campusRail [data-action=community]{--accent:#ff9ebc}
+#campusRail [data-action=more]{--accent:#d7e8ff}
+#fieldbook #campusRail .campus-icon{color:var(--accent);width:clamp(24px,3.3dvh,30px);height:clamp(24px,3.3dvh,30px)}
+#fieldbook #campusRail [data-action=more]::before{content:"";position:absolute;left:16%;right:16%;height:1px;top:0;background:#e6f6ff40}
+#fieldbook #campusRail span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fieldbook:not(:lang(zh)) #campusRail button{font-size:10.5px;letter-spacing:-.015em}
+#fieldbook #campusRail button:is(:hover,:focus-visible),#sceneMeta button:is(:hover,:focus-visible){background:#d6eaff21;transform:none}
+#fieldbook #campusRail button:active,#sceneMeta button:active{background:#90dafa35;transform:scale(.96)}
+#fieldbook>button[data-action=me]{
+  position:fixed;inset:var(--top90) auto auto var(--left90);display:grid;
+  width:var(--panel90);height:var(--profile90);min-height:0;
+  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr 1fr;
+  align-items:center;gap:0 6px;justify-items:start;padding:5px 7px 5px 19px;
+  border-radius:20px 40px 40px 20px;text-align:left;
+  background:linear-gradient(112deg,#112a42ed,#1c4154d6)
+}
+#fieldbook>button[data-action=me]>span{grid-area:1/1;align-self:end;font:bold 17px/1.24 var(--wj-body);letter-spacing:.045em}
+#fieldbook>button[data-action=me]>small:not([hidden]){grid-area:2/1;display:flex;gap:4px;align-items:center;max-width:100%;color:#b6eadd;font-size:12px}
+#fieldbook [data-action=me] .campus-icon{width:13px;height:13px}
+#fieldbook #sceneTitle{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fieldbook .campus-portrait{grid-area:1/2/3;display:flex;position:relative;pointer-events:none}
+#fieldbook [data-action=me] .campus-portrait img{
+  box-sizing:border-box;width:calc(var(--profile90) - 13px);height:calc(var(--profile90) - 13px);
+  border:2px solid #effcfbe0;box-shadow:0 0 0 2px #7deedf42;background:linear-gradient(#d0edf7,#f9dec4)
+}
+.campus-portrait:after{content:"";position:absolute;bottom:2px;right:0;width:9px;height:9px;background:#68e8b8;border:2px solid #193a4c;border-radius:50%}
+#sceneMeta:not([hidden]),.left #sceneMeta:not([hidden]){
+  position:fixed;inset:calc(var(--top90) + var(--profile90) + 12px) auto auto var(--left90);
+  width:var(--panel90);display:block;max-width:none;padding:0 11px 0;
+  color:white;background:linear-gradient(124deg,#11283cd9,#10283dbd 68%,#10283da6);
+  border-radius:19px;text-shadow:0 1px 3px #081e355c;pointer-events:auto;
+}
+#sceneMeta .board-header{display:flex;height:46px;align-items:center;justify-content:space-between}
+#sceneMeta button{color:#f9fcff;box-shadow:none;background:none;display:flex;padding:0 5px;align-items:center;min-width:0;gap:8px;border:0;min-height:0;border-radius:9px}
+#sceneMeta .board-header [data-action=news]{flex:1;height:38px}
+#sceneMeta .board-header [data-action=news]>span{display:none}
+#sceneMeta .board-header strong{font:650 15px/1.3 var(--wj-body);letter-spacing:.035em;color:#f5fbff}
+#sceneMeta .board-header .campus-icon{color:#98e5ff;width:21px;height:21px}
+#sceneMeta #foldBoard{justify-content:center;width:36px;height:36px;padding:0}
+#sceneMeta #foldBoard .campus-icon{color:#deeffd;width:18px;height:18px;transition:transform .2s}
+#sceneMeta #foldBoard[aria-expanded=true] .campus-icon{transform:rotate(180deg)}
+#sceneMeta #boardContent{padding:4px 0 10px;border-top:1px solid #d3ecff30}
+#sceneMeta #boardContent .board-link{width:100%;height:35px;gap:8px;font-size:13px;line-height:1.25}
+#sceneMeta .board-link b{font-size:12px;font-weight:650;flex:none;color:var(--accent);display:flex;align-items:center;gap:6px}
+#sceneMeta .board-link b:before{content:"";display:block;width:5px;height:5px;border-radius:50%;background:currentColor}
+#sceneMeta [data-board=guide],#sceneMeta [data-board=notice]{--accent:#ffd38c}
+#sceneMeta [data-board=clubs],#sceneMeta [data-board=event]{--accent:#ffb0cb}
+#sceneMeta [data-board=resource]{--accent:#85efdd}
+#sceneMeta .board-link span{color:#f5faff;overflow:hidden;text-overflow:ellipsis;text-align:start;white-space:nowrap;font-size:inherit}
+#sceneMeta #boardContent #contextMission{
+  display:grid;width:100%;height:auto;gap:2px 6px;grid-template-columns:18px minmax(0,1fr) auto;
+  padding:9px 5px 10px;margin-top:4px;text-align:left;border-top:1px solid #cde8fa32;border-radius:0 0 8px 8px
+}
+#sceneMeta #contextMission .campus-icon{grid-area:1/1;width:17px;height:17px;color:#91cfff}
+#sceneMeta #boardContent #contextMission #missionLabel{font-weight:600;grid-area:1/2;color:#c0e6ff;width:100%;font-size:13px;line-height:1.55;padding:0}
+#sceneMeta #boardContent #contextMission #missionValue{grid-area:1/3;color:#bfeaff;letter-spacing:0;font-size:12px;line-height:1;margin:0}
+#sceneMeta #boardContent #sceneNote{grid-area:2/2/3/4;color:#d8e7f4;font-size:12px}
+#sceneMeta #contextMission i{display:none}
+#sceneMeta #contextMission:after{inset:auto 5px 0;height:3px;border-radius:5px;background:linear-gradient(90deg,#7cd7ff var(--mission-progress),#ffffff28 var(--mission-progress))}
+/* Compass and eye live alongside the map. The mini map remains independent
+   of the toolbar so it can fold during automatic navigation. */
+#shoreDial{
+  z-index:6;inset:var(--top90) calc(var(--right90) + var(--rail90) + 9px) auto auto;
+  justify-items:center;gap:7px
+}
+#shoreDial button:first-child{padding:4px;display:grid;place-content:center;border-radius:50%;border-color:#e2fbff9c;background:#142f43ce}
+#shoreDial canvas{width:var(--map90);height:var(--map90)}
+#shoreDial button:nth-child(2){top:0;right:0;font:600 20px/1 var(--wj-body);border-radius:50%;padding:0;width:32px;height:32px;background:#15334bea;border:var(--rim90)}
+#shoreDial button:first-child[hidden]+button{border-radius:18px;width:auto;padding:0 13px;font-size:13px}
+#shoreDial button:last-child{border-radius:15px;font-size:12px;background:#163951ed;color:#f8fafc}
+#fieldbook #compass,#travel-deck #lens{
+  position:fixed;right:calc(var(--right90) + (var(--rail90) - var(--tool90))/2);left:auto;
+  top:var(--top90);bottom:auto;min-height:0;padding:0;display:grid;place-content:center;place-items:center;
+  border-radius:50%;width:var(--tool90);height:var(--tool90);gap:0
+}
+#fieldbook #compass span{width:39px;height:43px;display:grid;justify-items:center;grid-template-rows:11px auto;color:#f5faff}
+#fieldbook #compass span:before,#fieldbook #compass span:after{content:none}
+#fieldbook #compass b{font:700 11px/12px system-ui}
+#fieldbook #compass svg{width:29px;height:29px}
+#travel-deck #lens{top:calc(var(--top90) + var(--tool90) + 12px);border-radius:17px;font-size:11px;line-height:1.25}
+#travel-deck #lens svg{width:24px;height:24px;color:#ccedff}
+#travel-deck #jump,#travel-deck #dash,#fieldbook #pace{
+  position:fixed;top:auto;min-height:0;align-items:center;justify-content:center;
+  padding:0;left:auto;bottom:var(--bottom90);touch-action:none;
+  border-radius:50%;border:var(--rim90);font-size:13px;line-height:1.22;font-weight:600
+}
+#travel-deck #jump{
+  right:var(--right90);width:var(--jump90);height:var(--jump90);gap:0;
+  background:linear-gradient(155deg,#36adff,#167bef 76%);color:#fff;
+  box-shadow:0 5px 17px #05377e51,inset 0 0 0 3px #ffffff19; border-color:#bceaffca
+}
+#travel-deck #dash{
+  right:calc(var(--right90) + var(--jump90) + var(--gap90));bottom:calc(var(--bottom90) + 2px);
+  width:var(--dash90);height:var(--dash90);background:linear-gradient(140deg,#21506aef,#0d2d46ed)
+}
+#travel-deck #dash .meter{inset:-3px;height:calc(100% + 6px);width:calc(100% + 6px)}
+#travel-deck #dash[aria-disabled=true]{color:#bccee1;background:#22384cce}
+#travel-deck #dash .campus-icon{color:#80f6e1}
+#travel-deck #jump .campus-icon{width:33px;height:33px}
+#fieldbook #pace{
+  display:flex;gap:6px;right:calc(var(--right90) + var(--jump90) + var(--dash90) + 2 * var(--gap90));
+  height:50px;padding:0 13px;bottom:calc(var(--bottom90) + 5px);
+  border-radius:16px;line-height:1;min-width:78px;font-size:14px;white-space:nowrap
+}
+#fieldbook #pace[aria-pressed=true]{background:linear-gradient(150deg,#1c5369eb,#113550e8);color:#e7f9ff;border-color:#88e4ff8c}
+#fieldbook #pace .campus-icon{height:26px;width:26px;color:#90dfff}
+#fieldbook #pace:before{content:none}
+#fieldbook #pace kbd{padding:3px 5px;border:1px solid #f3f9ff62;border-radius:5px;font:600 11px/1 system-ui;color:#dae8ef}
+#fieldbook>button[data-action=interact]{
+  position:fixed;bottom:calc(var(--bottom90) + var(--jump90) + 12px);top:auto;
+  right:calc(var(--right90) + var(--jump90) + var(--gap90));left:auto;
+  background:#ffe3a2;color:#12354b;min-height:44px;padding:7px 15px;font-size:14px;white-space:nowrap
+}
+#fieldbook [data-action=interact] img{filter:brightness(.23)}
+#head,#wayfinder{top:var(--top90);left:50%;right:auto;width:fit-content;max-width:calc(100vw - 2 * var(--panel90) - 100px);transform:translateX(-50%);padding:8px 16px;font-size:13px}
+#wayfinder{padding:4px;max-height:31dvh;overflow:auto}
+body:has(#wayfinder:not([hidden])) #head{top:calc(var(--top90) + 59px)}
+#pad:not([hidden]){bottom:var(--bottom90)}
+#fieldbook>button:not([hidden]):hover,#travel-deck button:hover,#shoreDial button:hover{filter:brightness(1.14)}
+#fieldbook.quiet button,#sceneMeta:has(.quiet) button{transition:none}
+.contrast #sceneMeta:not([hidden]),.contrast #fieldbook #campusRail{background:#001927}
+@media(prefers-reduced-motion:reduce){#fieldbook button,#sceneMeta button,#travel-deck button,#sceneMeta #foldBoard svg{transition:none}}
+#sceneMeta #contextMission:before{display:none}
+#sceneMeta #contextMission:after{width:auto}
+#fieldbook [data-action=me]>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#sceneMeta .board-header [data-action=news]>strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;text-align:left}
+#fieldbook #campusRail button:focus-visible{outline-offset:0}
+#travel-deck #jump,#travel-deck #dash{touch-action:none}
+#shoreDial button:first-child[hidden]+button{justify-self:end}
+#fieldbook .campus-portrait img{user-select:none;-webkit-user-drag:none}
+body.ab-inside-game .ab-tools{right:calc(var(--right90) + var(--rail90) + 12px);top:var(--top90)}
+@media(max-width:1000px),(max-height:740px){
+  :root{--panel90:216px;--profile90:56px;--rail90:64px;--tool90:47px;--edge90:15px;--map90:110px;
+    --jump90:65px;--dash90:57px;--gap90:12px;--dock90:clamp(45px,7.9dvh,58px)}
+  #fieldbook #campusRail{padding:5px;border-radius:23px}
+  #fieldbook #campusRail button{font-size:12px;gap:2px}
+  #fieldbook #pace{height:44px;padding-inline:11px}
+  #fieldbook>button[data-action=me]{padding-left:14px}
+  #fieldbook>button[data-action=me]>span{font-size:15px}
+  #fieldbook #campusRail .campus-icon{width:24px;height:24px}
+  #travel-deck #jump .campus-icon,#travel-deck #dash .campus-icon{width:26px;height:26px}
+  #travel-deck #jump,#travel-deck #dash{font-size:12px}
+  #sceneMeta:not([hidden]),.left #sceneMeta:not([hidden]){padding:0 8px}
+  #sceneMeta .board-header{height:40px}
+  #sceneMeta .board-header strong{font-size:14px}
+  #sceneMeta #boardContent .board-link{height:33px;font-size:12px;gap:7px}
+  #sceneMeta #boardContent #contextMission #missionLabel{font-size:12px}
+  #head,#wayfinder{max-width:max(160px,calc(100vw - 2 * var(--panel90) - 60px))}
+}
+@media(max-width:670px){
+  :root{--edge90:11px;--panel90:min(202px,51vw);--profile90:50px;--rail90:57px;
+    --tool90:43px;--map90:clamp(68px,22vw,100px);--dock90:clamp(45px,7.7dvh,58px);
+    --jump90:61px;--dash90:52px;--gap90:10px}
+  #fieldbook>button[data-action=me]{border-radius:16px 27px 27px 16px}
+  #fieldbook>button[data-action=me]>span{font-size:14px;letter-spacing:.01em}
+  #fieldbook>button[data-action=me]>small:not([hidden]){font-size:11px}
+  #fieldbook #compass span{height:36px;grid-template-rows:10px auto}
+  #fieldbook #compass svg{width:25px;height:25px}
+  #fieldbook #compass b{font-size:9px}
+  #travel-deck #lens{font-size:10px;top:calc(var(--top90) + var(--tool90) + 8px);border-radius:14px}
+  #travel-deck #lens svg{width:22px;height:22px}
+  #fieldbook #campusRail{border-radius:20px;padding:4px}
+  #fieldbook #campusRail button{font-size:11px}
+  #fieldbook:not(:lang(zh)) #campusRail button{font-size:9px}
+  #shoreDial{right:calc(var(--right90) + var(--rail90) + 3px)}
+  #shoreDial button:first-child{padding:2px}
+  #shoreDial button:nth-child(2){width:29px;height:29px;min-height:29px}
+  #sceneMeta:not([hidden]),.left #sceneMeta:not([hidden]){
+    top:calc(var(--top90) + var(--profile90) + 8px);padding:0 7px;border-radius:16px
+  }
+  #sceneMeta #boardContent .board-link{font-size:12px;gap:5px}
+  #sceneMeta .board-link b,#sceneMeta #boardContent #contextMission #missionValue,
+  #sceneMeta #boardContent #sceneNote{font-size:11px}
+  #sceneMeta .board-header strong{font-size:13px}
+  #sceneMeta .board-header .campus-icon{width:18px;height:18px}
+  #sceneMeta #boardContent #contextMission{gap:1px 3px;padding:7px 3px 9px}
+  #fieldbook #pace{bottom:var(--bottom90);padding:0 9px;font-size:12px;gap:4px;min-width:65px;height:43px}
+  #fieldbook #pace kbd{display:none}
+  #fieldbook #pace .campus-icon{width:23px;height:23px}
+  #pad:not([hidden]){width:clamp(88px,28vw,112px);left:var(--left90)}
+  #head,#wayfinder,body:has(#wayfinder:not([hidden])) #head{
+    top:auto;bottom:calc(var(--bottom90) + var(--jump90) + 76px);
+    max-width:calc(100vw - 2 * var(--rail90) - 28px);max-height:24dvh;font-size:12px
+  }
+  body:has(#wayfinder:not([hidden])) #head{display:none}
+  #wayfinder button{min-height:36px;font-size:12px}
+  output{bottom:calc(var(--bottom90) + 119px);max-width:70vw}
+}
+/* Low viewports retain all six controls. Put the compass row beside the
+   circular map so no button is behind another in landscape orientation. */
+@media(max-height:580px) and (orientation:landscape){
+  :root{--edge90:10px;--panel90:198px;--profile90:46px;--tool90:42px;--map90:83px;--gap90:10px;
+    --jump90:55px;--dash90:49px;--rail90:54px;--dock90:clamp(41px,calc((100dvh - 143px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 6),53px)}
+  #fieldbook>button[data-action=me]{padding-left:12px;border-radius:15px 25px 25px 15px;gap:0 4px}
+  #fieldbook>button[data-action=me]>span{font-size:14px}
+  #fieldbook>button[data-action=me]>small:not([hidden]){font-size:10px}
+  #fieldbook #campusRail{border-radius:18px;padding:3px;top:calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom))/2);transform:translateY(-53%)}
+  #fieldbook #campusRail button{border-radius:12px;font-size:10px;gap:1px}
+  #fieldbook #campusRail .campus-icon{width:21px;height:21px}
+  #fieldbook #compass span{height:35px;width:35px;grid-template-rows:9px auto}
+  #fieldbook #compass svg{width:25px;height:25px}
+  #fieldbook #compass b{font-size:9px}
+  #travel-deck #lens{top:var(--top90);right:calc(var(--right90) + var(--rail90) + 3px);border-radius:13px;font-size:10px}
+  #travel-deck #lens svg{width:21px;height:21px}
+  #shoreDial{right:calc(var(--right90) + var(--rail90) + var(--tool90) + 15px)}
+  #shoreDial button:first-child{padding:2px}
+  #shoreDial button:nth-child(2){min-height:28px;width:28px;height:28px}
+  #fieldbook #pace{padding-inline:10px;bottom:var(--bottom90);font-size:12px;height:42px;min-width:71px}
+  #fieldbook #pace kbd{display:none}
+  #travel-deck #jump,#travel-deck #dash{font-size:11px}
+  #travel-deck #jump .campus-icon,#travel-deck #dash .campus-icon{width:24px;height:24px}
+  #sceneMeta:not([hidden]),.left #sceneMeta:not([hidden]){
+    inset:calc(var(--top90) + var(--profile90) + 7px) auto auto var(--left90);border-radius:14px;padding:0 7px;
+    max-height:calc(100dvh - var(--top90) - var(--bottom90) - 158px);overflow:auto;scrollbar-width:thin
+  }
+  #sceneMeta .board-header{height:36px}
+  #sceneMeta #boardContent{padding:1px 0 6px}
+  #sceneMeta #boardContent .board-link{height:30px;font-size:12px}
+  #sceneMeta #boardContent #contextMission{padding:4px 5px 7px;margin-top:2px;gap:0 4px}
+  #sceneMeta #boardContent #contextMission #missionLabel,#sceneMeta #boardContent #sceneNote{font-size:11px}
+  #head,#wayfinder,body:has(#wayfinder:not([hidden])) #head{
+    top:var(--top90);bottom:auto;max-width:max(120px,calc(100vw - 445px - env(safe-area-inset-right) - env(safe-area-inset-left)));
+    padding:5px 9px;font-size:11px
+  }
+  body:has(#wayfinder:not([hidden])) #head{display:none}
+  #pad:not([hidden]){width:clamp(82px,24dvh,110px);left:var(--left90)}
+  #fieldbook>button[data-action=interact]{bottom:calc(var(--bottom90) + 62px);min-height:40px}
+  body.ab-inside-game .ab-tools{top:calc(var(--top90) + 50px)}
+}
+@media(max-height:375px) and (orientation:landscape),(max-height:435px) and (max-width:700px) and (orientation:landscape){
+  :root{--tool90:40px;--gap90:8px;--map90:68px;--dock90:clamp(39px,12.8dvh,46px)}
+  #fieldbook #campusRail{transform:translateY(-50%)}
+  #fieldbook #compass{right:calc(var(--right90) + var(--rail90) + 8px)}
+  #travel-deck #lens{right:calc(var(--right90) + var(--rail90) + var(--tool90) + 15px)}
+  #shoreDial{right:calc(var(--right90) + var(--rail90) + 2 * var(--tool90) + 24px)}
+  #travel-deck{--right90:calc(var(--edge90) + env(safe-area-inset-right))}
+  #travel-deck #jump{right:calc(var(--right90) + var(--rail90) + 8px)}
+  #travel-deck #dash{right:calc(var(--right90) + var(--rail90) + var(--jump90) + 17px)}
+  #fieldbook #pace{right:calc(var(--right90) + var(--rail90) + var(--jump90) + var(--dash90) + 25px)}
+  #fieldbook>button[data-action=interact]{right:calc(var(--right90) + var(--rail90) + 16px)}
+  #head,#wayfinder{top:auto;bottom:calc(var(--bottom90) + var(--jump90) + 14px)}
+}
+@media(max-width:360px){
+  :root{--panel90:47vw;--map90:61px;--rail90:52px;--gap90:8px;--jump90:54px;--dash90:48px;--edge90:8px}
+  #fieldbook #pace{padding-inline:6px;min-width:60px}
+  #fieldbook #pace .campus-icon{width:20px;height:20px}
+}
+@media(pointer:coarse),(max-width:780px){
+  #fieldbook #pace kbd{display:none}
+  .left #pad:not([hidden]){left:auto;right:var(--right90)}
+  .left #travel-deck #jump{left:var(--left90);right:auto}
+  .left #travel-deck #dash{left:calc(var(--left90) + var(--jump90) + var(--gap90));right:auto}
+  .left #fieldbook #pace{left:calc(var(--left90) + var(--jump90) + var(--dash90) + 2 * var(--gap90));right:auto}
+  .left #fieldbook>button[data-action=interact]{left:calc(var(--left90) + var(--jump90) + var(--gap90));right:auto}
+}
+@media(max-height:650px) and (orientation:landscape){
+  .left #pad:not([hidden]){right:calc(var(--right90) + var(--rail90) + 7px)}
+}
+
+/* Keep full English names in the accessible label and tooltip. */
+@media(max-width:1000px),(max-height:740px){
+  #fieldbook:lang(en) #campusRail button[data-short] span{display:none}
+  #fieldbook:lang(en) #campusRail button[data-short]::after{content:attr(data-short)}
+}
+/* Keep a rotation from flashing the expanded notice list over the stick
+   while the media-change event is waiting for the next JS turn. */
+@media(max-height:379px),(max-height:480px) and (max-width:709px),(max-width:365px){
+  #sceneMeta:not([data-user-fold]) #boardContent{display:none}
+}

@@ -12,6 +12,7 @@ var lap=preload("res://lap.gd").new()
 var climate=preload("res://climate.gd").new()
 var pond=preload("res://pond.gd").new(self)
 var identity=preload("res://identity.gd").new(self)
+var resource_hub=preload("res://resource_hub91.gd").new(self)
 var world=World.new()
 var hud=Fieldbook.new()
 var passage=preload("res://passage.gd").new()
@@ -117,6 +118,7 @@ func select_language(choice,remember=true):
     add_child(audio)
     climate.init(self)
     audio.finished.connect(func(): audio.play())
+    hud.game=self
     add_child(hud)
     world.orbit.install(hud,reset_camera)
     deck.install(hud,travel_action)
@@ -609,6 +611,7 @@ func detail(t):
             var a=node.actionRef
             var label=title(a) if data.targets.has(a) else (language.message("talk."+("space" if a=="map" else a)) if a in ["today","group","map"] else text(a))
             button(label,follow_dialogue.bind(a)).set_meta("action",node.nodeId)
+        resource_hub.related_button(t)
         button(language.message("talk.leave"),resume)
         button(text("set"),mark.bind(t.id))
         button(text("unstar" if t.id in j.saved else "star"),func():
@@ -656,6 +659,7 @@ func detail(t):
     var rec=t.get("resource",{})
     var body_key="target."+t.id+".body"
     if data.words.has(body_key):line(language.message(body_key))
+    if t.kind in ["PLACE","NPC"]:resource_hub.related_button(t)
     if t.kind=="GATE":
         line(language.message("door.retired" if t.retired else "door.game"))
         if t.hint and not t.retired:line(language.message(t.hint))
@@ -1005,7 +1009,9 @@ func show_page(k,replace=false):
     if mail:
         letters(k)
         return
-    if k=="climate":line(pond.t("scene"),25)
+    if k.begins_with("hub91:"):line(resource_hub.heading(k),25)
+    elif k=="more":line(local(["更多","More"]),25)
+    elif k=="climate":line(pond.t("scene"),25)
     elif k=="pond":line(pond.t("play"),25)
     elif k=="mine":line(language.message("mine.title"),26)
     else:line(title(t.id) if t else title(moment.id) if moment else (language.message("talk."+("today" if k=="daily" else k)) if k in ["daily","group"] else text(k)),25)
@@ -1017,7 +1023,14 @@ func show_page(k,replace=false):
     if t:
         detail(t)
         return
+    if k.begins_with("hub91:"):
+        resource_hub.render(k)
+        return
     match k:
+        "more":
+            menu("settings tasks studio lookouts track picture saved")
+            button(pond.t("scene"),show_page.bind("climate"))
+            if npc_director:button(local(["校园 NPC","Campus NPCs"]),show_page.bind("npc-settings"))
         "mine":identity.draw()
         "boot":
             line("LIVING CAMPUS  ·  31",13)
@@ -1062,7 +1075,8 @@ func show_page(k,replace=false):
             listing(k)
         "journal":menu("moments saved diary passport tasks choose")
         "resources":
-            menu("study clubs")
+            if data.has("hub91"):resource_hub.header()
+            else:menu("study clubs")
             listing(k)
         "saved","study","clubs":listing(k)
         "community":

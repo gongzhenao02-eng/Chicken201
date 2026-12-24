@@ -27,7 +27,7 @@ def clear(x,z):
     return bool(m[round(v+(z-b)*k),round(u+(x-e)*k)])
 info=d['survey37']
 assert len(survey.SITES)==len(info['sites'])==52
-assert len(d['footways'])==78 and len(d['targets'])==360
+assert len(d['footways'])==78 and len(d['targets'])==461
 assert len(set(key for key,_ in info['sites']))==52
 for slug,x,z,*_ in survey.SITES:
     pt=d['targets']['path:'+slug]

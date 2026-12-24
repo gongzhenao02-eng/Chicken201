@@ -1,5 +1,7 @@
-DKU Online   /   V87 校园环路
+DKU Online   /   V91 校园环路
 2026.12.24
+单独查资源可直接打开 DKU-Resources-91.html，目录和收藏不需要连接校园游戏服务器。
+V91  左上角查看公告、活动和任务。资源在右侧第 4 项，按 R 也可直接打开。
 V87  室外实拍对照版
 按 M 打开地图，查看室外篮球场、足球场、创新楼、湖心亭和昆杜广场。
 建议切换到秋季和日光，观察球场两侧的红叶与常绿树、中轴草坪的三片草纹和树池。
@@ -24,12 +26,12 @@ V87  Outdoor study. For the closest match, use autumn daylight and look for the 
 社区是本机示例，进度保存在浏览器里。不同设备和浏览器之间不会同步。
 环路长度、各设施方位和数量为游戏数据。实地通行请看校方当日提示。
 
-DKU Online   /   V87 Campus Loop
+DKU Online   /   V91 Campus Loop
 
 Extract the entire archive. Open index.html with a recent desktop Chrome or Edge.
 Press Shift + P during play for frame statistics.
 Enter as a guest and press M. Choose a loop direction or jump to a marked stop.
 The community preview and saved progress are local to the browser.
 
-V87 会按所在区域依次读取模型。首次进入时保留窗口，远距离传送可能显示短暂的加载提示。
+V91 会按所在区域依次读取模型。首次进入时保留窗口，远距离传送可能显示短暂的加载提示。
 在设置中的画质选项可切换到「手机省电」，或手动选回动态与高画质。Shift + P 显示性能统计。

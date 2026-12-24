@@ -8,10 +8,15 @@ const self={registration:{scope},clients:{claim:async()=>{}},location:new URL(sc
 const caches={open:async name=>{
   if(!registry.has(name)){
     const map=new Map();
-    registry.set(name,{keys:async()=>[...map.keys()].map(url=>({url})),put:async(k,v)=>map.set(k,v),match:async k=>map.get(k)});
+    // Cache reads return fresh bodies, even after a hash check consumes one.
+    registry.set(name,{keys:async()=>[...map.keys()].map(url=>({url})),
+      put:async(k,v)=>map.set(k,await v.arrayBuffer()),
+      match:async k=>map.has(k)?new Response(map.get(k)):undefined,
+      delete:async k=>map.delete(k)});
   }
   return registry.get(name);
-},keys:async()=>[...registry.keys()],delete:async k=>registry.delete(k)};
+},keys:async()=>[...registry.keys()],delete:async k=>registry.delete(k),
+match:async(k,{cacheName})=>registry.get(cacheName)?.match(k)};
 let corrupt=false;
 const network=[];
 const fetch=async url=>{
@@ -47,7 +52,12 @@ for(const path of ['../rooms.html','../social.html?tab=posts','/api/professors',
   assert.equal(dispatch('fetch',{request:{method:'GET',mode:'navigate',url:new URL(path,scope).href}}),undefined);
 }
 assert.equal(dispatch('fetch',{request:{method:'GET',url:new URL('/campus/notices',scope).href}}),undefined);
-corrupt=true;run(code.replace('const revision="','const revision="next'));
+// V91 reuses verified assets across revisions. Change the expected model
+// digest so this update must fetch a replacement, then supply a bad response.
+const previous=JSON.parse(fs.readFileSync('build/native/static.json')).files['../assets/dku-campus-geometry.glb'];
+assert(code.includes(previous));
+corrupt=true;run(code.replace('const revision="','const revision="next').replace(previous,'0'.repeat(64)));
 await assert.rejects(dispatch('install'));
+assert(network.includes(shared));
 assert.deepEqual([...registry.keys()],[valid]);
 console.log('Offline manifest, subpath navigation, API exclusion, corrupt update rollback OK (worker simulation)');

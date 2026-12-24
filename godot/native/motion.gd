@@ -100,6 +100,8 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
     var dx = ax*speed/maxf(1,length)/n
     var dy = ay*speed/maxf(1,length)/n
     var outside := scene=="campus"
+    # Guided walks suppress portals but follow the local landmark mask.
+    var online := network and not assist
     for i in range(n):
         if outside and not network and not assist:
             for alt in data.get("commons55",{}).get("passages",[]):
@@ -137,12 +139,12 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             var f=(-c.plane-a)/b
             var cx=u+dx*f
             var cy=v+dy*f
-            if absf(cx*door.dy-cy*door.dx)>door.width/2 or not clear(p.x+cx,p.y+cy,scene,network):
+            if absf(cx*door.dy-cy*door.dx)>door.width/2 or not clear(p.x+cx,p.y+cy,scene,online):
                 continue
             var dest=door.inside if outside else door.outside
             if not network and not outside and return_via.get("id")==id:dest=return_via.point
             var to=door.scene if outside else "campus"
-            if not clear(dest.x,dest.y,to,network):
+            if not clear(dest.x,dest.y,to,online):
                 continue
             if assist:return ""
             return_via={}
@@ -152,9 +154,9 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             lock=id
             last=id
             return id
-        if clear(x+dx,y,scene,network) and (not rate or travel.can_step(x+dx,y,scene)):
+        if clear(x+dx,y,scene,online) and (not rate or travel.can_step(x+dx,y,scene)):
             x+=dx
-        if clear(x,y+dy,scene,network) and (not rate or travel.can_step(x,y+dy,scene)):
+        if clear(x,y+dy,scene,online) and (not rate or travel.can_step(x,y+dy,scene)):
             y+=dy
         if outside and not network:
             var p=data.targets["point:south-gate-space"]

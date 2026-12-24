@@ -1,0 +1,71 @@
+/* Service catalog in the journal. Components only exist while a page is open. */
+dialog[data-page] article .rh91{
+  flex:none; box-sizing:border-box; width:100%; min-width:0; padding:0; margin:0; color:#162f46;
+  background:none; box-shadow:none; border:0; font-size:14px; text-align:start; line-height:1.5;
+  container-type:inline-size
+}
+dialog[data-page] article .rh91 *{box-sizing:border-box}
+dialog[data-page] article .rh91 button{
+  margin:0;min-width:0;width:auto;min-height:38px;color:inherit;background:transparent;border:0;
+  box-shadow:none;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font:inherit;font-size:14px;font-weight:560;line-height:1.32;cursor:pointer;padding:7px;
+  white-space:normal;text-align:start;transition:background .12s
+}
+dialog[data-page] article .rh91 button:is(:hover,:focus-visible){background:#e4f0fa;translate:none;transform:none}
+dialog[data-page] article .rh91 button:focus-visible{outline:2px solid #2484d2;outline-offset:-2px}
+.rh91 .rh-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px;background:#e6ebf1;border-radius:15px;gap:2px}
+dialog[data-page] article .rh91 .rh-tab{padding:6px 2px;color:#485c74;font-size:13px;min-height:34px;text-align:center}
+dialog[data-page] article .rh91 .rh-tab[aria-pressed=true]{background:white;color:#0466bf;box-shadow:0 2px 6px #143a5316;border-radius:11px}
+.rh91 .rh-symbol{display:grid;flex:0 0 auto;place-items:center;width:36px;height:36px;border-radius:12px;background:#e2eeff;color:#1769cb}
+.rh91 i[data-color="1"]{background:#fff0db;color:#b76210}
+.rh91 i[data-color="2"]{background:#d7f4f1;color:#057a77}
+.rh91 i[data-color="3"]{background:#f0eaff;color:#694aba}
+.rh91 i[data-color="4"]{background:#ffe7ee;color:#c54164}
+.rh91 i[data-color="5"]{background:#def2df;color:#297646}
+.rh91 .rh-symbol svg{display:block;width:22px;height:22px}
+.rh91 .rh-frequent{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0;padding:8px 2px;background:white;border-radius:18px}
+dialog[data-page] article .rh91 .rh-quick{flex-direction:column;gap:5px;text-align:center;font-size:13px;padding:6px 0}
+.rh91 .rh-copy{flex:1 1 auto;min-width:0;text-align:start;display:grid;gap:3px}
+.rh91 .rh-copy strong{font-size:14px;line-height:1.38;font-weight:650;color:#183148;overflow-wrap:anywhere}
+dialog[data-page] article .rh91 .rh-copy small,dialog[data-page] article .rh91 .rh-fine{
+  display:block;font:inherit;font-size:12px;line-height:1.55;color:#556c83;margin:0;white-space:normal;overflow-wrap:anywhere
+}
+.rh91 .rh-head{display:flex;align-items:center;justify-content:space-between;font-weight:650;font-size:16px;min-height:39px;margin:7px 1px}
+.rh91 .rh-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+dialog[data-page] article .rh91 .rh-card{background:white;justify-content:flex-start;border-radius:15px;gap:10px;padding:12px}
+.rh91 .rh-links,.rh91 .rh-actions,.rh91 .rh-domain{display:flex;align-items:center;gap:10px;margin:9px 0}
+dialog[data-page] article .rh91 .rh-text{color:#0568bd;padding:5px 2px;min-height:37px;font-size:13px}
+dialog[data-page] article .rh91 .rh-back{font-size:16px;font-weight:650;margin-top:9px}
+.rh91 .rh-links{justify-content:space-between;gap:8px}
+dialog[data-page] article .rh91 .rh-links button{background:#e6eef7;flex:1;font-size:13px}
+.rh91 .rh-entries{background:white;overflow:hidden;border-radius:16px;margin:8px 0}
+dialog[data-page] article .rh91 .rh-entry{width:100%;justify-content:flex-start;gap:10px;padding:13px 12px;border-radius:0}
+dialog[data-page] article .rh91 .rh-entry+.rh-entry{border-top:1px solid #e5edf3}
+.rh91 .rh-chevron{font-size:21px;color:#70849a}
+.rh91 .rh-number{flex:none;white-space:nowrap;min-width:20px;color:#127a87;font-size:14px;font-weight:650;font-style:normal;font-variant-numeric:tabular-nums;align-self:flex-start}
+dialog[data-page] article .rh91 .rh-note,dialog[data-page] article .rh91 .rh-purpose{
+  margin:10px 0 12px;padding:0;font-size:14px;line-height:1.65;color:#405970;background:none
+}
+dialog[data-page] article .rh91.rh-detail{background:white;padding:13px 17px 17px;border-radius:18px}
+dialog[data-page] article .rh91 .rh-launch{background:#0668c7;color:white;flex:1;min-height:44px}
+dialog[data-page] article .rh91 .rh-launch:hover{background:#095da9}
+dialog[data-page] article .rh91 .rh-star{min-width:26%;min-height:44px;color:#0b60af;background:#e8f2ff}
+.rh91 .rh-steps{padding-inline-start:22px;line-height:1.75}
+.rh91 .rh-steps li::marker{color:#007978;font-weight:700}
+dialog[data-page] article .rh91.rh-related{background:white;border-radius:14px;padding:0 13px}
+.rh91.rh-related summary{padding:12px 0;color:#14669d;font-weight:650;cursor:pointer}
+@container(max-width:390px){
+  dialog[data-page] article .rh91 .rh-card{gap:6px;padding:10px 7px}
+  .rh91 .rh-card .rh-symbol{width:28px;height:30px;border-radius:9px}
+  .rh91 .rh-card svg{width:19px;height:19px}
+  .rh91 .rh-copy strong{font-size:13px}
+  dialog[data-page] article .rh91 .rh-quick{font-size:12px}
+  dialog[data-page] article .rh91 .rh-tab{font-size:12px}
+}
+@container(max-width:305px){
+  .rh91 .rh-cards{grid-template-columns:1fr}
+  dialog[data-page] article .rh91 .rh-tab,dialog[data-page] article .rh91 .rh-quick{font-size:11px;overflow-wrap:anywhere}
+}
+
+dialog[data-page=resources] article input.finder:focus-visible{outline:2px solid #2679d1;outline-offset:-2px;box-shadow:0 2px 4px #193d5811}
+dialog[data-page] article .rh91.rh-suggestion .rh-card{width:100%}
