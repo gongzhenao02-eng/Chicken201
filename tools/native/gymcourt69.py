@@ -27,9 +27,9 @@ def pool_plan(doc):
         centre=node['translation']
         centre[0]=POOL_X+(centre[0]-371.95)*SCALE_X
         centre[2]=POOL_Z+(centre[2]+.32)*SCALE_Z
-        if 'nozzle' not in name:
-            node['scale'][0]*=SCALE_X
-            node['scale'][2]*=SCALE_Z
+        # The legacy ring array and live jets share this affine transform.
+        node['scale'][0]*=SCALE_X
+        node['scale'][2]*=SCALE_Z
 
 
 def basin(S,put):
@@ -47,15 +47,8 @@ def basin(S,put):
             u=(i-9)*.471
             box(s,'595d5b',POOL_X+u,.168,z+q*.081,.009,.337,.006)
             box(s,'595d5b',x+q*.081,.168,POOL_Z+u,.006,.337,.009)
-        box(s,'303537',POOL_X,.232,POOL_Z+q*2.161,5.492,.102,.124)
-        box(s,'303537',POOL_X+q*2.683,.232,POOL_Z,.125,.102,4.218)
-        for k in (-1,1):
-            base=POOL_X+q*2.686,POOL_Z+k*2.163
-            tip=x,POOL_Z+k*POOL_RZ
-            nx=(tip[0]-base[0]);nz=(tip[1]-base[1]);l=hypot(nx,nz)
-            b=Plane(s,*base,-nz/l,nx/l)
-            b(l*.5,.242,0.,l,.128,.128,'4a4b4a')
-            b(l*.5,.307,0.,l,.006,.117,'777c79')
+    # O17 shows a continuous sheet. Retire the raised inner grid and
+    # diagonal bars that cut across it. The new rings live in survey81.
     from detail79 import gym_windows
     sill=S()
     gym_windows(sill)

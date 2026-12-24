@@ -311,6 +311,8 @@ def island(s,plant,x,z):
             r=rng.uniform(1.75,1.974)
             h=rng.uniform(.304,.4)
             s.reed('45522b',p(1.817,.192,a),p(r,h,t),.007,3)
+            from water_detail80 import petals
+            petals(plant,p,t,r,h,i)
             plant.blob(('962622','d59486','ac473a')[i//3%3],p(r,h,t),(.041,.036,.039),5,2)
     s.disk(ALU,x+1.835,1.271,z,.042,2.542,n=9)
     s.reed('838887',(x+1.74,2.53,z),(x+1.78,2.53,z),.357,32)

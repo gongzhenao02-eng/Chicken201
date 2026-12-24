@@ -25,7 +25,7 @@ def stands(S,put):
     tile(s,'535153',366.064,4.058,-209.665,7.399,10.62)
     # Low beds with a square return. Do not add trees where the ground
     # contact is occluded in the single photograph.
-    rust=('452d29','804037','743330','50342d','73463c','8e5042')
+    foliage=('374027','596626','8c872e','364227','64773b','957749')
     for j,(x,z,nx,nz,w) in enumerate(((366.17,-204.31,0,1,7.47),
                                     (362.4,-207.90,-1,0,7.12),
                                     (356.61,-213.64,0,1,6.64))):
@@ -35,7 +35,7 @@ def stands(S,put):
         a(0,.262,.92,w+.035,.044,.184,'cfcbc1')
         for q in (-1,1):
             a(q*w/2,.138,.425,.118,.271,1.069,'bdb7ac')
-        hedge(s,a.p(-w*.5+.14,0,.458)[::2],a.p(w*.5-.14,0,.458)[::2],.71,.499,3619+j,rust)
+        hedge(s,a.p(-w*.5+.14,0,.458)[::2],a.p(w*.5-.14,0,.458)[::2],.71,.499,3619+j,foliage)
     # Keep drain perforations and the cover outside the chamfered hedge.
     for (x,z),(u,v) in [((348.97,-209.41),(352.13,-209.41)),((352.13,-209.41),(354.05,-211.54))]:
         a=Plane(s,(x+u)*.5,(z+v)*.5,z-v,u-x)
@@ -65,6 +65,7 @@ def tennis(S,put):
         x,_,z=at(length*.5,0.,0.)
         put('fw67Wire'+suffix,mesh,x,z)
         put('fw67Scrim'+suffix,s,x,z)
+    trim=S()
     step=(COURT_SOUTH-COURT_NORTH)/10
     for j in range(2):
         z=COURT_SOUTH-(j*5+2.5)*step
@@ -88,6 +89,8 @@ def tennis(S,put):
                     def around(t):return (u+.096*cos(t),h,.096*sin(t))
                     a.line('9da880',around(n*pi/4),around((n+1)*pi/4),.012,5)
                 a.line('9da880',(u,h,.096),(u+.136,h,.094),.012,5)
+        from arena80 import windbreak
+        windbreak(trim,z,step)
         put('fw67Wire'+str(j),wire,a.x,z)
         put('fw67Scrim'+str(j),scrim,a.x,z)
     for j in range(3):
@@ -97,6 +100,7 @@ def tennis(S,put):
         paving(a,0,0.,length,2.704,.054,1.25,.677,False,'a9a9a7')
         a(0,.045,-1.322,length-.004,.023,.048,'656566')
         put('fw67TennisWalk'+str(j),s,269.,z,28)
+    put('fw80Windbreak',trim,TENNIS,(COURT_NORTH+COURT_SOUTH)*.5,24)
 
 from concourse69 import ramp as slope
 

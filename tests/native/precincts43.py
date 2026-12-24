@@ -60,7 +60,7 @@ if '--local' not in sys.argv:
     with ZipFile(directory/'release/DKU-Web-26.zip') as web, ZipFile(directory/'release/DKU-Godot-26-project.zip') as game:
         for source in (game.read('surface.gdshader'), web.read('native/surface.mjs')):
             assert b'precinct43' in source and b'recessed43' in source
-        for source in (game.read('iris.gd'), web.read('native/iris.mjs')):
+        for source in (game.read('visibility82.gd'), web.read('native/visibility82.mjs')):
             assert b'fw43' in source
         assert b'V43' in web.read('Start-DKU.txt')
 print('PASS V43 north road, 39 retired verge trees, 10 detail pairs,', sum(details.values()), 'placements')

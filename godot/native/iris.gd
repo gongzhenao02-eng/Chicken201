@@ -4,6 +4,10 @@ extends Node3D
 var groups={}
 var patches={}
 var written={}
+const Visibility=preload("res://visibility82.gd")
+var indices={}
+var active:Array=[]
+var previous:Array=[]
 
 class Patch:
     var center:Vector3
@@ -195,16 +199,21 @@ func init(data,bytes,finishes):
     add_child(drops)
     return true
 
-func put(key,at):
+func index_room(scene:String):
+    indices[scene]=Visibility.new(patches.get(scene,{}),bounds,groups,WIDTHS)
+    mark.clear()
+
+func put(key:String,at:Transform3D):
     var i:int=count[key]
+    if i==0:active.append(key)
     var slots:Array=written[key]
     if slots[i]!=at:
         slots[i]=at
         groups[key].set_instance_transform(i,at)
     count[key]=i+1
 
-func scan(s,aim,rx,ry,angle,dt,mode,quiet,yaw=0.,player=null,reach=0.,air=null,lookout=false):
-    if player==null:player=aim
+func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet:bool,yaw:float=0.,actor=null,reach:float=0.,air=null,lookout:bool=false):
+    var player:Vector3=aim if actor==null else actor
     var foliage_index=air.season if air else 0
     var rainfall=air.sky.y if air else 0.
     var breeze=air.wind if air else 0.
@@ -224,7 +233,7 @@ func scan(s,aim,rx,ry,angle,dt,mode,quiet,yaw=0.,player=null,reach=0.,air=null,l
         lights.set_shader_parameter("season",Color(tints[mode]))
         lights.set_shader_parameter("evening",1. if mode=="night" else (.48 if mode=="gold" else .0))
         season=mode
-    var eco=get_viewport().scaling_3d_scale<.8
+    var eco:bool=get_viewport().scaling_3d_scale<.8
     drops.visible=not quiet and not eco and s.scene=="campus" and ry<35 and rainfall<.2 and current_leaves!=3
     if not quiet:phase+=minf(dt,.08)
     if drops.visible:
@@ -239,99 +248,119 @@ func scan(s,aim,rx,ry,angle,dt,mode,quiet,yaw=0.,player=null,reach=0.,air=null,l
             var basis=Basis.from_euler(Vector3(u*.93,sin(u),u*.83))*Basis.from_scale(weight*size)
             drops.multimesh.set_instance_transform(i,Transform3D(basis,pos))
     for mat in trees41:mat.set_shader_parameter("breeze",Vector2(phase,breeze if ry<35 else 0.))
-    var full=s.prefs.get("quality","dynamic")=="high"
+    var full:bool=s.prefs.get("quality","dynamic")=="high"
     var key=[full,lookout,s.scene,(aim*2).round(),rx,ry,angle,yaw,(player*2).round(),reach,eco,mode,current_leaves,rainfall>.24]
     if key==mark:return
     mark=key
-    for k in count:count[k]=0
-    var sn=sin(yaw)
-    var cs=cos(yaw)
-    var a=sin(angle)
-    var b=cos(angle)
+    previous.clear()
+    var tmp=previous
+    previous=active
+    active=tmp
+    for k in previous:count[k]=0
+    var sn:=sin(yaw)
+    var cs:=cos(yaw)
+    var a:=sin(angle)
+    var b:=cos(angle)
     # A long scenic lens can focus on a tower across a flower bed. Keep
     # the bed's close mesh when the camera itself is still beside it.
-    var lens44=Vector2(aim.x+sn*reach*b,aim.z+cs*reach*b)
-    var room=patches.get(s.scene,{})
-    for kind in room:
-        if (kind.begins_with("waterRose") or kind=="shoreIris") and current_leaves==3:continue
-        if kind=="ginkgo" and current_leaves!=2:continue
-        if kind=="petals" and current_leaves!=0:continue
-        if kind=="butterfly" and (mode=="night" or current_leaves==3 or rainfall>.24):continue
-        if kind=="bird" and (mode=="night" or rainfall>.24):continue
-        var bound=bounds[kind]
-        var tree=kind.begins_with("canopy")
-        var shore=kind.begins_with("waterRose") or kind=="shoreIris"
-        var alt=kind.replace("canopy","distant") if tree else "far"+kind
-        var alternate=groups.has(alt)
-        var sky=kind.replace("canopy","horizon") if tree else ""
-        var distant=kind.replace("canopy","ridge") if tree else ""
-        var small=kind.begins_with("v41Meadow57") or kind in ["grass","butterfly","petals","ginkgo","v41GrassEdge"]
-        var narrow=WIDTHS.has(kind)
-        if small and (eco or ry>21):continue
-        if shore and ry>44:continue
-        for patch:Patch in room[kind]:
-            var offset=patch.center-aim
-            var radius=patch.radius
-            var along=offset.x*sn+offset.z*cs
-            var depth_max=reach-offset.y*a-along*b
-            if reach and (depth_max< -radius or depth_max>210.+radius):continue
-            var span=maxf(0.,(depth_max+radius)/reach) if reach else 1.
-            if absf(offset.x*cs-offset.z*sn)>rx*span+radius or absf(offset.y*b-along*a)>ry*span+radius:continue
-            if small or shore:
-                var max_distance=64. if shore else 17.
-                var centre44=Vector2(patch.center.x,patch.center.z)
-                if minf(centre44.distance_squared_to(lens44),centre44.distance_squared_to(Vector2(aim.x,aim.z)))>(max_distance+radius)**2:continue
-            for item:Array in patch.items:
-                var pos:Vector3=item[0]
-                var k:float=item[1]
-                var r:float=item[2]
-                var dx=pos.x-aim.x
-                var dz=pos.z-aim.z
-                var depth=dx*sn+dz*cs
-                var dy=pos.y+bound.x*k-aim.y
-                var ahead=reach-dy*a-depth*b
-                if reach and (ahead< -r or ahead>210+r):continue
-                var spread=maxf(0.,(ahead+r)/reach) if reach else 1.
-                if absf(dx*cs-dz*sn)>rx*spread+r or absf(dy*b-depth*a)>ry*spread+r:continue
-                var side=absf((pos.x-player.x)*cs-(pos.z-player.z)*sn)
-                var forward=(pos.x-player.x)*sn+(pos.z-player.z)*cs
-                # Each tripod and its crown obey the same player occlusion.
-                # In scenic views the raised trees are part of the foreground.
-                var cover:float=item[5]
-                if cover>0. and not (lookout and pos.y>.46) and side<2.46*cover+.48 and forward>0 and forward*a<b*(5.75*cover-player.y)+1.9*cover:continue
-                if narrow and forward>-.38 and side<WIDTHS[kind]*k+.85 and forward*a<(bound.x+bound.y)*k*b+.5:continue
-                if kind=="cord" and forward>0 and (4.08*k-2.93)*b<forward*a:continue
-                var dist2=side*side+forward*forward
-                if reach and not tree:dist2=minf(dist2,lens44.distance_squared_to(Vector2(pos.x,pos.z)))
-                var far=ry>(15 if eco else 21) or dist2>(184 if eco else 286)
-                if tree:far=ry>(17 if eco else 29) or dist2>(200 if eco else (824 if full else 441))
-                if small and far or shore and dist2>4096.:continue
-                var depth_lod=ahead if reach else sqrt(dx*dx+dz*dz)
-                if kind.begins_with("v41Screen"):
-                    far=depth_lod>(48. if eco else 85.) or ry>40.
-                elif kind=="v41Skirt" and k<.6:
-                    far=depth_lod>(6. if eco else 11.)
-                if kind.begins_with("fw"):
-                    far=(not reach and ry>(20 if eco else 40)) or depth_lod>(36 if eco else (110 if full else 62))
-                    if kind=="fwSedge":far=far or depth_lod>(11. if eco else 23.)
-                    if kind.begins_with("fw42"):far=far or depth_lod>(15. if eco else (33. if full else 23.))
-                    if kind.begins_with("fw43"):far=far or depth_lod>(13. if eco else (28. if full else 20.))
-                    if kind.begins_with("fw44") or kind.begins_with("fw45"):far=far or depth_lod>(21. if eco else (48. if full else 34.))
-                    if kind.begins_with("fw55Club"):far=far or depth_lod>(16. if eco else (36. if full else 26.))
-                    if far and not alternate and kind.begins_with("fwFine"):continue
-                var skyline=tree and not full and (ry>(33 if eco else 52) or depth_lod>(39 if eco else 66))
-                if shore:far=not full and (ry>14 or depth_lod>(9 if eco else 16))
-                var kind_id=alt if far and alternate else kind
-                var ridge=skyline and not lookout and reach>0. and depth_lod>(68 if eco else 105)
-                if skyline:kind_id=distant if ridge else sky
-                if current_leaves==0 and kind=="canopy2":kind_id=("ridgeblossom" if ridge else "skyblossom") if skyline else ("farblossom" if far else "blossom")
-                if current_leaves==3 and tree and kind not in ["canopy0","canopy5"]:kind_id="ridgebare" if ridge else ("farbare" if far else "bare")
-                put(kind_id,item[3])
-                if kind=="lantern" and mode in ["gold","night"]:
-                    var bulb=pos+Vector3(.275*k*sn,3.02*k,.275*k*cs)
-                    put("glow",Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-angle).scaled(Vector3.ONE*(1.16*k)),bulb))
+    var lens44:=Vector2(aim.x+sn*reach*b,aim.z+cs*reach*b)
+    if not indices.has(s.scene):
+        index_room(s.scene)
+    var index:Visibility=indices[s.scene]
+    index.select(aim,sn,cs,a,b,reach,rx,ry)
+    var level:int=0 if eco else (2 if full else 1)
+    var aim_xz:=Vector2(aim.x,aim.z)
+    var near_detail:float=16. if eco else (38. if full else 25.)
+    var lamp_on:bool=mode=="gold" or mode=="night"
+    var night:bool=mode=="night"
+    var wet:bool=rainfall>.24
+    var height_limit:float=20. if eco else 40.
+    for i in index.selected:
+        var patch:Patch=index.patches[i]
+        var offset:=patch.center-aim
+        var radius:=patch.radius
+        var along:=offset.x*sn+offset.z*cs
+        var depth_max:=reach-offset.y*a-along*b
+        if reach and (depth_max< -radius or depth_max>210.+radius):continue
+        var span:=maxf(0.,(depth_max+radius)/reach) if reach else 1.
+        if absf(offset.x*cs-offset.z*sn)>rx*span+radius or absf(offset.y*b-along*a)>ry*span+radius:continue
+        var rule:Visibility.Model=index.models[i]
+        var kind:String=rule.kind
+        var tree:=rule.tree
+        var small:=rule.small
+        var shore:=rule.shore
+        if small and (eco or ry>21) or shore and (ry>44 or current_leaves==3):continue
+        if rule.winter and current_leaves!=3:continue
+        if kind=="ginkgo" and current_leaves!=2 or kind=="petals" and current_leaves!=0:continue
+        if kind=="butterfly" and (night or current_leaves==3 or wet):continue
+        if kind=="bird" and (night or wet):continue
+        var bound:=rule.bound
+        var alternate:bool=rule.alternate
+        var single:bool=not (alternate or tree or small or shore or rule.fine or rule.detail)
+        var threshold:float=rule.limits[level]
+        if small or shore or rule.detail:
+            var max_distance:=64. if shore else (17. if small else near_detail)
+            var centre44:=Vector2(patch.center.x,patch.center.z)
+            var anchor:=Vector2(player.x,player.z) if rule.detail else aim_xz
+            if minf(centre44.distance_squared_to(lens44),centre44.distance_squared_to(anchor))>(max_distance+radius)**2:continue
+        for item:Array in patch.items:
+            var pos:Vector3=item[0]
+            var k:float=item[1]
+            var r:float=item[2]
+            var dx:=pos.x-aim.x
+            var dz:=pos.z-aim.z
+            var depth:=dx*sn+dz*cs
+            var dy:=pos.y+bound.x*k-aim.y
+            var ahead:=reach-dy*a-depth*b
+            if reach and (ahead< -r or ahead>210+r):continue
+            var spread:=maxf(0.,(ahead+r)/reach) if reach else 1.
+            if absf(dx*cs-dz*sn)>rx*spread+r or absf(dy*b-depth*a)>ry*spread+r:continue
+            var side:=absf((pos.x-player.x)*cs-(pos.z-player.z)*sn)
+            var forward:=(pos.x-player.x)*sn+(pos.z-player.z)*cs
+            # Each tripod and its crown obey the same player occlusion.
+            # In scenic views the raised trees are part of the foreground.
+            var cover:float=item[5]
+            if cover>0. and not (lookout and pos.y>.46) and side<2.46*cover+.48 and forward>0 and forward*a<b*(5.75*cover-player.y)+1.9*cover:continue
+            if rule.width>0. and forward>-.38 and side<rule.width*k+.85 and forward*a<(bound.x+bound.y)*k*b+.5:continue
+            if kind=="cord" and forward>0 and (4.08*k-2.93)*b<forward*a:continue
+            # No LOD or distance rule can change the outcome for these.
+            if single and kind!="lantern":
+                put(kind,item[3])
                 if item[4]!=null:put("shade",item[4])
-    for k in count:
+                continue
+            var dist2:=side*side+forward*forward
+            if reach and not tree:dist2=minf(dist2,lens44.distance_squared_to(Vector2(pos.x,pos.z)))
+            if rule.detail and dist2>(near_detail+r)*(near_detail+r):continue
+            var far:=ry>(15 if eco else 21) or dist2>(184 if eco else 286)
+            if tree:far=ry>(17 if eco else 29) or dist2>(200 if eco else (824 if full else 441))
+            if small and far or shore and dist2>4096.:continue
+            var depth_lod:=ahead if reach else sqrt(dx*dx+dz*dz)
+            if rule.screen:
+                far=depth_lod>(48. if eco else 85.) or ry>40.
+            elif rule.skirt and k<.6:
+                far=depth_lod>(6. if eco else 11.)
+            if rule.survey:
+                far=(not reach and ry>height_limit) or depth_lod>threshold
+                if far and not alternate and rule.fine:continue
+            var skyline:=tree and not full and (ry>(33 if eco else 52) or depth_lod>(39 if eco else 66))
+            if shore:far=not full and (ry>14 or depth_lod>(9 if eco else 16))
+            var kind_id:=rule.alt if far and alternate else kind
+            var ridge:=skyline and not lookout and reach>0. and depth_lod>(68 if eco else 105)
+            if skyline:kind_id=rule.distant if ridge else rule.sky
+            if current_leaves==0 and kind=="canopy2":kind_id=("ridgeblossom" if ridge else "skyblossom") if skyline else ("farblossom" if far else "blossom")
+            if current_leaves==3 and rule.bare:kind_id="ridgebare" if ridge else ("farbare" if far else "bare")
+            put(kind_id,item[3])
+            if kind=="lantern" and lamp_on:
+                var bulb:=pos+Vector3(.275*k*sn,3.02*k,.275*k*cs)
+                put("glow",Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-angle).scaled(Vector3.ONE*(1.16*k)),bulb))
+            if item[4]!=null:put("shade",item[4])
+    # Only last frame's active batches can disappear. Unchanged visible
+    # counts do not need another round trip to the renderer.
+    for k in previous:
+        if count[k]==0:
+            groups[k].visible_instance_count=0
+            group_nodes[k].visible=false
+    for k in active:
         if groups[k].visible_instance_count!=count[k]:
             groups[k].visible_instance_count=count[k]
-            group_nodes[k].visible=count[k]>0
+            group_nodes[k].visible=true

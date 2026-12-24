@@ -8,7 +8,11 @@ from pavilion69 import X, Z, END
 # Match the runtime's row-major collision bits on twelve parallel transects.
 # Lighting, gutter and paving changes must not cut off the V78 routes.
 mask = (root/'public/campus.stand').read_bytes()
-assert hashlib.sha256(mask).hexdigest() == '89fd584f791f4a2e9f50d74164dbfc08b4a50501d85626b1fc7e4f1cab98f1a7'
+legacy = np.unpackbits(np.frombuffer(mask,np.uint8),bitorder='little').reshape(-1,data['scenes']['campus']['w'])
+for row,l,r in data['parkingRecovery80']:
+    assert not legacy[row,l:r+1].any()
+    legacy[row,l:r+1]=1
+assert hashlib.sha256(np.packbits(legacy,bitorder='little').tobytes()).hexdigest() == '89fd584f791f4a2e9f50d74164dbfc08b4a50501d85626b1fc7e4f1cab98f1a7'
 u,v,x0,z0 = data['anchor']
 scale = data['meterScale']
 grid = np.unpackbits(np.frombuffer(mask,np.uint8),bitorder='little').reshape(-1,data['scenes']['campus']['w'])

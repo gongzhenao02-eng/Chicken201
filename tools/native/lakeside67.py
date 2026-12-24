@@ -93,6 +93,8 @@ def west_bay(a,u,w,j,wing):
         for t in range(13):
             a(u+left+(t+.5)*width0,(6.507 if low else 7.686)-h*.5,.539,width0-.005,h,.016,
               ('8e9b8f','767f75','94a097')[t%3])
+    from water_detail80 import west_vent
+    west_vent(a,u,w,j,wing)
     # The final blade and the three rails end one bay before the lobby.
     stop=wing==0 and j==1
     if stop:
@@ -162,6 +164,8 @@ def convention(S,put):
         s.leaf(r.choice(('916845','816535','987b47','b59452','705639')),
                a.p(r.uniform(-1.268,1.268),.081+r.random()*.014,2.568+r.uniform(-.51,.59)*r.random()**2),
                i*1.113,.079,.017,.031)
+    from water_detail80 import underplant
+    underplant(a)
     put('fw67GrassSign',s,a.x,a.z,51)
     from lakeside69 import beds
     beds(S,put)
@@ -183,6 +187,8 @@ def convention(S,put):
         for k in range(8):
             s.leaf(('515e37','616c3f','3f512d')[k%3],a.p(u,.046,d),2.399*k+j,.112,.221+.142*cos(k*.44),.032)
         s.blob('a4525b',a.p(u,y,d),(.051,.036,.045),6,3)
+    from water_detail80 import gallery_rail
+    gallery_rail(s)
     put('fw67GalleryEnd',s,-224,53,38)
     s=S()
     from trellis69 import floor

@@ -475,6 +475,8 @@ def install(S,put,flat,data):
                           cabinet=cabinet,placement='inferred',partial=key in ('Stairs','Shadow'))
     s=S()
     canopy(s)
+    from entries80 import columns
+    columns(s)
     put('fw52Soffit',s,-61.4,132.81,24)
     plants(S,put,flat,data)
     assert all(len(rows)==1 for name,rows in flat.items() if name.startswith('fw52')), 'Duplicate facade batch'

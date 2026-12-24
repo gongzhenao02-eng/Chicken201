@@ -27,7 +27,7 @@ for(const state of ['network','loaded']){
   const s=new Motion(d,{...grids});
   if(state==='loaded'){s.terrain=terrain(s,ext);s.grids.campus=s.terrain.bits;}
   else s.pendingSites=true;
-  for(const [row,l,r] of delta.closed)for(let x=l;x<=r;x++){
+  for(const [row,l,r] of [...delta.closed,...d.parkingRecovery80])for(let x=l;x<=r;x++){
     const old={...blank(s),x:x+.13,y:row-.23,plans:['study'],progress:['first'],saved:['resource:it-help']};
     const save=restore(s,{getItem:key=>key===mainKey?JSON.stringify(old):null});
     assert(!save.blocked && s.clear(save.j.x,save.j.y));
@@ -58,5 +58,5 @@ for(const state of ['network','loaded']){
     assert(Math.hypot(s.x-route[0][0],s.y-route[0][1])<.00001);
   }
 }
-assert.equal(total,4888);
+assert.equal(total,4888+2*220);
 console.log('PASS 12 laps',samples,'checkpoints with Motion.step,',total/2,'legacy positions per mode, max move',longest.toFixed(2),'m');

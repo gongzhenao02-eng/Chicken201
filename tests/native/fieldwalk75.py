@@ -36,6 +36,10 @@ grid=np.unpackbits(np.frombuffer(bits,dtype='u1'),bitorder='little')[:w*h].resha
 patch=json.loads(Path('tools/native/changes77.json').read_text())
 assert data['siteRecovery77']==patch['closed']
 grid76=grid.copy()
+# Undo only the five V80 car footprints before testing the V77 delta.
+for row,lo,hi in data["parkingRecovery80"]:
+    assert not grid76[row,lo:hi+1].any()
+    grid76[row,lo:hi+1]=1
 for name,old in [('closed',1),('opened',0)]:
     for row,lo,hi in patch[name]:
         assert (grid76[row,lo:hi+1]==1-old).all()

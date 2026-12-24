@@ -344,6 +344,8 @@ def east(S,put):
                  for y,v in [(.01,z),(h,z),(h-.052,z-.50),(.01,z-.50)]],1.,True)
     from survey_parts52 import hedge
     hedge(s,(-58.05,115.735),(-58.05,119.03),.714,.753,899)
+    from entries80 import landing_rails
+    landing_rails(a,f)
     put('fw67EastFlight',s,f.x,f.z,28)
 
 

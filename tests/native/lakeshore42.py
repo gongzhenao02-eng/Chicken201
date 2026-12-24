@@ -65,5 +65,5 @@ if '--local' not in sys.argv:
         for name,suffix in [('iris.bin','.bytes'),('site57.png','.bytes'),('campus.json','')]:
             assert web.read('native/pack/'+name)==game.read('pack/'+name+suffix)==(out/name).read_bytes()
         assert b'granite42' in game.read('surface.gdshader') and b'granite42' in web.read('native/surface.mjs')
-        assert b'fw42' in game.read('iris.gd') and b'fw42' in web.read('native/iris.mjs')
+        assert b'fw42' in game.read('visibility82.gd') and b'fw42' in web.read('native/visibility82.mjs')
 print('PASS V42',sum(survey['instances'].values()),'placements,',len(survey['instances']),'LOD pairs,',len(points),'clearance checks, min %.3fm'%nearest)

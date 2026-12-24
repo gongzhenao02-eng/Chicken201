@@ -307,6 +307,10 @@ def west_arrival(S,put):
     # glass profile used for the neighbouring curtain.
     for u in (3.374,3.91):a(u,.532,1.319,.031,1.068,.037,ALU)
     a(3.642,1.106,1.316,.633,.424,.053,IVORY)
+    from water_detail80 import west_glass
+    west_glass(a)
+    from water_detail80 import west_soffit
+    west_soffit(a)
     put('fw48West',s,WEST_X,WEST_Z,38)
     # Paired slit windows, limestone mullions and three long horizontal
     # string courses are visible in 4134, 4139, 4140.

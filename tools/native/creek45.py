@@ -180,6 +180,9 @@ def bridge(S,low):
         n=round((w-u)/(.365 if low else .155))
         for i in range(n):
             box(s,rng.choice(PLANKS),u+(w-u)*(i+.5)/n,DECK-.034,0,(w-u)/n-.006,.068,2.152)
+    if not low:
+        from detail80 import arch_fit
+        arch_fit(s)
     return s
 
 def trail(S,side,begin,end,low):
@@ -290,6 +293,9 @@ def trail(S,side,begin,end,low):
     if side>0:
         for a,b in zip(cuts,cuts[1:]):
             quad(s,'433124',[(2.42,.101,a),(2.42,.101,b),at(b,1.066,.101),at(a,1.066,.101)])
+    if not low and side>0:
+        from detail80 import jetty
+        jetty(s)
     return s
 
 def verge(S,low):

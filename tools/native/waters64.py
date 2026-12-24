@@ -143,8 +143,11 @@ def gallery(S,put):
             def tip(t):return x,.863+.113*cos(t),51.75-.113*sin(t)
             s.reed(ALU,tip(i*pi/10),tip((i+1)*pi/10),.032)
     s.disk('a4aaa9',-227.48,2.392,53.13,.214,4.778,n=20)
+    planting=S()
     for x0,x1 in ((-222.26,-214.323),(-209.073,-191.31)):
-        hedge(s,(x0,52.487),(x1,52.487),.964,1.218,int(-x0))
+        hedge(planting,(x0,52.487),(x1,52.487),.964,1.218,int(-x0))
+        from water_detail80 import hedge_front
+        hedge_front(planting,x0,x1)
         for x in (x0,x1):
             quad(s,'8d8b81',[(x,.046,51.587),(x,.046,52.009),
                              (x,.48,52.009),(x,.48,51.397)],1.,True)
@@ -163,6 +166,9 @@ def gallery(S,put):
                 box(s,('67392f','724131','6a3a2f','804b3c')[(j+3*i)%4],x,.502,51.48+j*.104,w-.012,.052,.098)
             for y in (.219,.366):
                 box(s,'646461',x,y,51.595-y*.421,w-.017,.009,.021)
+    from water_detail80 import gallery_floor
+    gallery_floor(s)
+    put('fw80GalleryBed',planting,-210,52,51)
     put('fw64Corner',s,-210,52,26)
 
 
@@ -183,6 +189,8 @@ def forecourt(S,put,flat):
     s=S()
     from trellis69 import wire
     wire(s)
+    from water_detail80 import trellis_fixings
+    trellis_fixings(s)
     put('fw64Pergola',s,-302,-59)
 
 
@@ -209,6 +217,8 @@ def gate(S,put,flat):
     a(0,1.089,0,.901,2.16,.155,IVORY)
     a(0,1.84,.085,.817,.299,.028,'345572')
     for j in range(6):a(-.1,1.499-j*.158,.085,.554,.027,.025,DARK)
+    from detail80 import west_hut
+    west_hut(s)
     put('fw64Gate',s,-358,-6,38)
     s=S()
     r=Drive()
@@ -312,7 +322,13 @@ def parking(S,put,flat):
         s.disk('dedbcc',x,4.714,z,.139,.233,.268,n=14)
         s.disk('595f61',x,4.85,z,.292,.063,.234,n=14)
         s.disk('777b77',x,4.907,z,.232,.063,.06,n=14)
+    from detail80 import parking_garden
+    parking_garden(s)
     put('fw64Parking',s,-260,-166,50)
+    import parking80
+    vehicles=S()
+    parking80.install(vehicles)
+    put('fw80Vehicles',vehicles,-260.55,-173.306,28)
     s=S()
     t=r.at(-276,-153)
     cushion(s,r,t-14.646)
@@ -374,15 +390,13 @@ def shore(S,put):
     s=S()
     from random import Random
     rng=Random(4047)
+    # 4047. Use the surveyed coping in shore.bin. The hotel facade
+    # (.222) diverges from this bank (4/21) and left a second strip
+    # of water between the paving and the winter bed.
+    from water_detail80 import mud_point,drift
     for i in range(160):
-        z=-11.8+i*.2155
-        x=-231.57+.222*z
-        def p(j,d,h):return (x+.222*j+d,h,z+j)
-        def tip(t,f):
-            w=i+t
-            outer=1.16+.256*sin(.235*w)+.18*cos(.371*w)+.063*sin(1.11*w)
-            return p(.2155*t,f*outer,.038-.044*f+.008*cos(.499*w)*f)
-        for q,c in enumerate(('99855d','806941','66523a','514130')):
+        def tip(t,f):return mud_point(i+t,f)
+        for q,c in enumerate(('857253','745a3d','5d4935','473d32')):
             quad(s,c,[tip(0,q*.25),tip(1,q*.25),tip(1,.25+q*.25),tip(0,.25+q*.25)],1.,True)
         for j in range(5):
             v=rng.random()
@@ -392,17 +406,17 @@ def shore(S,put):
                 s.leaf(rng.choice(('908056','a58f59','806847','a89769')),t,rng.random()*6.28,.141,.037+.08*rng.random(),.015)
             elif f>.67:
                 s.leaf(rng.choice(('746141','524331','54412c')),t,rng.random()*6.28,.078,.015,.029)
-    a=Plane(s,-231.57+.222*5.44,5.44,1,-RIVER)
-    for j in range(29):
-        a((j-14)*1.196,.081,-.067,1.19,.159,.231,'b6b4a8')
-        a((j-14)*1.196,.164,-.077,1.192,.036,.295,'d3ccbd')
+    drift(s)
+    put('fw64Shelf',s,-231,4,52)
+    # Keep the timber landing visible when the water rises in summer.
+    s=S()
     s.disk('797c70',-217.17,.015,5.77,.531,.143,n=24)
     for i in range(20):box(s,'856852',-230.56,.084,3.414+.154*i,2.474,.079,.148)
     for z in (3.54,6.182):
         box(s,'524338',-230.571,.015,z,2.393,.089,.095)
         for x in (-231.29,-229.796):box(s,'4b4139',x,-.146,z,.137,.323,.151)
     box(s,'624735',-229.336,.071,4.879,.048,.102,3.066)
-    put('fw64Shelf',s,-231,4,26)
+    put('fw80Landing',s,-230.56,4.87,26)
     from basin69 import terrace, dock, frame
     s=S()
     terrace(s)

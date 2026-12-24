@@ -143,6 +143,8 @@ def seed_heads(s,x,z,rng):
 def avenue(S,put):
     s=S()
     surface(s)
+    from detail80 import stone_run
+    stone_run(s)
     put('fw67Approach',s,X,129.,28)
     for q in (-1,1):
         x=X+q*ROW

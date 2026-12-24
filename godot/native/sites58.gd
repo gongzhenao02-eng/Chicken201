@@ -216,6 +216,7 @@ func install(world):
             o.set_surface_override_material(i,steel)
     campus_boxes=world.s.data.scenes.campus.boxes.duplicate()
     filter_props(world.flowers,campus_boxes)
+    world.flowers.index_room("campus")
     installed=true
     print("Landmarks 58: ",details.size()," meshes, ",navigation.extra.size()," replacement walk rectangles")
     return true

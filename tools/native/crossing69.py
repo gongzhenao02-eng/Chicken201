@@ -272,6 +272,24 @@ BEDS=(
 )
 
 
+DRIFTS=((151.99,157.63,-101.03,-86.934),
+        (151.993,158.184,-83.236,-71.063),
+        (136.828,144.625,-77.735,-66.372),
+        (137.691,144.381,-95.423,-84.867))
+
+def shoots(i):
+    # The near leaves and medium-distance crowns share the 3934 planting.
+    x0,x1,z0,z1=DRIFTS[i]
+    rng=Random(3922+i)
+    for k in range(184):
+        x=rng.uniform(x0,x1)
+        z=rng.uniform(z0,z1)
+        h=.19+.116*sin(x*2.29+z*.39)+.087*sin(z*1.658)
+        if h<.121:continue
+        colors=HOLLY if i==2 or k%3==0 else RUST
+        near=i==0 and x<154.1 and -99.125<z<-91.4
+        yield x,z,h,k*2.399,colors,[rng.choice(colors) for _ in range(4)],near
+
 def young_leaves(s,l,b,r,f,w,h,seed,palette,low):
     # Rust-coloured tips concentrated on the sunlit side, with small
     # opposite leaves and dark older growth still visible below.
@@ -319,23 +337,14 @@ def growth(S,put,flat):
             put(('far' if low else '')+'fw69Holly'+str(i//3),s,(l+r)*.5,(b+f)*.5,51)
     # Broken, open drifts between the cut hedge and the building.
     # Keep clear of the two glass doors and both road branches.
-    for i,(x0,x1,z0,z1) in enumerate(((151.99,157.63,-101.03,-86.934),
-                                      (151.993,158.184,-83.236,-71.063),
-                                      (136.828,144.625,-77.735,-66.372),
-                                      (137.691,144.381,-95.423,-84.867))):
+    for i,(x0,x1,z0,z1) in enumerate(DRIFTS):
         s=S()
-        rng=Random(3922+i)
-        for k in range(184):
-            x=rng.uniform(x0,x1);z=rng.uniform(z0,z1)
-            h=.19+.116*sin(x*2.29+z*.39)+.087*sin(z*1.658)
-            if h<.121:continue
-            ang=k*2.399
-            palette=HOLLY if i==2 or k%3==0 else RUST
-            s.bough((x,h*.511,z),.404,h*.586,*palette[:3],ang,True)
+        for x,z,h,ang,palette,colors,near in shoots(i):
+            s.bough((x,h*.511,z),.404,h*.586,*palette[:3],ang,not near)
             for j in range(4):
                 u=ang+j*1.662
                 p=(x+.234*sin(u),.722*h,z+.211*cos(u))
-                s.leaf(rng.choice(palette),p,u,.168,.144,.051,.031)
+                s.leaf(colors[j],p,u,.168,.144,.051,.031)
         put('fw69Runners'+str(i),s,.5*(x0+x1),.5*(z0+z1),51)
     # At the inside edge of the corner the planted border follows a
     # circular sweep, with a thin green spill below the reddish tips.

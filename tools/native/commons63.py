@@ -101,6 +101,8 @@ def innovation(S,put):
         for i in range(7):
             s.disk('413b35',x+3.42*(i-3),3.969,114.741,.101,.032,n=12)
             s.disk('e6dfcb',x+3.42*(i-3),3.951,114.741,.073,.008,n=12)
+        from entries80 import soffit
+        soffit(s,x)
         put('fw63Oak'+str(j),s,x,114,26)
     s=S()
     water=S()
@@ -114,6 +116,8 @@ def innovation(S,put):
         for j in range(8):
             for q in (-1,1):tile(s,'4c4944',x+q*.051,.561,93.179+j*.031,.082,.012)
     put('fw67GuardSluices',water,-126,100,28)
+    from entries80 import inlet
+    inlet(s)
     put('fw63Sluices',s,-126,100,28)
 
 

@@ -123,6 +123,8 @@ def west(S,put):
     a(-75.635,4.039,.968,24.047,.082,1.094,SHADOW)
     curtain(a,-88.704,.208,1.57,1,[.16,4.22,8.727,13.394,18.737])
     pier(a,-89.799,.695,.099,18.934,1.091,-.045)
+    from entries80 import cc_west
+    cc_west(a)
     put('fw67WestBays',s,77,-36,44)
     s=S()
     a=Plane(s,0,WEST,0,-1)

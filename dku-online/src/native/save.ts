@@ -59,10 +59,9 @@ export function recoverDoors(s,v){
         break;
       }
     }
-    // Only the cells which were open in V76 and closed by the new
-    // court or road fittings. Look for a nearby dry edge before normal validation.
-    if(!s.clear(j.x,j.y,'campus') && (s.data.siteRecovery77??[]).some(
-        ([row,l,r])=>y===row&&l<=x&&x<=r)){
+    // Recover only historically walkable cells under a court, road fixture or parked car.
+    if(!s.clear(j.x,j.y,'campus') && [s.data.siteRecovery77,s.data.parkingRecovery80].some(
+        rows=>rows?.some(([row,l,r])=>y===row&&l<=x&&x<=r))){
       nearest:for(let d=1;d<=16;d++){
         for(const [a,b] of [[x,y-d],[x,y+d],[x-d,y],[x+d,y]]){
           if(s.clear(a,b,'campus')){j.x=a;j.y=b;break nearest;}
@@ -112,4 +111,21 @@ export function persist(s:Motion,j:Journal,storage:Storage){
     storage.setItem(mainKey+'.bak',old);
   }
   storage.setItem(mainKey,JSON.stringify(j));
+}
+
+// Keep periodic storage out of a moving frame when the browser has an idle
+// scheduler. Explicit saves and account changes supersede any queued write.
+export function periodicSave(write:()=>void,host=window){
+  let handle:number|null=null;
+  function cancel(){
+    if(handle===null)return;
+    host.cancelIdleCallback(handle);
+    handle=null;
+  }
+  function queue(){
+    if(handle!==null)return;
+    if(!host.requestIdleCallback||!host.cancelIdleCallback){write();return;}
+    handle=host.requestIdleCallback(()=>{handle=null;write();},{timeout:900});
+  }
+  return {queue,cancel};
 }

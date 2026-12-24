@@ -1,14 +1,10 @@
 """The small rolling-shell observatory, grass mound and circular walk."""
 from geometry import *
 
-CENTER=(-237.,0.,170.8)
-RIDGE=1.568
-TOE=.303
+from dome_grade import CENTER,RIDGE,TOE,LANE,CREST,BANK,lawn_height
+
 R=2.438
 AXIS=RIDGE+.552
-LANE=1.015
-CREST=2.91
-BANK=10.95
 EDGE_R=11.47
 DRAIN_R=11.72
 PARK_R=13.72
@@ -131,6 +127,26 @@ def shelter():
                     (.168,.185,SPINDLE,(114,114,106)),(.15,.207,SPINDLE,(137,135,129)),
                     (.13,.21,SPINDLE,(149,149,141)),(0,.21,SPINDLE,(177,178,170))],8,pi*.125)
         pivot_clevis(skin,sign)
+        # O31. The fan has a bright standing seam bordered by dark seals.
+        # Follow each curved shell back to the bearing without filling the slot.
+        hardware.part("Pivot cheek and lock ring")
+        hardware.lathe(c,(sign,0,0),[(.138,.211,None,None),(.138,.225,GASKET,(65,68,67)),
+                       (.119,.232,SPINDLE,(214,213,205)),(.114,.232,EDGE,(157,156,149)),
+                       (.114,.218,SPINDLE,(128,128,118))],36)
+        for i in range(8):
+            a=tau*(i+.5)/8
+            hardware.lathe(vadd(c,(0,.152*sin(a),.152*cos(a))),(sign,0,0),
+                    [(.012,.2,None,None),(.012,.228,GASKET,(66,69,69)),(0,.234,SPINDLE,(166,167,157))],6)
+        for side in (-1,1):
+            for lo,hi,r in LEAVES:
+                t=(lo+1.75)*pi/180
+                for i in range(17):
+                    a=.142+i*.057
+                    def panel(u,angle):
+                        return (sign*(r+.006)*cos(u),AXIS+(r+.006)*sin(u)*sin(angle),
+                                side*(r+.006)*sin(u)*cos(angle))
+                    hardware.face([panel(a,t),panel(a+.057,t),panel(a+.057,t+.009),panel(a,t+.009)],
+                                  SPINDLE,(162,164,158),sub(panel(a,t),(0,AXIS,0)))
         hardware.part("Lock pins")
         hardware.lathe(c,(sign,0,0),[(.171,.108,None,None),(.176,.111,GASKET,SEAL),
                       (.174,.153,SPINDLE,(97,99,98)),(.164,.167,GASKET,LEAD)],32)
@@ -180,6 +196,15 @@ def shelter():
     for j in range(3):plate(.657,.733+.012*(j%2),RIDGE+.662+.012*j,RIDGE+.667+.012*j,.021,CERAMIC,WHITE)
     plate(.27,.296,RIDGE+.489,RIDGE+.546,.016,GASKET,SEAL)
     plate(.276,.356,RIDGE+.516,RIDGE+.531,.032,SPINDLE,(140,139,135))
+    # IMG 5133. Follow the sill and the two upright returns of the
+    # curved inspection hatch. Preserve the original latch and ID plaque.
+    for x in (.226,.842):
+        plate(x,x+.009,RIDGE+.069,AXIS+.357,.015,GASKET,(123,125,123))
+        for y in (RIDGE+.145,AXIS+.243):
+            plate(x-.024,x+.037,y+.005,y+.016,.027,SPINDLE,(84,85,84))
+    for i in range(8):
+        l=.228+.078*i
+        plate(l,l+.078,AXIS+.358,AXIS+.379,.019,SPINDLE,(111,115,111))
     hardware.part('Adjustable floodlights')
     for nx,nz in [(.01,-1),(.06,1)]:
         x=nx*2.572;z=nz*2.572
@@ -191,10 +216,6 @@ def shelter():
                    (.091,-.038,FIXTURE,(72,73,67)),(.096,.067,FIXTURE,(65,65,62)),
                    (.091,.084,FIXTURE,(83,84,79)),(.077,.084,GRILLE,REVEAL),(0,.082,GLOW,(193,188,172))],16)
 
-def lawn_height(r):
-    # Curvature fitted to the height bands of the grass in the walkaround.
-    t=clamp((r-CREST)/(BANK-CREST))
-    return RIDGE-(RIDGE-TOE)*(.44*t+.56*t*t)
 def surface(r):
     dr=(lawn_height(r+.005)-lawn_height(r-.005))/.01
     return -dr
@@ -299,6 +320,28 @@ def walk():
         band(edge(PARK_R-.143),WAY-.005,edge(PARK_R),WAY,EDGE,COPING)
         band(edge(PARK_R),WAY,edge(PARK_R),-.012,STONE,LINE)
     debris=Batch('Observatory.GroundCover','dome','detail',CENTER)
+    # 5134. Deep joints and the grooved outer face of the two
+    # shoulders are visible above the darker circular drain.
+    debris.part('Shoulder facing')
+    for side in (-1,1):
+        def outer(x,y,r):return (x*side,y,-sqrt(r*r-x*x))
+        for j in range(21):
+            x=1.043+j*.313
+            f=clamp((x-LANE-.305)/.665)
+            top=TOE-.104*(1-f)
+            for k in range(4):
+                a=.077+(top-.087)*k/4
+                b=.077+(top-.087)*(k+.81)/4
+                x1=x+.305
+                debris.face([outer(x,a,11.482),outer(x1,a,11.482),outer(x1,b,11.482),outer(x,b,11.482)],
+                            GRILLE,(98,94,86),(side*x*.083,0,-1))
+    debris.part('Stone edge seals')
+    for i in range(14):
+        a=lerp(CREST,BANK,i/14)
+        b=lerp(CREST,BANK,(i+1)/14)
+        for side in (-1,1):
+            def corner(r,s):return (side*s,lawn_height(r)+.005,-edge(r))
+            debris.face([corner(a,.965),corner(a,1.009),corner(b,1.009),corner(b,.965)],JOINT,(98,97,93),UP)
     debris.part('Channel stones')
     rng=random.Random(1957)
     def leaf(r,a,y,s,k,rgb,lean):

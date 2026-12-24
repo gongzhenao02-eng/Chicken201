@@ -1,4 +1,5 @@
 import {art} from './public-assets.mjs';
+import {classify,sectorIndex} from './visibility82.mjs';
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 
@@ -261,6 +262,9 @@ export async function court(world,data,outdoor){
   function group(key,geom,n,mat){
     const g=new T.InstancedMesh(geom,mat,n);
     g.name=key;
+    // Root-level immutable transforms. Per-instance matrices still stream.
+    g.matrixAutoUpdate=false;
+    g.matrixWorldAutoUpdate=false;
     g.frustumCulled=false;g.count=0;g.visible=false;
     g.instanceMatrix.setUsage(T.DynamicDrawUsage);
     g.userData.slots=[];
@@ -297,7 +301,7 @@ export async function court(world,data,outdoor){
   // Static tile bounds include the largest instance's culling margin.
   // Reject an entire tile before testing individual plants and the sightline.
   const options=new URLSearchParams(globalThis.location?.search);
-  const patches=new Map();
+  const patches=new Map(),indices=new Map();
   for(const [scene,room] of Object.entries(data.iris)){
     const sets=[];
     patches.set(scene,sets);
@@ -384,11 +388,15 @@ export async function court(world,data,outdoor){
         patch.center=patch.box.getCenter(new T.Vector3());
         patch.radius+=patch.box.getSize(new T.Vector3()).length()*.5+.002;
       }
-      sets.push({kind,tiles,tree,shore,small,bound,wing,alternate:batches[tree?kind.replace('canopy','distant'):'far'+kind],
+      const alternate=batches[tree?kind.replace('canopy','distant'):'far'+kind];
+      sets.push({kind,tiles,tree,shore,small,bound,wing,alternate,rule:classify(kind,!!alternate),
+        fixed:!tree&&!shore&&!small&&!alternate&&!/^fw(Fine|8[12])/.test(kind)&&kind!=='lantern',
+        batch:batches[kind],width:widths[kind]||0,
         ridge:tree?batches[kind.replace('canopy','ridge')]:null,horizon:tree?batches[kind.replace('canopy','horizon')]:null});
     }
+    indices.set(scene,sectorIndex(sets));
   }
-  const active=[];
+  const active=[],empty=sectorIndex([]);
   let revision=0;
   function write(batch,cache,i,pose){
     cache.slots[i]=pose;
@@ -507,30 +515,35 @@ export async function court(world,data,outdoor){
     revision++;
     for(const b of active){b.count=0;b.visible=false;}
     active.length=0;
-    for(const {kind,tiles,tree,shore,small,bound,wing,alternate,horizon,ridge} of patches.get(s.scene)||[]){
-      if((kind==='fw47Board'||kind==='fw69FairNotice') && !s.fair)continue;
-      if(s.fair===false&&(kind.startsWith('fw55Club')||kind==='fw55Commons'||
-          kind.startsWith('fw55Pennon')||kind==='fw55Welcome'))continue;
-      // The planted rafts and flowers are summer features. Keep the
-      // reflecting channel open in the other seasons, including low water.
-      if((kind==='fw45Raft'||kind.startsWith('waterRose'))&&currentLeaves!==1)continue;
-      if((kind==='fw64Shelf'||kind==='fw69Shoal')&&currentLeaves!==3)continue;
-      if(small&&(eco||ry>21)||shore&&(currentLeaves===3||ry>44))continue;
-      if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
-      if(kind==='butterfly'&&(weather.mode==='night'||currentLeaves===3||rainfall>.24))continue;
-      if(kind==='bird'&&(weather.mode==='night'||rainfall>.24))continue;
-      const reflected=allowReflection&&batches[kind].layers.isEnabled(2);
-      if(wing&&frustum&&!reflected&&!guarded.intersectsBox(wing[0])&&!guarded.intersectsBox(wing[1]))continue;
-      // Keep the wider coverage for the water court's second camera.
-      const viewRX=reflected?rx+4.5:rx,viewRY=reflected?ry+4.5:ry;
-      for(const {center,radius,items} of tiles){
+    const level=eco?0:full?2:1,nearDetail=eco?16:full?38:25;
+    const index=indices.get(scene)||empty;
+    const pad=allowReflection?4.5:0;
+    const bits=index.select(x,y,z,sin,cos,sa,ca,rx+pad,ry+pad,reach,margin,slope);
+    for(let page=0;page<bits.length;page++){
+      let mask=bits[page];
+      while(mask){
+        const i=(page<<5)+31-Math.clz32(mask&-mask);
+        mask&=mask-1;
+        const {group,tile}=index.entries[i];
+        const {center,radius,items}=tile;
+        const {kind,tree,shore,small,bound,wing,alternate,horizon,ridge,rule,batch:base,width}=group;
+        const reflected=allowReflection&&base.layers.isEnabled(2);
+        const viewRX=reflected?rx+4.5:rx,viewRY=reflected?ry+4.5:ry;
         const u=center.x-x,v=center.z-z,t=center.y-y,along=u*sin+v*cos;
         const depth=reach-t*sa-along*ca;
         const extent=radius+margin+slope*(Math.abs(depth)+radius);
         if(reach&&(depth< -extent||depth>210+radius))continue;
         const span=reach?(depth+extent)/reach:1;
         if(Math.abs(u*cos-v*sin)>viewRX*span+extent||Math.abs(t*ca-along*sa)>viewRY*span+extent)continue;
-        if((small||shore)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>((shore?64:17)+radius)**2)continue;
+        if((small||shore||rule.shortRange)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>
+            ((shore?64:small?17:nearDetail)+radius)**2)continue;
+        if(rule.fairOnly&&!fair||rule.event&&fair===false)continue;
+        if(rule.summer&&currentLeaves!==1||rule.winter&&currentLeaves!==3)continue;
+        if(small&&(eco||ry>21)||shore&&(currentLeaves===3||ry>44))continue;
+        if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
+        if(kind==='butterfly'&&(mode==='night'||currentLeaves===3||wet))continue;
+        if(kind==='bird'&&(mode==='night'||wet))continue;
+        if(wing&&frustum&&!reflected&&!guarded.intersectsBox(wing[0])&&!guarded.intersectsBox(wing[1]))continue;
         for(const {a,h,b,k,center:mid,r,pose,shadow,cover,box,bloom} of items){
           const dx=mid.x-x,dz=mid.z-z;
           const depth=dx*sin+dz*cos,dy=mid.y-y;
@@ -550,32 +563,30 @@ export async function court(world,data,outdoor){
           if(cover>0&&!(s.sight&&(h>.46||Math.hypot(a+281.1,b+13.6)<.1))&&side<clearance&&forward>0&&sa*forward<ca*(5.75*cover-player.y)+1.9*cover)continue;
           // Reserve the player's projected head and shoulders even in the
           // portrait lens. A catenary can cross the face several metres away.
-          if(forward>-.38&&side<(widths[kind]||0)*k+.85&&widths[kind]&&
+          if(width&&forward>-.38&&side<width*k+.85&&
             forward*sa<(bound.center.y+bound.radius)*k*ca+.5)continue;
           if(kind==='cord'&&forward>0&&(4.08*k-2.93)*ca<forward*sa)continue;
+          if(group.fixed&&!bloom){
+            put(base,pose);
+            if(shadow)put(batches.shade,shadow);
+            continue;
+          }
           let distance2=dx*dx+dz*dz;
           if(reach)distance2=Math.min(distance2,(dx-lensX)**2+(dz-lensZ)**2);
+          if(rule.shortRange&&distance2>(nearDetail+r)**2)continue;
           const lod41=reach?ahead:Math.sqrt(distance2);
-          const far=kind==='v41Skirt'&&k<.6?lod41>(eco?6:11):
-                    kind.startsWith('fw')?
-                      ((!reach&&ry>(eco?20:40))||lod41>(kind==='fwSedge'?(eco?11:23):
-                        (kind.startsWith('fw67Sedge')||kind==='fwFluted'||kind==='fw69Toe'||kind.startsWith('fw69BridgeTuft')||kind.startsWith('fw69StandGrass')||kind.startsWith('fw69RearVerge'))?(eco?9:full?24:16):
-                        (kind.startsWith('fw69Court')||kind.startsWith('fw69EastBeds')||kind.startsWith('fw69GalleryOak'))&&alternate?(eco?14:full?38:24):
-                        kind.startsWith('fwTier')?(eco?17:full?49:32):
-                        kind.startsWith('fw42')?(eco?15:full?33:23):
-                        kind.startsWith('fw43')?(eco?13:full?28:20):
-                        kind.startsWith('fw55Club')?(eco?16:full?36:26):
-                        (kind.startsWith('fw44')||kind.startsWith('fw45'))?(eco?21:full?48:34):(eco?36:full?110:62))):
-                    tree?((!reach&&ry>(eco?17:29))||distance2>(eco?200:full?824:441)):
-                      (ry>(eco?15:21)||distance2>(eco?184:286));
-          if(small&&far)continue;
-          if(far&&!alternate&&kind.startsWith('fwFine'))continue;
+          let far;
+          if(rule.field)far=(!reach&&ry>(eco?20:40))||lod41>rule.limits[level];
+          else if(tree)far=(!reach&&ry>(eco?17:29))||distance2>(eco?200:full?824:441);
+          else if(kind==='v41Skirt'&&k<.6)far=lod41>(eco?6:11);
+          else far=ry>(eco?15:21)||distance2>(eco?184:286);
+          if(far&&(small||rule.fine))continue;
           if(shore&&distance2>4096)continue;
           const skyline=tree&&!full&&(ry>(eco?33:52)||(reach?ahead:Math.sqrt(distance2))>(eco?39:66));
           const shallow=shore&&!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16));
           const remote=skyline&&!s.sight&&reach>0&&ahead>(eco?68:105);
           let batch=skyline?(remote?ridge:horizon):
-            (shore?shallow:far)&&alternate?alternate:batches[kind];
+            (shore?shallow:far)&&alternate?alternate:base;
           if(currentLeaves===0&&bloom)batch=batches[remote?'ridgeblossom':skyline?'skyblossom':far?'farblossom':'blossom'];
           // Dec. IMG 5127–28: pendulous yellow-green leaves persist
           // along this sheltered section. Other leafless trees keep
@@ -759,6 +770,7 @@ export async function court(world,data,outdoor){
       for(const tile of set.tiles)tile.items=tile.items.filter(({a,b})=>!omit.get(set.kind)(a,b));
     }
     patches.set('campus',sets);
+    indices.set('campus',sectorIndex(sets));
   };
   draw.courtBatches=batches;
   draw.props=Object.fromEntries(['bicycle','parasol','saffron'].map(k=>[k,batches[k].geometry]));

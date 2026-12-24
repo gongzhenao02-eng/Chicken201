@@ -71,6 +71,10 @@ grep -q 'PASS Godot V57 procedural materials' "$root/textureless56-godot.log"
 python3 tools/native/package.py
 python3 tests/native/glazing72.py
 python3 tests/native/courts78.py
+python3 tests/native/details79.py
+python3 tests/native/details80.py
+python3 tests/native/details81.py
+python3 tests/native/details82.py
 python3 tests/living24/check.py 26
 python3 tests/native/landscape.py
 python3 tests/native/landscape57.py

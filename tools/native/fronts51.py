@@ -434,6 +434,8 @@ def rear_doors(s,centre):
             a(x-.284,2.317,.302,.269,.086,.07,'969d9c')
             a(x-.162,2.383,.338,.357,.024,.039,'686c6c')
         from wayfinding67 import text
+        from arena80 import service
+        service(a,u,n)
         off=u+1.257
         a(off,1.684,.179,.484,.267,.092,'12366b')
         text(a,off,1.734,.231,'卫生间',.286,.082)

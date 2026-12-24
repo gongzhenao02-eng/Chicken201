@@ -66,6 +66,8 @@ def floodlight(s,far):
         s.reed('7e8991',(0,19.16,0),(q*1.926,20.49,0),.061,6)
     for y in (20.45,22.624):box(s,'848e90',0,y,0,4.26,.078,.15)
     if far:return
+    from arena80 import light_base
+    light_base(s)
     s.disk('7f8a91',0,20.318,0,.372,.25,n=12)
     for k in range(8):
         x=-1.983+.495*k

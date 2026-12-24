@@ -1,5 +1,5 @@
 import {Motion} from '../../dku-online/native/motion.mjs';
-import {blank,valid,restore,persist,mainKey} from '../../dku-online/native/save.mjs';
+import {blank,valid,restore,persist,mainKey,periodicSave} from '../../dku-online/native/save.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const root='dku-online/native/pack/';
@@ -63,4 +63,28 @@ console.log('3 quest rewards, held bookmarks and duplicate club dialogue OK');
   assert(!s.clear(beyond.x,beyond.y,'campus'));
   assert(restore(s,{getItem:key=>key===mainKey?JSON.stringify(beyond):null}).blocked);
   console.log('PASS west screen journal recovery',recovered);
+}
+
+// Zero is a valid callback handle. Check cancellation, coalescing, fallback
+// and reading current position at flush time (no stale account snapshots).
+{
+  let id=0,position=14;
+  const pending=new Map(),writes=[],record=()=>writes.push(position);
+  const task=periodicSave(record,{
+    requestIdleCallback(fn,opts){
+      assert.equal(opts.timeout,900);
+      pending.set(id,fn);return id++;
+    },
+    cancelIdleCallback(handle){assert(pending.delete(handle));}
+  });
+  task.queue();task.queue();
+  assert.equal(pending.size,1);task.cancel();task.cancel();
+  assert.equal(pending.size,0);assert.deepEqual(writes,[]);
+  task.queue();position=19;
+  const [flush]=pending.values();pending.clear();flush();
+  assert.deepEqual(writes,[19]);
+  task.queue();assert.equal(pending.size,1);task.cancel();
+  position=33;periodicSave(record,{}).queue();
+  assert.deepEqual(writes,[19,33]);
+  console.log('Periodic save cancellation, coalescing and synchronous fallback OK');
 }

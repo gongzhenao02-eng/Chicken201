@@ -358,6 +358,8 @@ def south(s):
     # IMG_4963–65. Fix the edge by the water, stop before the
     # planted return on the stair side of the accessible route.
     flight(s,-73.226,75.36,8.982,.70,True)
+    from entries80 import stair_end
+    stair_end(s)
     doors(s,SOUTH,71.678,4.26,4.612,'southAB',True)
     for i in [-1,1]:
         u=SOUTH+i*2.646

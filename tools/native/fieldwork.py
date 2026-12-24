@@ -190,6 +190,8 @@ def grandstand(S,i,far):
     from athletics61 import face
     face(s,i,far)
     box(s,'b1aa9d',6.02,2.91,0,1.1,5.82,16.99)
+    from arena80 import side_aisles
+    if not far:side_aisles(s,i)
     glyph=MONO['DKUDKU'[i]]
     for j in range(10):
         x=-3.63+j*.94
@@ -498,6 +500,10 @@ def install(S,objects,add,layout,data,g,raw):
     creek45.install(S,objects,add,layout,data)
     import court47
     court47.install(S,objects,add,layout,data)
+    import survey81
+    survey81.install(S,objects,add,layout,data)
+    import survey82
+    survey82.install(S,objects,add,layout,data)
     print('Survey',len(data['relief36']),'material slots',sum(len(v) for k,v in layout['campus'].items() if k.startswith('fw')),'objects')
 
 # Descriptive in-game rendezvous, not official university room names.

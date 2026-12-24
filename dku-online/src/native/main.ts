@@ -17,7 +17,7 @@ import {find,fold} from './design/finder.js';
 import {identity,notebook} from './identity.mjs';
 import {progress} from './tasks.mjs';
 import {Motion} from './motion.mjs';
-import {recoverDoors,blank,restore,persist,valid,settleJournal} from './save.mjs';
+import {recoverDoors,blank,restore,persist,valid,settleJournal,periodicSave} from './save.mjs';
 const L=window.CampusLocale;
 const contentLanguage=()=>L.contentLocale()==='en'?'en':'zh';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
@@ -178,7 +178,9 @@ async function start(){
     pilot.cancel();keys.clear();s.travel.stop();moving=false;steering?.clear();
   }
   function toast(str:string){output.textContent=str;clearTimeout(timer);timer=window.setTimeout(()=>output.textContent='',2800);}
+  const autosave=periodicSave(save);
   function activate(id){
+    autosave.cancel();
     link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
     recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();
     warning=recovered.blocked?'error':'';
@@ -186,6 +188,7 @@ async function start(){
   const account=identity({body,s,j,save,activate,show,stop,toast,title,warning:()=>recovered.blocked});
   const link=pond(s,j,{button,line,show,stop,toast,body,title,arrive:()=>{progress(data,j,'enter:'+s.scene);save();sound();}});
   function save(){
+    autosave.cancel();
     if(recovered.blocked)return;
     try{persist(s,j,account.storage());}catch{warning='error';recovered.blocked=true;}
   }
@@ -1429,7 +1432,7 @@ async function start(){
       }
     }else{acc=0;fromScene='';}
     moving=active&&!!(x||y||s.travel.moving);
-    if(now-lastSave>5000){save();lastSave=now;}
+    if(now-lastSave>5000){if(!recovered.blocked)autosave.queue();lastSave=now;}
     if(j.stamps.length>stamps){
       toast('❧  '+L.t('pond.earned')+' · '+L.t('stamp.'+j.stamps.at(-1)));
       if(!j.quiet&&!matchMedia('(prefers-reduced-motion: reduce)').matches)output.animate([{scale:'1.22',opacity:0},{scale:'.95',opacity:1},{scale:'1'}],{duration:450});

@@ -1,5 +1,19 @@
-DKU Online  ·  校园漫步 79  /  Campus Walk
+DKU Online  ·  校园漫步 82  /  Campus Walk
 独立网页体验  /  Local Web edition
+V82  沿看台、书院、水庭和校园环路散步。九个区域新增 200 处近景细节。
+     Explore 200 new details around the stands, residences, courts and loop.
+     The campus now indexes scenery in advance to reduce work during turns.
+
+V81  从东看台往体育馆喷泉走，点击水面看两列水柱。再去湖心亭看三拱与折檐。
+     沿校园环路走一圈，北侧宿舍和西溪桥边各有一段可近看的铺地。
+     Walk from the east stands to the sports plaza. Tap the water jets.
+     Follow the loop past the residence halls, the pavilion and the creek.
+
+V80  从北环停车区到西门，再沿西溪木桥去天文台。会议中心水岸可切换到冬季查看浅滩。
+     看台和网球场适合近看。旧版的存档会避开新停放的车辆。
+     Start at the north parking court, walk past the west gate and take the
+     timber bridge to the observatory. Visit the pond in winter for the shoal.
+
 V79  从图书馆东门顺着菱形石路走到行政楼。沿北环路看书院绿坡短阶和棚前步道。
      湖心亭北桥外多了一带水草。体育馆喷泉会在夜间低喷，白天可点击水面。
      Follow the stone walk from the Library to Administration. Look for reeds

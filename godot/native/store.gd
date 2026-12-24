@@ -78,7 +78,7 @@ func recover_doors(s,value):
                         v.x=rect[0]-1
                     break
             if not s.clear(v.x,v.y,"campus"):
-                for run in s.data.get("siteRecovery77",[]):
+                for run in s.data.get("siteRecovery77",[])+s.data.get("parkingRecovery80",[]):
                     if y!=run[0] or x<run[1] or x>run[2]:continue
                     for d in range(1,17):
                         for pt in [[x,y-d],[x,y+d],[x-d,y],[x+d,y]]:

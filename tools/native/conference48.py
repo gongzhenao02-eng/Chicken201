@@ -171,6 +171,8 @@ def waterside(S,put):
         else:
             a(-.07,15.61,-1.79,span+.14,.458,5.771,STONE)
             a(-.07,15.322,-1.52,span+.14,.114,5.047,DARK)
+        from water_detail80 import grid_returns
+        grid_returns(a,step,n,k)
         put('fw48Grid'+str(k),s,a.x,mid,38)
 
 

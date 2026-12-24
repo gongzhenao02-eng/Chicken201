@@ -828,6 +828,8 @@ def bake():
         z0,z1=ceil(v+(z-h-b)*k),int(v+(z+h-b)*k)+1
         mask[z0:z1,x0:x1]=0
     aisles(mask,u,v,e,b,k)
+    from parking80 import reserve
+    reserve(mask,rules)
     prev=data['scenes']['campus']['sha256']
     assert prev==hashlib.sha256(path.read_bytes()).hexdigest()
     payload=np.packbits(mask,bitorder='little').tobytes()

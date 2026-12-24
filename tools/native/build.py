@@ -284,6 +284,8 @@ for name,a in rules['assets'].items():
 # A journal within a former gap moves only as far as the adjoining lawn.
 rules['adminRecovery75']=[[1355,739,1356,775],[1355,798,1356,831],[1354,832,1356,858]]
 rules['siteRecovery77']=read('tools/native/changes77.json')['closed']
+from parking80 import closed
+rules['parkingRecovery80']=list(closed(rules))
 rules['sourceHash']=hashlib.sha256(json.dumps(rules,sort_keys=True).encode()).hexdigest()
 rules['contentRevision']='campus-26-'+rules['sourceHash'][:16]
 from pond import publish
@@ -334,7 +336,7 @@ subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
 print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rules['scenes']),'scenes')
 # Only declared public inputs are part of the installation. Offline never
 # intercepts authentication, API responses, profile or community requests.
-inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','surface.mjs']]
+inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','visibility82.mjs','surface.mjs']]
 # Tower Fold has one editable source and a separate, local-only data store.
 # Ship it under the native worker scope so offline map links stay in-app.
 preview=web/'community.html'

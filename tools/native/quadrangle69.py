@@ -94,6 +94,8 @@ def shoulders(S,put,flat):
             box(s,'cfc6b3',x,.674,z+q*(length*.5-.047),1.547,.061,.129)
         hedge(s,(x,north+.136),(x,south-.143),1.509,1.106,int(abs(x)*100),
               ('3b4526','5a602e','73763a','374124','555f25','858446'))
+    from entries80 import south_beds
+    south_beds(s)
     put('fw69SouthBed',s,-80,76,24)
     for x,z,k,t in [(-82.47,73.613,.728,2.1),(-82.31,76.578,.632,3.6),
                     (-78.54,75.574,.782,.34),(-78.84,77.846,.714,1.74)]:

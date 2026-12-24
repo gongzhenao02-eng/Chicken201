@@ -103,6 +103,8 @@ def portal(s):
     a(0,3.426,.494,7.041,.037,.244,'464c4c')
     # Behind a thin exterior lite stand the deeper vertical members.
     # No yellow head light or shelf across the clear middle.
+    from entries80 import cc_east
+    cc_east(a)
     front_lite(a)
 
 

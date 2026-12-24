@@ -82,7 +82,14 @@ def shell(s,x,y,z,c,i,bench=False):
                 dx+=.009 if j>=9 else 0.
                 dy-=.006 if j<=9 else 0.
             pts.append((x+lx+dx,y+ly+dy,z+w*v))
-            cols.append(base*(gain+.055*q-.131*edge-(.106 if spine else 0.)))
+            color=base*(gain+.055*q-.131*edge-(.106 if spine else 0.))
+            if not bench:
+                # 3595. Bright narrow rolled lip, pale highlights on curved shoulders.
+                worn=.98+.041*sin(i*2.39)+.032*cos(i*.749)
+                sheen=(.076 if 3<=j<=5 else .032 if j in (13,14) else .005)
+                sheen+=.092*(1.-abs(q-.42))**6 if 6<=j<=10 else .0
+                color=color*worn+tone('c3d0ca',sheen*(.51+.49*cos(v*4.7+.33*j)))
+            cols.append(color)
         if not j:continue
         for k in range(8):
             p=(j-1)*9+k

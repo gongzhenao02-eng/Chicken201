@@ -1150,6 +1150,11 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
                     float stain=smoothstep(.24,.617,pores45.g+.339+.15*thread.r);
                     result=mix(result,vec3(.576,.489,.453),.223*stain*fade);
                     result*=1.-.116*(1.-stain);
+                    // IMG 041. Natural wood stays lighter on the worn top,
+                    // with dark pores and narrow water streaks near the joints.
+                    float silver80=smoothstep(-.19,.327,pores45.r+.36*pores45.g);
+                    result=mix(result,vec3(.66,.548,.45),.15+.36*silver80);
+                    result*=.962+.054*sin(b45.y*123.1+thread.b*3.7)*fade;
                 }
             }else if(point.x< -140. && point.z< -79. && point.z> -86.5 && level){
                 // Quay already has individually modelled 17 cm boards. Run

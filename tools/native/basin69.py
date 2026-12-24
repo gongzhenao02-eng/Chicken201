@@ -74,6 +74,8 @@ def wing(S,put):
             c(u,10.809,.886,1.343,.078,.316,'817e77')
         c(0,4.294,.638,7.931,.174,1.011,'7f8077')
         curtain(c,0,.399,7.677,5,[.227,2.855,4.26],'748083')
+    from water_detail80 import frame_fold
+    frame_fold(a)
     put('fw67NorthWing',s,WING,FACE,38)
 
 
@@ -249,6 +251,8 @@ def frame(s,wood):
     for q in (-1,1):
         x=AXIS-.085+q*5.115
         for z in (-46.65,-55.1):
+            from water_detail80 import braces
+            braces(s,x,z,TIES)
             for i,(dx,dz) in enumerate(TIES):
                 # Three grey steel supports tied above the limed trunk.
                 tip=(x+dx*.077,3.782+.036*i,z+dz*.077)

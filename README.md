@@ -1,10 +1,16 @@
-# DKU Online · V79 校园漫步
+# DKU Online · V82 校园漫步
 
 **Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V76 整合说明](docs/integration76.md) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
 
 <img width="32%" alt="水岸庭院" src="dku-online/src/native/gallery/02.webp"> <img width="32%" alt="田径场" src="dku-online/src/native/gallery/15.webp"> <img width="32%" alt="木栈道" src="dku-online/src/native/gallery/18.webp">
 
 从南门出发，在校园中与 26 处室外导览 NPC 互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。沿校园环路可绕行天文台。[V77 水庭和环路](docs/model-calibration/west-court-77.md)与 [V78 中庭和桥前铺装](docs/model-calibration/courts-78.md)记录了实拍参照、模型估算和复查方法。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
+
+[V82 的 200 处新细节和性能对照](docs/model-calibration/details-82.md)覆盖看台、体育馆、书院、公共空间、教学楼、水庭、绿地与环路。两端在加载时建立空间索引，漫步时只对视野附近的分组做逐个检查。
+
+[V81 的 200 处近景改动](docs/model-calibration/details-81.md)分布在 9 个区域。沿东看台、体育馆、书院、连桥和水庭步行，可查看新增构件、植被和铺装。Web 与 Godot 使用同一份几何数据。
+
+[V80 现场细节与复核机位](docs/model-calibration/details-80.md)覆盖西门、北环停车区、天文台、西溪、会议中心、教学区和运动区。水庭的木平台全年可见，冬季可看见沿石岸展开的浅滩。旧存档如果刚好落在新增车辆下方，载入时会移到邻近可通行位置。
 
 [V79 实拍与模型对照](docs/model-calibration/details-79.md)记录了湖心亭北岸、图书馆至行政楼的铺地、书院、北环路和体育区的变化。文中附有复拍坐标及两端检查方法。
 
