@@ -175,7 +175,7 @@ function floorReflection(r,s,root,night){
    for(const m of outside)m.visible=true;
   }
  }
- return {uniforms,reflect,dispose,exclude:o=>outside.push(o)};
+ return {uniforms,reflect,lowPower,dispose,exclude:o=>outside.push(o)};
 }
 const reflectionDeclarations=`
 uniform sampler2D abReflection;
@@ -397,7 +397,7 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget){
  // mirror material. Compile the two targets in sequence as they share meshes.
  if(r.extensions.has('KHR_parallel_shader_compile')){
   await r.compileAsync(root,chase,world);
-  if(mirrorTarget&&!lowPower()){
+  if(mirrorTarget&&!reflection.lowPower()){
    const previous=r.getRenderTarget();
    let ready;
    try{r.setRenderTarget(mirrorTarget);ready=r.compileAsync(root,chase);}
