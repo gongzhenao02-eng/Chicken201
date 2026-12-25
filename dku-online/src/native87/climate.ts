@@ -1,3 +1,4 @@
+import {resolutions} from './resolution.mjs';
 import {resolveAir} from './elements.mjs';
 const key='dku.pond21.prefs';
 const tr=k=>k==='mobile'?(window.CampusLocale.contentLocale()==='en'?'Mobile saver':window.CampusLocale.script('手机省电')):window.CampusLocale.t('pond.'+k);
@@ -10,7 +11,7 @@ export function lightMode(s,j){
  return s.sight?.light||(p.mode==='legacy'?d.legacy[j.sky]:p.mode==='auto'?d.hours[Math.floor(Date.now()/3600000+8)%24]:p.mode);
 }
 export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
- const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar'},layers=new Map();
+ const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar',resolution:'auto'},layers=new Map();
  const original=p.quality;
  let quality;
  try{
@@ -19,6 +20,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    for(const k in p)if(typeof saved[k]===typeof p[k])p[k]=saved[k];
  }catch{}
  p.quality=defaultQuality(quality,matchMedia('(pointer: coarse)').matches,Math.min(innerWidth,innerHeight),original);
+ if(!resolutions.includes(p.resolution))p.resolution='auto';
  if(!['auto','carefree','dream'].includes(p.track))p.track='auto';
  if(p.rain&&p.weather==='clear')p.weather='drizzle';
  p.rain=false;
@@ -108,7 +110,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
      input.oninput=()=>{p[k]=Number(input.value)/100;apply();};label.append(input);body.append(label);
    }
    button(tr('bind')+' · '+p.bind,()=>{p.bind='QEGJKL'[('QEGJKL'.indexOf(p.bind)+1)%6];apply();show('climate',true);body.querySelector('[data-pref=bind]').focus();}).dataset.pref='bind';
-   button(tr('restore'),()=>{Object.assign(p,d.prefs);apply();sound();show('climate',true);});
+   button(tr('restore'),()=>{Object.assign(p,d.prefs,{resolution:'auto'});apply();sound();show('climate',true);});
  }
  return {menu,tick,apply};
 }

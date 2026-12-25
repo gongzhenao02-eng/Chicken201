@@ -1,3 +1,7 @@
+import {appleDesktop,outdoorHeight,targetRatio} from './resolution.mjs';
+import {installApproaches} from './approaches.mjs';
+import {installWaterways} from './waterways.mjs';
+import {installPools} from './ib-pools.mjs';
 import {campusLibrary} from './regions86.mjs';
 import {campusOcclusion} from './occlusion86.mjs';
 import {surveyTrimmer} from './trim85.mjs';
@@ -21,13 +25,49 @@ import {shoreline} from './shore.mjs';
 import {install,survey} from './landmarks.mjs';
 import type {Motion} from './motion.mjs';
 import type {Journal} from './save.mjs';
+// IMG_5015. Four segmented granite lips with a bevel over the riser
+// and a shadow reveal below. Keep the abrasive strip and lamps exposed.
+// Match innovation65.BRIDGE, including the top landing as the fourth step.
+function ibNosing(material){
+  const vertices:number[]=[],colours:number[]=[],indices:number[]=[];
+  const section=[[.021,.002,.74],[.035,.002,.78],[.042,-.005,.87],
+                 [.042,-.032,.67],[.038,-.038,.54],[.012,-.045,.36]];
+  for(let j=0;j<4;j++){
+    const y=.575-j*.13,z=111.125-j*.5;
+    for(let i=0;i<6;i++){
+      const x=-151.1+i*5.6/6;
+      for(let k=1;k<section.length;k++){
+        const start=vertices.length/3;
+        for(const [depth,height,tone] of section.slice(k-1,k+1)){
+          for(const dx of [.004,5.6/6-.004]){
+            vertices.push(x+dx,y+height,z-depth);
+            colours.push(tone**2.2,(tone*.994)**2.2,(tone*.959)**2.2);
+          }
+        }
+        indices.push(start,start+1,start+2,start+2,start+1,start+3);
+      }
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+  g.setIndex(indices);g.computeVertexNormals();
+  const mesh=new T.Mesh(g,material);
+  mesh.name='IB north · granite stair edges';
+  return mesh;
+}
 export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[],stage:(step:number)=>void=()=>{}){
   const safe=new URLSearchParams(location.search).get('safe')==='1';
   // Windows drivers can block navigation for minutes while releasing even
   // an asynchronously linking program. Leave that pass to High on Windows.
   const windows=/Windows/i.test(navigator.userAgent);
-  const wantsDetail=()=>s.prefs.quality==='high'||(!windows&&s.prefs.quality==='dynamic');
   const r=new T.WebGLRenderer({canvas,antialias:false,alpha:false});
+  const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
+  const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+  // Keep surveyed paving and the lighter facade/water pass at fixed
+  // resolutions. High remains an explicit opt-in to the full shader.
+  const compact=()=>s.prefs.quality==='mobile'||(s.prefs.quality==='dynamic'&&(apple||s.prefs.resolution!=='auto'));
+  const wantsDetail=()=>s.prefs.quality==='high'||(!windows&&s.prefs.quality==='dynamic'&&!compact());
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
   const world=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
@@ -122,7 +162,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
-  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared),surfaces(world,asset,s.data,r,outdoor.fields,()=>s.prefs.quality==='mobile')]);
+  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared),surfaces(world,asset,s.data,r,outdoor.fields,compact)]);
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
@@ -253,6 +293,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   for(const [mesh,kind] of shore.finish41||[])mesh.material=finishes.relief(kind);
   const regions=flowers.stream;
   const drawBlocks=campusBatches(model);
+  const lips=ibNosing(finishes.relief(28));
+  model.add(lips);
+  const updatePools=installPools(model,finishes);
+  installWaterways(model,finishes);
+  installApproaches(T,model,finishes);
   const occlude=campusOcclusion(model,flowers.courtBatches);
   let streaming=false,pumpPending=false;
   const message=document.createElement('div');
@@ -348,7 +393,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     furniture.clear();
   }
   const aim=new T.Vector3(),focus=new T.Vector3(),follow=new T.Vector3(),offset=new T.Vector3();
-  let scene='',time=0,light=-1,w=0,h=0,dpr=0,quality='';
+  let scene='',time=0,light=-1,w=0,h=0,dpr=0,quality='',resolution='',target=0;
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let frozen=false,prior='',wasInAB=false;
   if(s.ab?.active())await loadAB();
@@ -358,7 +403,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
     const pause=dt===0&&document.querySelector('dialog')?.open&&!s.focus&&!s.peers?.size;
-    if(frozen&&pause&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
+    if(frozen&&pause&&resolution===s.prefs.resolution&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
     frozen=pause;
     const [x,z]=s.world(displayX,displayY);
     if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
@@ -399,10 +444,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     const weather=climate(dt);
     if(safe)weather.scale=.68;
-    if(quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
+    const automatic=apple&&s.prefs.resolution==='auto'&&s.prefs.quality==='dynamic';
+    const outside=automatic&&model.visible&&!s.closeup;
+    const adaptive=adapt(performance.now(),outside&&dt>0&&!document.hidden&&!streaming);
+    const heightPx=outside?adaptive:Number(s.prefs.resolution)||0;
+    if(resolution!==s.prefs.resolution||target!==heightPx||quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
       scale=weather.scale;quality=s.prefs.quality;
-      const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):renderRatio(w,h,dpr,scale,s.prefs.quality);
+      resolution=s.prefs.resolution;target=heightPx;
+      const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):
+        target?targetRatio(w,h,target,limit):renderRatio(w,h,dpr,scale,quality);
       // A promotion at the pixel cap must not reallocate the same framebuffer.
       if(r.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
         r.setDrawingBufferSize(w,h,ratio);
@@ -510,6 +561,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     cam.position.set(sin*Math.cos(angle),Math.sin(angle),cos*Math.cos(angle)).multiplyScalar(reach).add(aim);
     cam.lookAt(aim);
+    updatePools(x,z);
+    lips.visible=Math.abs(x+148.3)<32 && Math.abs(z-110.375)<32;
     shore(third?cam.position:aim,model.visible,scale<.8,daylight.season===3);
     sites?.update(third?cam.position:aim,model.visible,scale<.8);
     if(s.dress29&&s.closeup){
@@ -688,5 +741,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);r.render(world,cam);}
   }
-  return {draw,zoom,regions,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,zoom,regions,apple,safe,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

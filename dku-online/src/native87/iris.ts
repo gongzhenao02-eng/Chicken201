@@ -1,3 +1,5 @@
+import {waterOffset} from './waterways.mjs';
+import {sluices,sluiceDrop} from './ib-pools.mjs';
 import {compactIndices88} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 import {classify,sectorIndex} from './visibility82.mjs';
@@ -495,6 +497,8 @@ export async function court(world,data,outdoor,prepared=null){
       for(const [x,,z,k] of points)crowns.set(x+','+z,k);
     }
     for(const [kind,points] of Object.entries(room)){
+      // Continuous graded IB aprons replace two overlapping thin panels.
+      if(kind==='fw81080'||kind==='fw81083')continue;
       // The long-jump pit is a proposal (0205–0213). Show it only on request.
       if(kind==='fw60Jump'&&options.get('jumps')!=='on')continue;
       if(kind==='fw55Jump'&&options.get('jumps')!=='high')continue;
@@ -571,7 +575,7 @@ export async function court(world,data,outdoor,prepared=null){
         // the summer and bare-tree origins at the same ground mark.
         if(kind==='fw50Wash'&&a< -238&&b<.6)
           pose.scale(new T.Vector3(1.166,1.,1.166));
-        pose.setPosition(a,h,b);
+        pose.setPosition(a,h+(sluices.has(kind)?-sluiceDrop:waterOffset(kind,a,b)),b);
         // Long bends are not centred on their placement point. Rotate the
         // combined near/far bounds before making either culling decision.
         if(kind==='fw62East'&&points.length===1&&!batches['far'+kind]){
@@ -1036,6 +1040,13 @@ export async function court(world,data,outdoor,prepared=null){
             }`
         });
         batches[key].material.forceSinglePass=true;
+      }else if(key==='fw82110'||key==='farfw82110'){
+        // Grate and oversized arc overlay share the same streamed batch.
+        batches[key].material=finishes.relief(id,2);
+      }else if(key==='fw82073'){
+        // D108 shares the draw with dry apron D109. Give this batch the
+        // normal stone profile and mark only its upper clips for the drop.
+        batches[key].material=finishes.relief(id,-1);
       }else batches[key].material=materials.get(id);
     }
     compactRelief(Object.values(batches));

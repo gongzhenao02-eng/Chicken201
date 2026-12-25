@@ -12,7 +12,7 @@ here=Path(__file__).resolve().parent
 release=here.parents[2]/'build/native/release'
 with tempfile.TemporaryDirectory(dir=release) as temp:
     root=Path(temp)
-    with zipfile.ZipFile(release/'DKU-Web-91.zip') as archive:
+    with zipfile.ZipFile(release/'DKU-Web-92.zip') as archive:
         archive.extractall(root)
     # The file adapter already compresses four-MiB slices. Keep them
     # independently decodable instead of inflating each full region twice.
@@ -34,5 +34,5 @@ with tempfile.TemporaryDirectory(dir=release) as temp:
     subprocess.run([sys.executable,here/'package_assets.py'],cwd=workspace,check=True)
     subprocess.run(['node',here/'buildtools/build.cjs'],cwd=workspace,check=True)
     shutil.copy(root/'DKU-Resources-91.html',workspace/'portable')
-    shutil.make_archive(str(release/'DKU-V91-Portable'),'zip',root_dir=workspace/'portable')
-    print('Ready',release/'DKU-V91-Portable.zip')
+    shutil.make_archive(str(release/'DKU-V92-Portable'),'zip',root_dir=workspace/'portable')
+    print('Ready',release/'DKU-V92-Portable.zip')

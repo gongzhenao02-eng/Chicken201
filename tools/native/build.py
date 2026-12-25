@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv
+release87 = '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv or '--v92' in sys.argv
 app = root / 'app'
 geo = Path('server/src/main/resources/geometry')
 pack = root / 'public'
@@ -346,6 +346,39 @@ source=landmarks.read_text()
 require(source.count('__LANDMARKS_SHA256__')==1,'landmark digest')
 landmarks.write_text(source.replace('__LANDMARKS_SHA256__',sha(web/'pack/landmarks.bin')))
 if release87:
+    # Use the original shoreline coordinates for both ground cuts and banks.
+    # The two ponds meet beneath the pavilion crossing. The cut continues
+    # under its structural deck and the north causeway, unlike the walk mask.
+    from creek45 import SECTIONS, ORIGIN, PATHS, path as creek_path
+    shapes={}
+    for line in Path('data/campus-model/plans.tsv').read_text().splitlines():
+        if line.startswith('G\tWater | '):
+            _,name,kind,ring=line.split('\t')
+            if kind=='water':
+                shapes[name]=[[float(x),-float(z)] for x,z in (v.split(',') for v in ring.split())]
+    north=shapes['Water | north reflecting pond']
+    south=shapes['Water | south planted pond']
+    require(north[4]==[-238.274,-24.202] and north[-1]==[-169.378,-25.254], 'changed pavilion joins')
+    lake=north[4:]+[[-169.378,-21.614],[-158.856,-21.614]]+south
+    # Use the packed instance rotation. The compiler rounds it to 3 decimals.
+    anchor=rules['iris']['campus']['fw45Brook'][0]
+    require(tuple(anchor[::2][:2])==ORIGIN,'creek moved')
+    c,s=math.cos(anchor[4]),math.sin(anchor[4])
+    creek=[[round(ORIGIN[0]+u*c+v*s,5),round(ORIGIN[1]-u*s+v*c,5)]
+           for side in (1,2) for row in (SECTIONS if side==1 else reversed(SECTIONS))
+           for v,u in [(row[0],row[side])]]
+    # Match the posts along both curved timber walks and the east jetty.
+    stakes=[]
+    for side,begin,end in PATHS:
+        runs=[(begin,-1.081)]+([(1.081,5.12),(9.02,end)] if side>0 else [(1.081,end)])
+        for a,b in runs:
+            n=round((b-a)/1.876)
+            for i in range(n+1):
+                v=a+(b-a)*i/n
+                stakes.append((float(creek_path(v,side))-side*.993,v))
+    stakes.extend((2.48,v) for v in (5.12,7.07,9.02))
+    posts=[[round(ORIGIN[0]+u*c+v*s,5),round(ORIGIN[1]-u*s+v*c,5)] for u,v in stakes]
+    (web/'water-lines.mjs').write_text('export const [lake,creek,posts]='+json.dumps([lake,creek,posts])+';\n')
     from upgrade87 import upgrade
     upgrade(compress='--raw-regions' not in sys.argv)
     # The outdoor pass changes collision cells. Rebuild only the local route
@@ -400,8 +433,8 @@ if release87:
     inputs.extend(web/'pack'/entry['file'] for entry in regions['chunks'])
     inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin'])
     inputs.extend(web/(name+'.mjs') for name in (
-        'blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
-        'regions86','region-codec88','stats85','trim85'))
+        'water-lines','waterways','ib-pools','approaches','blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
+        'regions86','region-codec88','resolution','stats85','trim85'))
     if len(set(inputs)) != len(inputs):
         raise ValueError('Duplicate public resource')
 files={Path(os.path.relpath(p,web)).as_posix():sha(p) for p in sorted(inputs)}

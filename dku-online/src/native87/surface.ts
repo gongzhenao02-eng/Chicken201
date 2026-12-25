@@ -1,3 +1,5 @@
+import {waterCuts,boundary} from './waterways.mjs';
+import {poolCut,sluiceDrop} from './ib-pools.mjs';
 import {entryShader} from './compile86.mjs';
 import {art} from './public-assets.mjs';
 import * as T from 'three';
@@ -45,7 +47,15 @@ const vertexShader=`
       p=instanceMatrix*p;
       n=mat3(instanceMatrix)*n;
     }
+    if(profile26.x==24. && profile26.w<0. && position.y>.5)p.y-=${sluiceDrop};
     coord26=(modelMatrix*p).xyz;
+    // fwPath310 crosses the continuous IB paving at an angle. Feather
+    // the raised lip into the plaza, keeping it above the 4 mm ground.
+    if(profile26.x==23. && coord26.y>=0. && coord26.y<.06){
+      vec2 d=abs(coord26.xz-vec2(-148.3,78.5));
+      float ramp=smoothstep(3.1,4.95,d.x)+smoothstep(7.,11.,d.y);
+      coord26.y=mix(.005+.064*coord26.y,coord26.y,min(1.,ramp));
+    }
     // Move the origin before perspective interpolation. On a glazed
     // bay 200 m from the centre of the map, subtracting adjacent world
     // positions in the fragment loses enough precision to break up a
@@ -80,12 +90,606 @@ const fragmentShader=`
   in float depthJade;
   layout(location=0) out vec4 surfaceColor;
   ${shared}
+  ${waterCuts}
+  // IMG_5015, 5031, 5040. Keep the stone grain in metres on both the
+  // tread and the vertical return. Suppress subpixel inclusions in the distance.
+  float graniteGrain(vec2 plane,float px,float slab){
+    if(px>=.047)return 0.;
+    vec2 bed=plane+slab*3.8;
+    float quartz=noise56(bed*82.);
+    float grit=(.19*(quartz-.5)+.115*(smoothstep(.75,.92,quartz)-smoothstep(.75,.92,1.-quartz)))
+                *(1.-smoothstep(.004,.019,px));
+    return grit+(noise56(bed*vec2(7.,12.))-.5)*.074*(1.-smoothstep(.02,.047,px));
+  }
+  // IMG_5014: the side of the bridge is segmented stone over a dark beam.
+  // Never pass the new solid surfaces through the old water coverage mask.
+  void ibStone(inout vec3 c,vec3 p,vec3 n){
+    vec2 face=abs(n.y)>.65?p.xz:abs(n.x)>.65?p.zy:p.xy;
+    float px=max(.0005,length(fwidth(face)));
+    bool deck=abs(p.y-.004)<.001 && abs(n.y)>.95;
+    if(deck){
+      vec2 local=vec2(p.x+148.4,p.z-93.);
+      // The twin inlays stop on the plaza. IMG_5015 shows crosswise
+      // running bond at the bridge end, with plain border stones.
+      float margin=3.8-abs(local.x);
+      vec3 grain=field56(face*.29)-.5;
+      vec3 stone=vec3(.637,.651,.656);
+      bool border=margin<.35;
+      c=paver41(border?vec2(local.y,margin):local,border?vec2(1.1,.35):vec2(.824,.4125),
+                border?stone*.942:stone,face,px,grain,border?0.:.5);
+      c*=.81+.19*smoothstep(.08,.38,margin);
+      c*=.83+.17*smoothstep(0.,.17,16.5-local.y);
+      // A narrow hardware shadow grounds the raised rail on the deck.
+      float shadow=abs(margin-.31*abs(sun28.x)/max(.35,sun28.y));
+      if(local.x*sun28.x>0.)c*=1.-.21*(1.-smoothstep(.026,.048+px,shadow))*(1.-cloud28.x);
+    }else if(p.y<-.49 && n.y>.8){
+      // Irregular chips on the exposed pebble beds beside the wet plinth.
+      float stone=noise56(face*vec2(11.,15.));
+      float aggregate=smoothstep(.25,.54,stone)-.52;
+      c*=1.+(.63*aggregate+.27*(noise56(face*32.)-.5))*(1.-smoothstep(.011,.076,px));
+    }else{
+      c*=1.+graniteGrain(face,px,0.);
+      if(p.y<-.156)c*=.68+.32*smoothstep(-.59,-.16,p.y);
+      if(abs(n.y)<.3 && p.y<.01){
+        float wet=1.-smoothstep(-.59,-.51,p.y+.048*noise56(face*5.));
+        c*=1.-.36*wet;
+      }
+    }
+  }
+  // IMG_5056 / 5091. Pores along the saw cuts stay dark longer.
+  // Bind the drying front to the actual joints, with independent mineral
+  // inclusions inside each flag and broader patches shared across courses.
+  float flagPatina(vec2 grid,vec2 pitch,float px){
+    if(px>.095)return 1.;
+    vec2 uv=grid/pitch;
+    vec2 rim=(.5-abs(fract(uv)-.5))*pitch;
+    float edge=min(rim.x,rim.y);
+    float id=hash56(floor(uv)+19.4);
+    vec2 bed=grid+id*vec2(3.75,8.45);
+    float fine=1.-smoothstep(.004,.022,px);
+    float silt=noise56(grid*vec2(1.17,1.61))-.5;
+    float pattern=noise56(bed*vec2(5.1,8.6))-.5;
+    float chips=(noise56(bed*31.2)-.5)*fine;
+    float front=edge+.125*pattern+.058*chips+.092*(id-.5)+.107*silt;
+    float chalk=smoothstep(.064,.104+px,front);
+    float trace=1.-smoothstep(.002,.014+px,abs(front-.061));
+    float joint=1.-smoothstep(.001,.039+px,edge);
+    float patina=.142*(chalk-.44)-.063*trace-.071*joint+.084*silt+.125*chips;
+    return 1.+(1.-smoothstep(.025,.095,px))*patina;
+  }
+  // Extend the same surveyed joints to the mobile/first-draw material.
+  // Orient each bond in path space. Don't cross grass, handrails or risers.
+  void surveyedFlags(inout vec3 dye,inout vec4 profile,vec3 p){
+    // prop36 converts relief 24 and 28 to generic finishes. Select the
+    // original surface here so we can also tile the raised detail meshes.
+    float k=profile26.x;
+    if(p.y<0. || p.y>.556 || (profile.x==28. && k!=28.))return;
+    bool flags=k==1. || k==3. || k==11. || k==23. || k==42.;
+    bool bicycleBay=k==1. && abs(p.x+322.14)<4.95 && p.z> -146.48 && p.z< -145.79;
+    bool grove=k==28. && abs(p.x+237.)<1.48 && p.z>100. && p.z<157.13 && p.y<.093;
+    // bridge69.rise. The sloping S148 flags sit 16 mm above the apron.
+    // Use the same bond on both surfaces as the fine survey streams in.
+    bool bridge=false;
+    float edge=1.;
+    if((k==42. || k==24.) && p.x> -238.27 && p.x< -158.84 && p.z> -40.25 && p.z< -21.02){
+      bool spine=p.z< -26.482 && abs(p.x+211.4525)<1.5845;
+      float slope=spine?(p.z+40.25)/13.768:p.x< -214.70?(p.x+226.9)/12.2:(-173.7-p.x)/12.2;
+      float height=mix(spine?.066:.042,.534,clamp(slope,0.,1.));
+      bridge=(spine || p.z>= -26.482) && abs(p.y-height-(k==24.?.015:0.))<.0025;
+    }
+    if(!grove && !bridge && (!flags || p.y>.136))return;
+    vec2 grid=p.xz,pitch=vec2(.81,.375);
+    float stagger=.5;
+    vec3 stone=vec3(.672,.674,.655);
+    if(grove || (abs(p.x+237.)<1.48 && p.z>100. && p.z<157.13)){
+      // IMG_5129. Small setts with a straight soldier course along each verge.
+      grid+=vec2(237.,-100.);
+      edge=1.48-abs(grid.x);
+      pitch=vec2(.154,.126);
+      if(edge<.127){
+        grid=vec2(grid.y,edge);
+        pitch=vec2(.302,.127);
+        stagger=0.;
+      }
+      stone=vec3(.615,.607,.58);
+    }else if(bicycleBay){
+      // IMG_5115. Follow the five hoop bases on the north facade (survey37).
+      grid+=vec2(322.14,145.25);
+      edge=abs(p.z+145.79);
+      pitch=vec2(.183,.103);
+      stone=vec3(.576,.532,.469);
+    }else if(bridge){
+      // IMG_5056. Long rows and irregularly faded centres on the exposed flags.
+      bool spine=p.z< -26.482;
+      grid+=vec2(211.45,24.82);
+      if(spine)grid=grid.yx;
+      edge=spine?1.585-abs(p.x+211.4525):min(p.z+26.482,(p.x< -212.08?-21.021:-21.614)-p.z);
+      pitch=vec2(.868,.32925);
+      if(!spine)grid=p.xz+vec2(185.89,25.974);
+      if(spine){
+        grid=vec2(p.z+40.19,p.x+211.45);
+        pitch=vec2(.796,.355);
+      }else if(p.x< -214.70){
+        grid=p.xz+vec2(226.864,26.096);
+        pitch=vec2(.865,.34);
+      }
+      stagger=0.;
+      stone=vec3(.581,.58,.562)*flagPatina(grid,pitch,length(fwidth(p.xz)));
+    }else if(p.x> -152.2 && p.x< -143.18 && p.z>35. && p.z<55.625){
+      // IMG_5019–5022. Continue the paired pale inlays past the seating.
+      float x=abs(p.x+148.3);
+      float band=abs(abs(x-2.31)-.33);
+      float aa=min(max(fwidth(p.x),.001),.18);
+      float line=1.-smoothstep(.057-aa*.5,.063+aa*.5,band);
+      grid=vec2(108.365-p.z,p.x+148.465);
+      pitch=vec2(1.,.33);
+      stagger=0.;
+      stone=mix(vec3(.638,.648,.649),vec3(.816,.805,.755),line);
+    }else if(k==23. && p.x>35. && p.x<270. && p.z< -55. && dye.r>.688){
+      // Lateral UV uses the measured heading of each path, even on the bends.
+      grid=detail26.yx*.5+vec2(0.,1.5);
+      pitch=vec2(.612,.3);
+      edge=abs(grid.y-1.35);
+      stone=mix(vec3(.566,.582,.59),vec3(.702,.713,.7),smoothstep(.125,.148,edge));
+      edge=1.;
+    }else return;
+    if(k==1. && !bicycleBay){
+      vec2 zone=texture(site57,p.xz*vec2(2.5/2048.,2.5/1536.)+.5).rg;
+      if(zone.r>.51 || zone.g>.54)return;
+    }
+    if(!bridge && k!=23. && bank28(p.xz,0.).b>.59)return;
+    float px=length(fwidth(p.xz));
+    vec3 grain=field56(p.xz*.31)-.5;
+    dye=paver41(grid,pitch,stone,p.xz,px,grain,stagger);
+    dye*=.84+.16*smoothstep(.0,.29,edge);
+    profile.x=28.;
+  }
+
+  // IMG 5062, 5089 and 5091. Follow both survey overlays and the lower
+  // resolution slabs. Keep the lateral treads free of crossing dark bands.
+  void northPaving(inout vec3 dye,inout vec4 profile,vec3 p){
+    if(p.x< -223.65 || p.x> -198.52 || p.z< -86.25 || p.z> -40.25)return;
+    float k=profile26.x;
+    if(p.z> -43.16){
+      // The last 2.9 metres are Terrace in shore.bin, not the apron mesh.
+      // Keep joints in the same phase all the way down the splayed ramp.
+      if(k==31. && abs(p.x+211.45)<1.274 && p.y>.05 && p.y<.219){
+        vec2 grid=p.zx+vec2(40.19,211.45);
+        dye=paver41(grid,vec2(.796,.355),vec3(.59,.587,.556),p.xz,
+                    length(fwidth(p.xz)),field56(p.xz*.287)-.5,0.);
+        dye*=flagPatina(grid,vec2(.796,.355),length(fwidth(p.xz)));
+        profile.x=28.;
+      }
+      return;
+    }
+    if(k!=28. && k!=31. && k!=24.)return;
+    vec2 a=p.xz+vec2(211.45,50.875);
+    float x=abs(a.x),px=length(fwidth(a));
+    vec3 grain=field56(a*.24)-.5;
+    if(p.z< -63.69){
+      if(x>1.582 || p.y<.003 || p.y>.222)return;
+      vec2 uv=p.zx+vec2(86.213,211.45);
+      vec2 pitch=vec2(.881,.441);
+      float wear=noise56(a*vec2(1.35,.73)+.18*grain.g);
+      vec3 grey=mix(vec3(.623,.617,.596),vec3(.458,.454,.428),smoothstep(.55,.78,wear));
+      dye=paver41(uv,pitch,grey,p.xz,px,grain,0.);
+      dye*=.78+.22*smoothstep(.0,.3,1.58-x);
+    }else{
+      if(p.y<.211 || p.y>.452)return;
+      if(x>2.88 && x<4.15 && abs(a.y)<2.268){
+        dye*=1.+graniteGrain(p.xz,px,0.);
+        profile.x=28.;
+        return;
+      }
+      if(k==24. && abs(p.y-.448)>.002)return;
+      float aa=clamp(px,.002,.062);
+      float gap=min(abs(abs(a.y)-3.227),abs(abs(a.y)-5.219));
+      float band=1.-smoothstep(.159,.18+aa,gap);
+      vec3 stone=mix(vec3(.674,.673,.645),vec3(.432,.436,.422),band);
+      dye=paver41(a,vec2(.743,1.011),stone,p.xz,px,grain,0.);
+    }
+    profile.x=28.;
+  }
+  // End grain and wear are evaluated in the long direction of each board.
+  // Keep the surveyed planks, cracks, nail heads and leaf litter visible.
+  vec3 boardWear(vec3 c,vec3 p,float k){
+    if(p.y<.066 || p.y>1.25 || depthJade>38.)return c;
+    bool dock=k==25. && p.z> -86.27 && p.z< -79.1 && p.y<.095;
+    bool brook=k==26. && p.x< -292. && p.z>8. && p.z<212.;
+    if(!dock && !brook)return c;
+    vec2 v=p.xz;
+    if(brook){
+      v+=vec2(327.46,-98.33);
+      v=mat2(.98181,.18985,-.18985,.98181)*v;
+      if(abs(v.y)<1.09)v=v.yx;
+    }else v=v.yx;
+    float px=length(fwidth(v));
+    float fade=1.-smoothstep(.012,.062,px);
+    float split=noise56(v*vec2(3.,69.)+.13*noise56(v*4.))-.5;
+    float streak=noise56(v*vec2(1.1,16.))-.5;
+    float bleach=smoothstep(.07,.41,.53*split+streak+.32*(noise56(v*.82)-.5))*fade;
+    // Worn fibres turn silver. Break up streaks along the board length
+    // and leave the recessed joints dark, even in direct sun.
+    float fibre=noise56(v*vec2(2.7,124.)+vec2(0.,split))-.5;
+    float worn=bleach*(.65+.61*fibre+.57*streak);
+    float dry=(1.-.71*cloud28.z)*(1.-.78*cap28.w);
+    c*=1.+fade*(.204*split+.128*streak+.137*fibre);
+    c=mix(c,vec3(.658,.602,.534),clamp(worn*dry*.48,0.,.54));
+    if(dock && fade>.01){
+      // Use the same plank cuts as the quay mesh. Two countersunk heads
+      // sit across the width of each board, close to the outside bearer.
+      bool west=p.x< -217.;
+      float start=west?-267.40:-183.05;
+      float pitch=west?29.70/175.:30.90/182.;
+      float end=west?-79.24:-79.96;
+      vec2 d=vec2(abs((fract((p.x-start)/pitch)-.5)*pitch)-.042,p.z-end+.103);
+      float r=length(d);
+      float aa=min(.022,.414*px);
+      float socket=1.-smoothstep(.012-aa,.012+aa,r);
+      float head=1.-smoothstep(.007-aa,.007+aa,r);
+      c*=1.-.73*socket*fade;
+      c=mix(c,vec3(.536,.512,.456)*dry,head*fade);
+    }
+    return c;
+  }
+
+  // Weathering is in world metres, applied once over existing joints. The
+  // colour variation spans several stones. Cut off fine grains at distance.
+  vec3 pathFinish(vec3 c,vec3 p,float kind){
+    if(p.y<0. || p.y>.72 || depthJade>45.)return c;
+    bool timber=kind==6. || kind==12. || kind==19.;
+    bool slab=kind==3. || kind==4. || kind==11. || kind==13. || kind==16. ||
+              kind==23. || kind==28. || kind==31. || kind==39. || kind==42. || kind==56.;
+    if(!slab && !timber && kind!=1.)return c;
+    float px=length(fwidth(p.xz));
+    if(px>.115)return c;
+    float asphalt=0.;
+    if(kind==1.){
+      vec2 mask=texture(site57,p.xz*vec2(2.5/2048.,2.5/1536.)+.5).rg;
+      if(mask.r>.46 || (abs(p.x-315.894)<49. && abs(p.z+138.43)<87.))return c;
+      asphalt=smoothstep(.48,.56,mask.g);
+    }
+    if(kind<=4. || kind==11.){
+      if(p.y<.148 && bank28(p.xz,0.).b>.47)return c;
+    }
+    float close=1.-smoothstep(.036,.115,px);
+    float fine=1.-smoothstep(.005,.029,px);
+    vec2 q=p.xz;
+    vec3 fleck=field56(q*.163)-.5;
+    float stain=smoothstep(.065,.37,fleck.r+.25*fleck.b);
+    float grit=hash56(floor(q*93.))-.5;
+    if(timber){
+      // The board ends and grooves already belong to the source decking.
+      return c*(1.+close*(.103*fleck.g-.07*stain)+.093*fine*grit);
+    }
+    float pits=smoothstep(.33,.49,grit)-.14;
+    float dust=close*(.066*fleck.b-(.061+.182*cloud28.z)*stain);
+    float aggregate=fine*(.087*grit-.073*pits+asphalt*(.203*grit+.129*pits));
+    return c*(vec3(1.+dust+aggregate)+vec3(.031,.008,-.024)*fleck.g*close);
+  }
+  // IMG_5020–21. One stone-filled lid spans three courses. Keep the
+  // through joints under the inset, with a recessed rim and lifting eyes.
+  vec3 plazaDetail(vec3 c,vec2 p,float px){
+    if(px>.095 || abs(p.y-76.865)>3.8)return c;
+    vec2 q=p-vec2(-146.98,76.865);
+    float fade=1.-smoothstep(.027,.095,px);
+    if(max(abs(q.x),abs(q.y))<.62){
+      float aa=clamp(.43*px,.001,.038);
+      vec2 box=abs(q)-vec2(.495,.5);
+      float d=max(box.x,box.y);
+      float groove=1.-smoothstep(.016-aa,.016+aa,abs(d));
+      float steel=1.-smoothstep(.006-aa,.006+aa,abs(d+.005));
+      float light=box.x>box.y?sign(q.x):sign(q.y);
+      vec2 slot=abs(q)-vec2(.366,.45);
+      float plate=max(abs(slot.x)-.047,abs(slot.y)-.024);
+      float key=length(vec2(max(0.,abs(slot.x)-.018),slot.y));
+      vec3 lid=c*(1.-.088*(1.-smoothstep(-.046,.0,d)));
+      lid=mix(lid,vec3(.173,.174,.162),groove);
+      lid=mix(lid,vec3(.55,.551,.535)+.13*light,steel);
+      lid=mix(lid,vec3(.388,.389,.368),1.-smoothstep(-aa,aa,plate));
+      lid*=.29+.71*smoothstep(.009-aa,.009+aa,key);
+      return mix(c,lid,fade);
+    }
+    // A low spot beside the hedge dries at the edges first. Leave just
+    // mineral staining on dry days and deepen the wet patch in rain.
+    vec2 a=(p-vec2(-149.35,76.08))*vec2(.72,1.02);
+    float water=cloud28.z;
+    float depth=length(a)+.45*(noise56(p*2.73)-.5)+.16*(noise56(p*9.75)-.5);
+    float stain=1.-smoothstep(.56,.74+px,depth-.35*water);
+    return c*(1.-fade*stain*(.107+.314*water));
+  }
+  // World-aligned joints on the approach continue through the thin ramps.
+  // Restrict the treatment to original slab tops: keep rail feet, anti-slip
+  // inserts, lamps and the rubber mats at their own finish and elevation.
+  void entryPaving(inout vec3 dye,inout vec4 profile,vec3 p){
+    float k=profile26.x;
+    if(p.y<0. || p.y>.695 || p.x> -50. || p.x< -205. || p.z< -33. || p.z>167.)return;
+    vec2 uv=p.xz,pitch=vec2(.813,.32);
+    float shift=.5,edge=1.,wear=0.;
+    vec3 stone=vec3(.614,.621,.622);
+    float px=length(fwidth(p.xz));
+    if(k==38. && p.x> -82. && p.x< -53. && p.z<81. && p.y>.032){
+      bool east=p.z< -8.8;
+      bool south=p.z>71.1;
+      if(!east && !south)return;
+      float along=east?p.x+59.16:p.z-75.36;
+      float across=east?p.z+21.892:p.x+73.226;
+      bool ramp=east?p.z< -26.55:p.x< -79.605;
+      if(ramp){
+        float run=east?along:p.z-74.5;
+        float h=east?.64-.60*run/5.6:.64-.593*run/6.25;
+        if(run<0. || abs(p.y-h)>.0016 || dye.r<.46)return;
+        uv=east?vec2(p.z+31.79,run):vec2(p.x+81.394,run);
+        pitch=east?vec2(.87333,.35):vec2(.894,.3125);
+        edge=east?min(uv.x,5.24-uv.x):min(uv.x,1.788-uv.x);
+        stone=east?vec3(.604,.607,.592):vec3(.71,.699,.658);
+      }else if(along>.001){
+        // IMG_4960, 4963. Two cuts along the run of each deep east step.
+        float going=east?1.4:.70;
+        float h=.491-.15*floor(along/going);
+        if(abs(p.y-h)>.0017 || abs(across)>4.69 || dye.r<.48)return;
+        uv=vec2(across,along);
+        pitch=vec2(east?.615:1.23,going*.5);
+        shift=0.;
+        stone=east?vec3(.617,.619,.608):vec3(.759,.735,.681);
+        edge=mod(along,going)+.014;
+        wear=east?.42:.24;
+      }else{
+        if(abs(p.y-.64)>.001 || dye.r<.58)return;
+        uv=east?vec2(p.z+20.90023+.745,p.x+59.5):vec2(p.x+78.83,p.z-75.36);
+        pitch=east?vec2(.745,.35):vec2(1.04,.35);
+        stone=east?vec3(.642,.646,.637):vec3(.738,.719,.678);
+        shift=0.;
+      }
+    }else if(k==26. && abs(p.x+149.547)<5.97 && p.z>149.38 && p.z<157.47){
+      if(p.z<154.77){
+        // IMG_4979. Half-lap bond stops at the dark entrance mat.
+        if(abs(p.y-.6725)>.0021)return;
+        uv=vec2(p.x+149.547,p.z-154.77);
+        pitch=vec2(.798,.269);
+        edge=154.77-p.z;
+        wear=.55;
+      }else{
+        float d=p.z-154.77;
+        if(abs(p.y-(.574-.106*floor(d/.45)))>.0016)return;
+        uv=vec2(p.x+149.547,d);
+        pitch=vec2(1.272,.45);
+        shift=0.;
+        edge=mod(d,.45)+.008;
+        wear=.46;
+        stone=vec3(.565,.569,.562);
+      }
+    }else if(k==28. && p.y>.05 && dye.r>.49 && p.z>114. && p.z<147. &&
+             !(p.x> -203.126 && p.x< -199.349 && p.z>119.874 && p.z<137.626)){
+      bool east=abs(p.x+59.93)<1.191 && p.z>115.37 && p.z<124.376;
+      bool west=p.x> -203.126 && p.x< -201.124 && p.z>137.624 && p.z<146.626;
+      if(west || (east && p.z>=119.375)){
+        float d=west?p.z-137.625:p.z-119.375;
+        if(abs(p.y-(.575-.52*d/(west?9.:5.)))>.002)return;
+        uv=vec2(d,p.x+(west?203.125:61.121));
+        pitch=west?vec2(.6,.25):vec2(.5,.26467);
+        shift=0.;
+        edge=west?min(uv.y,2.-uv.y):min(uv.y,2.382-uv.y);
+      }else if(east && p.z>=116.875){
+        if(abs(p.y-.575)>.001)return;
+        uv=p.xz+vec2(61.121,-116.875);
+        pitch=vec2(.794,.3125);
+      }else{
+        float d=0.,width=0.,u=0.,run=.5,top=.575,rise=.13;
+        if(east){d=116.875-p.z;width=2.382;u=p.x+59.93;}
+        else if(abs(p.x+201.55)<1.27 && p.z<119.88){d=119.875-p.z;width=2.54;u=p.x+201.55;}
+        else if(abs(p.z-133.79)<1.68 && p.x< -203.125){d=-203.125-p.x;width=3.36;u=p.z-133.79;}
+        else if(abs(p.x+200.25)<.875 && p.z>137.625){d=p.z-137.625;width=1.75;u=p.x+200.25;}
+        else return;
+        if(d<0. || d>1.501 || abs(p.y-(top-rise*(1.+floor(d/run))))>.002)return;
+        uv=vec2(u+width*.5,d);
+        pitch=vec2(width/floor(width/.91+.5),run);
+        shift=0.;
+        edge=run-mod(d,run);
+      }
+    }else if(k==28. && abs(p.z-150.805)<1.395 && p.x> -143.59 && p.x< -142.09){
+      float d=p.x+143.59;
+      if(abs(p.y-(.555-.125*floor(d/.375)))>.002)return;
+      uv=vec2(p.z-149.41,d);
+      pitch=vec2(.93,.375);
+      shift=0.;
+      edge=.375-mod(d,.375);
+    }else if(k==28. && p.x> -203.126 && p.x< -199.349 &&
+             p.z>119.874 && p.z<137.626 && abs(p.y-.575)<.001){
+      // West gallery. Keep the surveyed transverse joint every 0.612 m.
+      uv=vec2(p.z-119.875,p.x+203.125);
+      pitch=vec2(17.75/29.,3.775/16.);
+      shift=0.;
+      edge=min(p.x+203.125,-199.35-p.x);
+    }else if(k==28. && p.x> -57.98 && p.x< -56.86 && abs(p.z-148.755)<.776 && p.y>.14){
+      // Exposed faces of the short service stair stop at the recess.
+      if(dye.r<.36 || abs(fract((p.y-.2145)/.172+.5)-.5)>.095)return;
+      uv=vec2(p.z-148.755,p.x+56.883);
+      pitch=vec2(.773,.124);
+      stone=vec3(.515,.522,.517);
+      shift=0.;
+    }else if(k==62. && p.z>147. && p.z<150.){
+      // IMG_4991–92. Thin lengthwise blocks between the planting beds.
+      uv=vec2(p.x+56.9085,p.z-147.916);
+      pitch=vec2(.7446,.24);
+      stone=vec3(.66,.644,.601);
+      edge=min(uv.y,1.68-uv.y);
+      wear=.79;
+    }else if(k==62. && p.z<82.){
+      if(p.x< -79.){
+        uv=vec2(p.x+81.394,p.z-74.5);
+        pitch=vec2(.894,.3125);
+        stone=vec3(.71,.699,.658);
+      }else{
+        uv=vec2(p.x+73.226,p.z-78.16);
+        pitch=vec2(.615,.35);
+        shift=0.;
+        stone=vec3(.65,.654,.649);
+      }
+    }else if(k==62. && p.x< -199.){
+      uv=vec2(p.z-137.625,p.x+203.125);
+      pitch=vec2(.6,.25);
+      shift=0.;
+    }else if(k==62. && p.x> -63.){
+      bool foot=p.z<116.;
+      uv=vec2(p.x+59.93,p.z-(foot?115.375:119.375));
+      pitch=foot?vec2(.6615,.28475):vec2(.26467,.5);
+      edge=(foot?1.323:1.191)-abs(uv.x);
+      shift=0.;
+    }else if(k==54. && p.z>112.77 && p.z<116.18 && abs(p.x+104.)<36. && abs(p.y-.077)<.001){
+      // IMG_4993, 4996. Long narrow flags inside the drainage channel.
+      uv=p.xz+vec2(140.,-112.786);
+      pitch=vec2(.814,.193);
+      edge=abs(p.z-115.812)*.36;
+      wear=.35;
+    }else if(k==62. || (k==1. && p.y<.016 && (
+        (abs(p.x+149.547)<6. && p.z>161.55 && p.z<166.95) ||
+        (p.x> -143.58 && p.x< -68. && p.z>149.95 && p.z<155.58) ||
+        (abs(p.x+104.)<35.99 && p.z>109.72 && p.z<112.78) ||
+        (abs(p.x+73.226)<4.66 && p.z>78.15 && p.z<84.5)))){
+      if(k==1. && (texture(site57,p.xz*vec2(2.5/2048.,2.5/1536.)+.5).r>.48 || bank28(p.xz,0.).b>.57))return;
+      if(p.z<85.){
+        uv=vec2(p.x+73.226,p.z-78.16);
+        pitch=vec2(.615,.35);
+        shift=0.;
+        stone=vec3(.65,.654,.649);
+      }else if(p.z<119.){
+        uv=p.xz+vec2(140.,-112.786);
+        pitch=vec2(.814,.193);
+        wear=.32;
+      }else if(p.z<156.){
+        // IMG_4980–83. The bond turns to follow the colonnade.
+        uv=p.xz+vec2(143.59,-150.13);
+        pitch=vec2(.764,.241);
+        wear=.72;
+      }else{
+        uv=vec2(p.x+149.547,p.z-157.47);
+        pitch=vec2(.92,.306);
+        float inset=abs(abs(uv.x)-4.811);
+        float aa=min(.04,px*.42);
+        stone*=.99-.27*(1.-smoothstep(.032-aa,.035+aa,inset));
+        wear=.38;
+      }
+    }else return;
+    vec3 grain=field56(p.xz*.31)-.5;
+    if(wear>0.){
+      vec2 grid=uv;
+      grid.x+=pitch.x*shift*mod(floor(grid.y/pitch.y),2.);
+      stone*=mix(1.,flagPatina(grid,pitch,px),wear);
+    }
+    dye=paver41(uv,pitch,stone,p.xz,px,grain,shift);
+    dye*=.81+.19*smoothstep(.0,.115,edge);
+    profile.x=28.;
+  }
+  void courtPaving(inout vec3 dye,inout vec4 profile,vec3 p,vec3 normal){
+    if(p.x> -132.25 && p.x< -119.75 && p.z>93. && p.z<103.53 &&
+       (profile26.x==24. || profile26.x==28.)){
+      profile.x=28.;
+      return;
+    }
+    if(profile26.x==61.){
+      // Below-grade strips: damp mineral joints and a dark waterline.
+      vec2 wall=abs(normal.x)>.65?p.zy:p.xy;
+      float level=p.x< -280.?-.235:-.49;
+      float wet=1.-smoothstep(level+.034,level+.169,p.y+.045*noise56(wall*7.));
+      float px=length(fwidth(wall));
+      dye*=1.-.35*wet+graniteGrain(wall,px,0.);
+      if(p.x> -280. && abs(normal.y)<.4){
+        float joint=abs(fract(wall.x*.79)-.5);
+        dye*=.77+.23*smoothstep(.002,.008+px,joint);
+        dye*=1.+.037*(noise56(wall*vec2(1.6,93.))-.5);
+      }
+      profile.x=28.;
+      return;
+    }
+    if(profile26.x==60.){
+      ibStone(dye,p,normal);
+      profile.x=28.;
+      return;
+    }
+    // The 1/3 m vegetation field blurs the old footprint into the dry
+    // border. Use hard paving only at the surveyed edges, outside the cut.
+    if(profile26.x==1. && p.x> -190.55 && p.x< -73.65 && p.z>92.35 && p.z<109.96 && p.y<.1){
+      dye=paver41(p.xz,vec2(.824,.4125),vec3(.638,.644,.637),p.xz,length(fwidth(p.xz)),field56(p.xz*.29)-.5,.5);
+      profile.x=28.;
+      return;
+    }
+    if(p.y>.61 || p.y<0. || p.z>116.25 || p.z<16.7)return;
+    vec2 u=vec2(p.x+148.3,109.625-p.z);
+    float x=abs(u.x);
+    bool ab=profile26.x==24. && p.x< -109.64 && p.x> -114.16 &&
+            (abs(p.z-25.38455)<8.59 || abs(p.z-49.1)<1.627);
+    if(!ab && (x>9. || u.y>54.))return;
+    vec2 plane=abs(normal.y)>.7?p.xz:(abs(normal.x)>.7?p.zy:p.xy);
+    float px=max(.0005,max(length(dFdx(plane)),length(dFdy(plane))));
+    if(ab){
+      // AB west: different widths on the main and pool-side flights.
+      bool pool=p.z>40.;
+      float d=-109.64-p.x;
+      if(d>(pool?4.506:4.11) || dye.r<.51 || p.y>.523)return;
+      vec2 grid=vec2(d,p.z-49.1);
+      if(pool && d<2.935 && abs(normal.y)>.9 && abs(p.y-.52)<.003){
+        dye=paver41(grid,vec2(.81,.271),vec3(.715,.704,.667),plane,px,field56(plane*.31)-.5,.5);
+      }else{
+        float cell=floor((p.z-(pool?47.473:16.79405))/(pool?1.08467:1.22721));
+        float seed=hash26(vec2(cell,floor((p.y+.02)/.13)));
+        dye*=1.+graniteGrain(plane,px,seed)+.057*(seed-.5);
+        if(abs(normal.x)>.85)dye*=.83+.17*smoothstep(.005,.048,mod(p.y,pool?.13:.129));
+      }
+      profile.x=28.;
+      return;
+    }
+    // IB north: use the actual six blocks per step and preserve the dark strip.
+    if(profile26.x==28. && u.y<.05 && p.y>.06){
+      float course=floor((.575-p.y+.012)/.13);
+      float slab=hash26(vec2(floor((u.x+2.8)*6./5.6),course));
+      float grit=graniteGrain(plane,px,slab);
+      if(x<2.81 && u.y> -1.51){
+        float back=fract((u.y+.001)*2.)*.5;
+        float shade=1.-smoothstep(.015,.119,back);
+        if(abs(normal.y)>.8 && dye.r>.4){
+          dye=mix(dye,vec3(.708,.706,.684),.54);
+          dye*=1.+.088*(slab-.5)-.205*shade;
+        }else if(abs(normal.z)>.8 && dye.r>.35){
+          float drop=mod(.575-p.y+.001,.13);
+          dye*=1.18-.26*(1.-smoothstep(.034,.067,drop));
+        }
+      }
+      dye*=vec3(1.038,1.012,.977)*(1.+grit);
+      profile.x=28.;
+      return;
+    }
+    if(u.y<0. || x>4.95 || p.y<-.01 || p.y>.115 || abs(normal.y)<.9)return;
+    float k=profile.x;
+    if(k!=1. && k!=3. && k!=4. && k!=11. && k!=13. && k!=16. && k!=23.)return;
+    if(k==1. && texture(site57,p.xz*vec2(2.5/2048.,2.5/1536.)+.5).r>.48)return;
+    if(bank28(p.xz,0.).b>.59)return;
+    // Long sides run towards the doors. Two warm bands frame each lane.
+    float aa=min(max(fwidth(p.x),.001),.18);
+    float band=abs(abs(x-2.31)-.33);
+    float trim=(1.-smoothstep(.057-aa*.5,.063+aa*.5,band))*smoothstep(1.25,1.31,u.y)*(1.-smoothstep(.07,.24,px));
+    vec2 grid=vec2(u.y-1.26,u.x+.165);
+    vec3 grain=field56(p.xz*.29)-.5;
+    vec3 body=mix(vec3(.638,.648,.649),vec3(.816,.805,.755),trim);
+    float dark=hash26(floor(grid.yx/vec2(.33,1.)));
+    body*=1.-.089*smoothstep(.89,.96,dark)*(1.-trim)*(1.-smoothstep(.04,.14,px));
+    // IMG_5019–5021: three transverse courses before the long flags.
+    bool header=u.y<1.26;
+    dye=paver41(header?u:grid,header?vec2(.84,.42):vec2(1.,.33),
+                header?vec3(.642,.65,.65):body,p.xz,px,grain,header?.5:0.);
+    if(!header)dye=plazaDetail(dye,p.xz,px);
+    dye*=.78+.22*smoothstep(.0,.17,u.y);
+    profile.x=28.;
+  }
   void main(){
+    // IMG_5134. Leave the recessed grate at the foot of the slope.
+    // Only the raised northeastern sector obscures the radial brickwork.
+    if(profile26.x==24. && profile26.w==2. && coord26.x> -235.93)discard;
     // Cut through only the ground skin. The visible below-grade walls and
     // treads are authored geometry, separate from the unwalkable pit rim.
     if(coord26.y>-.166 && coord26.y<.031 && (profile26.x==0.||profile26.x==1.||profile26.x==11.)){
         vec2 pos=coord26.xz;
-        bool opening=(pos.x>344.35 && pos.x<376.265 && abs(pos.y+54.171)<3.86)
+        bool opening=(${poolCut}) || bankOpening(pos) || (pos.x>344.35 && pos.x<376.265 && abs(pos.y+54.171)<3.86)
             || (abs(pos.x-369.041)<2.666 && abs(pos.y+69.002)<1.264)
             || (pos.x>370.876 && pos.x<376.914 && pos.y> -205.821 && pos.y< -202.77)
             || (abs(pos.x-382.196)<1.264 && abs(pos.y+124.483)<4.66)
@@ -98,7 +702,12 @@ const fragmentShader=`
     vec2 uv0=profile26.z>.5?detail26:base26;
     if(profile26.y>.5)dye*=.91+.18*fbm56(uv0*2.7);
     vec2 detailUV=(profile26.x==1.0 && profile26.w>.5)||(profile26.x==15.0||profile26.x==18.0||profile26.x==20.0||profile26.x==23.)?detail26:uv0;
-    vec3 sight=coord26.y<campus_eye26.y-.774?vec3(0.,0.,-1.):sight26;
+    // Low coping and handrails stay below the avatar's torso. Exclude them
+    // from the building cutaway so a side-on view never opens a gap.
+    vec3 sight=(profile26.x==60. ||
+        (profile26.x==26. && coord26.x< -292. && coord26.z>8. && coord26.z<212. && coord26.y<2.8) ||
+        (coord26.y<.933 && coord26.x< -151. && coord26.x> -276. && coord26.z< -20. && coord26.z> -87.) ||
+        coord26.y<campus_eye26.y-.774)?vec3(0.,0.,-1.):sight26;
     vec4 profile36=profile26;
     if(profile26.x==9. && profile26.y<.5){
         profile36.zw=detail26;
@@ -205,7 +814,40 @@ const fragmentShader=`
       return;
     }
     #else
-    surfaceColor=vec4(finish26(dye,coord26,face36,sight,profile36,campus_light26,campus_eye26.w,detailUV),1.);
+    bool outdoorFloor=era28.z>=0. && abs(face36.y)>.88;
+    if(era28.z>=0.)courtPaving(dye,profile36,coord26,face36);
+    if(outdoorFloor && profile26.x!=60.)surveyedFlags(dye,profile36,coord26);
+    if(outdoorFloor){
+      northPaving(dye,profile36,coord26);
+      entryPaving(dye,profile36,coord26);
+    }
+    vec3 result=finish26(dye,coord26,face36,sight,profile36,campus_light26,campus_eye26.w,detailUV);
+    if(profile36.x==21. && coord26.y<-.6 && coord26.z>=93. && coord26.z<=109.5){
+      // Shade the soffit and the waterline at the two returns.
+      float clearance=abs(coord26.x+148.4)-3.8;
+      float end=min(coord26.z-93.,109.5-coord26.z);
+      result*=mix(.32,1.,smoothstep(-.36,1.04,clearance))*(.72+.28*smoothstep(.5,1.26,end));
+    }
+    if(outdoorFloor){
+      result=pathFinish(result,coord26,profile36.x);
+      // The full shader relights the north crossing with its own 881 x
+      // 441 mm bond. Match that phase also during the lighter entry pass.
+      if(profile36.x==28. && abs(coord26.x+211.45)<1.581 &&
+         coord26.z> -86.24 && coord26.z< -63.69 && coord26.y>.003 && coord26.y<.219)
+        result*=flagPatina(coord26.zx+vec2(86.213,211.45),vec2(.881,.441),length(fwidth(coord26.xz)));
+      result=boardWear(result,coord26,profile26.x);
+    }
+    if(profile36.x==21. && coord26.y<-.4 && coord26.z<85.){
+      vec2 p=coord26.xz;
+      // Contact shade below the low beams and the two overhanging docks.
+      float span=max(abs(p.x+211.45)-1.56,abs(p.y+55.95)-29.63);
+      float crossing=max(abs(p.y+24.02)-2.44,abs(p.x+198.6)-39.7);
+      float deck=min(max(abs(p.x+252.55)-14.85,p.y+79.24),
+                     max(abs(p.x+167.6)-15.45,p.y+79.96));
+      float shade=min(min(span,crossing),deck);
+      result*=mix(.31,1.,smoothstep(-.18,1.12,shade));
+    }
+    surfaceColor=vec4(result,1.);
     #endif
   }
 `;
@@ -249,6 +891,13 @@ vec3 finish26(vec3 dye,vec3 p,vec3 n,vec3 sight,vec4 profile,vec4 light,float ra
     if(outside && (k==21. || (ground && p.y<.148 && (k<=4. || k==11.) && bank28(p.xz,0.).b>.59))){
         float fres=1.-abs(normalize(p-eye28.xyz).y);
         vec3 water=mix(vec3(.135,.31,.351),rim28.rgb,.23+.52*fres*fres)+.051*g.g;
+        if(k==21. && p.y<-.15){
+          float ripple=noise56(q*vec2(2.2,10.1)+vec2(0.,era28.x*.23))-.5;
+          float shade=smoothstep(.16,.58,bank28(q,.0).g);
+          vec3 tint=p.x< -285.?vec3(.196,.245,.166):vec3(.162,.261,.263);
+          water=mix(tint,rim28.rgb,.16+.39*fres*fres+.09*ripple);
+          water*=1.-.19*shade+.064*g.b;
+        }
         return mist28(water*light.rgb,depthJade);
     }
     if(k==1. && p.y>1.35)k=7.;
@@ -452,7 +1101,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     const detail=prime||ready||(sports&&!safe);
     const mat=new T.RawShaderMaterial({name:row[0],glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader:detail?(sports?sportShader:fragmentShader):initialShader,
       uniforms:{
-        instanced26:{value:false},probeCounts28:probes,octaves56:{value:4},entryLanes,
+        instanced26:{value:false},shore26:{value:boundary},probeCounts28:probes,octaves56:{value:4},entryLanes,
         ...outdoor,site57:{value:site},relief57:{value:relief},
         campus_eye26:eye,campus_light26:light,
         profile26:{value:new T.Vector4().fromArray(row,1)},pigment26:{value:new T.Vector3().fromArray(row,5)}
@@ -531,5 +1180,5 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
-  return {update,furnishing,primeMaps,refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:n=>material(["Relief",n,0,0,0,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
+  return {update,furnishing,primeMaps,refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:(n,variant=0)=>material(["Relief",n,0,0,variant,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
 }

@@ -1,3 +1,4 @@
+import {approachLevel} from './approaches.mjs';
 import {art} from './public-assets.mjs';
 import {overlay} from './travel.mjs';
 import * as T from 'three';
@@ -68,7 +69,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   for(const [base,len,y] of spec.ground)for(let i=0;i<len;i++)heights.set(base+i,y*.001);
   function ground(x,z){
     if(s.scene!=='campus')return 0;
-    const surveyed=s.terrain?.ground(x,z);
+    const surveyed=approachLevel(x,z)??s.terrain?.ground(x,z);
     if(surveyed!==undefined)return surveyed;
     const roadRow=s.data.loop83.height[Math.round(z*2)];
     if(roadRow){

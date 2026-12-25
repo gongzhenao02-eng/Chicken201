@@ -1,10 +1,12 @@
-# DKU Online · V91 校园漫步
+# DKU Online · V92 校园漫步
 
 **Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V76 整合说明](docs/integration76.md) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
 
 <img width="32%" alt="水岸庭院" src="dku-online/src/native/gallery/02.webp"> <img width="32%" alt="田径场" src="dku-online/src/native/gallery/15.webp"> <img width="32%" alt="木栈道" src="dku-online/src/native/gallery/18.webp">
 
 从南门出发，在校园中与 26 处室外导览 NPC 互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。沿校园环路可绕行天文台。[V77 水庭和环路](docs/model-calibration/west-court-77.md)与 [V78 中庭和桥前铺装](docs/model-calibration/courts-78.md)记录了实拍参照、模型估算和复查方法。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
+
+**V92 网页版**调整了 IB 台阶、桥面、沿水步道与铺装纹理，修复了学术楼室内加载报错。在「通用设置 → 渲染分辨率」选择自动、720p、1080p、2K（1440p）或 4K（2160p）。浏览器会保存选择。使用动态画质时，识别到 Apple 芯片的 Mac 默认在室外优先渲染 1080p，持续低帧率时逐级降至 900p、720p，负载减轻后回升。按 Shift + P 可查看实际渲染尺寸与帧率。
 
 **V91 室内与社区整合版**保留 24 个室内场景和 66 个启用门位。另有 6 个旧门名会转到现在的入口。Web 单机的[学术楼三层巡视](docs/ab-tour.md)有 75 个不同停靠点。Godot 和联机模式沿用原有室内布局。两个客户端按最终室外碰撞图生成本机导航，绕开新增树木和路缘。
 
@@ -28,7 +30,7 @@
 
 ## 启动校园
 
-从 Git 克隆的仓库根目录执行命令。V91 在 Python 3.12 与 Node.js 24 下验证。首次运行请在 Python 虚拟环境中执行 `python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0`。
+从 Git 克隆的仓库根目录执行命令。V92 网页版已在 Python 3.13 与 Node.js 26 下验证。首次运行请在 Python 虚拟环境中执行 `python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0`。
 
 | 体验 | 运行命令 | 打开位置 |
 | --- | --- | --- |
@@ -37,19 +39,19 @@
 | 网页版人物和动作 | 进入校园后按 U 换装，Y 选动作，F7 预览 | [人物工作台](http://127.0.0.1:8092/native/lab/) · [启动、兼容模式和测试](docs/web-characters.md) |
 | 社区预览 | 校园概览或校园社区 → 社区预览 | [地图与活动](http://127.0.0.1:8092/native/community.html) · 本机示例。点「原社区」进入原有页面 |
 | Godot 3D 应用 | `bash tools/native/launch.sh app` | 需 Godot 4.8 的 `godot` 命令，生成工程在 `build/native/app87/` |
-| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-91.jar` |
+| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-92.jar` |
 | 经典 Java 桌面版 | `java tools/Build.java --run` | JDK 17 或以上，[桌面端指南](desktop/) |
 
 已下载独立网页包时，解压后在包含 `Start-DKU.cjs` 的目录运行 `node Start-DKU.cjs`，访问终端显示的网址。已下载桌面 JAR 时，运行 `java -jar DKU-Online.jar`。账号、同步与多人功能另需配套服务端。
 
-要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-91.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-91.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
+要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-92.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-92.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
 
 ## 开发入口
 
 | 工作内容 | 源码与数据 |
 | --- | --- |
 | 校园建筑、植被、门位 | [场景生成](tools/native/) · [共享校园数据](shared/campus/) · [入口登记](shared/doors/) |
-| V91 室外与分区加载 | [Web 端](dku-online/src/native87/) · [Godot 端](godot/native87/) · [环路](tools/native/loop84-source/) · [室外场景](tools/native/exterior87/) |
+| V92 网页室外与分区加载 | [Web 端](dku-online/src/native87/) · [Godot 端](godot/native87/) · [环路](tools/native/loop84-source/) · [室外场景](tools/native/exterior87/) |
 | Web 与 Godot 基础模块 | [TypeScript](dku-online/src/native/main.ts) · [GDScript](godot/native/campus.gd) · [共享数据](shared/) |
 | 对话与 NPC 位置 | [导览数据](shared/campus/npc/npc-defaults.json) · [Web 逻辑](dku-online/src/native/npc-director/) · [Godot 逻辑](godot/native/npc_director.gd) |
 | 角色与动作 | [角色生成](tools/cast/) · [动作与肖像](shared/cast/) |
@@ -62,7 +64,7 @@
 
 ## 验证与交接
 
-修改 V91 场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
+修改 V92 网页场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
 
 已有本次构建时可加 `--built` 复用。以下命令在仓库根目录执行，Godot 检查使用独立存档。合包检查会启动临时服务并验证入口、脚本与资源清单。
 

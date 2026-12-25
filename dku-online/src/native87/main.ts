@@ -1,3 +1,4 @@
+import {resolutions} from './resolution.mjs';
 import {resourceHub} from './resource-hub91.mjs';
 import {campusHud} from './hud90.mjs';
 import {frameMeter} from './stats85.mjs';
@@ -1092,7 +1093,42 @@ async function start(){
     item(personal,'pond');
     item(personal,'help','',()=>show('help'));
   }
+  const bufferSize=document.createElement('bdi');
+  function measureBuffer(){
+    if(bufferSize.isConnected)bufferSize.textContent=canvas.width+' × '+canvas.height;
+  }
+  new MutationObserver(measureBuffer).observe(canvas,{attributeFilter:['width','height']});
+  function resolutionMenu(){
+    const title=say('渲染分辨率','Render resolution');
+    const box=group(title);
+    const row=document.createElement('div');
+    row.className='resolution-options';row.setAttribute('role','group');row.ariaLabel=title;
+    const note=document.createElement('div');note.className='resolution-info';
+    const hint=document.createElement('span');
+    note.append(hint,bufferSize);box.append(row,note);
+    const labels=[say('自动','Auto'),'720p','1080p','2K','4K'];
+    const buttons=resolutions.map((value,i)=>{
+      const b=button(labels[i],()=>{
+        s.prefs.resolution=value;
+        season.apply();refresh();
+      });
+      b.dataset.resolution=value;b.disabled=!!camera?.safe;
+      row.append(b);return b;
+    });
+    function refresh(){
+      const value=s.prefs.resolution;
+      for(const b of buttons)b.setAttribute('aria-pressed',String(value===b.dataset.resolution));
+      hint.textContent=camera?.safe?say('兼容模式限制了分辨率','Limited by compatibility mode'):
+        value!=='auto'?say('固定短边 ','Fixed short side · ')+value+'p':
+        camera?.apple&&s.prefs.quality==='dynamic'
+          ?say('Apple 芯片 · 室外优先 1080p，卡顿时自动降低','Apple silicon · Targets 1080p outdoors, adapts under load')
+          :say('根据设备和画质自动调整','Adjusted for your device and graphics settings');
+      measureBuffer();
+    }
+    refresh();
+  }
   function general(){
+    resolutionMenu();
     const user=group(say('个人与偏好','Personal'));
     item(user,'choose',L.t('ui.avatar.'+j.avatar));
     item(user,'climate','',()=>show('climate'));
@@ -1113,6 +1149,7 @@ async function start(){
   function preferences(){
     season.menu();
     const nodes=Array.from(body.children);
+    resolutionMenu();
     const sections=[
       [say('环境','Environment'),['weather','season','crowds']],
       [say('时段','Time of day'),['auto',...Object.keys(data.pond.modes)]],

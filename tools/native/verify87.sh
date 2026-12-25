@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 if [[ "${1:-}" != --built ]]; then
-  python3 tools/native/build.py --v91
+  python3 tools/native/build.py --v92
 fi
 python3 tools/native/regions86.py verify
 python3 -B tests/native/v87/resource_catalog88.py
@@ -10,7 +10,7 @@ for check in integration76 ab-tour save characters npc-director npc-retarget pas
   node "tests/native/$check.mjs"
 done
 node tests/doors/probes.mjs
-for check in budget86 program86 verifyregions stream88 walls86 walk89 proof84; do
+for check in budget86 resolution program86 ab-appearance approaches ib-pools waterways verifyregions stream88 walls86 walk89 proof84; do
   node "tests/native/v87/$check.mjs"
 done
 python3 - <<'PY'
@@ -20,6 +20,7 @@ folder=Path('dku-online/native')
 manifest=json.loads(Path('build/native/static.json').read_bytes())['files']
 installed=json.loads((folder/'sw.js').read_text().splitlines()[0].split(' files=')[1][:-1])
 assert installed==manifest
+assert 'resolution.mjs' in manifest
 assert 'pack/loop83.bin' in manifest and 'pack/iris.bin' not in manifest
 for name,checksum in manifest.items():
     with (folder/name).open('rb') as f:

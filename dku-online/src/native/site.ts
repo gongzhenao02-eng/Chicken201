@@ -133,7 +133,11 @@ export function terrain(s,{tower,dome,entry}){
     }
     a=Math.abs(x-dx);c=Math.abs(z-dz);
     if(a>dome.outer+.16||c>dome.outer+.16)return;
-    const radius=Math.sqrt(a*a+c*c);
+    // The front approach in observatory.py consists of straight
+    // transverse bands cut at the chord ends. Its grade is constant
+    // across the lane, even at the drain and the lower stone sill.
+    const lane=z<dz && a<=dome.lane;
+    const radius=Math.hypot(lane?dome.lane:a,c);
     if(radius>dome.outer+.16)return;
     if(radius>dome.outer-.05){
       if(z<dz&&a<dome.lane+.48)return dome.walk;
@@ -141,6 +145,11 @@ export function terrain(s,{tower,dome,entry}){
     }
     const q=sat((radius-dome.crest)/(dome.bank-dome.crest));
     const y=blend(dome.base,dome.curb,q*(.44+q*.56));
+    if(lane){
+      const sill=dome.curb-.104*sat((radius-dome.bank)/(dome.edge-dome.bank));
+      const approach=radius<=dome.bank?y:sill;
+      return blend(approach,dome.walk,stepAt(radius-dome.edge,.054));
+    }
     const lip=stepAt(radius-dome.bank,.088)*.034*stepAt(a-dome.lane,.08);
     // At the approach the sill and two adjacent shoulders sit 104 mm
     // below the tall coping. Follow the grade toward the granite strips.
