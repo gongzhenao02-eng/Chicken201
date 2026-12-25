@@ -6,10 +6,10 @@ registered to the wing setbacks in colleges69, not to the courtyard path.
 """
 from survey_parts52 import Plane,box,joints,curtain
 from colleges69 import roof,pier,return_wall
-from trackside69 import elevation,cap,HEAD
+from trackside69 import elevation,cap,STEP
 from panels52 import glass
 
-LOW=HEAD-3.716
+LOW=STEP
 # Exterior edge at the end of the high volume, survey footprint of its
 # projection and start of the low end. Roll back the plant and its screen
 # as one to keep a flat cap and avoid any isolated upper slats.
@@ -87,7 +87,9 @@ def ends(s,flat):
         # with two lights around the opposite face.
         pair=[(d*.27,'Cast'),(d*.719,'Cast')]
         elevation(s,flat,l,b,-1,0,d,(),LOW)
-        elevation(s,flat,r,f,1,0,d,pair,LOW)
+        # F1294, 1344, 1383, 1410. At the tennis end the two rows face
+        # into the garden. Its track-facing cheek is a continuous return.
+        elevation(s,flat,r,f,1,0,d,pair if index==0 else (),LOW)
         # Stone on the tall wall continues down to the lower roof.
         back=Plane(s,(l+r)*.5,b+.126,0,1)
         joints(back,0,LOW-.201,0,w,23.066-LOW+.201,.518,'d6d5cd',13,10)

@@ -111,7 +111,10 @@ def contacts(imprint):
         (-206.62,-117.67,.49,.48,.8),(-217.87,-115.53,.5,.49,.8)]:
         imprint(x,z,rx,rz,0,194,h)
 
-def compile_site(pack,rules):
+def _site_pixels(points):
+    return [(1024+2.5*x,768+2.5*z) for x,z in points]
+
+def compile_site(pack,rules,flight=False):
     # Centre crops retain the original metre-to-texel transforms. Keep alpha
     # above .5 so that 8-bit browser decoders don't lose the mask colours.
     floor=Image.open(pack/'substrate41.png').convert('RGBA')
@@ -156,6 +159,30 @@ def compile_site(pack,rules):
         lane.ellipse((1024+x*2.5-2.2,768+z*2.5-2.2,1024+x*2.5+2.2,768+z*2.5+2.2),255)
     for x,z in [(116.4,-39.66),(120.31,-23.96),(-213.4,-119.91)]:
         patch(x-.68,z-.86,x+.68,z+.86,0)
+    if flight:
+        # Uninterrupted sward either side of the south gate. The stone
+        # walk meets the two corners of the real plinth, not a square apron.
+        patch(136.38,131.71,195.65,145.06,255)
+        lane.polygon(_site_pixels([(136.39,144.94),(159.93,144.94),(159.93,149.31),(136.39,149.31)]),0)
+        lane.polygon(_site_pixels([(172.31,144.94),(195.58,144.94),(195.58,149.31),(172.31,149.31)]),0)
+        patch(159.93,139.17,172.31,151.58,0)
+        patch(127.61,151.38,204.1,155.41,0)
+        patch(128.27,161.45,203.93,172.12,0)
+        curb.rectangle((1024+128.27*2.5,768+161.5*2.5,1024+203.93*2.5,768+163.24*2.5),255)
+        # Realign the drive to the IB atrium and remove canopy/contact
+        # shadows where the clipped oval replaces the tall tree.
+        patch(-162.189,180.96,-133.82,196.91,0)
+        patch(-166.64,181.025,-159.646,188.78,0)
+        patch(-166.253,163.48,-160.697,166.834,255)
+        patch(-132.441,162.13,-120.64,166.953,255)
+        lane.ellipse((1024-155.3*2.5,768+182.9*2.5,1024-143.03*2.5,768+195.37*2.5),255)
+        ImageDraw.Draw(crown).ellipse((1280-154*3,960+184*3,1280-143*3,960+196*3),0)
+        ImageDraw.Draw(ao).rectangle((1024-152*2.5,768+186*2.5,1024-143*2.5,768+194*2.5),0)
+        # No spur crossing the insignia. Align the two long returns with
+        # the original 31.02 m wide turf mesh, keep the border paths open.
+        patch(-35.75,-8.31,27.8,22.53,255)
+        patch(18.9,-10.61,28.89,-8.54,0)
+        patch(18.9,22.65,28.89,24.29,0)
     lamp=resample(lamp,floor.size,3.5/2.5).point(lambda n:max(128,n))
     Image.merge('RGBA',(grass,road,ao,lamp)).save(pack/'site57.png')
     edge=Image.blend(hard,soft,.39)
@@ -173,3 +200,107 @@ def compile_site(pack,rules):
     }
     print('Spatial data, trees:',rules['landscape57']['trees'],'+ residence',len(RESIDENCE),
           'groundcover',rules['landscape57']['groundcover'])
+
+def bank_surface(pack,rules):
+    """Overlay the surveyed banks after seeding from the historic field.
+
+    The supplementary trees use the new banks directly. Changing the lawn
+    mask ahead of the original placement pass would move unrelated trees
+    beside the residence halls and the west courts.
+    """
+    image=pack/'site57.png'
+    grass,road,ao,lamp=Image.open(image).split()
+    lane=ImageDraw.Draw(grass)
+    curb=ImageDraw.Draw(road)
+    def patch(x,z,a,b,value):
+        rect=(1024+x*2.5,768+z*2.5,1024+a*2.5,768+b*2.5)
+        lane.rectangle(rect,value)
+        curb.rectangle(rect,0)
+    # The tree placement pass uses the old lawn. Do the edge correction
+    # here, after placement, together with the visible walkable turf mesh.
+    from exterior87.flight import QUAD_WEST,QUAD_HALF,QUAD_END,QUAD_DEPTH
+    patch(-36.36,-52.061,QUAD_WEST,65.152,0)
+    patch(QUAD_WEST,-14.983,29.12,29.215,0)
+    patch(QUAD_WEST,7.101-QUAD_HALF,QUAD_END-QUAD_DEPTH*.5,7.101+QUAD_HALF,255)
+    # Continue the bank exposed beside the relocated sports hall wall.
+    # Leave the hard path, both ends of the west walk and the entire
+    # north apron intact. The grass mask is used by all Web presets.
+    from exterior87.sports_west import SILL as west_door
+    patch(224.31,-46.624,west_door-.825,-23.52,255)
+    patch(224.31,-19.023,west_door-.451,-14.15,255)
+    # F004 and F093. Behind the kerbs the two banks are planted.
+    # Cover the obsolete map's broken road dashes under the new lane.
+    # Retain the paving between the campus walk and the central deck.
+    def bank(x):
+        west=max(0.,-x)
+        return 238.32-.0512*x+.016*max(0.,x-329.)+.029*west-.000025*west*west
+    path=list(range(-315,362,3))
+    band=[(x,bank(x)-min(12.1,max(4.46,bank(x)-215.3))) for x in path]
+    band.extend([(x,bank(x)+14.52) for x in reversed(path)])
+    lane.polygon(_site_pixels(band),255)
+    curb.polygon(_site_pixels(band),0)
+    patch(162.47,213.2,169.77,231.1,0)
+    for x in (131.37,200.90):patch(x-3.345,211.42,x+3.345,231.27,0)
+    # F1088..1106. The previous map still has an isolated bitumen
+    # mark and the projecting lawn intrudes across the west footpath.
+    # F004/035, F353, F451/454 and F672 show one narrow crossing
+    # of the lawn, at z=88. Retain the flanking stone door aprons.
+    patch(136.647,46.138,195.61,57.215,255)
+    # South gate F206..263 and 325..383. The pale walks behind the
+    # two control booths turn away from the road in the same places as
+    # the legacy paths. Reconnect the missing 1-3 m runs in the raster.
+    def edge(points,value=0):
+        shape=_site_pixels(points)
+        lane.polygon(shape,value)
+        curb.polygon(shape,0)
+    patch(78.75,178.432,119.03,183.146,255)
+    patch(212.876,178.432,239.56,183.146,255)
+    for points in [[(75.1,186.056),(82.41,180.639),(124.436,180.639)],
+                   [(207.712,180.639),(235.703,180.639),(251.912,188.494)]]:
+        for (x,z),(a,b) in zip(points,points[1:]):
+            edge([(x,z-1.113),(a,b-1.113),(a,b+1.113),(x,z+1.113)])
+    for side in [-1,1]:
+        # Outside curve of the turning lane and the approach to the
+        # readers. The planted shoulder stops before the granite kerb.
+        def turn(x,z):return (166.1+side*x,172.39+z)
+        edge([turn(x,z) for x,z in [(37.65,-11.5),(44.2,-11.5),(44.2,-7.71),
+             (42.45,-7.54),(40.25,-6.953),(39.,-5.835),(38.336,-4.42),
+             (38.174,-3.111),(47.419,-3.111),(47.419,6.755),(37.65,6.755)]])
+    patch(116.808,166.782,124.44,179.12,255)
+    patch(208.786,166.782,217.066,179.12,255)
+    patch(114.318,161.11,121.229,166.96,255)
+    patch(211.026,161.11,217.23,166.96,255)
+    patch(122.734,160.614,209.778,164.552,0)
+    # Taper the planted shoulders into the new quarter-circle kerbs.
+    # Above the common grade the cut stone and paving remain visible.
+    patch(118.12,161.372,128.272,169.674,255)
+    patch(203.81,161.372,216.112,169.674,255)
+    patch(116.617,168.432,121.754,179.214,255)
+    patch(210.449,168.432,215.744,179.214,255)
+    patch(136.51,144.896,195.645,152.621,0)
+    patch(135.718,131.616,195.977,145.043,255)
+    patch(159.93,139.17,172.31,151.58,0)
+    for x0,x1 in ((137.4,159.6),(172.78,192.44)):
+        ImageDraw.Draw(ao).rectangle((1024+x0*2.5,768+140.1*2.5,
+                                       1024+x1*2.5,768+150.41*2.5),0)
+    # F1178/1203: the planted edge wraps around the zinc-clad end
+    # of 07F. The other side of this bed is the fountain forecourt.
+    patch(355.06,16.13,366.858,25.524,255)
+    patch(354.96,24.119,361.88,31.377,255)
+    patch(366.911,15.94,372.25,28.616,0)
+    patch(362.11,25.815,369.22,29.61,0)
+    patch(-151.92,199.72,-145.33,204.63,0)
+    # Clear the rectangular asphalt tail left north of the curved loop.
+    # Under the curve keep grass and footway intact.
+    curb.rectangle((1024-200.127*2.5,768+166.295*2.5,1024-149.842*2.5,768+174.354*2.5),0)
+    lane.polygon(_site_pixels([(-201.,165.61),(-180.27,165.61),(-178.838,171.67),
+                               (-184.771,174.43),(-200.54,178.63)]),255)
+    ImageDraw.Draw(ao).rectangle((1024-165.*2.5,768+191.*2.5,1024-160.22*2.5,768+196.1*2.5),0)
+    patch(-167.41,179.321,-159.504,196.979,0)
+    patch(-170.25,183.871,-167.374,197.012,255)
+    # Registered to the outer hedge and curb in fronts.innovation.
+    lane.pieslice((1024-177.302*2.5,768+179.142*2.5,1024-167.19*2.5,768+189.24*2.5),270,360,255)
+    Image.merge('RGBA',(grass,road,ao,lamp)).save(image)
+    import hashlib
+    raw=image.read_bytes()
+    rules['assets'][image.name].update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())

@@ -135,6 +135,40 @@ def corner(s,origin,z,q):
     for y in (lo,hi):box(s,'a12c32',x+q*.081,y,front-.081,.302,.386,.302)
 
 
+def field_frame(s):
+    # F1304 / 1344 and reverse from above in F1383 / 1410. The dark
+    # double-height grid stays on the first four windows, independent
+    # of the court poles. Short returns at slab levels hold the grid
+    # off the limestone so that the light still catches the inner faces.
+    near,far=-197.598,-212.587
+    bottom,top=4.879,20.977
+    uprights=(near,.5*(near+far),far)
+    levels=(bottom,12.858,top)
+    x=251.539
+    for z in uprights:
+        box(s,'47433b',x,.5*(bottom+top),z,.252,top-bottom+.224,.168)
+        box(s,'736859',x+.132,.5*(bottom+top),z,.018,top-bottom+.199,.152)
+        for y in (*levels,8.868,16.926):
+            box(s,'554d3f',250.936,y,z,1.102,.112,.113)
+            box(s,'7c7261',250.438,y,z,.084,.268,.236)
+            box(s,'8f8066',251.563,y,z,.167,.122,.212)
+    for y in levels:
+        for i in (0,1):
+            z=.5*(uprights[i]+uprights[i+1])
+            d=abs(uprights[i+1]-uprights[i])-.166
+            box(s,'504637',x,y,z,.25,.188,d)
+            box(s,'90836c',x,y+.094,z,.26,.018,d)
+            box(s,'6c6353',x+.127,y-.033,z,.016,.072,d)
+            box(s,'404036',x-.122,y-.089,z,.033,.069,d)
+    # Piers against dark common room glass, visible through the mesh
+    # fence. Keep the full courtyard fence and north gallery untouched.
+    from colleges69 import pier,roof
+    roof(s,249.38,250.378,-224.598,-198.378)
+    for z in (-199.362,-205.827,-212.244,-218.635,-223.971):
+        pier(s,250.006,z)
+    box(s,'56564f',249.835,2.02,-198.387,1.052,4.059,.119)
+
+
 def leaf_plate(s,x,z,y,theta,scale,colour):
     # 3780/3795 palmate leaves. The narrow stem branches into five
     # separate lobes with tips slightly below the centre rib.
@@ -299,6 +333,7 @@ def install(S,put,flat):
     for x,z,q in CORNERS:
         s=S()
         corner(s,x,z,q)
+        if q>0:field_frame(s)
         put('fw69Corner'+('W' if q<0 else 'E'),s,x,z,38)
     for k in ('v38Hedge','fwGrate','fwWell','fwRedApron','fwRedEntryDrain'):
         flat[k][:]=[r for r in flat[k] if not(152<r[0]<260 and -240<r[2]<-224.01)]
@@ -341,13 +376,15 @@ def install(S,put,flat):
             flat['canopy4'].remove(p)
             flat['canopy0'].append(p)
 
-# 3623 and 3760 are opposite sight lines to the same pair of narrow
-# east windows. 3769 shows the single one on the north return. Register
-# each centre once and remap the stone opening, jamb, glass and reveal.
-# (original centre, actual centre, fraction of original opening width).
+# Keep the two original corner cases behind the north red return.
+# For the six visible columns, rectify the face between the step and
+# the red post in F1304, 1344 and 1410. The pitches differ from those
+# of the rooms around the corner. Preserve every original opening.
 EAST_CASES=((-222.831,-223.396,.773),(-219.290,-221.204,.779),
-            (-215.749,-217.569,.707),(-212.208,-213.247,.707),
-            (-208.667,-208.678,.827))
+            (-215.749,-217.409,.707),(-212.208,-213.826,.737),
+            (-208.667,-210.325,.804),(-205.126,-206.601,1.087),
+            (-201.585,-202.973,1.087),(-198.044,-199.301,1.087))
+FIELD_LEVELS=tuple((6.642+j*4.687,6.817+j*4.061,1.) for j in range(4))
 NORTH_CASES=((235.305,235.305,1.),(238.654,238.962,.964),(242.003,242.838,.67),
              (245.353,246.431,.756),(248.702,248.919,.718))
 
@@ -366,7 +403,8 @@ def register_cases(doc,raw,offset,extra):
         target.append(high)
         assert min(np.diff(source))>0 and min(np.diff(target))>0
         return source,target
-    east=controls(EAST_CASES,1.25,-224.585,-206.935)
+    east=controls(EAST_CASES,1.25,-224.585,-196.761)
+    levels=controls(FIELD_LEVELS,1.563,4.304,23.048)
     north=controls(NORTH_CASES,1.175,233.642,250.355)
     removed={'D':0,'H':0}
     for node in doc['nodes']:
@@ -387,15 +425,21 @@ def register_cases(doc,raw,offset,extra):
         for p in doc['meshes'][node['mesh']]['primitives']:
             attr=p['attributes']
             world=read(attr['POSITION'])*scale+shift
-            x,_,z=world.T
+            x,y,z=world.T
             left=(x>250.38)&(z>=east[0][0])&(z<=east[0][-1])
             right=(z< -224.534)&(x>=north[0][0])&(x<=north[0][-1])
+            if tag=='D' and (left.any() or right.any()):
+                z[left]=np.interp(z[left],*east)
+                if not whole:
+                    y[left]=np.interp(y[left],*levels)
+                    if case:
+                        # Extend the returns of the three wider lights.
+                        lip=left&(z>-208.19)&(x>250.601)
+                        x[lip]+=.217
+                x[right]=np.interp(x[right],*north)
             if whole or not case:
                 from dwing69 import step_roof
                 step_roof(x,z,roof or name.endswith('roof plant louver slats'))
-            if tag=='D' and (left.any() or right.any()):
-                z[left]=np.interp(z[left],*east)
-                x[right]=np.interp(x[right],*north)
             positions=(world-shift)/scale
             # The two entrance cores occupy whole bays. Drop their legacy
             # casements together with each sill, liner, head and satin trim.
@@ -441,6 +485,10 @@ def register_trims(flat):
             # The first two original reveals sit entirely behind the
             # continuous red corner, on both faces.
             if not (new< -219.62 if east else new>245.12):
-                item=[x,y,new,size,angle] if east else [new,y,z,size,angle]
+                if east:
+                    level=min(FIELD_LEVELS,key=lambda t:abs(t[0]-y))
+                    assert abs(y-level[0])<.021
+                    item=[x,round(y+level[1]-level[0],4),new,size,angle]
+                else:item=[new,y,z,size,angle]
                 flat['fwFineReveal'+str(round((8.434 if east else 7.89)*scale))+'x11'].append(item)
             break

@@ -87,6 +87,12 @@ func recover_doors(s,value):
                                 v.y=pt[1]
                                 break
                         if s.clear(v.x,v.y,"campus"):break
+                    if not s.clear(v.x,v.y,"campus"):
+                        for edge in s.data.get("flightSurvey",{}).get("dryEdges",[]):
+                            if x>=edge[0] and x<=edge[1] and y>=edge[2] and y<=edge[3] and s.clear(x,edge[4],"campus"):
+                                v.x=x
+                                v.y=edge[4]
+                                break
                     break
     if s.sites:s.sites.relocate(s,v)
     if not valid(s,v):return v

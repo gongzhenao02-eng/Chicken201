@@ -11,6 +11,7 @@ export function lightMode(s,j){
 }
 export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar'},layers=new Map();
+ const variants=s.data.flightSurvey?.sunField?.variants??{};
  const original=p.quality;
  let quality;
  try{
@@ -24,7 +25,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  p.rain=false;
  if(!['cycle',...Object.keys(d.weather)].includes(p.weather))p.weather='clear';
  if(!['calendar',...d.seasons].includes(p.season))p.season='calendar';
- if(!Object.hasOwn(d.modes,p.mode)&&!['auto','legacy'].includes(p.mode))p.mode='legacy';
+ if(!Object.hasOwn(d.modes,p.mode)&&!Object.hasOwn(variants,p.mode)&&!['auto','legacy'].includes(p.mode))p.mode='legacy';
  if(!/^[QEGJKL]$/.test(p.bind))p.bind='Q';
  for(const k of ['music','ui','ambience','steps'])p[k]=Math.min(1,Math.max(0,p[k]));
  let enabled=false,zone='',last=0;
@@ -71,8 +72,8 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    }
  }
  function menu(){
-   function choice(k,selected,act){
-     const b=button((selected?'✓  ':'')+tr(k),()=>{act();apply();show('climate',true);body.querySelector('[data-pref='+k+']')?.focus();});
+   function choice(k,selected,act,label=tr(k)){
+     const b=button((selected?'✓  ':'')+label,()=>{act();apply();show('climate',true);body.querySelector('[data-pref='+k+']')?.focus();});
      b.setAttribute('aria-pressed',String(selected));b.dataset.pref=k;
    }
    function cycle(k,options){
@@ -86,6 +87,10 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    cycle('weather',['cycle',...Object.keys(d.weather)]);
    cycle('season',['calendar',...d.seasons]);
    for(const k of ['auto',...Object.keys(d.modes)])choice(k,p.mode===k||p.mode==='legacy'&&d.legacy[j.sky]===k,()=>p.mode=k);
+   for(const k of Object.keys(variants)){
+     const [zh,en]=variants[k].label;
+     choice(k,p.mode===k,()=>p.mode=k,window.CampusLocale.contentLocale()==='en'?en:window.CampusLocale.script(zh));
+   }
    for(const k of ['mute','captions','left','contrast','large'])choice(k,p[k],()=>p[k]=!p[k]);
    choice('quiet',j.quiet,()=>j.quiet=!j.quiet);
    for(const k of ['dynamic','high','low','mobile'])choice(k,p.quality===k,()=>p.quality=k);
@@ -194,10 +199,17 @@ export function environment(T,model,s,j){
    const p=s.prefs||d.prefs;
    const scale=budget(dt,p.quality,active);
    const eco=scale<.8;
-   const mode=lightMode(s,j);
+   const selected=lightMode(s,j);
+   const variants=s.data.flightSurvey?.sunField?.variants;
+   const preset=variants&&Object.hasOwn(variants,selected)?variants[selected]:null;
+   const mode=preset?.base??selected;
    const still=j.quiet||reduce.matches;
    if(!still)clock+=Math.min(.08,Math.max(0,seconds));
    const air=resolveAir(d,p,mode,clock,Date.now()/1000,s.scene!=='campus'||s.closeup,eco,still);
+   if(preset&&!s.closeup&&s.scene==='campus'){
+     air.sun=preset.sun;
+     air.rim=preset.rim;
+   }
    if(s.sight?.season>=0)air.season=s.sight.season;
    s.rainfall=air.sky[1];
    return {mode,scale,windows,wind:air.wind,air,still};

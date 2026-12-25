@@ -2,7 +2,7 @@
 bridge and its gaps. The new fascia is sampled on the existing roof grids.
 """
 from survey81.parts import *
-from pavilion69 import X,Z,BAY,TRUSS,GLASS,END,roof
+from pavilion69 import X,Z,BAY,TRUSS,GLASS,END,EAST_GLASS,roof
 from bridge69 import rise, NORTH, RIGHT, SPINE
 from basin69 import AXIS, grade, RAMP
 from waters64 import X as RX, Z as RZ, RIVER, rise as ramp
@@ -81,7 +81,7 @@ def build(site):
     a(0,2.151,.037,.084,.116,.031,'777d79')
 
     a=m('037 5056','湖心亭东面 · 玻璃底部压条及开扇下角护片',
-        X+END+.129,.749,Z,E,2.706,'沿原四分格门窗，控制金属压边在框内',rise=.27)
+        X+EAST_GLASS+.129,.749,Z,E,2.706,'沿原四分格门窗，控制金属压边在框内',rise=.27)
     for j in range(4):
         u=(j-1.5)*GLASS/2
         a(u,.672,.011,GLASS/2-.161,.037,.048,'c2cbc6')

@@ -39,9 +39,14 @@ http.createServer((req,res)=>{
   }
   if(!files.has(name))return fail(404);
   const file=path.resolve(root,name);
+  // A reload or tab close can cancel a request during either lookup.
+  // Starting a pipeline on a destroyed response can throw synchronously.
+  const cancelled=()=>res.destroyed||res.writableEnded||res.socket?.destroyed;
   fs.realpath(file,(err,real)=>{
+    if(cancelled())return;
     if(err||real!==file||!file.startsWith(root+path.sep))return fail(404);
     fs.stat(real,(err,stat)=>{
+      if(cancelled())return;
       if(err||!stat.isFile())return fail(404);
       const etag=validator(stat);
       const headers={ETag:etag,'Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'};

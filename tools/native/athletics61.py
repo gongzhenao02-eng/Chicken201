@@ -116,17 +116,28 @@ def start(s):
     from oval69 import INNER,WIDTH,world,HALF
     for sign,end in ((-1,-HALF),(1,70.93)):
         for lane,lines in enumerate(paths):
-            def xy(p):return INNER+(lane+.5)*WIDTH+.461*p[0]*sign,end-sign*(.912+.641*p[1])
+            # F1274. At the north line the stems point across the lane
+            # towards the turf. Only the far end keeps the full-height marks.
+            def xy(p):
+                u=INNER+(lane+.5)*WIDTH
+                if sign<0:return u-.304*p[1],end+.471-.237*p[0]
+                return u+.461*p[0],end-.912-.641*p[1]
             def at(u,v):
                 x,z=world(u,v)
                 return x,.036,z
-            for line in lines:
+            for line in lines[:1] if lane==0 and sign<0 else lines:
                 for p,q in zip(line,line[1:]):
                     u,v=xy(p);a,b=xy(q)
                     l=((u-a)**2+(v-b)**2)**.5
-                    dx,dz=(a-u)*.079/l,(b-v)*.079/l
-                    quad(s,'f7f6ed',[at(u-dx-dz,v-dz+dx),at(u-dx+dz,v-dz-dx),
-                        at(a+dx+dz,b+dz-dx),at(a+dx-dz,b+dz+dx)],both=True)
+                    r=.059 if sign<0 else .079
+                    dx,dz=(a-u)*r/l,(b-v)*r/l
+                    # Capped strokes. Short joins keep the switchbacks of 2,
+                    # 3 and 8 within the silhouette of the worn lane paint.
+                    start=.78 if p==line[0] else .39
+                    endcap=.78 if q==line[-1] else .39
+                    quad(s,'ead6cd' if sign<0 else 'f7f6ed',[
+                        at(u-start*dx-dz,v-start*dz+dx),at(u-start*dx+dz,v-start*dz-dx),
+                        at(a+endcap*dx+dz,b+endcap*dz-dx),at(a+endcap*dx-dz,b+endcap*dz+dx)],both=True)
 
 def install(S,put,flat):
     s=S()

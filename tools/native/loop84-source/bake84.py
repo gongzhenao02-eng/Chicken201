@@ -139,15 +139,20 @@ def bake():
  sample=np.arange(0,L,.29)
  p,_,normal=uv(sample)
  points=p[:,None,:]+np.arange(-3.6,5.9,.29)[None,:,None]*normal[:,None,:]
- pts=np.unique(np.rint(points.reshape(-1,2)*2).astype(int),axis=0)*.5
+ # Also sample the flared sections outside the historic 3.6 m half-width.
+ apron=(sample>=1680)&(sample<=1780)
+ outer_strip=p[apron,None,:]+np.arange(-6.35,-3.5,.29)[None,:,None]*normal[apron,None,:]
+ pts=np.vstack((points.reshape(-1,2),outer_strip.reshape(-1,2)))
+ pts=np.unique(np.rint(pts*2).astype(int),axis=0)*.5
  _,ids=tree.query(pts)
  t=ss[ids];p,h,n=uv(t)
  t=(t+np.sum((pts-p)*h,axis=1))%L
  p,h,n=uv(t)
  d=np.sum((pts-p)*n,axis=1)
  offset=d-np.interp(t,knots,road)
- side=d<curb.LEFT
- offset=np.where(side,curb.LEFT-d,offset)
+ left=np.interp(t,knots,curb.left_edge(knots))
+ side=d<left
+ offset=np.where(side,left-d,offset)
  grade=np.where(side,np.interp(t,knots,outer),np.interp(t,knots,inner))
  crown=.070+grade*(curb.CROWN-.070)
  ramp=np.minimum(.55,(garden(t)-edge(t)-STONE)*.46)
@@ -157,7 +162,7 @@ def bake():
  for table in tables:
   on=(abs(t-table)<.205)&(offset<-.17)&(d>curb.LEFT+.17)
   surface[on]=np.interp(abs(t[on]-table),[0,.092,.205],[.107,.107,.064])
- inside=(d>=curb.LEFT-STONE)&(d<=garden(t))
+ inside=(d>=left-STONE)&(d<=garden(t))
  for (x,z),hh in zip(pts[inside],np.rint(surface[inside]*1000)):lift(x,z,hh)
  for row,cols in columns.items():
   strips=[]

@@ -74,6 +74,44 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
                     if(across87>20. && seed<.53)crown87=summer*vec3(.964,.89,.72);
                     c=mix(c,crown87,.96+.035*seed);
                 }
+                // F325, F353 and F383. Low rust-orange crowns wrap the
+                // gate lane and continue along the exposed southern verge.
+                bool gateEast=origin.x>209. && origin.x<260. && origin.z>161.2 && origin.z<178.6;
+                bool gateWest=origin.x>83. && origin.x<115. && origin.z>159.4 && origin.z<172.6;
+                if(gateEast||gateWest){
+                    float autumn=clamp(.254+.32*seed+.34*edge43+.116*shoot43,.15,1.);
+                    vec3 ochre92=mix(vec3(.894,.144,.045),vec3(2.291,.631,.11),turn);
+                    float colour92=sin(origin.x*2.131+origin.z*.212);
+                    ochre92=mix(ochre92,vec3(2.54,1.161,.192),.49*smoothstep(.23,.97,colour92));
+                    float amount=gateEast?.986:mix(.38,.938,smoothstep(-.17,.938,colour92));
+                    c=mix(summer*.67,(v+.018)*ochre92*(.586+.62*autumn),amount);
+                }
+                // F1048-1106. The sheltered shore and atrium forecourt
+                // are olive-green with translucent darker inner branches.
+                bool lake92=origin.x> -256. && origin.x< -143. && origin.z> -99. && origin.z< -15.;
+                bool south92=origin.x> -199. && origin.x< -111. && origin.z>153. && origin.z<198.;
+                if(lake92||south92){
+                    float gold92=.084+.194*seed+.161*turn;
+                    vec3 olive92=mix(summer,vec3(.981,1.176,.436)*v,gold92);
+                    c=olive92*vec3(.861,.867,.839)*(.866+.133*shoot43);
+                }
+                // F816-1046: red maple-sized crowns just outside the
+                // water court, contrasted with sheltered green tree wells.
+                if(origin.x> -55.78 && origin.x< -53.68 && abs(origin.z-7.)<74.){
+                    float maroon=smoothstep(-.37,.28,sin(origin.z*.759));
+                    vec3 coral=mix(vec3(1.336,.303,.214),vec3(1.89,.821,.322),turn);
+                    c=mix(c,coral*(v+.076),.858+.08*maroon);
+                    if(abs(origin.z-43.66)<1.03)c=mix(c,v*vec3(1.37,.126,.163),.862);
+                }
+                if(origin.x> -24. && origin.x<31.8 && abs(origin.z-7.1)>22.5 &&
+                   origin.z> -52.661 && origin.z<66.2){
+                    vec3 olive=mix(summer,v*vec3(1.24,1.39,.451),.181+.246*turn);
+                    c=olive*(.758+.193*lift+.238*edge43);
+                }
+                if(origin.x>39.91 && origin.x<126.71 && origin.z> -7.2 && origin.z<25.56){
+                    float first=clamp(.54-.41*cos(origin.x*.624)+.127*sin(p.z),.105,1.);
+                    c=mix(summer*vec3(.789,.857,.66),c*vec3(1.04,.851,.762),first);
+                }
                 // Light passes through the narrow gold crowns along the west edge of the lawn.
                 if(family41==4. && origin.x>86. && origin.x<135. && origin.z>88. && origin.z<151.)
                     c=mix(c,vec3(2.08,1.117,.136)*(v+.032),.49+.32*edge43);
@@ -89,19 +127,141 @@ vec3 foliage28(vec3 pigment,vec3 p,vec3 origin,float leaf,float dist){
             }
             c*=mix(vec3(.49,.651,.767),vec3(1.163,1.097,.937),.41*lift+.59*sunFace);
             c+=vec3(.031,.032,.005)*sunFace*sunlit*(.55+seed)*(1.+rim28.w);
-            c+=vec3(.038,.026,.002)*sunlit*lift*edge43*shoot43;
+            c+=vec3(.032,.021,.002)*sunlit*lift*edge43*shoot43;
+            // Skylight in the shaded interior is weaker and cooler than
+            // transmission through a sunward edge. Use the same response
+            // on the card, twig and silhouette meshes.
+            float mantle92=.44*sideSun+.35*shoot43+.21*edge43;
+            c*=mix(vec3(.44,.51,.49),vec3(1.16,1.087,.876),mantle92);
+            if(era28.y==2.){
+                if((family41==4.||family41==5.)&&origin.z>145.&&origin.z<177.)
+                    c*=vec3(1.04,.69,.58);
+                if(family41==5.&&origin.x>205.&&origin.x<245.&&origin.z>96.&&origin.z<122.)
+                    c*=vec3(.736,.84,.86);
+                if(origin.x< -236.&&origin.z>6.&&origin.z<212.){
+                    vec2 sw=origin.xz-vec2(-276.045,128.975);
+                    float u=dot(sw,vec2(.9794,-.2018));
+                    float z=abs(dot(sw,vec2(.2018,.9794)));
+                    // North and east of the two red rows the crowns stay
+                    // mostly green. Keep the darker understorey distinct.
+                    bool outside=u< -29.8||u>13.8||z>36.;
+                    if(outside){
+                        // Keep the shaded evergreen mantle behind the
+                        // taller, narrow row of deciduous trees.
+                        float russet92=smoothstep(.159,.927,seed)*(.71+.29*shoot43);
+                        vec3 wax=summer*vec3(.742,.792,.532)*(.61+.51*shoot43+.177*sunFace);
+                        float hold=u>13.8&&u<18.&&z<19.?.827:.96;
+                        c=mix(c*vec3(.879,.543,.386),wax,hold-.269*russet92);
+                    }else if((u< -13.6&&z<24.)||(origin.z>153.&&origin.z<165.&&family41>3.5)){
+                        // The two red rows have shadowed trunks and small
+                        // warm sprays on the tips. Keep the stems pale.
+                        float tint92=.5+.5*cos(.648*origin.z-.721*origin.x);
+                        float tip92=.17*shoot43+.25*edge43+.156*seed+.42*sunFace;
+                        vec3 red=mix(vec3(.733,.077,.041),vec3(2.214,.194,.066),tint92);
+                        red*=v*(.271+shoot43*.407+.648*sunFace);
+                        c=mix(summer*vec3(.317,.377,.213),red,
+                              clamp(.228+.84*tip92,.14,.967));
+                    }
+                }
+                // F004/035/058. Only the exposed road-facing crowns turn
+                // red and yellow. Keep the green backdrop and low hedge.
+                bool warmBend=(origin.x>65. && origin.x<67. && origin.z>176. && origin.z<177.) ||
+                    (origin.x>69. && origin.x<82. && origin.z>165. && origin.z<172.) ||
+                    (origin.x>84. && origin.x<111. && origin.z>162.46 && origin.z<168.2);
+                if(warmBend && family41>.5){
+                    float copper=.5+.5*sin(.831*origin.x-.28*origin.z+1.218);
+                    copper*=1.-smoothstep(87.,94.,origin.x);
+                    float tips=.274*shoot43+.318*edge43+.408*sideSun;
+                    vec3 autumn=mix(vec3(1.854,.167,.041),vec3(2.32,1.126,.164),.81*copper+.15*tips);
+                    vec3 foliage=autumn*(v+.063)*(.424+1.259*tips)*(.593+.527*lift);
+                    c=mix(summer*.556,foliage,.767+.216*sunFace);
+                }
+                // F004..125. A deeper overlapping evergreen mantle
+                // flanks the landing. Light catches the higher eastern
+                // tips, with a few bright deciduous crowns to the west.
+                bool waterEdge=origin.z>257.&&origin.x>65.&&origin.x<273.;
+                bool belt=origin.z>213.||(origin.x< -301.&&origin.z>79.);
+                if(belt && family41>.5){
+                    float side92=smoothstep(-1.16,3.41,dot(p.xz,sun28.xz)+.57*p.y-3.21);
+                    float tips92=.68*side92+.18*shoot43+.14*edge43;
+                    float lime=smoothstep(.403,.888,tips92)*sunlit;
+                    float slope=smoothstep(-2.091,2.81,dot(p.xz,sun28.xz)-.271*p.y+2.05);
+                    float outer=smoothstep(2.64,8.716,p.y);
+                    float shelter=mix(.347,.832,.345*seed+.655*slope)*(.535+.465*outer);
+                    vec3 dark=summer*vec3(.175,.221,.157)*(.513+.713*shoot43+.173*lift);
+                    vec3 top=(v+.023)*mix(vec3(.444,.713,.219),vec3(.801,.934,.176),seed);
+                    top*=.538+.786*shoot43+.31*sunFace;
+                    if(waterEdge&&origin.x>131.86&&origin.x<146.5)
+                        top*=mix(vec3(1.),vec3(2.04,1.08,.493),.764+.236*shoot43);
+                    float amber=mix(.116,.876,step(.618,seed))*float(family41==4.||family41==5.);
+                    if(!waterEdge)top=mix(top,vec3(1.441,.395,.079)*(v+.011),amber);
+                    // Low-angle sun catches the high outer shoots. The
+                    // trunks and the lower riverbank stay in deep shade.
+                    if(waterEdge){
+                        float landing=smoothstep(81.,111.,origin.x)*(1.-smoothstep(140.,147.,origin.x));
+                        float exposure=landing*lime*outer;
+                        top*=mix(vec3(.849,.846,.815),vec3(1.478,1.183,.728),exposure);
+                        if(origin.x>133.&&origin.x<142.)top*=vec3(1.591,1.13,.623);
+                        lime*=.467+.533*slope;
+                        shelter+=.355*exposure;
+                    }
+                    c=mix(dark,top,lime)*(.62+.285*shoot43+.184*seed)*shelter;
+                    c*=.871+.302*speck44+.194*shoot43;
+                    if(origin.x< -301.&&origin.z>87.&&origin.z<163.)
+                        c*=vec3(.776,.918,.747);
+                    if(origin.x>185.&&origin.z>257.)c*=vec3(.701,.806,.713);
+                    if(!waterEdge&&origin.z>222.){
+                        c*=vec3(.72,.687,.495);
+                        c+=vec3(.084,.033,.007)*amber*lime*shoot43;
+                    }
+                }
+            }
+            // The ground cover is below a metre. A 4.87 m crown
+            // gradient makes every leaf an unlit root, especially
+            // by the canal. Keep moss, young shoots and winter stems.
+            if(family41<.5){
+                float bud=smoothstep(.009,.497,p.y);
+                vec3 herb=mix(pigment,vec3(.568,1.041,.573)*v,.19);
+                herb*=mix(vec3(.412,.56,.537),vec3(1.23,1.095,.928),bud);
+                if(era28.y==2.)herb*=vec3(1.139,.928,.74);
+                if(era28.y==3.)herb=mix(herb,v*vec3(1.04,.944,.61),.55);
+                herb*=.754+.302*shoot43+.227*seed+.18*sideSun;
+                if(origin.x>212.8&&origin.x<232.92&&origin.z>145.23&&origin.z<147.71)
+                    herb*=vec3(.418,.361,.294);
+                // F035/353/1431: russet clumps interrupt the low,
+                // green edge of the diagonal walk. Keep the spring shoots.
+                bool groveBed=(origin.x>108.4 && origin.x<119. && origin.z>142.8 && origin.z<145.52) ||
+                    (origin.x>125.7 && origin.x<128.51 &&
+                     ((origin.z>127.7 && origin.z<137.96) || (origin.z>102.15 && origin.z<111.95)));
+                if(groveBed && era28.y==2.){
+                    vec3 dry=mix(vec3(.719,.061,.019),vec3(1.856,.583,.118),.47*seed+.53*shoot43);
+                    herb=mix(herb,dry*(v+.042)*(.592+.643*bud)*(.91+.307*speck44),smoothstep(.099,.472,p.y));
+                }
+                c=mix(c,herb,.918);
+            }
         }else if(family41==8. && c.r>c.g && c.b>c.g*.77){
             c=mix(c,vec3(.981,.751,.715),.23*lift);
             c*=.78+.236*sunFace;
         }else{
             c*=mix(vec3(.435,.507,.61),vec3(.95,.895,.781),.48*lift+.36*sideSun+.16*smoothstep(.0,.81,p.y));
+            // In the open stand most of what remains above the white
+            // collars in October is warm bark and scattered russet tips.
+            if(family41==4. && origin.x>87. && origin.x<130. && origin.z>93. && origin.z<146.){
+                float warmth=(.4+.6*sideSun)*(.43+.57*lift)*sunlit;
+                c*=vec3(1.11,1.035,.912);
+                c+=vec3(.189,.093,.04)*warmth;
+            }
         }
     }else{
         c*=mix(vec3(.704,.771,.878),vec3(1.027,.997,.944),smoothstep(.0,1.41,p.y));
     }
     float humidity=cloud28.w;
     float d=max(0.,dist-3.);
-    float fog=1.-exp(-d*(.00071+.0037*humidity+.020*humidity*humidity));
+    // A distance-only white lift washes the mass of the copse out
+    // before the individual branches resolve. Keep the actual haze
+    // profile for wet weather and the far horizon.
+    float dry=leaf>.5?mix(.000078,.00029,smoothstep(290.,663.,d)):.00037;
+    float fog=1.-exp(-d*(dry+.0037*humidity+.020*humidity*humidity));
     vec3 sky=mix(rim28.rgb,vec3(.83,.882,.896),.51*humidity*(1.-cap28.w));
     c*=1.-cloud28.x*.26;
     return mix(c,sky*sky,fog);

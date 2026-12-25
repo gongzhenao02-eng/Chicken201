@@ -103,3 +103,26 @@ def vehicle(s,x,z,paint,front,short):
     slab('2a3842',0,.606,-2.179,.483,.156,.029)
     if not short:
         for q in (-1,1):axis('858f90',(q*.588,h+.091,-1.468),(q*.588,h+.091,.209),.027)
+
+
+def west(S,put,flat):
+    """Reuse the campus cars as instanced props, without number plates."""
+    from math import atan2,pi,sqrt
+    from exterior87.flight import parking_positions, roadside, WEST_SLOPE
+    for i,(paint,short) in enumerate((('cfd3d3',False),('344454',True),('a42c35',True))):
+        key='fw92Estate'+str(i)
+        positions=[]
+        for u,d,shade,sign in parking_positions():
+            if i!=shade:continue
+            x=-270.708+(u-6*d)/sqrt(37)
+            z=-6.25+(6*u+d)/sqrt(37)
+            yaw=-atan2(6,1)+(pi if sign<0 else 0)
+            positions.append([round(x,4),0.,round(z,4),1.,round(yaw,5)])
+        for x,z,shade,sign in roadside():
+            if i!=shade:continue
+            yaw=atan2(WEST_SLOPE,1)+(pi if sign<0 else 0)
+            positions.append([round(x,4),0.,round(z,4),1.,round(yaw,5)])
+        model=S()
+        vehicle(model,0,0,paint,1,short)
+        put(key,model,0,0,28)
+        flat[key][:]=positions

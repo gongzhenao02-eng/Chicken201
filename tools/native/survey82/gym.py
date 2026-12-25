@@ -66,9 +66,9 @@ def _east(m):
         a(0,y+1.044,.011,.031,2.08,.039,'27292b')
 
 def _plaza(m):
-    from plaza69 import FRAME,LIP
+    from plaza69 import FRAME,LIP,ANGLE
     x,z=FRAME
-    a=m('O17 3665','水庭西侧黑框装置 · 柱脚方板与嵌入地台的锚帽',x,.264,z+1.523,E,1.774,
+    a=m('O17 3665','水庭西侧黑框装置 · 柱脚方板与嵌入地台的锚帽',x+1.523*sin(ANGLE),.264,z+1.523*cos(ANGLE),(cos(ANGLE),-sin(ANGLE)),1.774,
         '图像只作庭院方位参考，底座采用既有雕塑尺寸，固定件推定',side=-.53,rise=.41)
     for u in (0,3.046):
         a(u,.226,0,.466,.046,.645,'383836')

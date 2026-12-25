@@ -287,7 +287,7 @@ def garden(seed,low=False):
         x=-.93+.31*i
         z=sin(4.9*i)*.21
         h=.217+.068*cos(i*2.81)
-        s.bough((x,h,z),.544,.31,'1c3933','35674c','779752',i*.7,low)
+        s.bough((x,h,z),.467,.267,'1c3933','35674c','779752',i*.7,low)
         if low:
             # A silhouette of little sprays instead of a floating point
             # of flower colour as the distant model switches on.
@@ -304,7 +304,7 @@ def garden(seed,low=False):
             u=j*2.399+seed+i
             r=rnd.uniform(.21,.43)
             s.leaf(rnd.choice(['315f42','628746','466e44','83a35b','3d7958']),
-                   (x+.236*cos(u),h,z+.263*sin(u)),u,r,rnd.uniform(.157,.422),.076,.046*sin(u*4))
+                   (x+.319*cos(u),h+.096*sin(4.73*u),z+.336*sin(u)),u,r*.773,rnd.uniform(.151,.409),.063,.046*sin(u*4))
         for j in range(3):
             u=i*2.4+2.09*j
             a=x+.275*cos(u)

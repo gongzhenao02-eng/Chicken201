@@ -153,7 +153,7 @@ def aisles(mask,u,v,e,b,k):
     access(mask[z0:z1,x0:x1],(x-u)/k+e,(z-v)/k+b)
 
 
-def adjust_shore(pack,rules):
+def adjust_shore(pack,rules,flight=False):
     """Move the existing dome intact. The mound and steps share its datum."""
     path=pack/'shore.bin'
     blob=gzip.decompress(path.read_bytes())
@@ -165,6 +165,11 @@ def adjust_shore(pack,rules):
     rest=bytearray(blob[n+20:])
     import waterfront45
     waterfront45.trim(doc,rest)
+    if flight:
+        from exterior87.envelope import reading_trim
+        reading_trim(doc,rest)
+        from exterior87.entry_arcade import shore
+        rules['shore']['triangles']-=shore(doc,rest)
     # The 15A door has two feet, and hall69 now owns the gallery trim
     # at 3690 and 3701. Remove the retired primitives from the export,
     # including their mesh records so the shipping triangle count agrees.

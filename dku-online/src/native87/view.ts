@@ -1,3 +1,4 @@
+import {sunlight92,aperture92} from './daylight.mjs';
 import {campusLibrary} from './regions86.mjs';
 import {campusOcclusion} from './occlusion86.mjs';
 import {surveyTrimmer} from './trim85.mjs';
@@ -18,20 +19,26 @@ import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/meshopt_decoder.module.js';
 import {shoreline} from './shore.mjs';
-import {install,survey} from './landmarks.mjs';
+import {install,survey,primeLandmarks} from './landmarks.mjs';
 import type {Motion} from './motion.mjs';
 import type {Journal} from './save.mjs';
 export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[],stage:(step:number)=>void=()=>{}){
-  const safe=new URLSearchParams(location.search).get('safe')==='1';
-  // Windows drivers can block navigation for minutes while releasing even
-  // an asynchronously linking program. Leave that pass to High on Windows.
-  const windows=/Windows/i.test(navigator.userAgent);
-  const wantsDetail=()=>s.prefs.quality==='high'||(!windows&&s.prefs.quality==='dynamic');
-  const r=new T.WebGLRenderer({canvas,antialias:false,alpha:false});
+  const params=new URLSearchParams(location.search);
+  const safe=params.get('safe')==='1';
+  // All desktop quality levels use the calibrated finish. The previous
+  // diagnostic shader is only for explicit comparisons. Even async links
+  // of that shader can block navigation for minutes on D3D11 drivers.
+  const wantsDetail=()=>params.get('detail')==='full'&&!['mobile','low'].includes(s.prefs.quality);
+  // Thin slats, handrails and mullions need edge samples even with the
+  // entry shader. Keep the low-cost framebuffer on mobile / safe launches.
+  const edgeSampling=!safe&&!['mobile','low'].includes(s.prefs.quality);
+  const r=new T.WebGLRenderer({canvas,antialias:edgeSampling,alpha:false});
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
   const world=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
   const outdoor=elements(T);
+  const sunlight=sunlight92(s.data,outdoor.fields,()=>safe||s.prefs.quality==='mobile'||s.prefs.quality==='low');
+  const aperture=aperture92(world,outdoor.fields);
   const air={...outdoor.fields,zenith:{value:new T.Vector3()},horizon:{value:new T.Vector3()},sunAxis:{value:new T.Vector3()}};
   const dome=new T.Mesh(new T.SphereGeometry(336,24,12),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:air,
@@ -80,9 +87,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     return lib;
   });
   prepared.catch(()=>{}); // rethrown by court, including early request failures
-  // Submit the two shared entry programs while geometry is in flight.
+  // Submit the shared entry programs while geometry is in flight.
   // On synchronous drivers use the single ordinary compilation pass.
   const releasePrime=!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome):null;
+  const releaseMarks=releasePrime?primeLandmarks(r,chase,world):null;
   await MeshoptDecoder.ready;
   MeshoptDecoder.useWorkers(2);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -117,16 +125,25 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   world.add(model);
   const climate=environment(T,model,s,j);let scale=0;
   const cover84={value:null};
-  const ringGeometry=installLoop(world,loader,s.data,outdoor.fields,cover84);
+  const lakeLayer=3,plazaLayer=4,fountainLayer=5,readingLayer=6,visitorLayer=7,canalLayer=8,galleryLayer=9;
+  // The reeds and stone returns use Lambert materials. Their lights must
+  // also be visible to the secondary camera, even below the waterline.
+  for(const light of [ambient,key,fill]){
+    light.layers.enable(lakeLayer);light.layers.enable(readingLayer);light.layers.enable(visitorLayer);light.layers.enable(canalLayer);light.layers.enable(galleryLayer);light.layers.enable(plazaLayer);light.layers.enable(fountainLayer);
+  }
+  const ringGeometry=installLoop(world,loader,s.data,outdoor.fields,cover84,lakeLayer,readingLayer,plazaLayer,visitorLayer,canalLayer,galleryLayer);
   const surveyPack=survey(loader).catch(e=>{console.warn('Retaining original landmarks',e);return null;});
   const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
-  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared),surfaces(world,asset,s.data,r,outdoor.fields,()=>s.prefs.quality==='mobile')]);
+  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared),surfaces(world,asset,s.data,r,outdoor.fields,()=>s.prefs.quality==='mobile'||s.prefs.quality==='low')]);
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
   cover84.value=finishes.relief57.value;
+  // The perimeter and the main terrain share one reflection target. Null
+  // the source on both during a reflection, including the first wet frame.
+  Object.assign(outdoor.fields,finishes.reflection);
   const drawLoop=await ringGeometry;
   let sites=null;
   try{sites=install(await surveyPack,world,model,s,j,shore,flowers,finishes,outdoor.fields,r);}
@@ -207,14 +224,99 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     poolBounds.copy(sheet47.boundingBox).applyMatrix4(sheet47.matrixWorld).expandByScalar(.1);
     return frustum.intersectsBox(poolBounds);
   }
+  // Only one mirror pass is allowed. Reuse the courtyard target and its
+  // temporal projection for the branching pavilion and the library view.
+  const fp=s.data.sportsPool;
+  const fountainBounds=new T.Box3(new T.Vector3(fp.x-fp.rx,.174,fp.z-fp.rz),
+      new T.Vector3(fp.x+fp.rx,.224,fp.z+fp.rz));
+  const lakeBounds=[
+    new T.Box3(new T.Vector3(-236,-.04,-22.7),new T.Vector3(-151,.08,85)),
+    new T.Box3(new T.Vector3(-275,-.04,-86),new T.Vector3(-131,.08,-22.7)),
+    new T.Box3(new T.Vector3(-190,-.04,91.8),new T.Vector3(-72,.08,111.5))
+  ];
+  const [poolX,poolZ,poolEnd,poolBack]=s.data.flightSurvey?.basin||[142.5,-10.24,172.24,-2.79];
+  const plazaBounds=new T.Box3(new T.Vector3(poolX,.04,poolZ),new T.Vector3(s.data.flightSurvey?.eastBasin?.[2]??poolEnd,.062,poolBack));
+  const soffitBounds=new T.Box3(new T.Vector3(121.59,8.92,28.34),new T.Vector3(126.45,8.94,76.795));
+  const galleryBounds=new T.Box3(new T.Vector3(57.28,8.94,28.323),new T.Vector3(126.46,18.68,28.357));
+  const visitorBounds=new T.Box3(new T.Vector3(211.39,.526,135.83),new T.Vector3(240.17,6.953,136.226));
+  // F004–125. The south watercourse follows the public road and bends
+  // at its eastern end. Test short reaches, not the whole bounding box.
+  const banks=[[-325,261.74,269.34],[-185,252.3,261.31],[0,238.32,250.69],
+    [94,233.51,245.86],[163,229.97,242.31],[245,225.78,238.10],[318,222.04,234.34],
+    [362,220.31,232.08],[402,219.7,227.47],[437,215.67,223.43],[475,200.79,208.56],[519,183.57,191.33]];
+  const canalBounds=banks.slice(1).map(([x,z],i)=>new T.Box3(
+    new T.Vector3(banks[i][0],.019,z-.2),new T.Vector3(x,.025,banks[i][2]+.2)));
+  const water=finishes.reflection;
+  const unsetMirror=()=>{
+    water.waterMode92.value.x=0;
+    water.waterImage92.value=null;
+  };
+  const waterPlane=new T.Plane(),clipNormal=new T.Vector4(),opposite=new T.Vector4();
+  function clipWater(level,side,wall=false){
+    // Oblique near clip in mirror-camera space. Some merged concrete
+    // batches contain both the site foundation at -3.606 m and real
+    // parapets. Reject the underside geometrically, not by material.
+    mirror47.updateMatrixWorld(true);
+    // The ceiling reflects the space below its plane. Water reflects
+    // the space above. Both reuse the same camera and texture target.
+    if(wall)waterPlane.normal.set(0,0,side);
+    else waterPlane.normal.set(0,side,0);
+    waterPlane.constant=-side*level-.012;
+    waterPlane.applyMatrix4(mirror47.matrixWorldInverse);
+    const n=waterPlane.normal;
+    clipNormal.set(n.x,n.y,n.z,waterPlane.constant);
+    opposite.set(Math.sign(n.x)||1,Math.sign(n.y)||1,1,1).applyMatrix4(mirror47.projectionMatrixInverse);
+    const d=clipNormal.dot(opposite);
+    if(d<.0001)return;
+    clipNormal.multiplyScalar(2/d);
+    const a=mirror47.projectionMatrix.elements;
+    a[2]=clipNormal.x;a[6]=clipNormal.y;a[10]=clipNormal.z+1;a[14]=clipNormal.w;
+    mirror47.projectionMatrixInverse.copy(mirror47.projectionMatrix).invert();
+  }
+  let lastLayer=0;
+  function waterLayer(cam){
+    if(safe||!model.visible||!cam.isPerspectiveCamera||s.ab?.active())return 0;
+    const eye=cam.position;
+    if(eye.y<.09||eye.y>53)return 0;
+    const secondary=mirrorReady&&!['mobile','low'].includes(s.prefs.quality);
+    // F599–622. The south glass reflects the actual stone cheek, trees
+    // and arches. Only one reflector can be active in a frame.
+    if(secondary&&eye.z>136.356&&eye.y<12.5&&visitorBounds.distanceToPoint(eye)<27.&&
+       frustum.intersectsBox(visitorBounds))return visitorLayer;
+    if(secondary&&eye.x>121.15&&eye.y<8.86&&soffitBounds.distanceToPoint(eye)<24.&&
+       frustum.intersectsBox(soffitBounds))return readingLayer;
+    if(secondary&&eye.y>.239&&fountainBounds.distanceToPoint(eye)<39.&&frustum.intersectsBox(fountainBounds))
+      return fountainLayer;
+    if(secondary&&plazaBounds.distanceToPoint(eye)<60&&frustum.intersectsBox(plazaBounds))
+      return plazaLayer;
+    // F778–796. The glazing faces north, across the sculpture lawn.
+    // At ground level the eye usually sees only the canopy and the sky.
+    if(secondary&&eye.z<27.92&&eye.z> -1.3&&eye.y>6.18&&eye.y<24&&
+       galleryBounds.distanceToPoint(eye)<36&&frustum.intersectsBox(galleryBounds))
+      return galleryLayer;
+    // The IB canal lies to the south of the AB mirror. At the south
+    // corner both can fit in the frustum. Give the nearer body priority.
+    const quad=nearCourt47(cam)&&sheet47.visible&&poolInView();
+    if(secondary&&eye.x< -49&&lakeBounds.some((b,i)=>
+       b.distanceToPoint(eye)<(i===2?36:48)&&frustum.intersectsBox(b)&&
+       (!quad||b.distanceToPoint(eye)<poolBounds.distanceToPoint(eye))))return lakeLayer;
+    if(quad)return layer47;
+    if(secondary&&eye.z>172&&eye.y<24&&canalBounds.some(b=>
+      b.distanceToPoint(eye)<29&&frustum.intersectsBox(b)))return canalLayer;
+    return 0;
+  }
   function reflect47(cam,daylight,clock){
     const eye=cam.position;
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
-    const live=fields47.live47.value=!!(nearCourt47(cam)&&sheet47.visible&&poolInView());
+    const layer=waterLayer(cam);
+    if(lastLayer!==layer){then47=-1;lastLayer=layer;}
+    fields47.live47.value=layer===layer47;
+    if(layer===0||layer===layer47)unsetMirror();
+    else water.waterMode92.value.y=clock;
     fields47.reproject47.value=false;
-    if(!live){then47=-1;return;}
+    if(!layer){then47=-1;return;}
     r.getDrawingBufferSize(buffer47);
     const cap=s.prefs.quality==='high'?1120:s.prefs.quality==='mobile'?384:s.prefs.quality==='low'?480:768;
     const ratio=Math.min(1,cap/Math.max(1,buffer47.x));
@@ -236,14 +338,32 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.sourceVP47.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     offscreen47.setSize(Math.max(2,buffer47.x),Math.max(2,buffer47.y));
     mirror47.position.copy(eye);
-    mirror47.position.y=2*profile47.level-eye.y;
-    forward47.y*=-1;
+    const wall=layer===visitorLayer||layer===galleryLayer;
+    const level=layer===galleryLayer?28.34:wall?136.212:layer===layer47?profile47.level:layer===plazaLayer?.053:layer===fountainLayer?.19:layer===readingLayer?8.93:layer===canalLayer?.022:0;
+    if(wall)mirror47.position.z=2*level-eye.z;
+    else mirror47.position.y=2*level-eye.y;
+    mirror47.layers.set(layer);
+    // Reflect the lens basis too, including a rolled photographic camera.
+    mirror47.up.set(0,1,0).applyQuaternion(cam.quaternion);
+    mirror47.up.x*=-1;
+    if(wall){mirror47.up.y*=-1;forward47.z*=-1;}
+    else{mirror47.up.z*=-1;forward47.y*=-1;}
     mirror47.lookAt(forward47.add(mirror47.position));
     mirror47.fov=cam.fov;mirror47.aspect=cam.aspect;mirror47.near=.055;mirror47.far=460;
     mirror47.updateProjectionMatrix();
+    if(layer!==layer47)clipWater(level,layer===readingLayer||layer===galleryLayer?-1:1,wall);
+    if(layer!==layer47)flowers.reflectTrees(layer,mirror47);
     const previous=r.getRenderTarget();
+    unsetMirror();
+    // Move the sky with the reflected eye so its horizon stays attached.
+    dome.position.copy(mirror47.position);
     try{r.setRenderTarget(offscreen47);r.render(world,mirror47);}
-    finally{r.setRenderTarget(previous);}
+    finally{dome.position.copy(eye);r.setRenderTarget(previous);}
+    if(layer!==layer47){
+      water.waterMode92.value.set(layer,clock);
+      water.waterVP92.value.copy(fields47.sourceVP47.value);
+      water.waterImage92.value=offscreen47.texture;
+    }
   }
   const cull=architecture(model,s.data.detailBands);
   const adjustDistricts=await districts(loader,asset,s.data,finishes.block()).catch(e=>{
@@ -254,6 +374,37 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const regions=flowers.stream;
   const drawBlocks=campusBatches(model);
   const occlude=campusOcclusion(model,flowers.courtBatches);
+  // Register reflection layers after batching. Keep the ground, people,
+  // optional interiors and all sampler-bearing water sheets out of the pass.
+  for(const layer of [lakeLayer,plazaLayer,fountainLayer,readingLayer,visitorLayer,canalLayer,galleryLayer])dome.layers.enable(layer);
+  model.traverse(v=>{
+    if(!v.isMesh||!v.layers.isEnabled(0))return;
+    const group=v.userData['Campus group']||v.parent?.userData['Campus group']||'';
+    const k=v.material.uniforms?.profile26?.value.x;
+    // F733. The reflected base of the library and the trees across
+    // the east walk are separated by fine louvres at two different depths.
+    if(k!==21&&(k===1||/^11 |^10 |^14 /.test(group)||!group))v.layers.enable(readingLayer);
+    if(k!==21&&(k===1||/^07 |^08 |^10 /.test(group)||!group))v.layers.enable(visitorLayer);
+    if(k!==21&&(k===1||/^(01 |03 |08 |09 |10 |13 |14 )/.test(group)||!group))v.layers.enable(galleryLayer);
+    if(k!==21&&/^(10 |11 |14 |09 )/.test(group))v.layers.enable(canalLayer);
+    if(k===21||(!group&&(!k||k<4)))return;
+    if(/^(07|12 |13 )/.test(group)||!group)v.layers.enable(fountainLayer);
+    if(group==='Water Pavilion'||/^(01 |02 |03 |04 |05 |06 |07)/.test(group)||!group)v.layers.enable(lakeLayer);
+    if(/^(01 |03 |08 |09 |10 |11 |13 |14 )/.test(group)||!group)v.layers.enable(plazaLayer);
+  });
+  world.getObjectByName('Waterfront')?.traverse(v=>{
+    if(v.isMesh&&/^(Pergola|Arrival)$/.test(v.name))v.layers.enable(visitorLayer);
+    if(v.isMesh&&/^(Canopy|Zinc|Seams|PavilionGlass|NorthCourt|SouthCourt)$/.test(v.name))v.layers.enable(lakeLayer);
+  });
+  for(const [name,b] of Object.entries(flowers.courtBatches) as [string,T.InstancedMesh][]){
+    if(/^(fw47Community|fw67WestShade|fw67NorthWing|fw62East|fw55East|v38Ground|v38Clipped|v38Hedge)/.test(name))b.layers.enable(galleryLayer);
+    if(/^(fw69CourtFrame|fw69CourtVerge|fw69CourtLimes|fw79Hall|fw82020)/.test(name))b.layers.enable(fountainLayer);
+    if(/^(fw49LibraryBay|fw49NorthGlass|fw67NorthWing|fw64Span|fw69Pavilion|fw69DockWall|fw69Shoal|fw69Toe|fw53Lake|fw42Lakeshore|rushes|v40Wetland|fw47Lobby|fw47IB|fw47South|fw66IB)/.test(name))b.layers.enable(lakeLayer);
+    if(/^(fw47Library|fw47Community|fw68Reading|fw62East|fw55East|fw67Stacks|fw63Library|fw67ReadingLights|fw69PoolEdge|fw81063)/.test(name))b.layers.enable(plazaLayer);
+    if(/^(fw47Library|fw68Reading|fw67Stacks|fw63Library|fw67ReadingLights|v38Ground|v38Clipped)/.test(name))b.layers.enable(readingLayer);
+    if(/^(fw44Arrival|fw44Shrubs|bed[0-2]|v38Ground|v38Clipped|v38Hedge)/.test(name))b.layers.enable(visitorLayer);
+    if(/^(fw44Arrival|fw44Shrubs|bed[0-2]|v38Hedge)/.test(name))b.layers.enable(canalLayer);
+  }
   let streaming=false,pumpPending=false;
   const message=document.createElement('div');
   message.id='regionalProgress';message.hidden=true;message.setAttribute('role','status');
@@ -316,8 +467,51 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // visitor can also choose AB while the normal home screen is still loading.
   const initialAB=s.ab;
   const parallel=initialAB&&r.extensions.has('KHR_parallel_shader_compile');
+  // A render target uses a different output space from the canvas.
+  // Submit its variants alongside the main scene. Using a temporary
+  // material prevents a pending link from becoming the current program
+  // of an object already visible on a direct room entry.
+  const mirrorProxies=new T.Group();
+  let mirrorReady=!releasePrime||!edgeSampling;
+  function prepareMirror(){
+    const stone=world.getObjectByName('CampusLoop84')?.getObjectByProperty('isMesh',true);
+    const road=stone?.parent?.children.find(o=>o.isMesh&&!o.material.transparent&&!o.material.map);
+    if(road){
+      const material=road.material.clone();
+      material.onBeforeCompile=road.material.onBeforeCompile;
+      mirrorProxies.add(new T.Mesh(road.geometry,material));
+    }
+    for(const name of ['horizon0','ridge0','ridgebare3','farbare3']){
+      const tree=flowers.courtBatches[name];
+      if(!tree?.geometry.attributes.position||!tree.material.isShaderMaterial)continue;
+      const {defines,side,vertexColors,toneMapped,vertexShader,fragmentShader}=tree.material;
+      const material=new T.ShaderMaterial({defines,side,vertexColors,toneMapped,vertexShader,fragmentShader});
+      mirrorProxies.add(new T.InstancedMesh(tree.geometry,material,1));
+    }
+    const previous=r.getRenderTarget();
+    mirror47.layers.set(canalLayer);
+    try{
+      r.setRenderTarget(offscreen47);
+      r.compileAsync(mirrorProxies,mirror47,world).catch(e=>console.warn('Deferred reflection',e))
+        .finally(()=>{mirrorReady=true;});
+    }finally{
+      r.setRenderTarget(previous);
+      mirror47.layers.set(layer47);
+    }
+  }
+  // Even a low-power AB entry can use the tiny sky target. Start the
+  // second sky while outdoor programs are still compiling.
+  const previousTarget=r.getRenderTarget();
+  let skyReady;
+  try{
+    r.setRenderTarget(offscreen47);
+    skyReady=r.compileAsync(dome,mirror47,world);
+  }finally{r.setRenderTarget(previousTarget);}
+  skyReady.catch(()=>{});
+  if(!mirrorReady)prepareMirror();
   stage(2);
   let detailTimer=0,requestedDetail=false,detailIdle=0,lastTurn=0;
+  let initialTimer=0,requestedExterior=false;
   let warmTimer=0,queuedCampus=!!parallel&&initialAB.active();
   if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
   else{
@@ -329,13 +523,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       finally{initialAB.beginVisit=null;}
     }
   }
-  releasePrime?.();
-  const previousTarget=r.getRenderTarget();
-  let skyReady;
-  try{
-    r.setRenderTarget(offscreen47);
-    skyReady=r.compileAsync(dome,mirror47,world);
-  }finally{r.setRenderTarget(previousTarget);}
+  releasePrime?.();releaseMarks?.();
   await skyReady;
   // On Direct3D the first use can still block after a successful link.
   // Draw only the sky into the initial 16 x 10 target, never onto the canvas.
@@ -401,6 +589,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(safe)weather.scale=.68;
     if(quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
+      if(pumpPending&&quality!==s.prefs.quality)sunlight.start();
       scale=weather.scale;quality=s.prefs.quality;
       const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):renderRatio(w,h,dpr,scale,s.prefs.quality);
       // A promotion at the pixel cap must not reallocate the same framebuffer.
@@ -464,6 +653,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         ortho.far=2400;
       }
       chase.aspect=w/h;chase.fov=sight.fov;
+      // Retain centimetre seams on the distant pavement. This tightens
+      // depth precision only for scenic lenses above the highest roofs.
+      const altitude=aim.y+reach*Math.sin(angle);
+      chase.near=.09+T.MathUtils.clamp((altitude-32.)*.023,0,1.35);
+      // F060–125. A high oblique eye can see the full depth of the
+      // eastern skyline. Do not cut a vertical wedge out of its far end.
+      chase.far=1500+480*T.MathUtils.smoothstep(altitude,48,95);
       if(!sight.overview)half=reach*Math.tan(chase.fov*Math.PI/360);
     }else if(third){
       if(inside){
@@ -491,7 +687,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
         // Sweep the boom across the same stand grid as the player. Contract
         // immediately, then ease out after a corner to avoid camera pumping.
-        chase.near=.09;
+        chase.near=.09;chase.far=1500;
         const boom=orbit.boom(s,wanted,angle);
         const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
         distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
@@ -529,7 +725,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }else{
       if(model.visible)cull(aim.x,aim.y,aim.z,half*w/h,half,Math.sin(angle),Math.cos(angle),sin,cos,third?frustum:null,cam.position,
         sight||s.prefs?.quality==='high'?1.63:s.prefs?.quality==='mobile'?.86:s.prefs?.quality==='low'?.76:1);
-      adjustDistricts(cam.position,third&&model.visible?(sight||s.prefs?.quality==='high'?217:s.prefs?.quality==='mobile'?105:s.prefs?.quality==='low'?86:134):0,frustum);
+      // The airborne views approach several roofs from the outside
+      // of the site. Keep their articulated edges and rooftop plant.
+      const airborne=sight&&cam.position.y>33&&!safe&&!['mobile','low'].includes(s.prefs.quality);
+      const limit=airborne?424:sight||s.prefs.quality==='high'?217:s.prefs.quality==='mobile'?105:s.prefs.quality==='low'?86:134;
+      adjustDistricts(cam.position,third&&model.visible?limit:0,frustum);
       if(model.visible)drawBlocks(frustum);
       flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam));
       if(!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause)){
@@ -574,6 +774,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     dome.visible=third&&model.visible;
     if(dome.visible)dome.position.copy(cam.position);
     outdoor.update(daylight,cam,cast,t,moving);
+    sunlight.update(daylight);
+    aperture(cam,model.visible&&!inAB&&!portraitSession&&!s.closeup);
     reflect47(cam,daylight,time);
     if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
     if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
@@ -581,12 +783,25 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(!pumpPending){
       pumpPending=true;
       // First display has priority over prefetch and offline assembly.
-      setTimeout(()=>{if(!disposed)regions.start();},240);
+      setTimeout(()=>{if(!disposed){regions.start();sunlight.start();}},240);
     }
     // The boot menu may be covering the campus while an AB visit is being
     // prepared. Do not start the expensive outdoor program for that visit.
     if(Math.abs(orbit.yaw-orbit.goal)>.04||Math.abs(orbit.pitch-orbit.tilt)>.035)lastTurn=performance.now();
-    if(!requestedDetail&&!inAB&&model.visible&&!pause&&!safe&&wantsDetail()){
+    // Show the interactive first frame before moving heavier wall, water
+    // and terrain shading onto the asynchronous compiler. A direct visit
+    // to the academic building never needs the exterior program indoors.
+    if(!requestedExterior&&!safe&&!inAB&&model.visible&&!pause&&s.prefs.quality!=='mobile'&&s.prefs.quality!=='low'){
+      requestedExterior=true;
+      initialTimer=setTimeout(()=>{
+        if(disposed)return;
+        if(s.ab?.active()||document.hidden){requestedExterior=false;return;}
+        finishes.enrich(chase).then(ok=>{
+          if(ok&&!disposed)frozen=false;
+        }).catch(err=>console.warn('Keeping first-frame outdoor materials',err));
+      },320);
+    }
+    if(!requestedDetail&&!inAB&&model.visible&&!pause&&!safe&&wantsDetail()&&finishes.enhanced){
       requestedDetail=true;
       const queuedAt=performance.now();
       function detailWhenSettled(){
@@ -654,9 +869,15 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }
   function dispose(){
     regions.dispose();clearTimeout(notice);message.remove();
-    disposed=true;clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
+    disposed=true;clearTimeout(initialTimer);clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
+    for(const o of mirrorProxies.children){
+      o.material.dispose();
+      if(o.isInstancedMesh)o.dispose();
+    }
+    mirrorProxies.clear();
+    flowers.disposeMasks92();
     offscreen47.dispose();sites?.dispose();indoor?.dispose();
-    cast.dispose();finishes.dispose();release();
+    sunlight.dispose();cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
       o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
       for(const mat of [o.material].flat().filter(Boolean)){

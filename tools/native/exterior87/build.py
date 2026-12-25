@@ -1,6 +1,7 @@
 """Bake re-runnable video-survey layers into the existing shared GLB and scene manifest."""
 import json,struct,hashlib,importlib,sys
 import numpy as np
+import aerial
 from pathlib import Path
 from mesh83 import groups
 from survey import root
@@ -80,31 +81,54 @@ def refresh(pack,asset,added,info,native=False):
  f=pack/'campus.json';s=json.loads(f.read_bytes())
  s['sourceAssets86' if native else 'assets']['loop83.bin']=asset
  table=s['iris']['campus']
+ added={name:[row.copy() for row in rows] for name,rows in added.items()}
  old=s.pop('exterior87',{})
  for name,rows in old.get('plantings',{}).items():
   assert table[name][-len(rows):]==rows
   del table[name][-len(rows):]
+ aerial.register(table)
+ # These two non-interactive frames sat in the middle of the bare
+ # forecourt. The adjacent place and story triggers remain unchanged.
+ boxes=s['scenes']['campus']['boxes']
+ for shade in ('173e4a','264947','bc9b65','536a63'):
+  boxes[shade][:]=[row for row in boxes[shade] if (row[0],row[2]) not in
+                  ((179.9847,144.992),(174.7223,149.2976))]
  for name,rows in added.items():
   if rows:table[name].extend(rows)
+ aerial.riverside(table)
+ # F325–383. Match heights to the camera ray through each crown,
+ # retaining shorter saplings, stations, bracing and trunk collars.
+ for name in ('canopy0','canopy3','fwLime','fwFineTree','fw50Wash','ginkgo'):
+  for row in table[name]:
+   x,_,z,k,_=row
+   if 209.<x<260. and 161.31<z<178.51:
+    if k>1.29:row[3]=round(1.024+.084*(x%3.4),4)
+    if abs(x-212.004)<.05:row[3]=round(k*1.098,4)
+    if abs(x-224.068)<.05:row[3]=round(k*1.216,4)
+    if abs(x-218.829)<.05:row[3]=round(k*1.511,4)
+   # The trees at the bend already carry their absolute heights.
+   # Only the smaller tree at the eastern tip needs the size correction.
+   if 112.<x<114. and 163.15<z<163.72:row[3]=round(k*1.264,4)
  from spatial import collision
- grid,cells=collision(added)
+ grid,cells,opened=collision(added)
+ aerial.recovery(s,cells)
  assert len(grid)==s['assets']['campus.stand']['bytes']
  check=hashlib.sha256(grid).hexdigest()
- s['exterior87']=dict(**info,plantings=added,closedCells=cells)
+ s['exterior87']=dict(**info,plantings=added,closedCells=cells,openedCells=opened)
  (pack/'campus.stand').write_bytes(grid)
  s['assets']['campus.stand']['sha256']=check
  s['scenes']['campus']['sha256']=check
- print('Blocked trunk cells',len(cells),check[:12])
+ print('Closed and opened stand cells',len(cells),len(opened),check[:12])
  f.write_text(json.dumps(s,separators=(',',':'),ensure_ascii=False))
 if __name__=='__main__':
- names=['grove87','terrace87','sports87','axis87','banks87']
+ names=['grove87','terrace87','sports87','axis87','banks87','aerial','fronts','west']
  j,buf=get_source();parts={};added={}
  for name in names:
   if '--partial' in sys.argv and (not (base/(name+'.py')).is_file() or 'def build(' not in (base/(name+'.py')).read_text()): continue
   n=sum(map(len,groups.values()));m=importlib.import_module(name);result=m.build()
   if name=='grove87':added=result
   parts[name]=sum(map(len,groups.values()))-n
- asset,total=bake(j,buf);info=dict(frames=3129,patchFaces=parts,triangles=total,tiles=len(groups),instances={n:len(a)for n,a in added.items()})
+ asset,total=bake(j,buf);info=dict(frames=3129,flightFrames=1450,patchFaces=parts,triangles=total,tiles=len(groups),instances={n:len(a)for n,a in added.items()})
  print(asset,info)
  (base/'metrics.json').write_text(json.dumps(info,indent=2))
  refresh(root,asset,added,info)

@@ -1,7 +1,19 @@
 // Keep the GLSL source of truth in surface.mjs. Only prune whole unused
-// functions from the two entry programs. Unknown layouts stay unmodified.
-export function entryShader(source,sports){
-  const program=source.replace(/#ifdef SPORTS_WINDOW([\s\S]*?)#else([\s\S]*?)#endif/,(_,glass,campus)=>sports?glass:campus)
+// functions from the entry programs. Unknown layouts keep the complete source.
+export function entryShader(source,sports,firstFrame=false,layer=null){
+  // Resolve the small first-frame branches before tracing dependencies.
+  // Only the branch named here is private to the browser. Every other
+  // conditional is left to the original shader assembly below.
+  const resolved=source.replace(/#ifdef DKU_FIRST92\b([\s\S]*?)#endif/g,(_,both)=>{
+    const [brief,detail='']=both.split('#else');
+    return firstFrame?brief:detail;
+  });
+  // The material table groups vision glass and mixed architectural
+  // batches. Only site rows carry the track, court and water. Resolve the
+  // branches before following dependencies, including the old overloads.
+  const selected=resolved.replace(/\/\/ (SITE|ENVELOPE)92_BEGIN\b([\s\S]*?)\/\/ \1_END92\b/g,
+    (_,kind,body)=>!layer||kind===layer?body:'');
+  const program=selected.replace(/#ifdef SPORTS_WINDOW([\s\S]*?)#else([\s\S]*?)#endif/,(_,glass,campus)=>sports?glass:campus)
     .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,' ')
     .replace(/#ifdef DKU_DETAIL_OCTAVES([\s\S]*?)#else[\s\S]*?#endif/,'$1');
   if(/#(if|else|endif)/.test(program)||!program.includes('#define DKU_DETAIL_OCTAVES'))return source;

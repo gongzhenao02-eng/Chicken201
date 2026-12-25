@@ -10,7 +10,9 @@ for check in integration76 ab-tour save characters npc-director npc-retarget pas
   node "tests/native/$check.mjs"
 done
 node tests/doors/probes.mjs
-for check in budget86 program86 verifyregions stream88 walls86 walk89 proof84; do
+node tests/native/v87/aerial92.cjs
+node tests/native/v87/host92.cjs
+for check in budget86 program86 verifyregions stream88 walls86 walk89 flight92 panes92 metal92 proof84; do
   node "tests/native/v87/$check.mjs"
 done
 python3 - <<'PY'

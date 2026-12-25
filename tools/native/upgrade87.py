@@ -36,6 +36,12 @@ def compile_outdoors(stage):
         folder.mkdir()
         for script in (tools/folder.name).glob('*.py'):
             shutil.copyfile(script, folder/script.name)
+    for name in ('flight.py','ab_court.py','entry_arcade.py','graduate.py','north_yard.py','sports_west.py'):
+        shutil.copyfile(exterior/name,loop/name)
+    if str(tools.parent/'cast') not in sys.path:
+        sys.path.insert(0,str(tools.parent/'cast'))
+    from exterior87.ab_court import profiles
+    profiles(loop/'ab92.npz')
     shutil.copyfile(tools/'loop84-source/signs84.png', loop/'signs84.png')
     original = loop/'original'
     original.mkdir()
@@ -49,7 +55,23 @@ def compile_outdoors(stage):
     run(loop, 'inputs83.py')
     run(loop, 'canopy84.py')
     run(loop, 'bake84.py')
-    # Partition using the V84 placements. The V87 greenery only adds instances.
+    # Bake the moved doorway before calculating the streaming bounds. Keep
+    # area coordinates, links and interactive scene ids in one registration.
+    from exterior87.flight import entrance, walking_surface
+    file=pack/'campus.json'
+    rules=json.loads(file.read_bytes())
+    entrance(rules)
+    from exterior87 import entry_arcade
+    entry_arcade.register(rules)
+    from exterior87 import graduate
+    graduate.register(rules)
+    from exterior87 import sports_west
+    sports_west.register(rules)
+    from exterior87.ab_court import register
+    register(rules)
+    walking_surface(rules)
+    file.write_text(json.dumps(rules,separators=(',',':'),ensure_ascii=False),encoding='utf-8')
+    # Partition before the supplementary greenery (instances only).
     run(stage, tools/'regions86.py', 'split', pack)
     run(exterior, 'build.py')
     return pack

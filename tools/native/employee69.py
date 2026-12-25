@@ -32,7 +32,7 @@ def affected(tag,x,z):
         (x>329.721)&(x<363.238)&(z>68.333)&(z<70.537))
 
 
-def install(doc,raw,offset,extra):
+def install(doc,raw,offset,extra,flight=False):
     """Replace only complete quads before the pane compiler runs.
 
     Re-use existing mesh/material slots, with the source scale and origin.
@@ -44,6 +44,10 @@ def install(doc,raw,offset,extra):
     rear_link(shells['07D'])
     avenue(shells['07F'])
     tags={'Apartment ranges.003':'07D','Apartment ranges.005':'07F'}
+    if flight:
+        from exterior87 import employee_courts
+        for key in employee_courts.BANDS:shells.setdefault(key,Envelope())
+        employee_courts.draw(shells)
     targets={'Stone corner returns':(PALE,),'Metal window frames':(DARK,ASH),
              'Window wells and inset glazing':(VISION,COOL)}
     for node in doc['nodes']:
@@ -51,7 +55,8 @@ def install(doc,raw,offset,extra):
         if name in tags:
             tag=tags[name]
             section='outer shell'
-        elif name.startswith(('OC | 07F | ','OC | 07D | ')):
+        elif name.startswith(('OC | 07F | ','OC | 07D | ')) or (
+                flight and name.startswith('OC | 07') and name[5:8] in shells):
             _,tag,section=name.split(' | ',2)
             if section.startswith(('Parapet cap','Utility','Service','Inset façade')):continue
         else:continue
@@ -73,7 +78,9 @@ def install(doc,raw,offset,extra):
             # Preserve the original index winding and per-face attributes.
             pts=xyz[tri]
             x,y,z=(.5*(pts.min(axis=1)+pts.max(axis=1))).T
-            remove=affected(tag,x,z)&(y<17.613)
+            remove=affected(tag,x,z)&(y<17.613) if tag in ('07D','07F') else np.zeros(len(x),dtype=bool)
+            if flight and section!='outer shell':
+                remove|=employee_courts.covered(tag,x,y,z)
             more=shells[tag].faces.pop(finish,[]) if finish in targets.get(section,()) else []
             if not more and not np.any(remove):continue
             ids,idx=np.unique(tri[~remove],return_inverse=True)

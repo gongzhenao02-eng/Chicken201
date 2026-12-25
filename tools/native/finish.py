@@ -221,6 +221,9 @@ def shaders(app,web,release87=False):
     for target in (app/'horizon.gdshader',web/'view.mjs'):
         insert(target,'// DKU_SHARED_HORIZON',procedural+shader('horizon'))
     common=procedural+b'\n'.join(shader(name) for name in ('elements','finish36','surface87' if release87 else 'surface'))
+    if release87:
+        from exterior87.flight import CC_X
+        common=common.replace(b'179.28',f'{CC_X:.2f}'.encode('ascii'))
     assert common.count(b'// End of weather and stride helpers')==1
     landmark=shader('landmarks58')
     insert(web/'landmarks.mjs','// DKU_SHARED_LANDMARKS',landmark)
@@ -229,6 +232,20 @@ def shaders(app,web,release87=False):
     for target in (app/'surface.gdshader',web/'surface.mjs'):
         body=common
         if release87 and target.suffix=='.mjs':
+            # Keep the same smoothstep interpolant and metre-space octave
+            # transforms, but sample a shared 256 KiB lattice. Inlining four
+            # hashes per octave per finish stalls some D3D11 drivers on entry.
+            i=body.index(b'float noise56(')
+            j=body.index(b'float fbm56(',i)
+            body=body[:i]+b'''uniform sampler2D field92;
+float noise56(vec2 p){
+    vec2 f=fract(p);
+    return textureLod(field92,(floor(p)+f*f*(3.-2.*f)+.5)/512.,0.).r;
+}
+'''+body[j:]
+            start=body.index(b'// DKU_SURROUND_BEGIN')
+            end=body.index(b'// DKU_SURROUND_END',start)
+            body=body[:start]+shader('surround-web92')+b'\n'+body[end:]
             # The Web close-up uses the scalar noise path for masonry speckles.
             body=body.replace(b'proceduralTexture56(coord.yx*.422).r',b'fbm56(coord.yx*.422)')
         insert(target,'// DKU_SHARED_SURFACE',body)

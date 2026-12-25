@@ -314,7 +314,7 @@ def west_arrival(S,put):
     put('fw48West',s,WEST_X,WEST_Z,38)
     # Paired slit windows, limestone mullions and three long horizontal
     # string courses are visible in 4134, 4139, 4140.
-    for i,(start,stop,n) in enumerate([(-18.45,-9.02,2),(6.762,37.48,7),(37.48,65.68,6),(65.68,91.22,6)]):
+    for i,(start,stop,n) in enumerate([(-18.45,-9.02,2),(6.762,37.48,7),(37.48,65.68,6),(65.68,82.867,4)]):
         s=S();a=Plane(s,WEST_X,WEST_Z,-1,1/6)
         mid=(start+stop)/2
         from lakeside67 import west_bay
@@ -322,6 +322,9 @@ def west_arrival(S,put):
             pitch=(stop-start)/n
             west_bay(a,start+(j+.5)*pitch,pitch,j,i)
         x,_,z=a.p(mid,0,0)
+        if i==3:
+            from exterior87.returns import step
+            step(s)
         put('fw49WestWing'+str(i),s,x,z,38)
     s=S()
     a=Plane(s,-295.769,-26.682,0,1)

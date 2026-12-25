@@ -106,6 +106,17 @@ def portal(s):
     from entries80 import cc_east
     cc_east(a)
     front_lite(a)
+    # F640. The central pair is backed by a warm grey vented panel
+    # above the door rail. It stops at the outside silver posts.
+    for j in range(4):
+        u=(j-1.5)*1.42
+        a(u,4.948,.677,1.345,2.622,.041,'c1b49b')
+        a(u,10.434,.657,1.352,1.006,.053,'d8cbb3')
+        for k in range(30):
+            a(u,3.689+k*.087,.706,1.341,.027,.018,'9a8c73')
+    for u in (-2.82,-1.42,0.,1.42,2.82):
+        a(u,7.27,.745,.064,7.315,.031,'d4d5cd')
+    a(0,6.283,.71,5.628,.061,.097,'b6b2a8')
 
 
 def south_east(S,put,flat):
@@ -115,50 +126,71 @@ def south_east(S,put,flat):
     flat['lantern'][:]=[p for p in flat['lantern'] if not (151<p[0]<203 and -8<p[2]<3)]
     s=S()
     a=Plane(s,0,FACE,0,1)
-    cap(a,140.76,202.082,23.359,.516,4.677,-.163)
-    pier(a,141.34,.921,3.411,23.18,4.425)
-    pier(a,144.732,3.802,3.543,22.98,3.631)
-    cap(a,140.873,165.176,3.784,.458,3.579)
+    # F658/672/685. Only the limestone wrap projects in front of
+    # the glass. The pavilion itself continues west to the passage.
+    cap(a,149.154,202.082,23.811,.471,4.677,-.163)
+    # F623–657. A continuous low upstand sits behind the cantilever.
+    # End it short of the stone coping. The larger plant rooms behind
+    # this line are retained, including their original roof seams.
+    a(174.721,24.587,1.321,50.251,2.134,.438,'c8c6be')
+    panel(a,174.721,25.022,1.589,50.248,1.485,35,1,'d9d6cd')
+    a(174.721,25.837,1.359,50.374,.171,.606,'e2dfd6')
+    a(190.446,25.381,-.324,4.476,1.808,3.163,'cfcdc3')
+    a(190.446,26.297,-.324,4.563,.085,3.287,'b6b4aa')
+    for sign in (-1,1):
+        a(174.721+sign*25.017,24.597,-1.332,.217,2.632,5.744,'bfbeb8')
+    pier(a,149.531,.687,3.411,23.55,4.425)
+    pier(a,152.475,3.491,3.543,23.54,3.631)
+    cap(a,149.209,165.176,3.784,.458,3.579)
     pier(a,164.87,.655,3.76,15.117,3.745)
     cap(a,164.538,202.031,15.171,.462,3.745)
     # The mid-level slab turns back to the stone wall. The visible
     # soffit is a set of recessed bays, not an open black slot.
     lined_ceiling(a,164.56,202.01,14.854,.085,3.71,26,3,'c4b8a4')
-    lined_ceiling(a,140.79,202.05,23.013,.08,4.62,43,4,'b5b2ac')
+    lined_ceiling(a,149.181,202.05,23.479,.08,4.62,37,4,'b5b2ac')
     # Silver-grey spandrel above the row of four continuous blades.
-    panel(a,174.118,21.861,.438,54.928,2.501,36,2,'a19f9a')
-    curtain(a,174.11,.422,54.892,37,[15.476,16.313,19.593,20.617],'667075')
-    shade(a,146.728,201.523,16.38,1.053,4,1.546,.862)
+    # Narrow continuous dark clerestory recessed between the white
+    # coping and the split limestone fascia. Preserve the plant room.
+    panel(a,177.935,21.331,.438,47.248,1.824,31,1,'b7afa3')
+    curtain(a,177.928,.237,47.231,32,[22.243,23.523],'586267')
+    panel(a,177.935,15.784,.679,47.248,.763,31,1,'c8bead')
+    a(201.621,23.213,2.323,.107,1.169,4.59,'d8d6cd')
+    curtain(a,177.928,.422,47.231,32,[15.476,16.732,19.261,20.421],'667075')
+    shade(a,154.359,201.523,16.784,.836,4,1.546,.862)
     # The shorter west return retains alternating glass and grey bands.
     for lower,upper in ((4.029,7.334),(9.246,13.383)):
-        curtain(a,155.566,.48,17.834,12,[lower,lower+.675,upper],'747d80')
-        shade(a,146.706,164.471,lower+.764,.83,3,1.499)
+        curtain(a,159.370,.48,10.178,3,[lower,lower+.675,upper],'747d80')
+        shade(a,154.344,164.471,lower+.764,.83,3,1.499)
     for lo,hi in ((7.334,9.246),(13.383,15.472)):
-        panel(a,155.562,(lo+hi)*.5,.513,17.844,hi-lo,12,1,'adaaa4')
+        panel(a,159.365,(lo+hi)*.5,.513,10.195,hi-lo,3,1,'adaaa4')
     # Dark panes behind each return, uninterrupted by the old fins.
-    curtain(a,153.049,.161,23.861,17,[.243,3.564],'697376')
-    for l,r in ((165.217,175.008),(183.554,184.819)):
-        curtain(a,(l+r)*.5,.219,r-l,round((r-l)/1.406),[.153,3.591,10.71,14.89],'808a8a')
+    curtain(a,157.094,.161,15.698,6,[.243,3.564],'697376')
+    for l,r,count in ((165.217,175.008,4),(183.554,184.819,2)):
+        curtain(a,(l+r)*.5,.219,r-l,count,[.153,3.591,6.271,9.719,11.907,14.89],'808a8a')
     # Split the narrow head light at the portal. The former full span
     # passed through both adjoining curtains and doubled their mullions.
     curtain(a,179.28,.219,8.514,6,[11.925,14.87],'79858b')
-    curtain(a,193.383,.218,17.13,11,[13.81,14.87],'727b80')
-    # Secondary frame is both taller and slightly further back than
-    # the door surround. It has a solid end wall and two window strips.
-    cap(a,184.817,201.961,13.446,.673,2.766)
-    lined_ceiling(a,185.565,197.49,13.02,.827,2.751,9,2,'e3d2b4')
-    pier(a,185.186,.728,.024,13.196,2.772)
-    pier(a,199.277,3.496,.021,13.142,2.77)
-    pier(a,201.759,.402,.026,13.421,2.742)
-    cap(a,184.82,201.97,.393,.606,2.736)
-    curtain(a,191.54,.529,11.958,8,[.703,1.358,3.959],'798284')
-    curtain(a,191.54,.529,11.958,8,[5.912,6.755,8.961,10.811],'818989')
-    for y,h in ((4.929,1.924),(11.948,2.259)):
-        panel(a,191.54,y,.791,11.956,h,8,2,'aaa8a2')
-    shade(a,185.592,197.484,6.702,1.069,4,1.529,.817)
+    # F623/640/657. Resolve each course in elevation *before* laying
+    # out the glazing. Scaling the two endpoints of a transom separately
+    # produced diagonal bars through both lights beside the door.
+    curtain(a,193.383,.218,17.13,17,[12.421,14.87],'727b80')
+    cap(a,184.817,201.961,12.179,.507,2.766)
+    lined_ceiling(a,185.353,197.49,11.842,.827,2.751,11,2,'e3d2b4')
+    pier(a,185.086,.532,.024,11.994,2.772)
+    pier(a,199.277,3.496,.021,11.992,2.77)
+    pier(a,201.759,.402,.026,12.069,2.742)
+    cap(a,184.82,201.97,.244,.366,2.736)
+    # Horizontal daylight band, five projecting shades, and the
+    # two spandrels which both stop before the return.
+    curtain(a,191.434,.529,12.168,13,[.412,1.438,2.465,3.493,4.602,6.454,
+                                      7.269,8.081,8.895,9.705,11.961],'798284')
+    for y,h in ((5.523,1.838),(10.151,.871)):
+        panel(a,190.356,y,.791,9.999,h,11,1,'c7b69d')
+        a(190.356,y-h*.5-.042,.885,10.011,.071,.269,'343f43')
+    shade(a,185.358,197.484,6.485,.809,5,1.529,.817)
     # Outer narrow lights at both ends terminate inside the returns.
-    curtain(a,201.29,.65,.51,1,[.72,5.387,10.157,13.108])
-    curtain(a,142.321,.65,.993,1,[4.052,9.173,14.181,19.55,23.003])
+    curtain(a,201.29,.65,.51,1,[.398,4.317,8.186,11.921])
+    curtain(a,150.311,.65,.844,1,[4.052,9.173,14.181,19.55,23.003])
     east_return(s)
     put('fw62East',s,172,-10,44)
     s=S()
@@ -187,6 +219,31 @@ BEDS=((42.238,55.617),(56.56,65.708),(73.534,93.818),(94.18,117.359))
 FOLIAGE=('37432b','5a6435','6b7538','444431','696731','858343')
 
 
+def dining_lights(a,l,r,d,count):
+    # F672, 776, 786 and 796. Two ribbons with a folded aluminium reveal
+    # at the top of each light. The roof and ground storey stay fixed.
+    mid=(l+r)/2
+    for lo,hi in ((4.46,7.078),(10.373,12.671),(16.084,18.448)):
+        panel(a,mid,.5*(lo+hi),d+.091,r-l,hi-lo,count,1,'838786')
+        a(mid,hi-.042,d+.134,r-l,.078,.103,'a0a49f')
+        a(mid,lo+.045,d+.132,r-l,.069,.14,'4d5554')
+        for k in range(1,count):
+            a(l+k*(r-l)/count,(lo+hi)*.5,d+.119,.014,hi-lo-.126,.02,'545d5b')
+    for lo,hi in ((7.08,10.373),(12.671,16.084)):
+        curtain(a,mid,d,r-l,count,[lo,lo+.531,hi],'8b9290')
+        pitch=(hi-lo-.694)/3
+        for j in range(4):
+            y=lo+.389+pitch*j
+            a(mid,y,d+.477,r-l-.014,.089,.843,'6c7472')
+            a(mid,y+.008,d+.897,r-l,.048,.039,'a2a9a4')
+            a(mid,y-.057,d+.89,r-l-.013,.023,.052,'353f3e')
+        for i in range(count+1):
+            x=l+.065+(r-l-.13)*i/count
+            for j in (0,3):
+                a(x,lo+.346+pitch*j,d+.384,.044,.071,.702,'565c5b')
+            a(x,(lo+hi)*.5,d+.68,.038,hi-lo-.309,.063,'787e7b')
+
+
 def south_west(S,put,flat):
     from clearance67 import discard_sites
     from study69 import add_tree
@@ -213,34 +270,41 @@ def south_west(S,put,flat):
     cap(a,56.294,119.209,4.222,.478,3.601)
     cap(a,56.261,119.225,18.615,.484,3.727,-.075)
     put('fw62South',s,85,-11,44)
-    piers=((56.928,1.218),(60.247,1.316),(78.856,1.291),
-           (92.32,1.186),(105.677,1.215),(118.435,1.436))
+    piers=((56.928,1.218),(60.247,.841),(76.884,1.129),
+           (91.774,1.134),(105.677,1.064),(118.738,.838))
     bays=[(x+.5*w,xx-.5*ww) for (x,w),(xx,ww) in zip(piers,piers[1:])]
     for j,(lo,hi) in enumerate(((0,3),(3,len(bays)))):
         s=S()
         a=Plane(s,0,WALL_Z,0,1)
-        for x,w in piers[lo:hi+int(hi==len(bays))]:
-            pier(a,x,w,4.458,18.477,3.57,.021,'dcdad1')
+        for i,(x,w) in enumerate(piers[lo:hi+int(hi==len(bays))],lo):
+            if i in (2,3,4):
+                pier(a,x,w,4.458,16.341,3.481,.021,'c9c9c5')
+                panel(a,x,17.351,1.318,w,2.019,1,1,'838786')
+            else:
+                pier(a,x,w,4.458,18.477,3.57,.021,'dfded8')
         for l,r in bays[lo:hi]:
-            for level in range(3):
-                h=4.498+4.598*level
-                n=max(1,round((r-l)/1.641))
-                curtain(a,(l+r)/2,.326,r-l,n,[h,h+.681,h+3.348],'686f71')
-                panel(a,(l+r)/2,h+3.973,.387,r-l,1.236,n,1,'a9a9a3')
-                shade(a,l+.064,r-.064,h+.727,.744,4,1.561,.81)
+            n=max(1,round((r-l)/1.56))
+            dining_lights(a,l,r,1.216,n)
+        if j:
+            # Thin reveals return along the short east side. The stone
+            # jamb is carried on the existing column above door No. 52.
+            side=Plane(s,119.38,0,1,0)
+            for y in (4.225,18.615):cap(side,9.496,15.641,y,.477,.869,-.242)
+            for z in (9.836,15.314):
+                pier(side,z,.64,4.448,18.392,.828,-.26,'e0dfd9')
+            dining_lights(side,10.156,14.994,.502,4)
         put(('fw67WestShade' if not j else 'fw69WestShadeReturn'),s,74+j*32,-11,44)
     s=S()
     a=Plane(s,0,-7.875,0,1)
     # 068, foreground return at the end beside the fountain.
     cap(a,40.487,56.305,4.225,.482,1.441,-.079)
     cap(a,40.48,56.335,18.615,.484,1.547,-.079)
-    pier(a,41.46,1.727,4.447,18.398,1.397)
-    pier(a,54.773,2.955,4.447,18.399,1.417)
-    for floor in range(3):
-        h=4.486+floor*4.592
-        curtain(a,47.818,.224,10.919,8,[h,h+.858,h+3.332])
-        panel(a,47.818,h+3.951,.446,10.923,1.242,8,1,'b6b4ab')
-        shade(a,42.438,53.198,h+.728,.742,4,1.225)
+    # F796, solid outer cheeks alternate with full-height dark
+    # recesses. Leave the glass behind the three stone blades.
+    for x,w in ((42.07,2.991),(47.45,4.452),(53.99,4.53)):
+        pier(a,x,w,4.447,18.399,1.417)
+    for left,right in ((43.581,45.225),(49.674,51.721)):
+        curtain(a,(left+right)*.5,.214,right-left,2,[4.46,7.09,10.374,12.67,16.096,18.4])
     side=Plane(s,56.315,0,1,0)
     for h in (4.225,18.615):cap(side,6.483,9.69,h,.479,.776,-.3)
     pier(side,7.998,2.972,4.462,18.39,.723,-.04)

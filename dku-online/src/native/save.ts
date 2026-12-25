@@ -67,6 +67,16 @@ export function recoverDoors(s,v){
           if(s.clear(a,b,'campus')){j.x=a;j.y=b;break nearest;}
         }
       }
+      // A few former stands inside the CC pools and the 07F
+      // return bed have no axial exit within the usual radius.
+      // Only these recorded cells can fall back to the same-x walk.
+      if(!s.clear(j.x,j.y,'campus')){
+        for(const [l,r,top,bottom,dry] of s.data.flightSurvey?.dryEdges??[]){
+          if(x>=l&&x<=r&&y>=top&&y<=bottom&&s.clear(x,dry,'campus')){
+            j.x=x;j.y=dry;break;
+          }
+        }
+      }
     }
   }
   // Encoded floor coordinates stay inside the existing v2 schema and leave old journals readable.

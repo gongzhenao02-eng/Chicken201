@@ -11,9 +11,9 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
     float valley=smoothstep(.094,.952,edge);
     vec3 c;
     if(rib){
-        float flank=.74+.26*abs(n.z);
+        float flank=.827+.173*abs(n.z);
         float soffit=1.-.313*smoothstep(y-.881,y-.207,p.y);
-        c=vec3(.807,.809,.785)*(.774+.412*lit)*flank*soffit*(.733+.267*foot);
+        c=vec3(.869,.906,.922)*(.827+.416*lit)*flank*soffit*(.733+.267*foot);
     }else{
         float hem=smoothstep(.017,.529,raw.g)*smoothstep(.177,.336,abs(n.y));
         vec3 zinc=mix(vec3(.222,.251,.268),vec3(.324,.334,.339),hem);
@@ -32,6 +32,10 @@ vec3 frame33(vec3 raw,vec3 n,vec3 p){
             c=mix(c,silver79*(.88+.12*smoothstep(.012,.057,joint79)),cap*zinc79);
         }
         if(p.y<2.)c=vec3(.258,.296,.304);
+    }
+    if(!rib && p.y>4.5){
+        float rim=smoothstep(.12,.63,abs(n.y));
+        c=mix(c,c*vec3(.998,1.083,1.141)+vec3(.046,.067,.081),rim);
     }
     vec3 night=c*vec3(.317,.382,.474)+vec3(.061,.041,.026)*(1.-cap);
     // O30. Light on the ceramic, strongest near the sockets, falls off

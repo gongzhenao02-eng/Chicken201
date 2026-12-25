@@ -11,6 +11,11 @@ X,Z=-200.09,-15.78
 BAY=5.786
 GLASS=5.922
 END=10.527
+# F1048, F1067, F1086. The far fork of the eastern bay is silhouetted
+# against open water. Its post sits OUTSIDE the east glazing. The former
+# end wall at the fascia hid that entire column. Keep the west entrance,
+# connecting deck, north threshold and the existing eight feet fixed.
+EAST_GLASS=8.212
 TRUSS=6.512
 DARK='454d50'
 PALE='d0d0c9'
@@ -33,13 +38,16 @@ def glass():
         normals.extend([(a.nx,0.,a.nz)]*4)
         triangles.extend(((j,j+1,j+2),(j,j+2,j+3)))
     for q in (-1,1):
-        a=Plane(None,X+q*END,Z,q,0)
+        edge=EAST_GLASS if q>0 else END
+        a=Plane(None,X+q*edge,Z,q,0)
         for j in range(4):
             u=(j-2)*GLASS*.5
-            panel(a,u,u+GLASS*.5,.558,roof(END)-.032,roof(END)-.032)
+            panel(a,u,u+GLASS*.5,.558,roof(edge)-.032,roof(edge)-.032)
         a=Plane(None,X,Z+q*GLASS,0,q)
         # Follow the actual roof valleys at +/-2.893 and +/-8.679.
-        ends=[-END]+[j*BAY/12 for j in range(-21,22)]+[END]
+        # The two long elevations have opposite horizontal axes.
+        lo,hi=(-END,EAST_GLASS) if q>0 else (-EAST_GLASS,END)
+        ends=[lo]+[j*BAY/12 for j in range(-21,22) if lo<j*BAY/12<hi]+[hi]
         for l,r in zip(ends,ends[1:]):
             panel(a,l,r,.558,roof(l)-.032,roof(r)-.032)
     return pts,normals,triangles
@@ -165,10 +173,9 @@ def sideframe(s,q):
         for d in (-1,1):
             a(u+.092*d,1.495,.164,.025,.644,.028,'a9b3b3')
             for h in (1.227,1.777):a(u+.092*d,h,.114,.032,.031,.096,'858b8e')
-    for t in (-1,1):
-        a(9.623*t,2.769,.038,.043,4.386,.07,DARK)
-        a(9.504*t,2.904,.04,1.974,.079,.084,DARK)
-    a(0,.578,.057,21.042,.096,.09,'373e40')
+    a(-9.623*q,2.769,.038,.043,4.386,.07,DARK)
+    a(-9.504*q,2.904,.04,1.974,.079,.084,DARK)
+    a(q*(EAST_GLASS-END)/2,.578,.057,END+EAST_GLASS-.012,.096,.09,'373e40')
     # Through-open triangular fork below each curved transverse tie, 5085.
     for j in range(4):
         u=(j-1.5)*BAY
@@ -183,7 +190,8 @@ def sideframe(s,q):
 
 
 def profile(s,q):
-    a=Plane(s,X+q*END,Z,q,0)
+    edge=EAST_GLASS if q>0 else END
+    a=Plane(s,X+q*edge,Z,q,0)
     from detail79 import rim
     rim(a)
     # The four-panel end in 037 and 5056 is independent of the outward
@@ -191,14 +199,16 @@ def profile(s,q):
     for k in range(-2,3):
         u=k*GLASS/2
         w=.208 if k==0 else (.156 if abs(k)==2 else .114)
-        h=roof(END)-.55
+        h=roof(edge)-.55
         a(u,.55+h/2,.034,w,h,.135,PALE)
         a(u,.55+h/2,.106,w*.767,h-.03,.024,'e0e0da')
         if abs(k)<2:
             for r in (-1,1):a(u+r*(w/2+.017),2.081,.054,.022,3.041,.047,DARK)
     for h,w,d,c in ((.591,.098,.092,DARK),(3.717,.191,.119,WHITE),
-                    (3.841,.042,.079,'6f797a'),(roof(END)-.065,.162,.126,'535c5e')):
+                    (3.841,.042,.079,'6f797a'),(roof(edge)-.065,.162,.126,'535c5e')):
         a(0,h,.06,11.964,w,d,c)
+    # The beam remains at the tip of the wing, independently of the glass.
+    a=Plane(s,X+q*END,Z,q,0)
     # The end face is deep enough to hide the edges of the standing seams.
     a(0,5.903,1.077,14.814,.632,.166,'4a5052')
     a(0,6.228,1.058,14.859,.062,.224,'383d3e')

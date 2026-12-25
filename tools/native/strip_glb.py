@@ -11,6 +11,10 @@ binary_start=20+json_size
 binary_size=struct.unpack_from('<I',raw,binary_start)[0]
 binary=raw[binary_start+8:binary_start+8+binary_size]
 
+if '--flight' in sys.argv:
+    from exterior87.envelope import register
+    binary=register(doc,binary)
+
 removed=len(doc.get('images',[]))
 for material in doc['materials']:
     pbr=material.get('pbrMetallicRoughness',{})

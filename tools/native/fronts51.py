@@ -65,7 +65,7 @@ def align_community(doc,raw,n):
     return moved
 
 
-def realign(path):
+def realign(path,flight=False):
     # Preserve the original processed mesh, vertex attributes and node IDs.
     # Leave the door centre clear. Touch only the derived client model.
     import json,math,struct
@@ -213,7 +213,11 @@ def realign(path):
     import hall69
     hall69.install(doc,extra)
     import employee69
-    employee69.install(doc,raw,28+n,extra)
+    employee69.install(doc,raw,28+n,extra,flight=flight)
+    if flight:
+        # Update the panes before the shared Web / Godot UV export.
+        from exterior87.envelope import reading_wall
+        reading_wall(doc,memoryview(raw)[28+n:28+n+original],extra)
     doc['buffers'][0]['byteLength']=original+len(extra)
     header=json.dumps(doc,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
     header+=b' '*(-len(header)%4)

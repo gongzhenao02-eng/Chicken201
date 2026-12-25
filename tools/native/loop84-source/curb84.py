@@ -28,8 +28,23 @@ COOL = ('95918a','98958e','949189','939189','908f89','96948d')
 PARKING = ((468,9.16), (531,7.87), (2021,9.16))
 
 
+# South screen. F325, 353 and 383 put the western zebra at x=125.1
+# and the eastern one at x=206.3. Retain the original path sampling
+# and random stream used for the street furniture outside this segment.
+CROSSINGS=tuple({1690:1691.87,1767:1773.11}.get(t,t) for t in old.crossings)
+
+
+def left_edge(t):
+    # The west verge meets a broad flush turning area at the gate. Ease
+    # back onto the original section before the speed table at station 1780.
+    return LEFT-np.interp(t,[1681.,1684.,1688.8,1693.5,1696.,1704.,1714.,
+                                 1748.,1760.,1767.,1775.,1777.3,1779.4],
+                            [0.,.372,2.654,2.674,2.324,1.722,1.613,
+                             1.628,1.784,2.441,2.651,.782,0.],left=0.,right=0.)
+
+
 def _spans(school):
-    spans=list(old.junctions)+[(t,CROSS_DROP) for t in old.crossings]
+    spans=list(old.junctions)+[(t,CROSS_DROP) for t in CROSSINGS]
     if not school:
         spans+=list(PARKING)+[(t,1.02) for t in DECK]
     return spans
@@ -41,7 +56,7 @@ def _knots():
     points={0.,float(L),*(float(x) for a,b in APRON for x in (a,b))}
     for t,d in _spans(False):
         points.update([t-d-RAMP,t-d,t+d,t+d+RAMP])
-    for t in old.crossings:
+    for t in CROSSINGS:
         points.update([t-CROSS_HALF,t,t+CROSS_HALF])
     p=sorted(points)
     base=np.asarray(p)
@@ -63,6 +78,10 @@ def _profile(ts):
     end=garden(ts)
     def slope(school):
         distance=np.minimum.reduce([np.abs(ts-t)-width for t,width in _spans(school)])
+        # F236/353/1431. The forecourt fans into the loop in front of
+        # three masts. A shallow flush gutter replaces the tall lawn curb.
+        if not school:
+            distance=np.minimum(distance,np.maximum(1688.8-ts,ts-1775.43))
         return np.clip(distance/RAMP,0.,1.)
     return road,end,slope(False),slope(True)
 
@@ -97,7 +116,7 @@ def _dashes():
     # Clip once, by arc length. A stripe can span many mesh sections on a
     # curve. Reject short remnants only after clipping the whole stripe.
     exclusions=[(t-r-1,t+r+1) for t,r in old.junctions]
-    exclusions+=[(t-3.15,t+3.15) for t in old.crossings]
+    exclusions+=[(t-3.15,t+3.15) for t in CROSSINGS]
     exclusions+=[(t-.78,t+.78) for t in old.tables]
     stripes=[]
     for start in np.arange(0,L,8.012):
@@ -120,8 +139,7 @@ def _emit(ts,road,end,outer,inner,grates):
     # expose a gap because all pavement and curb solids live in L.
     breaks=np.array([(a,b) for a,b in APRON])
     # Ease into the two low entrance drives; keep their existing survey level.
-    to_south=np.minimum(abs(ts-1697),abs(ts-1767))
-    outside_y=.069+.019*np.clip((to_south-3.85)/1.20,0.,1.)
+    outside_y=.069+.019*np.clip(np.maximum(1688.8-ts,ts-1775.43)/1.20,0.,1.)
     spans=(ts[:-1]+ts[1:])*.5
     deck=np.any((spans[:,None]>breaks[:,0])&(spans[:,None]<breaks[:,1]),axis=1)
     drain={}
@@ -130,12 +148,22 @@ def _emit(ts,road,end,outer,inner,grates):
         sites=np.flatnonzero(valid)
         for t in grates:
             j=sites[np.argmin(abs(spans[sites]-t))]
+            if (j,side) in drain:
+                # A longer flush section can otherwise collapse several
+                # distinct inlets into one bay. Keep the nearest free slab.
+                free=[k for k in sites if (k,side) not in drain]
+                j=min(free,key=lambda k:abs(spans[k]-t))
             drain[j,side]=True
     # Stable noise along the direction of travel, never recomputed at runtime.
     weather=gaussian_filter1d(np.array([rng.random() for _ in spans]),2.1,mode='wrap')
     starts,ends=_dashes()
+    # Keep the joint with the two quarter circles on the existing
+    # entrance island. The strip is wider outside the turning apron.
+    reserve=np.interp(ts,[1684.,1688.8,1775.43,1779.67],[2.07,.59,.59,2.07])
+    limits=left_edge(ts)
     levels=paving_y(ts)
     for i,t in enumerate(spans):
+        south=1688.16<t<1775.97
         a,b=pos[i:i+2]
         u,v=norm[i:i+2]
         # Each endpoint is evaluated at exactly its own section coordinates.
@@ -155,27 +183,28 @@ def _emit(ts,road,end,outer,inner,grates):
             return pair(d if isinstance(d,np.ndarray) else (d,d),
                         y if isinstance(y,np.ndarray) else (y,y))
         right=road[i:i+2]
-        center=(right+LEFT)*.5
+        outside_edge=limits[i:i+2]
+        center=(right+outside_edge)*.5
         length=ts[i+1]-ts[i]
         # Asphalt seam filler, dusty wheel-edge and a slightly buffed ridge.
         # The edge fade occupies real width in the base mesh, no floating strips.
         wear='53565a' if weather[i]<.426 else '55585b' if weather[i]<.608 else '575a5c'
-        lfar=line(LEFT,ASPHALT);rfar=line(right,ASPHALT)
-        ls=line(LEFT+.076,ASPHALT);rs=line(right-.076,ASPHALT)
-        lm=line(LEFT+.32,ASPHALT);rm=line(right-.32,ASPHALT)
+        lfar=line(outside_edge,ASPHALT);rfar=line(right,ASPHALT)
+        ls=line(outside_edge+.076,ASPHALT);rs=line(right-.076,ASPHALT)
+        lm=line(outside_edge+.32,ASPHALT);rm=line(right-.32,ASPHALT)
         band(lfar,ls,'414449');band(ls,lm,wear)
-        band(lm,rm,'595c60')
+        band(lm,rm,'5c5e62' if 1668<t<1786 else '595c60')
         band(rm,rs,wear);band(rs,rfar,'414449')
         j=np.searchsorted(ends,ts[i],side='right')
         while j<len(ends) and starts[j]<ts[i+1]:
             f=max(0.,(starts[j]-ts[i])/length)
             g=min(1.,(ends[j]-ts[i])/length)
-            if (g-f)*length>.0001:
-                band(line(center-.047,.073),line(center+.047,.073),'d6ac4b','M',f,g)
+            if (g-f)*length>.0001 and not 11.<t<122.:
+                band(line(center-.047,.073),line(center+.047,.073),'927c52' if south else 'd6ac4b','M',f,g)
             j+=1
         for side,grade in ((-1,outer),(1,inner)):
             active=grade[i:i+2]
-            anchor=LEFT if side<0 else right
+            anchor=outside_edge if side<0 else right
             # A 17 cm channel, darker toe, weathered vertical face and a
             # chamfer picking up raking light. Dropped curbs reach 7 mm
             # above the driving surface and ease up over 1.55 m on each side.
@@ -183,6 +212,9 @@ def _emit(ts,road,end,outer,inner,grates):
             def at(d,y):
                 return line(anchor+side*d,y)
             def ledge(x,y,c,layer='L',f=0.,g=1.):
+                # South approach is flush asphalt up to the map forecourt.
+                # Maintain the tiny lip and all seeded edge wear elsewhere.
+                if side<0 and south and deck[i]:c='5c5e62'
                 if side<0:
                     band(y,x,c,layer,f,g)
                 else:
@@ -211,16 +243,16 @@ def _emit(ts,road,end,outer,inner,grates):
                 counts['grates']+=1
             if side<0:
                 if deck[i]:
-                    # Match the lowered driveway slabs. Keep the 74 mm south
-                    # gate approach and the 94 mm parking aprons on top.
+                    # Match the approach gutter and adjoining parking aprons.
                     y=outside_y[i:i+2]
                     inside=at(.414,y)
-                    outside=at(2.07,y)
-                    ledge(cap,inside,'948e82')
-                    ledge(inside,at(1.956,y),'979283' if i%4 else '98907e')
-                    ledge(at(1.956,y),outside,'a8a195')
-                    ledge(outside,at(2.079,.012),'7e7566')
-                    if length>.35:
+                    width=reserve[i:i+2]
+                    outside=at(width,y)
+                    ledge(cap,inside,'64696a' if south else '948e82')
+                    ledge(inside,at(width-.114,y),'6a6c6e' if south else '979283' if i%4 else '98907e')
+                    ledge(at(width-.114,y),outside,'676765' if south else 'a8a195')
+                    ledge(outside,at(width+.009,.012),'7e7566')
+                    if not south and length>.35:
                         ledge(at(.438,y+.003),at(1.95,y+.003),'88837b','F',0.,.013/length)
                     # Tapered caps at both ends keep the apron from floating.
                     for j,step in ((0,-1),(1,1)):
@@ -228,11 +260,11 @@ def _emit(ts,road,end,outer,inner,grates):
                             # Follow all three grades instead of bridging the
                             # end with one diagonal from the cap to the toe.
                             toe=at(.424,.018)[j]
-                            seam=at(1.956,y)[j]
-                            base=at(1.956,.012)[j]
+                            seam=at(width-.114,y)[j]
+                            base=at(width-.114,.012)[j]
                             face([cap[j],inside[j],toe,at(.331,.051)[j]],'827869','L')
                             face([inside[j],seam,base,toe],'827869','L')
-                            face([seam,outside[j],at(2.079,.012)[j],base],'827869','L')
+                            face([seam,outside[j],at(width+.009,.012)[j],base],'827869','L')
                 else:
                     ledge(cap,at(.331,.051),'81796b')
                     ledge(at(.331,.051),at(.424,.018),'5f5b46')
@@ -246,7 +278,7 @@ def _emit(ts,road,end,outer,inner,grates):
             inner0=line(join+.012,crown+(CROWN-crown)*.012/ramp)
             ledge(cap,inner0,'6f685f')
             palette=WARM if t<490 or t>1890 else COOL
-            in_cross=any(abs(t-x)<CROSS_HALF for x in old.crossings)
+            in_cross=any(abs(t-x)<CROSS_HALF for x in CROSSINGS)
             ledge(inner0,line(top,CROWN),rng.choice(palette) if not in_cross else 'bf914d')
             if in_cross:
                 for row in (.36,.68):
@@ -279,21 +311,25 @@ def _cross(t,ts,road):
     last=np.argmin(abs(ts-t-CROSS_HALF))
     sub=ts[first:last+1]
     p,_,n=uv(sub)
-    width=(road[first:last+1]-LEFT)/8
-    for j in range(8):
-        a=LEFT+(j+.19)*width
-        b=LEFT+(j+.81)*width
+    approach=1687.<t<1777.
+    left=left_edge(sub)
+    count=10 if approach else 8
+    width=(road[first:last+1]-left)/count
+    for j in range(count):
+        a=left+(j+(.265 if approach else .19))*width
+        b=left+(j+(.735 if approach else .81))*width
         x=p+n*a[:,None];y=p+n*b[:,None]
         for i in range(len(sub)-1):
             face([point(q,.079) for q in (x[i],y[i],y[i+1],x[i+1])],'e8e5da','M')
     for side in (-1,1):
         u=t+side*2.6
         r=float(np.interp(u,ts,road))
-        z=(LEFT+r)*.5
-        width=(r-LEFT)*.5
-        f=basis(u,z+side*width*.5)
+        edge=float(left_edge(u))
+        z=(edge+r)*.5
+        width=(r-edge)*.5
+        f=basis(u,z+(-side if approach else side)*width*.5)
         f.rect(0,0,.21,width-.40,.079,'dbd9cf')
-    counts['crossings']+=1
+    counts['paintedCrossings']+=1
 
 
 def _speed(t,ts,road):
@@ -335,15 +371,19 @@ def surface():
         for j in range(-2,3):
             f.rect(0,j*.083,.37-.024*j*j,.018,.076,old.ink)
         counts['covers']+=1
-    for t in old.crossings:
-        _cross(t,ts,road)
+    for t in CROSSINGS:
+        # F1088–1106. A continuous grey drop-off surface behind the
+        # eleven cones. Preserve both flush kerb transitions.
+        counts['crossings']+=1
+        if t==2040:counts['unmarkedDropOff']+=1
+        else:_cross(t,ts,road)
     for t in old.tables:
         _speed(t,ts,road)
-    for t in (31,198,278,415,608,738,857,1028,1235,1386,1574,1743,1928,2090):
+    for t in (198,278,415,608,738,857,1028,1235,1386,1574,1928,2090):
         old.roundel(t)
-    for t in (138,218,426,504,659,791,926,1068,1128,1267,1374,1453,1679,1753,1970,2023,2136):
+    for t in (138,218,426,504,659,791,926,1068,1128,1267,1374,1453,1679,1746,1970,2023,2136):
         old.arrow(t)
-    counts['curbRamps84']=2*len(old.crossings)
+    counts['curbRamps84']=2*len(CROSSINGS)
 
 
 if __name__=='__main__':
@@ -375,9 +415,11 @@ if __name__=='__main__':
     assert np.ptp(road[(ts>790)&(ts<1070)])<.001
     assert np.all((end-road-STONE)[(ts>790)&(ts<1070)]>1.79)
     assert np.all((end-road-STONE)[(ts>=345)&(ts<390)]>1.73)
-    assert np.all(road-LEFT>4.2)
+    assert np.all(road-left_edge(ts)>4.2)
+    assert np.all(road[(ts>1689)&(ts<1775)]-left_edge(ts[(ts>1689)&(ts<1775)])>7.28)
     assert counts['crossings']==25 and counts['grates']==256
-    for t in old.crossings:
+    assert counts['paintedCrossings']==24 and counts['unmarkedDropOff']==1
+    for t in CROSSINGS:
         mask=(ts>=t-CROSS_HALF)&(ts<=t+CROSS_HALF)
         assert not np.any(inside[mask]) and not np.any(out[mask])
     print(dict(counts), 'triangles',sum(2*len(v) for v in groups.values()),

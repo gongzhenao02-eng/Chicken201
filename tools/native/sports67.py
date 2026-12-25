@@ -118,7 +118,7 @@ def gallery(S,put,flat):
     s=S()
     for dx in (5.357,6.689):
         tile(s,'375e89',SOUTH+dx,.047,-6.648,.604,.348)
-        flat['fwScoot0'].append([SOUTH+dx,.036,-7.98,.77,.02])
+        flat['fwScoot0'].append([SOUTH+dx,.006,-7.98,.77,.02])
     tile(s,'8d5444',292.877,.05,-4.725,.946,.588)
     from detail79 import gym_entrance
     gym_entrance(s)

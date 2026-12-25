@@ -16,10 +16,10 @@ KEY=(56,49,39)
 LIGHT=(185,177,161)
 POLISHED=(189,190,185)
 # Four groups of rough cut stone from the camera-facing face of the wall.
-QUARRY=[(166,127,102),(117,87,73),(91,68,58),(194,172,148),(204,187,164),
-        (163,149,132),(189,177,158),(183,167,135),(92,74,54),(143,131,106),
+QUARRY=[(190,133,88),(159,84,55),(132,64,44),(194,172,148),(204,187,164),
+        (163,149,132),(189,177,158),(183,167,135),(137,74,49),(164,144,117),
         (208,196,175),(154,117,96),(203,199,185),(120,105,87),(145,109,79),
-        (182,167,136),(145,138,123),(161,132,103),(119,82,68),(186,167,151)]
+        (182,167,136),(145,138,123),(161,132,103),(142,74,41),(194,167,128)]
 
 def improve_caps(points,triangles):
     """Flip long narrow diagonals of the lettering without moving its outline."""
@@ -109,7 +109,7 @@ def wall():
             L=r+(11-i)*h*1.04;U=r+(10-i)*h*1.04
         left=-L
         while left<L-.001:
-            right=left+rng.choice([.38,.54,.64,.68,.78,.87,1.05,1.28])*(.54 if left==-L and i%2 else 1)
+            right=left+rng.choice([.247,.323,.372,.454,.512,.619,.68,.785,.893])*(.54 if left==-L and i%2 else 1)
             if left==-L and L!=U:right=max(right,-U+.1)
             if L-right<.29:right=L
             dye=rng.choice(QUARRY)
@@ -150,11 +150,11 @@ def wall():
         body.face([(x,low-.012,-.364),(x,low-.012,.364),(x,low+.062,.364),(x,low+.062,-.364)],CORNICE,CROWN,(sign,0,0))
     inscription=json.loads((HERE/'inscription.json').read_text())
     typeface.part("Chinese inscription")
-    relief(typeface,inscription['chinese'],-.69*r,-.083*r,1.669,.87,.301,.092,KEY,TYPE)
+    relief(typeface,inscription['chinese'],-.71*r,-.09*r,1.531,.997,.301,.092,KEY,TYPE)
     typeface.part("English inscription")
-    relief(typeface,inscription['english'],-.034*r,.809*r,1.644,.476,.301,.085,KEY,TYPE)
+    relief(typeface,inscription['english'],-.048*r,.853*r,1.427,.498,.301,.085,KEY,TYPE)
     typeface.part("Enamel emblem")
-    emblem(typeface,-.801*r,1.722,1.135,.319)
+    emblem(typeface,-.827*r,1.539,1.179,.319)
     # Thin water film over a falling tiled plane. The original polished
     # continent relief and the jets are lifted onto this plane by the client.
     body.part("Granite cascade")
@@ -162,7 +162,22 @@ def wall():
     def surface(a,ha,b,hb,w,k,dye):
         body.face([(-w-.04,ha,a),(w-.04,ha,a),(w-.04,hb,b),(-w-.04,hb,b)],k,dye,UP)
     hi=.075+GRADE*(front-back)
-    surface(back,hi,front,.075,19.70,CASCADE,(148,146,141))
+    # F206/236/263 and F325/353/383: the dark slab is wider than
+    # the middle field. Two longitudinal stone side channels flank
+    # the warm wet granite. Keep the outlets and outer slopes intact.
+    surface(back,hi,front,.075,19.70,CASCADE,(162,148,127))
+    for sign in (-1,1):
+        def flank(x0,x1,level,dye):
+            a,b=sign*x0-.04,sign*x1-.04
+            body.face([(a,hi+level,back),(b,hi+level,back),
+                       (b,.075+level,front),(a,.075+level,front)],SLATE,dye,UP)
+        flank(17.038,17.119,.011,(178,155,112))
+        flank(17.119,17.274,.012,(68,63,51))
+        flank(17.274,17.341,.012,(159,146,115))
+        flank(17.341,19.699,.009,(66,69,70))
+    # A narrow transverse slot just below the head of the fall.
+    surface(back+.126,hi-.006,back+.279,hi-.024,17.041,REVEAL,(52,47,39))
+    surface(back+.283,hi-.024,back+.332,hi-.030,17.041,CORNICE,(160,139,99))
     surface(front,.075,front+.155,.067,20.66,SLATE,(107,108,99))
     surface(front+.155,.067,front+.202,.053,20.66,REVEAL,(63,66,62))
     surface(front+.202,.053,front+.264,.076,20.66,SLATE,(134,133,129))
@@ -171,7 +186,7 @@ def wall():
     surface(front+3.55,.06,front+4.44,.053,20.66,PLAZA,(161,157,150))
     surface(front+4.44,.053,pavilions.DRIVE['apron'],.054,20.66,SLATE,(140,138,131))
     surface(back-.15,hi+.012,back,hi,19.70,SLATE,(123,119,111))
-    surface(back-3.55,.053,back-.15,hi+.012,19.70,PLAZA,(154,151,139))
+    surface(back-3.55,.053,back-.15,hi+.012,19.70,PLAZA,(121,111,99))
     surface(.34,.053,back-3.55,.053,20.66,PLAZA,(159,158,148))
     for side in [-1,1]:
         x=-.04+side*19.70;edge=x+.17*side;low=x+.96*side
@@ -193,7 +208,7 @@ def wall():
         flags.part('Mast '+str(i+2))
         flags.lathe((x,0,z),UP,[(.222,-.042,None,None),(.222,.101,CORNICE,KEY),
                  (.195,.133,STAFF,POLISHED),(.141,.148,STAFF,LIGHT),(.134,.437,STAFF,(142,144,143)),
-                 (.095,.506,STAFF,POLISHED),(.073,.519,STAFF,CROWN),(.041,height,STAFF,(230,230,226)),
+                 (.095,.506,STAFF,POLISHED),(.065,.519,STAFF,CROWN),(.032,height,STAFF,(196,201,200)),
                  (.047,height+.039,STAFF,LIGHT),(.064,height+.072,STAFF,POLISHED),
                  (.048,height+.116,STAFF,LIGHT),(0,height+.136,STAFF,POLISHED)],12)
         flags.part('Halyards '+str(i+2))
@@ -205,10 +220,10 @@ def wall():
         def point(u,v):
             t=4.9*u+1.8*i
             side=(.113*sin(1.32*t-.95*v)+.033*sin(12.5*u+v*2.4+i))*u
-            return (x+.089+1.672*u,height-.069-1.107*v-.095*u*u+.028*sin(t+v)*u,z+side)
-        for row in range(7):
-            for col in range(18):
-                tex=[(col/18,row/7),((col+1)/18,row/7),((col+1)/18,(row+1)/7),(col/18,(row+1)/7)]
+            return (x+.089+1.792*u,height-.069-1.107*v-.095*u*u+.028*sin(t+v)*u,z+side)
+        for row in range(12):
+            for col in range(32):
+                tex=[(col/32,row/12),((col+1)/32,row/12),((col+1)/32,(row+1)/12),(col/32,(row+1)/12)]
                 flags.face([point(u,v) for u,v in tex],BANNER,(64,58,128),(0,0,1),ao=tex)
 def build():
     wall()

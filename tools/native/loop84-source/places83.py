@@ -237,13 +237,10 @@ def build_places():
  add('east-stop','员工中心站','Employee Center Stop',1426,386.23,82.51,'位于东环、员工中心外卖柜以南，补候车位置和站牌。',pi/2)
  # Visitor gate. Respect the original central stone, flags, fountain and relief.
  for x,txt in [(131.37,'出  EXIT'),(200.9,'入  ENTRY')]:
-  # The forecourt previously covered the outer half of each striped crossing.
-  # Match the asphalt lip and transition to flamed granite past the cut.
-  for j in range(4):
-   u=161.24+j*.387
-   c=['747676','898a84','99988e','a09e92'][j]
-   drive([(x,u),(x,u+.387)],6.68,.075,c)
-  drive([(x,162.788),(x,200),(x,226.9)],6.68,.074,'a4a295')
+  # The measured entrance already has a complete two-way lane, gutter,
+  # centreline and a 15.5 m outer turn. Only the public-side tie-in is
+  # missing. Do not cover the checkpoint readers or paint with a second road.
+  drive([(x,208.91),(x,212.08),(x,226.9)],6.68,.057,'797a79')
   for signum in [-1,1]:
    for z in [213.2,219.1,224.27]:bollard(Frame((x+signum*3.18,z)),0,0)
   q=Frame((x,218.)).sub(turn=pi if x<160 else 0)
@@ -262,7 +259,17 @@ def build_places():
   f=basis(t,d);f.rect(0,0,n*2.59+.22,4.61,.094,'716f6c','L');bay(f,n)
   for x in (-n*1.29+.228,n*1.29-.228):cone(f,x,2.38)
  add('north-park','北环停车带','North Loop Bays',466,*at(466,-2.),'结合北环停车实拍与一期车位保留原车阵，补白线、挡车器和端头锥桶。')
- for j in range(3):cone(basis(2043+j*1.64,-3.73),0,0)
+ # F1088, F1095, F1106. Light movable bollards are visible along
+ # the full set-down instead of in a group of three at the east end.
+ for j,x in enumerate((-164.26,-160.39,-157.16,-154.63,-151.849,-149.27,
+                       -146.71,-144.06,-141.51,-138.36,-135.78)):
+  f=Frame((x,178.187+.059*sin(j*3.11)),layer='M')
+  f.box(0,.084,0,.427,.076,.382,'383d40')
+  for i in range(5):
+   c='996967' if j%3!=1 else '68737e'
+   f.post(0,0,.16+.109*i,.109,.161-.021*i,'e1e3df' if i%2==0 else c,8,.14-.021*i)
+  f.post(0,0,.705,.05,.064,'454948',8)
+  counts['cones']+=1
  add('ib-bend','创新楼南侧','Innovation Building South',2041,*walk(2041),'创新楼南向实拍中的白边、路锥和落客区。')
  drive([(-243,203.93),(-240.9,190),(-239.37,184.8)],2.56,.091,'b79b76')
  # Continuous plank walk on the canal side. Every bay shares both end sections.

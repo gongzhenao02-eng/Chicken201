@@ -21,37 +21,66 @@ def pavilion(rng):
     # Base mesh south deck edge z=-7.995. Preserve the two shoreIris
     # plantings at its corners and the existing deep-water Lotus rafts.
     f = Frame((-200.09, -7.995))
-    broad = ('65914e','47743c','6f994b','598444','7e9f4b','4d753c')
-    narrow = ('759637','779646','608538','91ad51','527844')
-    for row, total in enumerate((55, 36)):
+    # F1048 to F1086. A continuous dark root mass masks the concrete
+    # edge. Two broken rows extend above it with separate outer tips.
+    broad = ('465926','344b29','627138','495b2a','667844','3c552e')
+    narrow = ('566432','6d7545','5a632d','8a9347','395127')
+    # Keep the planted toe irregular along the water. Group the distant
+    # profile in one LOD. It must also survive the reflected camera.
+    def section(i):
+        x=-11.852+22.978*i/86
+        h=.514+.063*sin(x*1.48)+.052*cos(7.115*x)+.047*cos(14.417*x)
+        u=.523+.047*cos(x*3.71)
+        return [f.p(x,y,z)for y,z in ((-.082,u*.79),(h*.691,u),(h,.283),(h*.84,.009),(.02,.017))]
+    prev=section(0)
+    for j in range(86):
+        row=section(j+1)
+        for k,c in enumerate(('263820','36492a','48542a','3a4926')):
+            face([prev[k],row[k],row[k+1],prev[k+1]],tint(c,1.+.089*sin(91.53*j)),'L')
+        prev=row
+    for row, total in enumerate((108, 87)):
         for i in range(total):
             u = i/(total-1)
-            x = (u-.5)*20.9 + rng.uniform(-.105, .105)
-            z = .18 + .295*row + .064*sin(x*1.65) + rng.uniform(-.05,.055)
-            h = (.68 + .087*sin(1.92*x) + rng.uniform(-.09,.125)) * (1-.37*row)
+            x = -.356+(u-.5)*22.756 + rng.uniform(-.105, .105)
+            z = .252 + .265*row + .064*sin(x*1.65) + rng.uniform(-.05,.055)
+            h = (.883 + .064*sin(1.92*x) + rng.uniform(-.07,.112)) * (1-.156*row)
             # Slender rear blades, broader arching outer leaves.
             a = rng.random()*tau
             for j in range(8):
                 reach = rng.uniform(.18,.38) if j < 6 else rng.uniform(.07,.19)
                 blade(f, x,z,-.047, a+j*2.4, h*rng.uniform(.70,1.19),
-                      reach, rng.uniform(.067,.132), rng.choice(broad), 'M' if j%3 else 'L')
+                      reach, rng.uniform(.082,.126), rng.choice(broad), 'M' if j%2 else 'L')
     # Stop just short of the bridge returns, following the two cap edges.
-    for x0, x1, z0, total in ((-187.32,-171.48,-21.59,32), (-227.71,-219.88,-14.49,13)):
+    for x0, x1, z0, total in ((-187.925,-176.705,-21.59,83), (-227.71,-219.88,-14.49,31)):
         for j in range(total):
             x = x0+(x1-x0)*j/(total-1)
             z = z0 + rng.uniform(.12,.30)
-            h = .62 + .095*sin(x*2.3)
+            h = .693 + .096*sin(x*2.3)
+            # F1048–1086. A thin rim of stems under the east crossing.
+            # Keep the pale kerb and the gaps between its supports visible.
+            if x0>-190.:
+                h=(.291+.045*sin(x*3.731)+.033*cos(x*9.21))*min(1.,.41+min(j,total-1-j)*.13)
+            # Tangential, wind-leaning smaller reeds at the far side.
+            if j:
+                xb=x-(x1-x0)/(total-1)
+                face([(xb,.009,z0+.093),(x,.009,z0+.093),(x,h*.55,z0+.068),(xb,h*.47,z0+.079)],
+                     '394424','L')
             for i in range(6):
                 blade(f, x-f.x, z-f.z, -.02, i*2.4+j*.97, h*rng.uniform(.56,1.26),
                       rng.uniform(.12,.37),rng.uniform(.046,.08),rng.choice(narrow))
 
 
 def island(rng):
-    # site57 red channel, connected component centered at (-139.6,187.4).
+    # 1088-1106. The oval, southern portal and high opening are coaxial.
     # Deepest point of the oval faces the loop, leaving the carriageway open.
-    f = Frame((-139.6,187.4))
-    rx, rz = 4.65, 6.20
+    from fronts import ISLAND
+    f = Frame(ISLAND[:2])
+    rx, rz = ISLAND[2:]
     def p(a, r, y):
+        # Small undulations across the hedge, continuous at each seam.
+        if y>.21:
+            y+=r*(.024*sin(a*13.)+.017*cos(a*21.+r*12.))
+            r*=1.+.007*sin(19.*a+4.*r)+.005*cos(a*14.)
         return f.p(rx*r*cos(a),y,rz*r*sin(a))
     def strip(a, b, lo, hi, col, layer='M'):
         corner = p(b,*hi) if hi[0] else p(b,*lo)
@@ -61,17 +90,17 @@ def island(rng):
         a = i*tau/40
         b = a+tau/40
         strip(a,b,(1.003,.004),(1.003,.148),'767772')
-        stone = rng.choice(('babbb3','c2c3b8','b8bbb8','b6b9b0'))
+        stone = rng.choice(('797f81','798183','7b8080','737b7f'))
         strip(a+.0009,b-.0009,(1.006,.036),(1.006,.156),tint(stone,.88))
         strip(a+.0009,b-.0009,(1.006,.156),(.969,.164),stone)
         strip(a,b,(.969,.164),(.92,.128),'717367')
     # Different radial profiles: low edging, bright green collar, dark,
     # flat-topped inner hedge. Keep a continuous silhouette between sectors.
     profiles = [
-        ([(.972,.113),(.946,.263),(.79,.327)],('436132','638336')),
-        ([(.90,.204),(.882,.445),(.836,.564),(.592,.593)],('375226','618336','6b8737')),
-        ([(.67,.435),(.663,1.084),(.629,1.274),(.565,1.364),(.30,1.406),(0,1.431)],
-         ('34462a','47572a','53652c','53642d','4f602e'))]
+        ([(.972,.113),(.946,.263),(.79,.327)],('394c2e','546336')),
+        ([(.908,.204),(.881,.535),(.834,.692),(.557,.746)],('2e4627','48602a','536633')),
+        ([(.621,.441),(.606,1.281),(.582,1.529),(.533,1.673),(.32,1.761),(0,1.791)],
+         ('293325','393e25','474830','484731','484934'))]
     for profile, colors in profiles:
         for j, color in enumerate(colors):
             for i in range(48):
@@ -79,8 +108,8 @@ def island(rng):
                 shade = tint(color,rng.uniform(.943,1.057))
                 strip(a,b,profile[j],profile[j+1],shade,'L' if len(colors)>2 else 'M')
     # Small discontinuities in the clipped edges catch oblique sunlight.
-    for r,y,col,count in ((.946,.24,'85a94d',125),(.851,.537,'739138',135),
-                          (.66,1.104,'687537',98),(.575,1.36,'68783e',78)):
+    for r,y,col,count in ((.946,.24,'697f38',125),(.851,.651,'657538',135),
+                          (.602,1.302,'585329',98),(.539,1.667,'5e522c',78)):
         for i in range(count):
             a = (i+rng.random())*tau/count
             scale = rng.uniform(.68,1.35)
@@ -88,20 +117,29 @@ def island(rng):
             face([p(a-.011,v-.001,y-.059),p(a-.008,v+.009,y+.035*scale),
                   p(a+.015,v+.002,y+.045*scale),p(a+.012,v-.002,y-.036)],
                   tint(col,rng.uniform(.72,1.21)),'F')
-    # The road is at z=172–179. End the pavers at its edge and keep the
-    # surrounding sidewalk unbroken. Stone coursing runs across the driveway.
-    for row in range(22):
-        z=(row-10.5)*.763
-        for ix in range(24):
-            x=(ix-11.5)*.677
-            # Only expose the cut courses at the coping; no paving under hedge.
-            if ((abs(x)+.34)/rx)**2+((abs(z)+.39)/rz)**2 < 1:continue
-            if abs(x)>6.3 and abs(z)>7.15:continue
-            c = rng.choice(('9fa5a5','a5aaa9','b2b6b3','a9afae','babdb9','a6aba9'))
-            f.rect(x,z,.661,.748,.019,c,layer='F')
-    # Two small inward facing metal boxes on the island corners. No road cones.
+    # New growth is spread over the full top, rather than a ring of
+    # equidistant dark squares. Use bent leaves from the nearby lakeshore.
+    foliage=Random(1095)
+    for k,(r0,r1,h0,h1,count,palette) in enumerate((
+            (0.,.533,1.811,1.696,524,('535136','5b5738','49512d','484329','655d41')),
+            (.612,.838,.755,.687,322,('627435','708444','40552a','819041')),
+            (.533,.599,1.673,1.413,225,('525436','707244','565f38','665732')))):
+        for i in range(count):
+            a=foliage.random()*tau
+            v=foliage.random()
+            b=sqrt((1.-v)*r0*r0+v*r1*r1)
+            y=h0+(h1-h0)*((b-r0)/(r1-r0))
+            x=rx*b*cos(a)
+            z=rz*b*sin(a)
+            for u in range(2):
+                blade(f,x,z,y-.054,a+1.9*u,foliage.uniform(.05,.119),
+                      foliage.uniform(.04,.157),foliage.uniform(.036,.105),
+                      foliage.choice(palette),'M' if u==0 else 'F')
+    # The drive is one continuous coursed surface in the ground
+    # material. A second square patch here cut across the joints.
+    # Small inward facing metal boxes on the island corners. No road cones.
     for s in (-1,1):
-        side = f.sub(s*3.21,-4.16,s*.43)
+        side = f.sub(s*4.02,-4.25,s*.43)
         side.box(0,.06,0,.117,.83,.12,'6e7675')
         side.box(0,.85,0,.27,.16,.18,'525959','8b908a',True)
         side.box(0,.96,-.09,.32,.055,.25,'5c6464','818884',True)
@@ -109,34 +147,9 @@ def island(rng):
 
 
 def avenue(rng):
-    # The original 'Courtyard' opening occupies x=41.85..51.08. The two
-    # border walks lie outside z=.9..14.2. Neither route is obstructed.
-    f = Frame((69,7.55),layer='L')
-    for s in (-1,1):
-        z = s*2.25
-        f.box(0,.046,z,.415,.111,.394,'6e7472','a8aba2')
-        f.box(0,.14,z,.24,.186,.242,'273331')
-        f.box(0,.255,z,.146,4.018,.145,'1f292b')
-    f.box(0,4.201,0,.184,.174,4.65,'20292a','3b4848',True)
-    # Six pale upright forms share a single crosspiece in the final close view.
-    # Suggest their varying contours, without painting an unreadable inscription.
-    profile = [(0,.084),(.16,.071),(.58,.091),(.88,.137),(1.12,.115),
-               (1.37,.176),(1.47,.156),(1.51,.072),(1.58,.108),(1.69,.101),(1.76,.061)]
-    for i,z in enumerate((-2.05,-1.16,-.64,.44,1.05,2.04)):
-        g = f.sub(0,z,rng.uniform(-.55,.55),layer='M')
-        sc = (1,.91,.98,.93,1.01,.95)[i]
-        def ring(h,r):
-            return [g.p(.77*r*cos(j*tau/6),4.37+h*sc,r*sin(j*tau/6)+.033*sin(5.2*h+i))
-                    for j in range(6)]
-        rows = [ring(h,r) for h,r in profile]
-        for j,(a,b) in enumerate(zip(rows,rows[1:])):
-            for k in range(6):
-                color = ('c8d4d1','dae1dd','d3dbd9','bacaca','d1d9d8','eef0e9')[k]
-                face([a[k-1],b[k-1],b[k],a[k]],tint(color,.966 if j%3==0 else 1.0),'M',3)
-        q = rows[-1]
-        face([q[0],q[5],q[4],q[3]],'e4e8e1','M')
-        face([q[3],q[2],q[1],q[0]],'e4e8e1','M')
-
+    # 778 and 1178 have different neighbours. Only the SPC end has the
+    # six figures, already modeled at (361.763,6.091) in plaza69. Keep
+    # this sightline clear and put the pale open sculpture near the library.
     f=Frame((0,0))
     # Keep the older north planting beds. Detail the tips, outside of the
     # recessed entrances. The south edge gets separate small tufts.
@@ -175,46 +188,125 @@ def avenue(rng):
 
 
 def residence():
-    # East-facing ends 15B and 15C stop at y=15.808, with 36 mm roof seams.
-    # The original red corner stops at y=15.943 on B only. Keep C cream.
-    f = Frame((0,0),layer='L')
-    for west,east,north,south in ((248.132,263.,-136.23,-120.43),
-                                  (246.838,263.726,-161.686,-153.744)):
-        x,z = (west+east)/2,(north+south)/2
-        w,d = east-west,south-north
-        # Parapet coping and a recessed shadow joint, inset from the red reveal.
+    # Facing the track. F1354–1410 show the full length of the screen
+    # on B, two staggered service caps on C, and the corners of A and D.
+    from flight import WING_TOP
+    from math import ceil
+    f=Frame((0,0),layer='L')
+    def screen(x1,x2,z1,z2,y,h):
+        # Open centre and visibly separated ribs with a dark inner lip.
+        for x,z,dx,dz in ((x1,z1,x2-x1,0.),(x2,z1,0.,z2-z1),
+                          (x2,z2,x1-x2,0.),(x1,z2,0.,z1-z2)):
+            a=Frame((x,z),(dx,dz),layer='L')
+            w=abs(dx+dz)
+            a.box(w/2,y,.088,w,.162,.262,'615b55','969288')
+            a.box(w/2,y+h-.119,0,w+.134,.119,.214,'8f897f','c6c3b7')
+            for yy in (.28,.647):
+                a.box(w/2,y+yy*h,.076,w,.057,.083,'676561',layer='M')
+            count=ceil(w/.264)
+            for i in range(count):
+                u=(i+.5)*w/count
+                a.box(u,y+.086,0,.088 if i%5 else .133,h-.162,.169,
+                      ('858179','aaa694','717068','959281','888780')[i%5],layer='M')
+    def cap(x,z,y,w,d,h,kind=0):
+        f.box(x,y,z,w+.19,.141,d+.189,'424549','5f615f')
+        f.box(x,y+.119,z,w,h,d,'a8a79e','979790')
+        f.box(x,y+h+.117,z,w+.112,.092,d+.097,'bdb7a8','cbc8bd')
+        f.rect(x,z,w-.422,d-.407,y+h+.222,'68777b' if not kind else '747675')
+        for i in range(1,4):
+            f.rect(x+(i-2)*(w-.6)*.25,z,.047,d-.378,y+h+.235,'bfc3bd',layer='M')
+        f.rect(x,z,w-.446,.043,y+h+.24,'c8c7c3',layer='M')
+        for u in (-1,1):
+            for j in range(1,5):
+                f.box(x+u*(w*.5+.012),y+.106+j*h/6,z,.039,.033,d-.205,'737773',layer='M')
+    for west,east,north,south in ((248.132,263.,-136.23,-109.984),(246.838,263.726,-168.922,-153.744)):
+        x,z=(west+east)/2,(north+south)/2
+        w,d=east-west,south-north
         for s in (-1,1):
-            f.box(x,15.791,z+s*(d/2-.128),w-.07,.189,.201,'a59f92','d6cfc0')
-            f.box(x+s*(w/2-.129),15.794,z,.208,.183,d-.46,'99968e','cec9bc')
-        if east==263.:
-            # Ventilated screen aligned to the innermost roof bay, open at rear.
-            for side in range(2):
-                zz = north+1.65 if side==0 else south-1.65
-                f.box(x,15.82,zz,w-2.65,1.741,.115,'776f62','958f7e')
-                for k in range(24):
-                    f.box(x+(k-11.5)*(w-2.79)/23,15.853,zz+(-.1 if side==0 else .1),
-                          .065,1.705,.153,'9f998b','c7b9a3',layer='M')
-                f.box(x,17.563,zz,w-2.54,.075,.43,'a69e8a','d5cdbc')
-            xx=east-1.39
-            f.box(xx,15.814,z,.115,1.75,d-3.38,'6e685d','9f9888')
-            for k in range(24):
-                f.box(xx+.11,15.848,z+(k-11.5)*(d-3.53)/23,.159,1.716,.076,
-                      'a7a08e','d3c9b6',layer='M')
-            f.box(xx,17.566,z,.42,.077,d-3.73,'b1a895','d2c9b4')
-        # Small white rooftop volumes and blue-grey inset panels.
+            f.box(x,WING_TOP-.04,z+s*(d/2-.128),w-.07,.189,.201,'858076','b9b3a7')
+            f.box(x+s*(w/2-.129),WING_TOP-.043,z,.208,.183,d-.46,'716e64','b5b0a4')
+    screen(249.066,261.681,-135.487,-112.613,WING_TOP-.03,3.057)
+    # The east strip behind B's screen is open at the centre. Three
+    # visible light housings stand back from the first bank of fins.
+    for i in range(3):
+        cap(251.764+3.177*i,-115.097,WING_TOP,2.863,2.686,1.815,1)
+    cap(252.234,-130.02,WING_TOP,5.674,6.168,1.637)
+    f.rect(255.421,-123.884,12.627,22.888,WING_TOP-.019,'595a59')
+    cap(251.782,-119.94,WING_TOP,3.842,4.182,1.998,1)
+    cap(255.156,-161.109,WING_TOP,7.421,8.926,2.949)
+    cap(258.782,-157.261,WING_TOP,3.846,4.937,2.112,1)
+    for sign in (-1,1):
+        f.box(259.027,WING_TOP+1.997,-161.562+sign*.625,.391,.131,.106,'69655e')
+    f.box(259.371,WING_TOP+2.11,-161.562,1.183,.111,1.695,'989082','c3bdb1')
+    # F623–657. Thin ties between every other pair of upper windows
+    # on the south side of A. Avoid the glazed stair and the ground
+    # entrance. Each top bar returns to a joint of the existing cladding.
+    for x in (226.911,233.82):
+        f.box(x,9.593,-70.439,.078,13.047,.092,'938677','bdb19d',layer='M')
+        for y in (9.644,14.333,19.015,22.554):
+            f.box(x,y,-70.961,.077,.078,1.111,'645849','ab9e85',layer='M')
+    for y in (9.613,14.338,19.01,22.542):
+        f.box(230.365,y,-70.482,6.931,.071,.071,'7d7162','cabaa1',layer='M')
+
+    # F640. Pale upright ties and the projecting head are visible in
+    # front of the horizontal blades. Reuse the existing roof enclosure.
+    from flight import A_SCREEN_TOP
+    for i in range(6):
+        x=224.489+i*(240.299-224.489)/5.
+        f.box(x,23.052,-72.609,.127,A_SCREEN_TOP-23.052,.129,'a39f91','cac5b5')
+    f.box(232.394,A_SCREEN_TOP-.086,-72.747,16.042,.117,.392,'b4b0a5','dad9cc')
+    # The western edge steps in twice. Do not carry the cap across
+    # the open air at x=224.49 beyond the first 11.4 m.
+    for x,z,w,d in ((224.456,-78.498,.348,11.43),(226.253,-84.198,3.542,.334),
+                    (228.016,-84.758,.322,1.141),(233.379,-85.317,10.748,.334),
+                    (238.743,-89.23,.36,7.873),(239.521,-93.143,1.569,.327)):
+        f.box(x,A_SCREEN_TOP-.086,z,w,.117,d,'a4a39a','d5d4c6')
+    # Close the line cut at A's step. Its original front edge had
+    # ended in open air between the tall screen and the two service roofs.
+    f.box(240.283,23.052,-82.97,.157,A_SCREEN_TOP-23.052,20.358,'746e64','a79f92')
+    f.box(240.319,A_SCREEN_TOP-.083,-82.97,.327,.118,20.558,'b1ac9e','d2d0bf')
+    for i in range(12):
+        f.box(240.423,23.156+i*.313,-82.97,.148,.105,20.342,'9c978a','aeaba2',layer='M')
+    cap(228.774,-77.317,23.246,3.178,3.021,4.043,1)
+    # F1344, 1383 and 1410. Thin posts and coping above the east front.
+    from flight import D_SCREEN_TOP
+    f.box(247.168,D_SCREEN_TOP-.081,-210.282,.374,.096,26.489,'9e9788','d2cdbc')
+    for i in range(10):
+        f.box(247.377,23.051,-197.25-2.895*i,.154,D_SCREEN_TOP-23.05,.125,
+              'a79d87','c7bfad')
+    f.box(242.981,D_SCREEN_TOP-.081,-197.221,8.6,.096,.331,'988f7f','d2cdbc')
+    cap(244.319,-82.193,23.03,6.219,7.752,3.116,1)
+    cap(246.998,-77.436,23.027,4.087,3.662,2.236,1)
+    # The dark well visible between the louvers replaces the flat white
+    # roof lid. Limit infill to the legible volumes in the overhead run.
+    for x,z,y,w,d,h in [
+        (240.16,-128.91,19.346,7.41,7.226,1.05),
+        (222.31,-129.6,19.346,4.15,6.03,.827),
+        (212.27,-129.18,19.346,7.79,5.973,.991),
+        (187.52,-128.77,19.346,6.673,6.427,1.096),
+        (242.046,-161.392,19.346,5.114,7.228,1.141),
+        (219.427,-161.32,19.346,8.142,6.178,1.024),
+        (201.816,-216.45,23.247,8.121,7.6,.811),
+        (242.089,-210.48,23.247,6.528,13.17,2.346),
+        (234.018,-78.89,23.247,6.36,6.511,1.053),
+        (205.4,-78.91,23.247,7.84,6.808,.971)]:
+        cap(x,z,y,w,d,h)
+    # The corner transoms travel with the stair in trackside69.
+    # Blue-black infill and the narrow red grid on the low courtyard
+    # rooms. Preserve the actual apertures and ground-level access.
+    for x0,x1,z0,z1 in ((235.974,246.782,-152.54,-144.65),(208.668,220.438,-145.176,-137.114)):
+        x,z=(x0+x1)/2,(z0+z1)/2
+        w,d=x1-x0,z1-z0
+        f.box(x,4.307,z,w,.088,d,'9e1a37','772138')
+        for i in range(4):
+            for j in range(3):
+                u=x0+.472+(i+.5)*(w-.944)/4
+                v=z0+.416+(j+.5)*(d-.832)/3
+                f.rect(u,v,(w-.944)/4-.073,(d-.832)/3-.057,4.421,
+                       ('354854','475964','344048','445260')[(i+2*j)%4])
         for s in (-1,1):
-            xx=x+s*3.18
-            f.box(xx,15.812,z,4.62,1.15,3.96,'c0bcb1','d2cfc7')
-            f.box(xx,16.951,z,4.74,.105,4.10,'aca898','dfdad0')
-            f.rect(xx,z,3.41,2.86,17.07,'70888f')
-            for i in range(4):
-                f.rect(xx+(i-1.5)*.833,z,.04,2.87,17.09,'c8cbc6',layer='M')
-            f.rect(xx,z,3.43,.054,17.10,'c8cbc6',layer='M')
-    # Fine reveal to the track-side glazing. All pieces sit within the
-    # original short wing's moulded red return.
-    for y in (5.41,8.72,12.09,15.51):
-        f.box(263.554,y,-134.412,.085,.052,3.265,'677274','94958a',layer='M')
-        f.box(259.819,y,-136.736,5.934,.052,.085,'677274','96988d',layer='M')
+            f.box(x+s*(w/2-.093),4.381,z,.191,.097,d,'a82038','c52543')
+            f.box(x,4.381,z+s*(d/2-.093),w-.205,.097,.185,'af1e3f','cd3146')
 
 
 def build():
@@ -222,3 +314,7 @@ def build():
     island(Random(2344))
     avenue(Random(2523))
     residence()
+    import graduate
+    graduate.details()
+    import north_yard
+    north_yard.service()
