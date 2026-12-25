@@ -78,6 +78,8 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
  sync();
  return {all:()=>[...npcs.values()],get:id=>npcs.get(id),active:()=>npcs.get(active),current:()=>line,nearby,tick,open,close,choose,selectTopic,selectLine,
   topics(){const a=npcs.get(active)?.n;return {branches:a?.conversations??[],simple:a?.lines??[]};},
+  canBack:()=>!!session?.canBack(),
+  previous(){if(session?.canBack())line=session.previous();return line;},
   resetDialogue(){session=null;line=null;},
   selectedTip:()=>tip,setTip:s=>{tip=s;},coordinate,clear,clearSegment,
   import(data){const result=store.import(data);sync();return result;},

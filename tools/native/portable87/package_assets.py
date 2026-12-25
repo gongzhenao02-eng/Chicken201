@@ -22,7 +22,8 @@ def make(file):
    if not path.is_file():path.write_bytes(b'window.DKU82.receive("'+key.encode()+b'","'+base64.b64encode(data)+b'");\n')
  return (rel,[file.stat().st_size,typ,keys])
 def package():
- files=[src/'../assets/dku-campus-geometry.glb',src/'ab/academic.glb',src/'ab/grounds.jpg']
+ files=[src/'../assets/dku-campus-geometry.glb',src/'ab/academic.glb',src/'ab/grounds.jpg',src/'starry93.webp']
+ files.extend(sorted((src/'gallery94').glob('*')))
  for d in ['pack','npc-director/assets']:
   for file in sorted((src/d).rglob('*')):
    if not file.is_file() or file.name=="iris.bin":continue

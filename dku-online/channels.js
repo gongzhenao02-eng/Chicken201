@@ -102,6 +102,15 @@ if(url.get('embed')==='space' && window.parent!==window){
  }
 }
 const groupChannels=id=>communities[id].groups.flatMap(g=>g.slice(1));
+// Only route to a declared public text room. Direct messages keep the inbox flow.
+if(url.get('from')==='hub'){
+ const dest=url.get('server'),name=url.get('room');
+ if(['campus','studio','sports','study'].includes(dest)&&groupChannels(dest).some(c=>!c.voice&&c.id===name)){
+  server=dest;current=name;
+ }
+ const back=document.querySelector('.campus-return');
+ if(back){back.href='./hub/index.html#forums';back.textContent='← DKU Online';}
+}
 const who=id=>students[id]||students.host;
 const isDM=id=>id.startsWith('dm-');
 const unreadDM=id=>Number(state.unreadDM[id])||0;

@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://starry93.gdshaderinc"
+#include "res://brush94.gdshaderinc"
 global uniform vec4 touch33;
 global uniform vec4 sun28;
 global uniform vec4 cloud28;
@@ -11,8 +13,10 @@ global uniform vec4 rim28;
 global uniform vec4 campus_eye26;
 global uniform vec4 campus_light26;
 uniform vec4 profile26;
+uniform bool borderPlants94;
 uniform sampler2D site57 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D relief57 : filter_linear_mipmap, repeat_disable;
+global uniform sampler2D pools93 : filter_linear, repeat_disable;
 uniform vec3 pigment26;
 varying vec2 inlay26;
 varying vec3 coord26;
@@ -65,5 +69,52 @@ void fragment(){
         profile36.x=prop36(dye,profile26.x);
     }
     vec3 color=finish26(dye,coord26,face36,coord26.y<campus_eye26.y-.774?vec3(0.,0.,-1.):sight26,profile36,campus_light26,campus_eye26.w,detailUV);
+    if(starry93>.5){
+        float amber=smoothstep(.018,.29,color.r-color.b);
+        if(era28.z>=0.){
+            // A precomputed RG8 grid stamps actual fixtures and tree
+            // footprints without adding a depth pass or per-pixel lights.
+            float light=max(0.,dot(face36,sun28.xyz));
+            color*=vec3(.69,.844,1.05)+light*vec3(.19,.24,.26);
+            color+=vec3(.009,.017,.045)*(.5+light);
+            bool floor93=coord26.y<.92 && face36.y>.65;
+            bool water=profile36.x==21. || (floor93 && coord26.y<.148 && (profile36.x<=4. || profile36.x==11.) && bank28(coord26.xz,0.).b>.59);
+            // A single static batch can contain glass, edging and leaves.
+            // Evaluate the original linear pigment, never the lit color.
+            bool green94=COLOR.g>max(COLOR.r*1.075,COLOR.b*1.17);
+            bool border94=borderPlants94 && green94;
+            bool shrub94=borderPlants94?border94:(profile36.x==10. || ((profile26.x==27. || profile26.x==51.) && green94));
+            bool lawn94=floor93 && coord26.y<.148 && (profile36.x==2. || (profile36.x==1. && texture(site57,coord26.xz*vec2(2.5/2048.,2.5/1536.)+.5).r>.5));
+            if(!water && (shrub94 || lawn94)){
+                vec2 p=coord26.xz+coord26.y*vec2(.49,-1.11);
+                if(border94)p=vec2(p.x+.21*sin(p.y*2.76),p.y+coord26.y*.68)*1.92;
+                vec3 paint=oil94(p*vec2(.96,1.18),border94?.56+.41*light:.19+light*.53,border94?.31:.13);
+                if(border94)color=mix(color,paint*(.84+.28*dye.g),.94);
+                else color=mix(color,paint*(.61+.48*dye.g),shrub94?.85:.52);
+            }
+            if(water){
+                color=ripple93(color,normalize(coord26-eye28.xyz),coord26.xz,era28.x,.72);
+            }else if(profile36.x==9.){
+                vec3 incident=normalize(coord26-eye28.xyz);
+                vec3 ray=reflect(incident,face36);
+                vec2 block=vec2(abs(face36.z)>.65?coord26.x:coord26.z,coord26.y)/vec2(3.87,3.86);
+                vec2 edge=abs(fract(block)-.5);
+                float window=(1.-smoothstep(.30,.45,edge.y))*(1.-smoothstep(.41,.50,edge.x));
+                float lit=smoothstep(.58,.84,seed93(floor(block)))*window;
+                color=glazing93(color,ray,.49);
+                color+=vec3(.69,.39,.109)*lit*(1.-.51*smoothstep(.04,.29,ray.y));
+            }else if(profile36.x==8.)color=mix(color,vec3(1.,.885,.509),.79);
+            else if(coord26.y<6.2){
+                vec2 field=textureLod(pools93,coord26.xz*vec2(2.5/2048.,2.5/1536.)+.5,0.).rg;
+                if(floor93){
+                    float shade=field.g;
+                    if(era28.z==0.)shade=max(shade,runner28(coord26,sun28.xyz));
+                    color*=1.-vec3(.49,.49,.386)*shade;
+                }
+                color+=vec3(.794,.485,.14)*field.r*(.54+color.g)*(1.-smoothstep(2.3,6.2,coord26.y));
+            }
+        }
+        color+=vec3(.225,.117,.014)*amber;
+    }
     ALBEDO=OUTPUT_IS_SRGB?color:color*color;
 }

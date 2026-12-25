@@ -15,6 +15,10 @@ var fill=DirectionalLight3D.new()
 var env=Environment.new()
 var dome:MeshInstance3D
 var daylight=ShaderMaterial.new()
+var starry:=false
+var painted_night:=false
+var panorama:ImageTexture
+var night_field:ImageTexture
 var actor=preload("res://cast.gd").new()
 var courtyard=preload("res://court47.gd").new()
 var flowers=preload("res://iris.gd").new()
@@ -295,6 +299,33 @@ func studio_layers(enabled):
     garden.scale=Vector3(height*garden_ratio,height,1)
     garden.position=Vector3(0,(height-camera.size)*.5,-503)
 
+# Session-only override. Keep the user's time, local weather and journal
+# untouched. One mipmapped image is shared by the sky, glass and water.
+var gallery_unlocked=false
+func set_starry(enabled:bool):
+    if enabled and not gallery_unlocked:return
+    if enabled and panorama==null:
+        var sky=load("res://pack/starry94.res") if ResourceLoader.exists("res://pack/starry94.res") else null
+        if not sky:
+            sky=Image.new()
+            if sky.load_webp_from_buffer(asset("starry93.webp"))!=OK:return
+            sky.generate_mipmaps()
+        var bytes=asset("night93.bin").decompress(1024*768*2,FileAccess.COMPRESSION_DEFLATE)
+        if bytes.size()!=1024*768*2 or not sky.has_mipmaps():
+            push_warning("Starry sky unavailable, retaining campus light.")
+            return
+        panorama=ImageTexture.create_from_image(sky)
+        night_field=ImageTexture.create_from_image(Image.create_from_data(1024,768,false,Image.FORMAT_RG8,bytes))
+        RenderingServer.global_shader_parameter_set("palette93",panorama)
+        RenderingServer.global_shader_parameter_set("pools93",night_field)
+    starry=enabled
+
+func _exit_tree():
+    if panorama:
+        RenderingServer.global_shader_parameter_set("starry93",0.)
+        RenderingServer.global_shader_parameter_set("palette93",null)
+        RenderingServer.global_shader_parameter_set("pools93",null)
+
 func draw_world(dt,moving):
     var pos=s.world(s.x,s.y)
     var changed=active!=s.scene
@@ -310,6 +341,12 @@ func draw_world(dt,moving):
     var studio=closeup and portrait_backdrop and garden_ratio>0
     if sight and sight.light:mode=sight.light
     if studio:mode="neutral"
+    if painted_night!=(starry and not closeup):
+        painted_night=starry and not closeup
+        RenderingServer.global_shader_parameter_set("starry93",1. if painted_night else 0.)
+        light=""
+        courtyard.last_time=-1.
+    if painted_night:mode="night"
     if light!=mode:
         light=mode
         for pigment in [actor.ink,actor.local_ink]:
@@ -331,11 +368,26 @@ func draw_world(dt,moving):
         sun.light_energy=theme[2]*1.1
         fill.light_color=Color("8198e7") if mode=="night" else Color("ffb886") if mode=="gold" else Color("9ad8c6")
         fill.light_energy=.31 if mode=="night" else .22
+        if painted_night:
+            env.background_color=Color("17316d")
+            env.ambient_light_color=Color("526fca")
+            env.ambient_light_energy=.54
+            sun.light_color=Color("a8d9ff")
+            fill.light_color=Color("ffd186")
+            fill.light_energy=.22
+            for mat in windows:mat.emission=Color("f9b859")
     if not j.quiet:phase+=minf(dt,.08)
     var air=Elements.resolve_air(d,s.prefs,mode,phase,Time.get_unix_time_from_system(),active!="campus" or closeup,get_viewport().scaling_3d_scale<.8,j.quiet)
+    if painted_night:
+        air.sky=Vector4.ZERO
+        air.sun=Vector3(.41,.25,-.878).normalized()
+        air.zenith=Color("0e235f")
+        air.rim=Color("5389ba")
+        air.wind=minf(1.,air.wind)
+        air.starry=true
     if sight and sight.get("season",-1)>=0:air.season=sight.season
     sun.rotation=Vector3(-atan2(air.sun.y,Vector2(air.sun.x,air.sun.z).length()),atan2(air.sun.x,air.sun.z),0.)
-    sun.light_energy=d.modes[mode][2]*1.1*(1.-.61*air.sky.x)
+    sun.light_energy=.81 if painted_night else d.modes[mode][2]*1.1*(1.-.61*air.sky.x)
     touch33.z=minf(touch33.z+dt,100.)
     RenderingServer.global_shader_parameter_set("touch33",touch33)
     elapsed+=dt
@@ -437,7 +489,7 @@ func draw_world(dt,moving):
         locator.basis=camera.basis.scaled(Vector3.ONE*32.*units)
         locator.position=base+Vector3.UP*1.96+camera.basis.y*14.*units
     studio_layers(studio)
-    courtyard.update(camera,stage.visible and not studio,quality,mode,phase,rainfall)
+    courtyard.update(camera,stage.visible and not studio,quality,mode,phase,rainfall,sight!=null)
 
 func asset(file):
     var path="res://pack/"+file

@@ -6,6 +6,7 @@ export function defaultQuality(saved,coarse,shortSide,original){
  return coarse&&shortSide<=820?'mobile':original;
 }
 export function lightMode(s,j){
+ if(s.starry93&&!s.closeup)return 'night';
  const d=s.data.pond,p=s.prefs||d.prefs;
  return s.sight?.light||(p.mode==='legacy'?d.legacy[j.sky]:p.mode==='auto'?d.hours[Math.floor(Date.now()/3600000+8)%24]:p.mode);
 }
@@ -85,7 +86,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    crowdButton.dataset.pref='crowds';crowdButton.setAttribute('aria-pressed',String(p.crowds));
    cycle('weather',['cycle',...Object.keys(d.weather)]);
    cycle('season',['calendar',...d.seasons]);
-   for(const k of ['auto',...Object.keys(d.modes)])choice(k,p.mode===k||p.mode==='legacy'&&d.legacy[j.sky]===k,()=>p.mode=k);
+   for(const k of ['auto',...Object.keys(d.modes)])choice(k,!s.starry93&&(p.mode===k||p.mode==='legacy'&&d.legacy[j.sky]===k),()=>{s.gallery?.disable();s.starry93=false;p.mode=k;});
    for(const k of ['mute','captions','left','contrast','large'])choice(k,p[k],()=>p[k]=!p[k]);
    choice('quiet',j.quiet,()=>j.quiet=!j.quiet);
    for(const k of ['dynamic','high','low','mobile'])choice(k,p.quality===k,()=>p.quality=k);
@@ -108,7 +109,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
      input.oninput=()=>{p[k]=Number(input.value)/100;apply();};label.append(input);body.append(label);
    }
    button(tr('bind')+' · '+p.bind,()=>{p.bind='QEGJKL'[('QEGJKL'.indexOf(p.bind)+1)%6];apply();show('climate',true);body.querySelector('[data-pref=bind]').focus();}).dataset.pref='bind';
-   button(tr('restore'),()=>{Object.assign(p,d.prefs);apply();sound();show('climate',true);});
+   button(tr('restore'),()=>{s.gallery?.disable();s.starry93=false;Object.assign(p,d.prefs);apply();sound();show('climate',true);});
  }
  return {menu,tick,apply};
 }
@@ -176,9 +177,39 @@ export function renderRatio(w:number,h:number,dpr:number,scale:number,quality:st
  return Math.min(px,Math.sqrt(cap*Math.min(1,scale*scale)/Math.max(1,w*h)));
 }
 
+// Offer one extra step only after the automatic budget has already
+// recovered. Long cooldown avoids repeatedly reallocating on borderline GPUs.
+export function detailBudget93(){
+ let on=false,fast=0,busy=0,cooldown=0;
+ return (dt,quality,scale,active)=>{
+   if(quality!=='dynamic'||scale<1.18){
+     if(on)cooldown=12000;
+     fast=busy=0;on=false;
+   }
+   if(!active||dt<=0||dt>2500)return on;
+   const ms=Math.min(dt,90);
+   cooldown=Math.max(0,cooldown-ms);
+   if(quality!=='dynamic'||scale<1.18)return false;
+   if(on){
+     busy=dt>21?busy+ms:Math.max(0,busy-ms*2);
+     if(busy>=158){on=false;fast=busy=0;cooldown=12000;}
+   }else if(!cooldown){
+     fast=dt<18.4?fast+ms:Math.max(0,fast-ms*6);
+     if(fast>=3800){on=true;busy=0;}
+   }
+   return on;
+ };
+}
+export function crispRatio93(w,h,dpr,scale,quality,boost){
+ const normal=renderRatio(w,h,dpr,scale,quality);
+ if(!boost||quality!=='dynamic'||scale<1.18)return normal;
+ const density=Math.max(1,Math.min(dpr,2.5));
+ return Math.max(normal,Math.min(Math.max(1.38,density),Math.sqrt(5760000/Math.max(1,w*h))));
+}
+
 export function environment(T,model,s,j){
  const d=s.data.pond,windows=new Set();
- const budget=frameBudget();
+ const budget=frameBudget(),detail=detailBudget93();
  let last=0,clock=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  model.updateMatrixWorld(true);
@@ -199,7 +230,11 @@ export function environment(T,model,s,j){
    if(!still)clock+=Math.min(.08,Math.max(0,seconds));
    const air=resolveAir(d,p,mode,clock,Date.now()/1000,s.scene!=='campus'||s.closeup,eco,still);
    if(s.sight?.season>=0)air.season=s.sight.season;
+   if(s.starry93&&!s.closeup){
+     air.sky.fill(0);air.season=2;air.zenith='#071453';air.rim='#4374cb';
+     air.sun=[.41,.25,-.878];air.wind=still||eco||s.scene!=='campus'?0:.78;
+   }
    s.rainfall=air.sky[1];
-   return {mode,scale,windows,wind:air.wind,air,still};
+   return {mode,scale,boost:detail(dt,p.quality,scale,active),windows,wind:air.wind,air,still};
  };
 }

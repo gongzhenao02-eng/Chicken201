@@ -7,7 +7,7 @@ var blocked=false
 
 func blank(s):
     return {"version":2,"owner":owner,"scene":"campus","x":s.data.spawn.x,"y":s.data.spawn.y,
-        "last":"","avatar":"01-qinghe","lang":"zh","sky":0,"zoom":1,"view":4,"quiet":false,
+        "gallery":{},"last":"","avatar":"01-qinghe","lang":"zh","sky":0,"zoom":1,"view":4,"quiet":false,
         "music":false,"marker":"","progress":[],"saved":[],"seen":[],"plans":[],"stamps":[]}
 
 func valid(s,v) -> bool:
@@ -58,6 +58,7 @@ func read(path):
 func recover_doors(s,value):
     if not value is Dictionary or value.get("version")!=2 or value.get("owner")!=owner:return value
     var v=value.duplicate(true)
+    if not v.get("gallery") is Dictionary:v.gallery={}
     var aliases=s.data.doorAliases
     for k in ["last","marker"]:
         if v.get(k) is String:v[k]=aliases.get(v[k],v[k])

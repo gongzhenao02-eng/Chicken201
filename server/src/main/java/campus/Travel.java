@@ -8,6 +8,7 @@ final class Travel {
     static final int JUMP=1, DASH=2, HALT=4;
     final JsonNode config,world;
     final double scale,hz;
+    boolean academic;
     double vx,vz,height,vertical,floor;
     int dash,cooldown,land,buffer;
     Travel(JsonNode world) {
@@ -21,6 +22,7 @@ final class Travel {
     void reset(){vx=vz=height=vertical=floor=0; dash=cooldown=land=buffer=0;}
     private double read(String key){return config.path(key).asDouble();}
     double platform(double x,double y,String scene) {
+        if(academic)return floor;
         if(!"campus".equals(scene))return 0;
         double a=(x-world.path("spawn").path("x").asDouble())/scale;
         double b=(y-world.path("spawn").path("y").asDouble())/scale;
@@ -46,7 +48,7 @@ final class Travel {
         else if(buffer>0)buffer--;
         double len=Math.hypot(x,z);
         if((bits&DASH)!=0&&cooldown==0&&len>0){
-            double burst=stroll?read("dashSpeed"):world.path("motion").path("run").asDouble()/scale;
+            double burst=academic?6.1:stroll?read("dashSpeed"):world.path("motion").path("run").asDouble()/scale;
             dash=(int)read("dashTicks");
             cooldown=(int)read("cooldown");
             vx=x*burst/len;vz=z*burst/len;
@@ -54,7 +56,7 @@ final class Travel {
         if(dash==0){
             double cap=world.path("gaits").path("run").asDouble()/scale,current=Math.hypot(vx,vz);
             if(stroll&&current>cap){vx*=cap/current;vz*=cap/current;}
-            double speed=world.path(stroll?"gaits":"motion").path(run?"run":"walk").asDouble()/scale/Math.max(1,len);
+            double speed=(academic?(stroll?(run?3.68:1.86):(run?5:3.54)):world.path(stroll?"gaits":"motion").path(run?"run":"walk").asDouble()/scale)/Math.max(1,len);
             double dx=x*speed-vx,dz=z*speed-vz;
             double rate=read(!grounded?"airControl":len==0?"stop":vx*x+vz*z<0?"turn":"accel");
             double weight=stroll?Math.min(1,rate/hz/Math.max(1e-9,Math.hypot(dx,dz))):1;

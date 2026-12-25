@@ -37,7 +37,7 @@ export function valid(s:Motion,v:Journal){
     v.version===2 && v.owner==='guest' && ['zh','en'].includes(v.lang) && Object.hasOwn(s.data.avatars,v.avatar) &&
     Number.isInteger(v.view)&&v.view>=0&&v.view<=4&&Number.isInteger(v.sky)&&v.sky>=0&&v.sky<=3 && v.zoom>=.5 && v.zoom<=4 &&
     Object.hasOwn(s.data.scenes,v.scene) && (v.scene==='academic-building'&&s.ab?!!s.ab.decode(v):s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
-    (!v.last?v.scene==='campus':Object.hasOwn(s.doors,v.last)&&(v.scene==='campus'||v.scene===s.doors[v.last].scene)) &&
+    (!v.last?v.scene==='campus':Object.hasOwn(s.doors,v.last)&&(v.scene==='campus'||v.scene===s.doors[v.last].scene||s.dorm?.matches(v.scene,v.last)||!!s.gallery&&v.scene===s.gallery.scene&&v.last===s.gallery.door)) &&
     (!v.marker||v.marker==='track'||Object.hasOwn(s.data.targets,v.marker)||Object.hasOwn(s.data.moments||{},v.marker)) &&
     [v.progress,v.plans,v.seen,v.saved,v.stamps].every(a=>Array.isArray(a)&&a.length<=500&&a.every(i=>typeof i==='string'&&i.length<=512)) &&
     [...v.saved,...v.seen].every(id=>Object.hasOwn(s.data.targets,id));
@@ -70,6 +70,7 @@ export function recoverDoors(s,v){
     }
   }
   // Encoded floor coordinates stay inside the existing v2 schema and leave old journals readable.
+  s.dorm?.migrate(j);
   if(s.ab)s.ab.migrate(j);
   else if(j.scene==='academic-building'&&Number.isFinite(j.x+j.y)&&j.x>380&&s.doors[j.last]?.scene===j.scene){
     const d=s.doors[j.last];const dest=(s.doors[d.replacement]||d).inside;
@@ -110,7 +111,7 @@ export function persist(s:Motion,j:Journal,storage:Storage){
     if(!valid(s,recoverDoors(s,JSON.parse(old))))throw Error('readonly');
     storage.setItem(mainKey+'.bak',old);
   }
-  storage.setItem(mainKey,JSON.stringify(j));
+  storage.setItem(mainKey,JSON.stringify(s.sideDoorSave?.(j)??j));
 }
 
 // Keep periodic storage out of a moving frame when the browser has an idle

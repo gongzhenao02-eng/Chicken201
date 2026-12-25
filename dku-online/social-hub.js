@@ -572,3 +572,5 @@
   });
   mountMap();new ResizeObserver(()=>{if(current==='space'&&!space.inert&&!flight){cancelDrag();layout();stars()}}).observe(space);window.DKUPosts.init(()=>groups.filter(g=>joined.includes(g.id)));route();
 })();
+
+if(new URLSearchParams(location.search).get('from')==='hub')document.querySelector('.home-link').href='./hub/index.html#forums';

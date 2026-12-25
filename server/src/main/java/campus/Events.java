@@ -263,6 +263,7 @@ class Events {
             correctRooms(p, id, version, old, starts, place, gate, cancelled);
         }
         Registration.configure(s,p,id,b,old,signup);
+        Meet.configure(s,id,b,old,loc);
         if(old!=null){
             s.db.update("update personal_alarm set fire_at=dateadd(minute,-lead_min,cast(? as timestamp with time zone)),rev=next value for queue_order,seen=false,acknowledged=false where target=?",starts,"e:"+id);
             s.db.update("update event_save set remind_at=null where event_id=? and remind_at>=?",id,starts);

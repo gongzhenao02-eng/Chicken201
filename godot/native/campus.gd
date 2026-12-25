@@ -8,6 +8,7 @@ const World=preload("res://world.gd")
 const Store=preload("res://store.gd")
 const Fieldbook=preload("res://fieldbook.gd")
 var store=Store.new()
+var gallery
 var lap=preload("res://lap.gd").new()
 var climate=preload("res://climate.gd").new()
 var pond=preload("res://pond.gd").new(self)
@@ -30,6 +31,8 @@ var data
 var s
 var j
 var near=""
+var door_prompt:Button
+var sky_failed=false
 var moving=false
 var last_step=-1
 var visual_delta=0.0
@@ -38,11 +41,21 @@ var elapsed=0.0
 var active=true
 var songs={}
 var error=""
+var save_error=false
 var notice=""
+var lighting_until:=0
 var keys={}
 var language=preload("res://language.gd").new()
 var chooser
 var fields={}
+var page_scroll94={}
+var page_focus94={}
+var rows94={}
+var map_base94={}
+var map_age94=[]
+var styles94={}
+var step_dt94=0.
+var diag94=preload("res://diagnostics94.gd").new()
 var present=""
 var refreshing=false
 var current_focus=""
@@ -161,6 +174,24 @@ func select_language(choice,remember=true):
     add_child(lookout)
     lookout.setup(self)
     passage.install(self)
+    gallery=preload("res://gallery94.gd").new()
+    add_child(gallery)
+    gallery.install(self)
+    s.gallery_gate=gallery.gate
+    door_prompt=Button.new()
+    door_prompt.name="UseDoor"
+    door_prompt.theme=panel.theme
+    door_prompt.focus_mode=Control.FOCUS_NONE
+    hud.style(door_prompt,14,"123e45f5","ffe3a8")
+    door_prompt.pressed.connect(use_door)
+    ui.add_child(door_prompt)
+    door_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+    door_prompt.grow_horizontal=Control.GROW_DIRECTION_BOTH
+    door_prompt.offset_left=-206
+    door_prompt.offset_right=206
+    door_prompt.offset_top=-156
+    door_prompt.offset_bottom=-104
+    door_prompt.hide()
     initialized=true
     set_process(true)
     set_physics_process(true)
@@ -186,11 +217,21 @@ func apply():
     s.travel.height=s.travel.floor_height
     s.last=j.last
     s.lock=j.last
+    s.return_via={}
+    s.exit_via={}
     s.portal=false
+    page_scroll94.clear()
+    page_focus94.clear()
+    rows94.clear()
+    if gallery:gallery.restore()
 
 func save():
-    if s and j and not store.commit(s,j):
-        error="error"
+    var began=Time.get_ticks_usec() if diag94.enabled else 0
+    if gallery:gallery.snapshot()
+    var committed=bool(s and j and store.commit(s,j))
+    save_error=not committed
+    if began:diag94.saved+=Time.get_ticks_usec()-began
+    return committed
 
 func text(k):
     return language.message(("ui.copy." if data.copy.has(k) else "ui.action.")+k)
@@ -207,11 +248,13 @@ func local(value):
 
 func retain():
     if present=="" or present=="mine":return
+    if present=="map":page_scroll94[present]=list.get_parent().scroll_vertical
     for child in list.get_children():
         if child is LineEdit:
             fields[present]=[child.text,child.caret_column]
         elif child is Button and child.has_focus():
             current_focus=child.get_meta("action","")
+            if current_focus:page_focus94[present]=current_focus
 
 func restore_field(edit,key):
     if fields.has(key):
@@ -227,10 +270,13 @@ func button(title,cb):
     b.accessibility_name=title
     b.auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
     b.tooltip_text=title
-    b.add_theme_stylebox_override("normal",hud.surface(Color("1c5254"),19,Color("699e91")))
-    b.add_theme_stylebox_override("hover",hud.surface(Color("276762"),19,Color("ffd59b")))
+    if not styles94:
+        styles94.normal=hud.surface(Color("1c5254"),19,Color("699e91"))
+        styles94.hover=hud.surface(Color("276762"),19,Color("ffd59b"))
+        styles94.contrast=hud.surface(Color("001822"),19,Color("ffffff"))
+    b.add_theme_stylebox_override("normal",styles94.contrast if climate.p.get("contrast",false) else styles94.normal)
+    b.add_theme_stylebox_override("hover",styles94.hover)
     if climate.p.get("large",false):b.add_theme_font_size_override("font_size",23)
-    if climate.p.get("contrast",false):b.add_theme_stylebox_override("normal",hud.surface(Color("001822"),19,Color("ffffff")))
     b.pressed.connect(func():climate.effect("key",climate.p.ui))
     b.pressed.connect(cb)
     list.add_child(b)
@@ -311,8 +357,41 @@ func listing(k):
     input.custom_minimum_size.y=46
     list.add_child(input)
     input.text_changed.connect(render_search.bind(input,k))
-    render_search("",input,k)
-    restore_field(input,k)
+    if fields.has(k):
+        input.text=fields[k][0]
+        input.caret_column=fields[k][1]
+    render_search(input.text,input,k)
+    if page_scroll94.has(k):
+        var where=page_scroll94[k]
+        var focus=page_focus94.get(k,"")
+        if focus:
+            for child in list.get_children():
+                if child.get_meta("action","")==focus:
+                    child.grab_focus()
+                    break
+        list.get_parent().set_deferred("scroll_vertical",where)
+
+func map_page94(edit,rows,page):
+    var offset=page*24
+    rows94["map"]=page
+    edit.set_meta("first94",list.get_child_count())
+    for i in range(offset,mini(offset+24,rows.size())):
+        var id=rows[i]
+        var b=button(title(id),show_page.bind(id))
+        b.set_meta("action",id)
+    if page>0:button("‹  "+local(["上一页","Previous"]),turn94.bind(edit,rows,page-1))
+    if offset+24<rows.size():
+        button(local(["下一页","Next"])+"   %d / %d  ›"%[offset+24,rows.size()],turn94.bind(edit,rows,page+1))
+
+func turn94(edit,rows,page):
+    if not edit.is_inside_tree():return
+    var first=edit.get_meta("first94",edit.get_index()+1)
+    while list.get_child_count()>first:
+        var old=list.get_child(-1)
+        list.remove_child(old)
+        old.queue_free()
+    map_page94(edit,rows,page)
+    list.get_child(first).grab_focus()
 
 func reuse(edit,q):
     edit.text=q
@@ -336,6 +415,13 @@ func render_search(query,edit,k,expanded=false):
                 for item in old:button("↺ "+item,reuse.bind(edit,item))
                 button(f("clear"),clear_history.bind(edit))
         if k=="boot":return
+        if k=="map":
+            var rows=[]
+            for t in data.targets.values():
+                if not t.get("retired",false) and t.get("duty")!="ambient" and matches(k,t):rows.append(t.id)
+            map_page94(edit,rows,clampi(rows94.get("map",0),0,maxi(0,(rows.size()-1)/24)))
+            if rows.is_empty():line(text("empty"))
+            return
         for t in data.targets.values():
             if (k=="saved" or not t.get("retired",false) and t.get("duty")!="ambient") and matches(k,t):
                 button(title(t.id),show_page.bind(t.id)).set_meta("action",t.id)
@@ -424,18 +510,30 @@ func map():
     var info=data.scenes[s.scene]
     var w=int(info.w)
     var h=int(info.h)
-    var img=Image.create_empty(w,h,false,Image.FORMAT_L8)
-    var bytes=PackedByteArray()
-    bytes.resize(w*h)
-    var mask=s.grids[s.scene]
-    for i in range(w*h):
-        bytes[i]=218 if mask[i>>3] & (1<<(i&7)) else 73
-    img.set_data(w,h,false,Image.FORMAT_L8,bytes)
+    # Hash the *final* post-landmark mask. C++ hashes packed bytes
+    # directly. Expand eight cells at a time only on a real cache miss.
+    var mask:PackedByteArray=s.grids[s.scene]
+    var key=[s.scene,w,h,hash(mask)]
+    if not map_base94.has(key):
+        var lut:=PackedInt64Array()
+        for v in 256:
+            var bits:=0
+            for i in 8:bits|=(218 if v&(1<<i) else 73)<<(i*8)
+            lut.append(bits)
+        var pixels=PackedInt64Array()
+        pixels.resize(mask.size())
+        for i in mask.size():pixels[i]=lut[mask[i]]
+        var bytes=pixels.to_byte_array()
+        bytes.resize(w*h)
+        var img=Image.create_from_data(w,h,false,Image.FORMAT_L8,bytes)
+        map_base94[key]=ImageTexture.create_from_image(img)
+        if map_age94.size()>=4:map_base94.erase(map_age94.pop_front())
+        map_age94.append(key)
     var rect=TextureRect.new()
     rect.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
     rect.stretch_mode=TextureRect.STRETCH_SCALE
     rect.custom_minimum_size.y=minf(330,525.0*h/w)
-    rect.texture=ImageTexture.create_from_image(img)
+    rect.texture=map_base94[key]
     rect.modulate=Color("bdeedb")
     if s.scene=="campus":
         rect.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
@@ -1071,9 +1169,14 @@ func show_page(k,replace=false):
             button(title("resource:room-booking"),show_page.bind("resource:room-booking"))
         "map":
             map()
+            if gallery:gallery.dorm.list_rooms()
             menu("lookouts moments track space")
             listing(k)
-        "journal":menu("moments saved diary passport tasks choose")
+        "journal":
+            menu("moments saved diary passport tasks choose")
+            if gallery:
+                gallery.dorm.list_rooms()
+                gallery.keepsake()
         "resources":
             if data.has("hub91"):resource_hub.header()
             else:menu("study clubs")
@@ -1335,6 +1438,7 @@ func action(k):
         "studio":show_page("studio")
         "go","start":resume()
         "interact":
+            if not conversation_nearby() and use_door():return
             if near:
                 show_page(near)
         "music","quiet":
@@ -1342,6 +1446,9 @@ func action(k):
             resume()
         "sky","scene":
             if k=="sky":
+                sky_failed=false
+                lighting_until=Time.get_ticks_msec()+7000 if world.starry else 0
+                if world.has_method("set_starry"):world.set_starry(false)
                 climate.p.mode="legacy"
                 climate.persist()
             if k=="scene":
@@ -1364,6 +1471,8 @@ func action(k):
             s.x=data.spawn.x
             s.y=data.spawn.y
             s.last=""
+            s.return_via={}
+            s.exit_via={}
             s.lock=""
             s.portal=false
             s.scene="campus"
@@ -1405,13 +1514,39 @@ func reset_camera():
     j.zoom=1.
     world.orbit.compass.release_focus()
 
+func toggle_starry():
+    var requested=not world.starry
+    world.set_starry(requested)
+    sky_failed=requested and not world.starry
+    if not lookout.showing:lighting_until=Time.get_ticks_msec()+7000
+    return save()
+
+func starry_status():
+    if sky_failed:return local(["星月夜光影载入失败  ·  X 重试","Lighting unavailable  ·  X to retry"])
+    return local(["星月夜已开启  ·  X 恢复原光影","Starry Night on  ·  X to restore"] if world.starry else ["原光影已恢复  ·  X 开启星月夜","Lighting restored  ·  X for Starry Night"])
+
+func starry_key(e:InputEventKey)->bool:
+    if not gallery or not world.gallery_unlocked or not e.pressed or e.echo:return false
+    var field=get_viewport().gui_get_focus_owner()
+    if field is LineEdit or field is TextEdit:return false
+    if e.keycode!=KEY_X or e.alt_pressed or e.ctrl_pressed or e.meta_pressed:return false
+    if not initialized or not active or world.closeup or not world.has_method("set_starry"):return false
+    toggle_starry()
+    get_viewport().set_input_as_handled()
+    return true
+
 func _input(e):
+    if gallery and gallery.busy():
+        gallery.capture(e)
+        return
     if npc_director and not npc_director.opened.is_empty():
         if e is InputEventKey and npc_director.key(e):get_viewport().set_input_as_handled()
         return
     if lookout.showing:
         if e is InputEventKey:
-            if e.pressed and not e.echo:lookout.key(e.keycode)
+            if e.pressed and not e.echo:
+                if not lookout.sheet and starry_key(e):return
+                lookout.key(e.keycode)
             if e.keycode!=KEY_TAB and e.keycode!=KEY_ENTER:get_viewport().set_input_as_handled()
         return
     if atelier.showing:
@@ -1429,12 +1564,17 @@ func _input(e):
         keys.erase(e.keycode)
 
 func _unhandled_input(e):
+    if gallery and gallery.busy():
+        gallery.input(e)
+        return
     if npc_director and not npc_director.opened.is_empty():
         get_viewport().set_input_as_handled()
         return
     if atelier.showing or lookout.showing:return
     if e is InputEventKey and e.pressed and not e.echo:
         var k=e.keycode
+        # Leave the current route intact when only changing the lighting.
+        if not panel.visible and starry_key(e):return
         if passage.route:
             passage.cancel()
             if k==KEY_ESCAPE:return
@@ -1444,8 +1584,12 @@ func _unhandled_input(e):
             return
         if panel.visible:return
         var shortcuts={KEY_O:"lookouts",KEY_F7:"studio",OS.find_keycode_from_string(climate.p.bind):"interact",KEY_M:"map",KEY_I:"moments",KEY_Z:"track",KEY_TAB:"map",KEY_N:"sky",KEY_B:"music",KEY_R:"resources",KEY_F8:"scene",KEY_F2:"picture"}
+        if e.shift_pressed and shortcuts.get(k)=="interact" and use_door():return
         if k in shortcuts:action(shortcuts[k])
         elif k in [KEY_U,KEY_Y]:atelier.open(k==KEY_Y)
+        elif k==KEY_P and e.shift_pressed and not e.ctrl_pressed and not e.alt_pressed and not e.meta_pressed:
+            var ok=diag94.toggle()
+            notice="Shift+P  ·  "+("REC" if diag94.enabled else ("user://diagnostics94.json" if ok else "I/O error"))
         elif k==KEY_P:atelier.postcard()
         elif k==KEY_T:toggle_lens()
         elif k in [KEY_SPACE,KEY_C] and not world.closeup:
@@ -1464,6 +1608,10 @@ func _unhandled_input(e):
 
 func _physics_process(_dt):
     moving=false
+    if gallery and gallery.busy():
+        if gallery.state=="online":pond.tick(_dt,0.,0.,false,true)
+        else:gallery.walk(_dt)
+        return
     if lookout.showing:return
     var can_move=(not npc_director or npc_director.opened.is_empty()) and active and not panel.visible and not atelier.showing
     var x=int(KEY_D in keys or KEY_RIGHT in keys)-int(KEY_A in keys or KEY_LEFT in keys)
@@ -1485,6 +1633,9 @@ func _physics_process(_dt):
         world.sitting=false
         notice=""
     if passage.route and (not can_move or direction!=Vector2.ZERO or s.travel.queued or lap.active or pond.room!="" or world.closeup):passage.cancel()
+    if gallery and gallery.online_approach(direction):
+        pond.tick(_dt,0.,0.,false,true)
+        return
     if pond.tick(_dt,direction.x,direction.y,running,not can_move):return
     if passage.route:
         passage.tick()
@@ -1493,11 +1644,66 @@ func _physics_process(_dt):
     if can_move:
         var event=s.travel.tick(s,direction.x,direction.y,running,s.travel.take(),s.stroll)
         moving=direction!=Vector2.ZERO or s.travel.moving
-        if event:
-            Tasks.progress(data,j,"enter:"+s.scene)
-            save()
-            if event.begins_with("point:"):show_page("community")
-            else:sound()
+        if event:arrived_by_door(event)
+
+func available_door():
+    if not active or panel.visible or world.closeup or pond.room or lap.active or atelier.showing or lookout.showing:return {}
+    if gallery.busy() or gallery.queued or npc_director.opened or passage.route:return {}
+    return s.reachable_door()
+
+func conversation_nearby():
+    if not near:return false
+    return npc_director.actors.has(near) or data.targets.get(near,{}).get("kind") in ["NPC","CAT"]
+
+func sync_door():
+    var hit={} if hide_hud else available_door()
+    door_prompt.visible=not hit.is_empty()
+    if not hit:return
+    var outside=s.scene=="campus"
+    var name_text=title(hit.id)
+    var side=hit.via if outside else s.return_via
+    if side.get("id")==hit.id:
+        name_text=local(["社区中心西楼东侧门","Community Center West · east door"] if side.nx else ["学生公寓南侧门","Residence Hall · south door"])
+    elif outside:
+        for i in 8:
+            if gallery.dorm.key(i)==hit.id:
+                name_text=gallery.dorm.title(i)
+                break
+    var verb=local(["进入","Enter"] if outside else ["出门","Exit"])
+    var shortcut=("Shift+" if conversation_nearby() else "")+climate.p.bind
+    door_prompt.text=shortcut+"   ·   "+verb+"   "+name_text
+    door_prompt.accessibility_name=door_prompt.text
+
+func use_door():
+    var hit=available_door()
+    if not hit:return false
+    var event=s.cross_door(s.doors[hit.id],hit.via)
+    if event:arrived_by_door(event)
+    return bool(event or gallery.queued)
+
+func face_door(door,entering,via={}):
+    var normal=Vector2(via.nx,via.nz) if via else Vector2(door.dx,door.dy)
+    var yaw=atan2(normal.x,normal.y)+(0. if entering else PI)
+    gallery.align(wrapf(yaw,-PI,PI),-.095 if j.view==4 else 0.)
+    world.actor.yaw=PI+world.orbit.yaw
+    world.actor.prev=s.world(s.x,s.y)
+    world.focus=world.actor.prev+Vector3.UP*(1.42+world.actor.ground(world.actor.prev.x,world.actor.prev.z))
+
+func arrived_by_door(event):
+    if s.doors.has(event):
+        keys.clear()
+        s.travel.reset()
+        s.travel.floor_height=s.travel.platform(s.x,s.y,s.scene)
+        s.travel.height=s.travel.floor_height
+        face_door(s.doors[event],s.scene!="campus",s.exit_via)
+        near=""
+        door_prompt.hide()
+        moving=false
+    Tasks.progress(data,j,"enter:"+s.scene)
+    save()
+    if gallery:gallery.dorm.arrive(event)
+    if event.begins_with("point:"):show_page("community")
+    else:sound()
 
 func on_arrival():
     Tasks.progress(data,j,"enter:"+s.scene)
@@ -1505,9 +1711,22 @@ func on_arrival():
     sound()
 
 func _process(dt):
+    if diag94.enabled:
+        diag94.begin()
+        draw_frame94(dt)
+        diag94.end(self)
+    else:draw_frame94(dt)
+
+func draw_frame94(dt):
     climate.mix(dt)
     if identity.account and Time.get_ticks_msec()-identity.session_time>900000:identity.logout()
+    var stamp94=Time.get_ticks_usec() if diag94.enabled else 0
+    if gallery and gallery.tick(dt):
+        door_prompt.hide()
+        if stamp94:diag94.gallery=Time.get_ticks_usec()-stamp94
+        return
     if lookout.showing:
+        door_prompt.hide()
         if active:
             lookout.update_view(minf(dt,.12))
             world.draw_world(minf(dt,.12),false)
@@ -1528,10 +1747,13 @@ func _process(dt):
     world.actor.focus_id=present if panel.visible and present==near else ""
     var frozen=not active or (panel.visible and world.actor.focus_id=="" and (not npc_director or npc_director.opened==""))
     visual_delta=0 if frozen else minf(.12,visual_delta+dt)
+    step_dt94=0. if frozen else minf(.12,step_dt94+dt)
     if not frozen and moving and Engine.get_physics_frames()==last_step:return
     last_step=Engine.get_physics_frames()
     world.dialogue_point=npc_director.actors[npc_director.opened].pos if npc_director and npc_director.actors.has(npc_director.opened) else null
+    if diag94.enabled:stamp94=Time.get_ticks_usec()
     if not frozen:world.draw_world(visual_delta,moving)
+    if diag94.enabled:diag94.world=Time.get_ticks_usec()-stamp94
     visual_delta=0.0
     var lap_event=lap.tick(s,j,Time.get_ticks_msec(),pond.room!="")
     if lap_event:
@@ -1543,13 +1765,17 @@ func _process(dt):
     if not near and not lap.active and lap.near(s):near="track"
     if npc_director:
         var disabled=lap.active or pond.room!="" or atelier.showing or hide_hud
-        npc_director.tick(minf(dt,.12),panel.visible,disabled)
+        if diag94.enabled:stamp94=Time.get_ticks_usec()
+        npc_director.tick(step_dt94,panel.visible,disabled)
+        if diag94.enabled:diag94.npc=Time.get_ticks_usec()-stamp94
         if not disabled and not panel.visible:
             var guide_id=npc_director.nearby(near)
             if guide_id:near=guide_id
-    atelier.tick(dt)
+    atelier.tick(step_dt94 if not frozen else dt)
+    step_dt94=0.
+    sync_door()
     var npc_talking=bool(npc_director and not npc_director.opened.is_empty())
-    var flags=(0 if panel.visible or hide_hud or atelier.showing or npc_talking else 1)|(2 if j.sky==2 else 0)|(4 if near else 0)|(8 if j.lang=="en" else 0)|(16 if moving else 0)|(32 if j.quiet else 0)
+    var flags=(0 if panel.visible or hide_hud or atelier.showing or npc_talking else 1)|(2 if j.sky==2 or world.get("painted_night") else 0)|(4 if near else 0)|(8 if j.lang=="en" else 0)|(16 if moving else 0)|(32 if j.quiet else 0)
     hud.badge(world.avatars[j.avatar],s.stroll,j.lang)
     hud.sync(flags)
     world.orbit.sync(world,j,climate.p.left)
@@ -1557,9 +1783,13 @@ func _process(dt):
     passage.sync()
     var lines=[]
     if lap.active:lines.append(lap.status(s,text("trackReady"),Time.get_ticks_msec()))
-    if error:lines.append(text(error))
-    if notice:lines.append(notice)
+    if error or save_error:lines.append(text(error if error else "error"))
+    if lighting_until>0:
+        if Time.get_ticks_msec()>=lighting_until:lighting_until=0
+        else:lines.append(starry_status())
+    if diag94.enabled:lines.append("Shift+P   ·   %d fps    %d / %d"%[int(Engine.get_frames_per_second()),mini(diag94.frames,diag94.CAP),diag94.CAP])
+    elif notice:lines.append(notice)
     if s.scene!="campus":lines.append(text("indoor"))
-    if near:lines.append(climate.p.bind+" · "+title(near))
+    if near and (not door_prompt.visible or conversation_nearby()):lines.append(climate.p.bind+" · "+title(near))
     caption.visible=not npc_talking and not atelier.showing and not lines.is_empty() and not panel.visible and not hide_hud
     caption.text="\n".join(lines)

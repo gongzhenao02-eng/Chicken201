@@ -7,6 +7,9 @@ root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
 release87 = '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv
+if release87:
+    from services92 import catalog
+    catalog()
 app = root / 'app'
 geo = Path('server/src/main/resources/geometry')
 pack = root / 'public'
@@ -396,6 +399,15 @@ inputs += [web/'design'/name for name in ('CampusUI.otf','OFL.txt')]
 inputs += [geometry_model]+[Path('dku-online/vendor')/n for n in ['three.module.js','three.core.min.js','GLTFLoader.js','BufferGeometryUtils.js','meshopt_decoder.module.js']]
 if release87:
     inputs.remove(web/'pack/iris.bin')
+    inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
+    shutil.copytree('shared/gallery94',web/'gallery94',dirs_exist_ok=True)
+    inputs.extend(sorted((web/'gallery94').glob('*')))
+    from native87 import night_field
+    # Pennant has three lamp heads already fused into its shore geometry.
+    lamps=local_rules['iris']['campus']
+    extra=[[-49.94,-.25,z,1,0] for z in (-1.45,30.6,64.65)]
+    (web/'pack/night94.bin').write_bytes(night_field(dict(lamps,fwWhiteLamp=lamps.get('fwWhiteLamp',[])+extra)))
+    inputs.append(web/'pack/night94.bin')
     regions=read(web/'pack/iris86.json')
     inputs.extend(web/'pack'/entry['file'] for entry in regions['chunks'])
     inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin'])

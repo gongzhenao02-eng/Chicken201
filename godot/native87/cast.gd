@@ -219,7 +219,7 @@ func ground(x,z):
     var g=z*4-b
     return lerpf(lerpf(heights.get(i,.004),heights.get(i+8192,.004),f),lerpf(heights.get(i+1,.004),heights.get(i+8193,.004),f),g)
 
-func update(s,j,pos,dt,wants,sitting,pixels,air=null,mode="",props=null,cam=null,closeup=false):
+func update(s,j,pos,dt,wants,sitting,pixels,air=null,mode="",props=null,cam=null,closeup=false,gallery=false):
     var changed=last_scene!=s.scene or actor_id!=j.avatar
     if changed:
         for obj in people.values():obj.pivot.queue_free()
@@ -309,6 +309,7 @@ func update(s,j,pos,dt,wants,sitting,pixels,air=null,mode="",props=null,cam=null
     player.pivot.rotation.y=yaw+portrait_yaw
     dress(player,looks.get(actor_id,spec.atelier.defaults[actor_id]),mood,j.quiet,dist>.000001)
     paint(player,name,p,dt if not changed and not shutter else 1.0)
+    if gallery:return
     var keep={}
     keep[actor_id]=true
     if paired and demo in spec.atelier.pairs:

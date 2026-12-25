@@ -89,7 +89,7 @@ export function gallery(s,j,ui){
   function aerial(){overview=orbit=false;air=!air;go(index);}
   function circle(){menu=overview=air=false;orbit=!orbit;go(index);}
   function bloom(){season=season===3?-1:season+1;render();update(0);}
-  function relight(){light=(light+1)%lights.length;render();update(0);}
+  function relight(){s.gallery?.disable();s.starry93=false;light=(light+1)%lights.length;render();update(0);}
   function angle(next=!paired){
     menu=overview=orbit=air=playing=false;paired=next;go(index);
   }

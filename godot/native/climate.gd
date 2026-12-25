@@ -120,6 +120,7 @@ func persist():
     cfg.save(FILE)
     mix(0)
 func choose(k,v,index):
+    if k in ["mode","restore"] and game.world.has_method("set_starry"):game.world.set_starry(false)
     if k=="restore":p.merge(game.data.pond.prefs,true)
     elif k=="quiet":game.j.quiet=not game.j.quiet
     else:p[k]=v

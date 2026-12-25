@@ -857,7 +857,7 @@ function profile(){const p=person(publicProfile),own=p.id==="me";const selected=
 function render(){renderPage();
  if(integrated&&!document.querySelector('.shell>.demo-note')){
    const note=document.createElement('div');note.className='demo-note';
-   note.innerHTML=`<span>社区预览 · 仅本机示例<span class="long-note">　Local demo · No messages are sent</span></span><span class="bridges"><button type="button" id="originalCommunity">原社区</button><a href="${esc(campusLink())}">返回 3D 校园 ↗</a></span>`;
+   note.innerHTML=`<span>社区预览 · 仅本机示例<span class="long-note">　Local demo · No messages are sent</span></span><span class="bridges"><a href="../hub/index.html">校园服务</a><button type="button" id="originalCommunity">原社区</button><a href="${esc(campusLink())}">返回 3D 校园 ↗</a></span>`;
    note.querySelector('button').onclick=originalCommunity;
    document.querySelector('.shell>.layout').before(note);
  }

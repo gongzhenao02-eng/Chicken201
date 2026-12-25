@@ -10,6 +10,16 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
   const had=isOpen();quiet();director.close();options=[];hud.hidden=true;hud.replaceChildren();
   if(had)resume();
  }
+ function multiple(){
+  const t=director.topics();return t.branches.length+t.simple.length>1;
+ }
+ function previous(){
+  if(!director.current())return;
+  quiet();
+  if(director.canBack())director.previous();
+  else if(multiple())director.resetDialogue();
+  render(true);
+ }
  function render(focusChoice=false){
   const row=director.active();if(!row){close();return;}
   const n=row.n,node=director.current(),lang=language();
@@ -37,7 +47,10 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    for(const [i,ch] of (node.choices??[]).entries())option(npcWords(ch.label,lang),()=>{
     quiet();if(director.choose(i))render(true);else close();
    });
-   if(!node.choices?.length)option(text('Continue','继续'),close);
+   if(!node.choices?.length){
+    if(director.canBack()||multiple())option(text('Ask another question','继续提问'),previous);
+    else option(text('Finish','结束对话'),close);
+   }
   }else{
    const {branches,simple}=director.topics();
    for(const c of branches)option(npcWords(c.title,lang),()=>update(()=>director.selectTopic(c.id)));
@@ -51,6 +64,8 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    if(!ok)toast(text('No matching voice installed on this device.','当前设备未安装对应语言的语音。'));
   });
   if(node?.gesture==='guide')button(tools,text('Mark on map','在地图上标记'),()=>{close();mark(n.place);});
+  if(node&&node.choices?.length&&(director.canBack()||multiple()))
+   button(tools,director.canBack()?text('Previous reply','返回上句'):text('All topics','所有话题'),previous);
   button(tools,text('End conversation','结束对话'),close);
   // Choice list first in the keyboard sequence; captions remain visible underneath.
   hud.append(choices,captions);
@@ -66,6 +81,8 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
  }
  function key(e){
   if(!isOpen()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return false;
+  if(e.code==='Backspace'){if(!e.repeat)previous();return true;}
+  if(e.repeat&&(e.code==='Enter'||e.code==='Space'))return true;
   if(e.code==='Escape'){if(!e.repeat)close();return true;}
   const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);
   if(n){if(!e.repeat)options[Number(n[1])-1]?.click();return true;}

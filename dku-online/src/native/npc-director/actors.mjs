@@ -6,10 +6,68 @@ import {createConversationLayer} from './src/conversation-motion.mjs';
 import {applyBrightAnime} from './shaders/bright-anime.mjs';
 import {npcWords} from './world-runtime.mjs';
 
+// Mesh data, the rest pose, fitted dimensions, gait profiles and keyframe
+// samples are immutable. Bone transforms, mixers, materials and expression
+// controls belong to the individual instance, even for the same outfit.
+function copyGuide(template){
+ const fit=template.fit.clone(true),peers=new Map(),uuid=new Map();
+ function pair(a,b){
+  peers.set(a,b);uuid.set(a.uuid,b.uuid);
+  for(let i=0;i<a.children.length;i++)pair(a.children[i],b.children[i]);
+ }
+ pair(template.fit,fit);
+ const rigs=new Map();
+ for(const [original,clone] of peers){
+  if(!original.isSkinnedMesh)continue;
+  const rig=original.skeleton;
+  if(!rigs.has(rig)){
+   const bones=rig.bones.map(b=>peers.get(b));
+   if(bones.some(b=>!b))throw Error('Guide bone outside model');
+   rigs.set(rig,new T.Skeleton(bones,rig.boneInverses));
+  }
+  clone.bind(rigs.get(rig),original.bindMatrix);
+ }
+ const clips=template.clips.map(clip=>{
+  const tracks=clip.tracks.map(t=>{
+   const split=t.name.indexOf('.'),target=uuid.get(t.name.slice(0,split));
+   if(!target)throw Error('Guide track outside model');
+   return new t.constructor(target+t.name.slice(split),t.times,t.values,t.getInterpolation());
+  });
+  return new T.AnimationClip(clip.name,clip.duration,tracks,clip.blendMode);
+ });
+ fit.updateMatrixWorld(true);
+ return {fit,actor:peers.get(template.actor),scene:peers.get(template.scene),clips,rigs:rigs.values()};
+}
+
+// Count distinct typed buffers once. For decoded images include RGBA storage
+// and generated mip levels. Active leases are never evicted to meet a target.
+function modelBytes(fit,clips){
+ let total=0;
+ const seen=new Set();
+ const add=(v,n)=>{if(v&&!seen.has(v)){seen.add(v);total+=n;}};
+ function buffer(a){
+  const b=a?.buffer;if(b)add(b,b.byteLength);
+ }
+ fit.traverse(o=>{
+  if(!o.isMesh)return;
+  const g=o.geometry;
+  for(const a of [g.index,...Object.values(g.attributes),...Object.values(g.morphAttributes).flat()])
+   buffer(a?.data?.array||a?.array);
+  buffer(o.skeleton?.boneMatrices);
+  for(const m of [].concat(o.material||[]))for(const t of Object.values(m)){
+   if(!t?.isTexture)continue;
+   const img=t.image;if(img?.data)buffer(img.data);
+   else if(img?.width)add(img,Math.ceil(img.width*img.height*4*(t.generateMipmaps?4/3:1)));
+  }
+ });
+ for(const clip of clips)for(const t of clip.tracks){buffer(t.values);buffer(t.times);}
+ return total;
+}
+
 export function npcActors({world,canvas,cast,s,director,ground}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
  const bubble=document.getElementById('npcWorldBubble');
- const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map(), gaitProfiles=new Map();
+ const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  const root=new URL('./assets/',import.meta.url);
  let donor,gestures,disposed=false;
@@ -25,7 +83,105 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    }
   });
  };
- function destroy(e){e.dead=true;e.look?.dispose();e.mixer?.stopAllAction();e.holder.removeFromParent();disposeModel(e.holder);}
+ // Keep an LRU only for unused templates. A scene change or outfit switch can
+ // invalidate requests between any two preparation stages.
+ const cache=new Map(),queue=[];
+ const idleLimit=32*1024*1024;
+ const stats={requests:0,hits:0,evictions:0,stages:0,maxStageMs:0};
+ let scheduled=false,preload=null;
+ function trim(){
+  const idle=[];let bytes=0,statsInPass=0;
+  for(const entry of cache.values())if(!entry.refs&&entry.model){
+   bytes+=entry.model.bytes;idle.push(entry);
+  }
+  for(const e of idle){
+   if(!disposed&&bytes<=idleLimit&&idle.length-statsInPass<=3)break;
+   bytes-=e.model.bytes;cache.delete(e.key);disposeModel(e.model.fit);
+   e.model=null;stats.evictions++;statsInPass++;
+  }
+ }
+ function schedule(){
+  if(scheduled||!queue.length)return;
+  scheduled=true;
+  const run=()=>{
+   scheduled=false;
+   while(queue.length){
+    const task=queue.shift();
+    if(disposed||!task.valid()){task.resolve(null);continue;}
+    const before=performance.now();
+    try{task.resolve(task.prepare());}catch(error){task.reject(error);}
+    stats.maxStageMs=Math.max(stats.maxStageMs,performance.now()-before);
+    stats.stages++;break;
+   }
+   schedule();
+  };
+  if(globalThis.requestAnimationFrame&&!globalThis.document?.hidden)requestAnimationFrame(run);
+  else setTimeout(run,0);
+ }
+ function stage(valid,prepare){
+  return new Promise((resolve,reject)=>{
+   queue.push({valid,prepare,resolve,reject});schedule();
+  });
+ }
+ async function prepare(entry,row){
+  const valid=()=>entry.refs>0&&cache.get(entry.key)===entry;
+  const [g,source,bank]=await Promise.all([loader.loadAsync(new URL(row.file,root).href),
+    row.skinned?fetchDonor():null,fetchGestures()]);
+  let saved=false;
+  try{
+   if(disposed||!valid())return null;
+   const base=await stage(valid,()=>{
+    const actor=normalizedActor(g.scene,row.facing);
+    const box=new T.Box3().setFromObject(actor,true),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
+    if(!Number.isFinite(size.y)||size.y<.02)throw Error('Invalid guide bounds');
+    const fit=new T.Group();fit.scale.setScalar((row.skinned?1.72:.85)/size.y);
+    actor.position.sub(new T.Vector3(c.x,box.min.y,c.z));fit.add(actor);fit.updateMatrixWorld(true);
+    actor.traverse(v=>{if(v.isSkinnedMesh)v.frustumCulled=false;});
+    return {actor,fit,scene:g.scene,bank,gaits:{},clips:[]};
+   });
+   if(!base)return null;
+   if(source){
+    // World guides only use these locomotion actions. The editor and player
+    // continue to use the complete authored set (including seated actions).
+    const motions=source.animations.filter(c=>['Idle','Walk forward','Run forward'].includes(c.name));
+    base.clips=await stage(valid,()=>makeActorClips(source.actor,base.actor,motions,{exactBind:!!row.exactBind}));
+    if(!base.clips)return null;
+    const mixer=new T.AnimationMixer(g.scene);
+    for(const clip of base.clips)if(clip.name.endsWith(' forward')){
+     base.gaits[clip.name]=await stage(valid,()=>gaitContactProfile(base.actor,mixer,clip));
+     if(disposed||!valid())return null;
+    }
+   }
+   if(disposed||!valid())return null;
+   base.bytes=modelBytes(base.fit,base.clips);
+   saved=true;entry.model=base;
+   return base;
+  }finally{if(!saved)disposeModel(g.scene);}
+ }
+ function acquire(row){
+  const key=row.id;
+  let entry=cache.get(key);
+  if(entry){stats.hits++;entry.refs++;cache.delete(key);cache.set(key,entry);}
+  else{
+   entry={key,refs:1,model:null};cache.set(key,entry);stats.requests++;
+   entry.task=prepare(entry,row).finally(()=>{
+    if(!entry.model&&cache.get(key)===entry)cache.delete(key);
+   });
+  }
+  return entry;
+ }
+ function release(entry){
+  if(!entry||--entry.refs)return;
+  if(!entry.model&&cache.get(entry.key)===entry)cache.delete(entry.key);
+  trim();
+ }
+ function destroy(e){
+  if(e.dead)return;
+  e.dead=true;e.look?.dispose();e.mixer?.stopAllAction();
+  e.holder.removeFromParent();
+  if(e.rigs)for(const rig of e.rigs)rig.dispose();
+  release(e.lease);
+ }
  function play(e,name){
   const a=e.actions?.get(name);
   if(!a||e.action===a)return;
@@ -45,32 +201,27 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
  }
  function load(rec){
   const row=rows.get(rec.n.cast);if(!row)return;
-  const x={holder:new T.Group(),rec,pending:true,cue:'',phase:0};x.holder.visible=false;
+  const x={holder:new T.Group(),rec,lease:acquire(row),cue:'',phase:0};x.holder.visible=false;
   entries.set(rec.n.id,x);layer.add(x.holder);
-  Promise.all([loader.loadAsync(new URL(row.file,root).href),row.skinned?fetchDonor():null,fetchGestures()]).then(([g,source,bank])=>{
-   if(x.dead||disposed){disposeModel(g.scene);return;}
-   const actor=normalizedActor(g.scene,row.facing);const box=new T.Box3().setFromObject(actor,true),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
-   if(!Number.isFinite(size.y)||size.y<.02){disposeModel(g.scene);return;}
-   const fit=new T.Group();fit.scale.setScalar((row.skinned?1.72:.85)/size.y);actor.position.sub(new T.Vector3(c.x,box.min.y,c.z));fit.add(actor);
-   x.holder.add(fit);x.look=applyBrightAnime(g.scene);
-   actor.traverse(v=>{if(v.isSkinnedMesh)v.frustumCulled=false;});
-   if(source){const clips=makeActorClips(source.actor,actor,source.animations,{exactBind:!!row.exactBind});
-    x.mixer=new T.AnimationMixer(g.scene);
-    if(!gaitProfiles.has(row.id)){
-      const profile={};
-      for(const clip of clips)if(clip.name==='Walk forward'||clip.name==='Run forward')
-        profile[clip.name]=gaitContactProfile(actor,x.mixer,clip);
-      gaitProfiles.set(row.id,profile);
+  const valid=()=>!x.dead&&director.get(rec.n.id)===rec&&rec.n.cast===row.id;
+  x.lease.task.then(template=>{
+   if(!template||disposed||!valid())return;
+   return stage(valid,()=>{
+    const {fit,scene,actor,clips,rigs}=copyGuide(template);
+    x.holder.add(fit);x.rigs=rigs;x.look=applyBrightAnime(scene);
+    if(clips.length){
+     x.mixer=new T.AnimationMixer(scene);x.gaits=template.gaits;
+     x.actions=new Map(clips.map(c=>[c.name,x.mixer.clipAction(c)]));play(x,'Idle');
     }
-    x.gaits=gaitProfiles.get(row.id);
-    x.actions=new Map(clips.map(c=>[c.name,x.mixer.clipAction(c)]));play(x,'Idle');}
-   if(bank)x.gesture=createConversationLayer({actor,rigRoot:g.scene,reference:x.holder,data:bank,mascot:!row.skinned});
-   x.loaded=true;
-  }).catch(e=>{console.warn('Guide model:',rec.n.id,e.message);}).finally(()=>{x.pending=false;});
+    if(template.bank)x.gesture=createConversationLayer({actor,rigRoot:scene,reference:x.holder,data:template.bank,mascot:!row.skinned});
+    x.loaded=true;
+   });
+  }).catch(e=>{if(!x.dead)console.warn('Guide model:',rec.n.id,e.message);});
  }
  const bounds3=new T.Sphere(new T.Vector3(),2.45);
  const q=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  function update(cam,dt,{frustum,show=true,near,language,active,voice=false}={}){
+  if(disposed)return;
   layer.visible=show;if(!show){bubble.hidden=true;return;}
   const [px,pz]=s.world(s.x,s.y);
   const visible=director.all().filter(r=>r.scene===s.scene).map(r=>({r,d:Math.hypot(r.frame.position[0]-px,r.frame.position[2]-pz)}))
@@ -80,7 +231,7 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   // mesh repeatedly when a walker straddles the 34 m radius.
   let retained=0;
   for(const [id,x] of entries){
-   if(x.rec!==director.get(id)){destroy(x);entries.delete(id);continue;}
+   if(x.rec!==director.get(id)||x.rec.n.cast!==x.lease.key){destroy(x);entries.delete(id);continue;}
    if(keep.has(id))continue;
    const [u,,v]=x.rec.frame.position;
    if(x.rec.scene===s.scene&&retained<2&&Math.hypot(u-px,v-pz)<39){
@@ -118,6 +269,22 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    }
    a.gesture?.restore();a.mixer?.update(reduce.matches?0:dt);a.gesture?.apply(dt,reduce.matches);
   }
+  // Only one speculative appearance, and only while no visible guide is
+  // waiting for preparation. Save-data clients keep the 34 m demand path.
+  if(!preload&&!queue.length&&!globalThis.navigator?.connection?.saveData){
+   const vx=s.travel?.vx||0,vz=s.travel?.vz||0,speed=Math.hypot(vx,vz);
+   if(speed>1&&Array.from(entries.values()).every(x=>x.loaded)){
+    for(const r of director.all()){
+     if(r.scene!==s.scene||cache.has(r.n.cast))continue;
+     const dx=r.frame.position[0]-px,dz=r.frame.position[2]-pz,d=Math.hypot(dx,dz);
+     if(d<34||d>Math.min(49,34+speed*2)||dx*vx+dz*vz<.72*d*speed)continue;
+     const row=rows.get(r.n.cast);if(!row)continue;
+     const lease=preload=acquire(row);
+     lease.task.catch(()=>{}).finally(()=>{if(preload===lease){preload=null;release(lease);}});
+     break;
+    }
+   }
+  }
   const picked=active??near,b=picked&&entries.get(picked.n.id);
   if(!b?.loaded){bubble.hidden=true;return;}
   const [x,y,z]=b.holder.position.toArray();
@@ -130,5 +297,21 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   bubble.style.left=(bounds.left+(v.x*.5+.5)*bounds.width)+'px';
   bubble.style.top=(bounds.top+(.5-v.y*.5)*bounds.height)+'px';bubble.hidden=false;
  }
- return {update,dispose(){disposed=true;for(const x of entries.values())destroy(x);entries.clear();layer.removeFromParent();}};
+ return {update,
+  diagnostics(){
+   const models=Array.from(cache.values());
+   return {...stats,entries:entries.size,loaded:[...entries.values()].filter(x=>x.loaded).length,
+    templates:models.length,queued:queue.length,
+    idleBytes:models.reduce((n,m)=>n+(m.refs?0:m.model?.bytes||0),0)};
+  },
+  dispose(){
+   if(disposed)return;
+   disposed=true;
+   for(const task of queue.splice(0))task.resolve(null);
+   if(preload){release(preload);preload=null;}
+   for(const x of entries.values())destroy(x);
+   entries.clear();trim();layer.removeFromParent();
+   donor?.then(source=>{if(source)disposeModel(source.actor);});
+  }
+ };
 }

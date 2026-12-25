@@ -83,6 +83,7 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
   cursor=-1;hold=0;target=null;following=false;ab.driving=false;ab.wayline=null;last='';
  }
  function enter(p=stops.atrium,first=false){
+  if(s.inMeeting?.()){toast(say("集合中请使用带路按钮","Use meeting guidance"));return false;}
   cancel();if(!ab.place(p))return false;
   ab.first=first;aim(p,true);j.zoom=1;
   j.marker='';onPosition();stop();refocus();return true;
@@ -100,9 +101,11 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
   beginTour(ids);
  }
  function beginTour(ids){
+  if(s.inMeeting?.()){toast(say("集合中请使用带路按钮","Use meeting guidance"));return false;}
   stop();cancel();round=ids;cursor=0;ab.first=true;j.zoom=1;drive(stops[round[cursor]]);
  }
  function drive(p){
+  if(s.inMeeting?.()){toast(say("集合中请使用带路按钮","Use meeting guidance"));return false;}
   const route=ab.trip(p);
   if(!route?.points.length){cancel();toast(say('这里没有连续步道','No connected path'));return;}
   j.marker='';ab.wayline=route.points;

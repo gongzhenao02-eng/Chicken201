@@ -48,6 +48,11 @@ assert.equal(screen.children[0].children.length,4);assert.equal(document.activeE
 assert.equal(ui.key({code:'ArrowDown'}),true);assert.equal(document.activeElement,screen.children[0].children[1]);
 assert.equal(ui.key({code:'Digit2',repeat:true}),true);assert.equal(d.current().id,'hello');
 assert.equal(ui.key({code:'Digit2'}),true);assert.equal(d.current().gesture,'guide');
+for(let i=0;i<600;i++)d.tick(.1,{paused:true});
+assert.equal(ui.key({code:'Enter',repeat:true}),true);
+assert.ok(ui.isOpen()&&d.current().gesture==='guide');
+assert.ok(ui.key({code:'Backspace'}));assert.equal(d.current().id,'hello');
+assert.equal(ui.key({code:'Digit2'}),true);assert.equal(d.current().gesture,'guide');
 screen.children[1].children[2].children[1].onclick();
 assert.equal(marked,'place:south-gate');assert.equal(d.active(),undefined);assert.equal(voice,false);assert.ok(!locked&&screen.hidden);
 ui.open(id);

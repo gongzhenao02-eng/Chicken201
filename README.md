@@ -8,6 +8,10 @@
 
 **V91 室内与社区整合版**保留 24 个室内场景和 66 个启用门位。另有 6 个旧门名会转到现在的入口。Web 单机的[学术楼三层巡视](docs/ab-tour.md)有 75 个不同停靠点。Godot 和联机模式沿用原有室内布局。两个客户端按最终室外碰撞图生成本机导航，绕开新增树木和路缘。
 
+**校园服务** 在 Web 校园概览、社区和资源目录均有入口。可查询图书馆的 27 个学习空间、起草及发布公告、跳到 9 个论坛或频道、探索 46 个社团与对应的 3D 展位。查找教室、社团和学校资源可按 Ctrl / ⌘ + K。便携版完整解压后也可直接打开根目录的「校园服务.html」。
+
+教室申请需本人确认发送邮件，研讨室与团队室由校方 EMS 处理。保存到本机的日历计划不代表校方预约成功。公告默认仅本机可见。合包模式中，开发者可发布全校公告，频道负责人可在自己的有效频道内发布。标有「本机」的论坛包含本机示例，正式交流请登录后进入「在线频道」。
+
 [V91 校园资源](docs/model-calibration/resources-91.md)包含 157 个用途、9 个分类和 14 份办事清单。按 R 搜索，或单独打开发布包中的 DKU-Resources-91.html。
 
 [V90 漫步界面与资源入口](docs/model-calibration/hud-90.md)说明公告、活动与目录的数据来源。点击右侧第四项「资源」或按 R 搜索，点击左上头像可查看个人页。
@@ -33,6 +37,7 @@
 | 体验 | 运行命令 | 打开位置 |
 | --- | --- | --- |
 | 浏览器 3D 漫游 | `bash tools/native/launch.sh web` | [本机 8092 端口的校园](http://127.0.0.1:8092/native/)，保持终端开启 |
+| [校园服务页面](dku-online/hub/) | 同上 | [服务首页](http://127.0.0.1:8092/hub/) · [预约](http://127.0.0.1:8092/hub/#rooms) · [公告](http://127.0.0.1:8092/hub/#notices) · [论坛](http://127.0.0.1:8092/hub/#forums) · [社团](http://127.0.0.1:8092/hub/#clubs) |
 | 学术楼三层巡视 | 同上，或在游戏首页点「进入 AB」 | [直接到中庭](http://127.0.0.1:8092/native/?ab=visit) · [楼层和操作说明](docs/ab-tour.md) |
 | 网页版人物和动作 | 进入校园后按 U 换装，Y 选动作，F7 预览 | [人物工作台](http://127.0.0.1:8092/native/lab/) · [启动、兼容模式和测试](docs/web-characters.md) |
 | 社区预览 | 校园概览或校园社区 → 社区预览 | [地图与活动](http://127.0.0.1:8092/native/community.html) · 本机示例。点「原社区」进入原有页面 |
@@ -61,6 +66,8 @@
 [主线基准 88e3472](https://github.com/gongzhenao02-eng/Chicken201/commit/88e3472f25bdddb701d66cf2407a59d64098caca) 已包含 V57 绿化和 V58 地标。可查阅 [分支对照、入口与本地验证步骤](docs/integration76.md)。
 
 ## 验证与交接
+
+构建校园后运行 `node tests/native/v87/services92.cjs` 测试校园服务。需要 Playwright 与 Chromium，可用 `CHROME` 指定浏览器路径。只更改目录数据时运行 `python3 tools/native/services92.py` 重新生成数据文件。
 
 修改 V91 场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
 

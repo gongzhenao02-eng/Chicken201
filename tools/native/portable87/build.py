@@ -33,6 +33,15 @@ with tempfile.TemporaryDirectory(dir=release) as temp:
     shutil.copytree(here/'portable',workspace/'portable')
     subprocess.run([sys.executable,here/'package_assets.py'],cwd=workspace,check=True)
     subprocess.run(['node',here/'buildtools/build.cjs'],cwd=workspace,check=True)
-    shutil.copy(root/'DKU-Resources-91.html',workspace/'portable')
+    dest = workspace / 'portable'
+    shutil.copy(root/'DKU-Resources-91.html',dest)
+    # Include the actual local forums as well as the campus directory.
+    for folder in ('hub', 'design', 'forum'):
+        shutil.copytree(root / folder, dest / folder)
+    shutil.copytree(root / 'assets', dest / 'assets', ignore=shutil.ignore_patterns('*.glb'))
+    for name in ('social.html social-hub.css social-hub.js social-posts.js social-live.css social-live.js '
+                 'rooms.html channels.js channels.css workspace.css ocean.css reef.css current.css tides.css sky.css '
+                 'campus-space.css campus-space.js space-directory.js space-bodies.css').split():
+        shutil.copy(root / name, dest)
     shutil.make_archive(str(release/'DKU-V91-Portable'),'zip',root_dir=workspace/'portable')
     print('Ready',release/'DKU-V91-Portable.zip')

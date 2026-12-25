@@ -80,3 +80,5 @@ form.addEventListener('submit',e=>{
  editor.close();setView('mine');notify(prior?'修改已保存':'已保存到此浏览器');
 });
 render();
+
+if(new URLSearchParams(location.search).get('from')==='hub')document.querySelector('.campus-back').href='../hub/index.html#forums';

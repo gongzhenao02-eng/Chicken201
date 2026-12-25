@@ -179,17 +179,72 @@ func import_data(data: Variant, save_file: bool = true) -> bool:
 		rebuild()
 	return true
 
+# A small LRU for immutable source templates, charged in actual serialized
+# bytes. The engine keeps live mesh references after their template expires.
+const PREFETCH_LIMIT94 := 24*1024*1024
+var templates94 := {}
+var waiting94 := {}
+var cost94 := 0
+
+func _remember94(path:String, scene:PackedScene) -> void:
+	if not scene or templates94.has(path):return
+	var bytes := int(host.data.assets.get(path.get_file(),{}).get("bytes",0))
+	if bytes <= 0 or bytes > PREFETCH_LIMIT94:return
+	while cost94+bytes>PREFETCH_LIMIT94 and not templates94.is_empty():
+		var discard: String=templates94.keys()[0]
+		cost94-=int(host.data.assets[discard.get_file()].bytes)
+		templates94.erase(discard)
+	templates94[path]=scene
+	cost94+=bytes
+
+func _exit_tree() -> void:
+	# ResourceLoader owns one request reference until the matching get,
+	# including when the user closes the game during a prefetch.
+	for path in waiting94:
+		ResourceLoader.load_threaded_get(path)
+	waiting94.clear()
+	templates94.clear()
+
+func _prefetch94(path:String) -> bool:
+	if templates94.has(path):return true
+	if not host.data.assets.has(path.get_file()):return true
+	if not waiting94.has(path):
+		if waiting94.size()>=2:return false
+		if ResourceLoader.load_threaded_request(path,"PackedScene")!=OK:return true
+		waiting94[path]=true
+	return false
+
+func _drain94() -> void:
+	for path in waiting94.keys():
+		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
+		waiting94.erase(path)
+		var template=ResourceLoader.load_threaded_get(path)
+		if template:_remember94(path,template)
+
 func _spawn(row: Dictionary) -> void:
-	var raw := FileAccess.get_file_as_bytes("res://pack/npc-"+str(row.cfg.cast)+".bytes")
-	if raw.is_empty():
-		row.missing = true
-		return
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_buffer(raw,"",state) != OK:
-		row.missing = true
-		return
-	var model := doc.generate_scene(state) as Node3D
+	var path := "res://pack/npc-"+str(row.cfg.cast)+".scn"
+	var template: PackedScene = templates94.get(path)
+	if template:
+		templates94.erase(path)
+		templates94[path]=template
+	elif ResourceLoader.exists(path):
+		template=ResourceLoader.load(path,"PackedScene")
+		_remember94(path,template)
+	var model:Node3D
+	if template:
+		model=template.instantiate() as Node3D
+	else:
+		# Keep support for non-default outfits and older offline bundles.
+		var raw := FileAccess.get_file_as_bytes("res://pack/npc-"+str(row.cfg.cast)+".bytes")
+		if raw.is_empty():
+			row.missing = true
+			return
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_buffer(raw,"",state) != OK:
+			row.missing = true
+			return
+		model = doc.generate_scene(state) as Node3D
 	if model == null:
 		row.missing = true
 		return
@@ -201,15 +256,17 @@ func _spawn(row: Dictionary) -> void:
 	var meta: Dictionary = cast[row.cfg.cast]
 	var x_axis: bool = meta.get("facing","x") == "x"
 	aligned.rotation.y = -PI*.5 if x_axis else 0.0
-	var min_y := INF
-	var max_y := -INF
-	for node in model.find_children("*","MeshInstance3D",true,false):
-		var mesh := node as MeshInstance3D
-		var bounds := mesh.get_aabb()
-		for i in range(8):
-			var p := aligned.to_local(mesh.to_global(bounds.get_endpoint(i)))
-			min_y = minf(min_y,p.y)
-			max_y = maxf(max_y,p.y)
+	var limits:Vector2=model.get_meta("bounds94",Vector2(INF,-INF))
+	var min_y:=limits.x
+	var max_y:=limits.y
+	if min_y>max_y:
+		for node in model.find_children("*","MeshInstance3D",true,false):
+			var mesh := node as MeshInstance3D
+			var bounds := mesh.get_aabb()
+			for i in range(8):
+				var p := aligned.to_local(mesh.to_global(bounds.get_endpoint(i)))
+				min_y = minf(min_y,p.y)
+				max_y = maxf(max_y,p.y)
 	if max_y-min_y > .01:
 		var scale_factor: float = (1.72 if meta.get("skinned",true) else .85)/(max_y-min_y)
 		model.scale *= scale_factor
@@ -253,6 +310,8 @@ func _play(row: Dictionary, walking: bool) -> void:
 		return
 
 func tick(dt: float, modal: bool, disabled: bool = false) -> void:
+	_drain94()
+	var spawned:=false
 	var scene_key: String = host.s.scene
 	var player: Vector3 = host.s.world(host.s.x,host.s.y,scene_key)
 	if actors.has(opened):
@@ -264,8 +323,11 @@ func tick(dt: float, modal: bool, disabled: bool = false) -> void:
 		var p: Vector3 = r.pos
 		var distance := Vector2(p.x-player.x,p.z-player.z).length()
 		var same: bool = r.scene == scene_key and not disabled
-		if same and distance < 28.0 and r.view == null and not r.missing:
-			_spawn(r)
+		if same and distance < 42.0 and r.view == null and not r.missing:
+			var path:="res://pack/npc-"+str(r.cfg.cast)+".scn"
+			if _prefetch94(path) and distance<28. and not spawned:
+				_spawn(r)
+				spawned=true
 		if r.view == null:
 			continue
 		if not same or distance > 40.0:
@@ -280,8 +342,14 @@ func tick(dt: float, modal: bool, disabled: bool = false) -> void:
 			r.state.advance_clock(dt)
 			var goal: Variant = r.state.movement_target()
 			if goal is Vector3:
-				if _segment(p,goal,scene_key):
-					var next := p.move_toward(goal,dt*r.state.movement_speed())
+				var next := p.move_toward(goal,dt*r.state.movement_speed())
+				# Reuse a validated straight leg until a goal, scene or position
+				# discontinuity. Never skip validation of the actual next step.
+				var leg_valid:bool=r.get("leg_to94")==goal and r.get("leg_at94")==p and r.get("leg_scene94")==scene_key
+				if (leg_valid or _segment(p,goal,scene_key)) and _segment(p,next,scene_key):
+					r.leg_to94=goal
+					r.leg_at94=next
+					r.leg_scene94=scene_key
 					var delta := next-p
 					walking = delta.length_squared() > .000001
 					if walking:

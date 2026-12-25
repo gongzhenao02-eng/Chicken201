@@ -1,5 +1,23 @@
 import * as T from 'three';
 
+// Three consumes and clears updateRanges on bufferSubData. A streaming
+// gate can return before render(), leaving the previous write outstanding.
+// Keep one union until the renderer consumes it, including across mirrors.
+export function dirtyRange94(attribute,start,count){
+  if(!count)return;
+  const ranges=attribute.updateRanges;
+  if(!ranges.length)attribute.addUpdateRange(start,count);
+  else{
+    let end=start+count;
+    for(let i=0;i<ranges.length;i++){
+      const r=ranges[i];
+      start=Math.min(start,r.start);end=Math.max(end,r.start+r.count);
+    }
+    ranges.length=1;ranges[0].start=start;ranges[0].count=end-start;
+  }
+  attribute.needsUpdate=true;
+}
+
 // The campus exporter emits many independent pieces of the same finish.
 // Preserve their individual visibility rules and LOD parents, but draw visible
 // indices together. Limit this to small, fixed, opaque parts of the outdoor
@@ -81,9 +99,7 @@ function pack(group,vertices,indices){
     }
     mesh.visible=used!==0;
     g.setDrawRange(0,used);
-    if(end>start){
-      index.clearUpdateRanges();index.addUpdateRange(start,end-start);index.needsUpdate=true;
-    }
+    if(end>start)dirtyRange94(index,start,end-start);
   }
   return {mesh,select};
 }

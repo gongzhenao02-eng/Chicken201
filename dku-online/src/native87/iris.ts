@@ -1,6 +1,8 @@
+import {skySource93} from './starry93.mjs';
 import {compactIndices88} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 import {classify,sectorIndex} from './visibility82.mjs';
+import {dirtyRange94} from './blocks85.mjs';
 import * as T from 'three';
 import {readLibrary} from './geometry85.mjs';
 
@@ -289,11 +291,130 @@ function shadowInLens(pose,planes,mask){
   return true;
 }
 
+// Sample the authored shoots once. Use their instance matrices again after
+// visibility tests, so glints follow the actual tilted and scaled crowns.
+function shootTips93(geometry,tree){
+  const p=geometry?.attributes.position;
+  if(!p?.count)return null;
+  const tips=[];
+  const uv=geometry.attributes.uv;
+  // Prefer the outer shoot in each sector. Interior samples would trap
+  // most of the sparks below opaque layers of the same crown.
+  const outer=new Int32Array(32).fill(-1);
+  const radii=new Float32Array(32);
+  for(let i=0;i<384;i++){
+    const v=Math.floor(p.count*((i*.618034)%1)),y=p.getY(v);
+    if(y<(tree?2.1:.1)||tree&&uv&&uv.getX(v)>.004&&uv.getY(v)<.6)continue;
+    const x=p.getX(v),z=p.getZ(v),r=x*x+z*z;
+    const sector=Math.floor(16+Math.atan2(z,x)*16/Math.PI)&31;
+    if(r>radii[sector]){radii[sector]=r;outer[sector]=v;}
+  }
+  const spread=tree?1.09:1.02;
+  for(let i=0;i<32;i++){
+    const v=outer[i*13&31];
+    if(v>=0)tips.push(p.getX(v)*spread,p.getY(v)+(tree?.16:.12),p.getZ(v)*spread);
+  }
+  return tips.length?tips:null;
+}
+
+// A single depth-tested layer. Only a visibility rebuild can change the
+// anchors. Wind, twinkle and the alternating gold / blue halos run on GPU.
+function fireflies93(world,breeze){
+  const geometry=new T.BufferGeometry();
+  const anchors=new T.BufferAttribute(new Float32Array(288*3),3).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('position',anchors);
+  const viewport=new T.Vector4(),height93={value:720};
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+    uniforms:{breeze,height93},
+    vertexShader:`uniform vec2 breeze;
+      uniform float height93;
+      varying vec3 tint93;
+      varying vec2 light93;
+      void main(){
+        float seed=fract(dot(position,vec3(.573,.319,.837)));
+        float t=breeze.y>.0?breeze.x:0.;
+        float phase=seed*37. + t*(.71+.53*seed);
+        float flare=smoothstep(-.24,.99,sin(phase*1.47));
+        vec3 p=position+vec3(.17*sin(phase),.14*sin(phase*1.27),.13*cos(phase));
+        vec4 eye=viewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*eye;
+        float d=projectionMatrix[3][3]<.5?-eye.z:10.;
+        float fade=smoothstep(.9,2.1,d)*(1.-smoothstep(18.,31.,d));
+        float px=height93*projectionMatrix[1][1]*.5/max(1.,gl_Position.w);
+        gl_PointSize=clamp(px*(.18+.13*seed+.24*flare),5.,38.);
+        light93=vec2(fade*(.28+.7*flare),flare);
+        tint93=seed<.71?vec3(1.,.69,.23):vec3(.23,.84,1.);
+      }`,
+    fragmentShader:`varying vec3 tint93;
+      varying vec2 light93;
+      void main(){
+        vec2 v=abs(gl_PointCoord*2.-1.);
+        float r=dot(v,v);
+        float halo=max(0.,1.-r);
+        float core=1.-smoothstep(.002,.047,r);
+        float rays=1.-smoothstep(.012,.093,2.7*v.x*v.y+.095*v.x+.074*v.y);
+        float glow=.23*halo*halo*halo+core+.89*rays*light93.y;
+        gl_FragColor=vec4(mix(tint93,vec3(1.,.97,.79),core*.59),glow*light93.x);
+      }`
+  });
+  const sparks=new T.Points(geometry,material);
+  sparks.name='Fireflies93';
+  sparks.frustumCulled=false;
+  sparks.visible=false;
+  sparks.onBeforeRender=renderer=>{height93.value=renderer.getCurrentViewport(viewport).w;};
+  world.add(sparks);
+  const point=new T.Vector3();
+  const plants=new Map();
+  return {
+    register(base,alternate,tree){
+      if(!base||plants.has(base))return;
+      const tips=shootTips93(base.geometry,tree);
+      if(!tips)return;
+      const plant={tips,tree};
+      plants.set(base,plant);
+      if(alternate)plants.set(alternate,plant);
+    },
+    update(enabled,active,level,ex,ez){
+      if(!enabled){sparks.visible=false;return;}
+      let count=0;
+      const limit=96*(level+1);
+      // Read the final slots only, after the frustum and plant silhouette
+      // checks. No new work in the per-instance visibility loop.
+      for(const batch of active){
+        const plant=plants.get(batch);
+        if(!plant)continue;
+        const {tips,tree}=plant,available=tips.length/3;
+        const slots=batch.userData.slots;
+        for(let k=0;k<batch.count&&count<limit;k++){
+          const pose=slots[k],x=pose.elements[12],z=pose.elements[14];
+          const d2=(x-ex)**2+(z-ez)**2;
+          if(d2>961)continue;
+          let i=Math.floor(Math.abs(x*127+z*213))%available;
+          const n=Math.min(available,limit-count,tree?(d2<324?4+level*2:3):d2<169?2:1);
+          for(let j=0;j<n;j++){
+            point.fromArray(tips,i*3).applyMatrix4(pose);
+            point.toArray(anchors.array,count++*3);
+            i=(i+1)%available;
+          }
+        }
+      }
+      sparks.visible=count>0;
+      if(!count)return;
+      geometry.setDrawRange(0,count);
+      anchors.clearUpdateRanges();
+      anchors.addUpdateRange(0,count*3);
+      anchors.needsUpdate=true;
+    }
+  };
+}
+
 export async function court(world,data,outdoor,prepared=null){
   const response=prepared?null:await art('pack/iris.bin');
   if(!prepared&&!response.ok)throw Error('iris.bin');
   const lib=prepared?await prepared:await readLibrary(await response.arrayBuffer(),data.assets?.['iris.bin']?.bytes);
   const season={value:new T.Color(0xffffff)},breeze={value:new T.Vector2()};
+  const starry93=outdoor.starry93||{value:0};
   // Tree dyes are fixed per family, not per vertex. Reuse one leaf shader
   // for all seasonal crowns without the family-by-family tint switches.
   const white=new T.Vector3(1,1,1);
@@ -304,15 +425,17 @@ export async function court(world,data,outdoor,prepared=null){
   function lacquer(leaves,lantern=false,species=0,family41=0){
     return new T.ShaderMaterial({
       vertexColors:true,toneMapped:false,
-      uniforms:{...outdoor,
+      uniforms:{...outdoor,starry93,
         interior86:{value:family41===4||family41===5?insideDye:family41===2?new T.Vector3(.94,1.025,1.06):white},
-        mantle86:{value:family41===1||family41===6?middleDye:white},wax86:{value:wax[family41]},
+        mantle86:{value:family41===1||family41===6?middleDye:white},wax86:{value:wax[family41]||white},
         family41:{value:family41},species:{value:species},season,botanical:{value:leaves?1:0},bulb:{value:lantern?1:0},breeze:leaves?breeze:{value:new T.Vector2()}},
       vertexShader:`uniform vec3 season,interior86,mantle86,wax86;
         uniform vec4 era28,cloud28,cap28,rim28,sun28;
         varying vec2 branchUV;
         uniform vec2 breeze;
-        uniform float family41;
+        uniform float family41,starry93;
+        varying vec2 glint93;
+        varying vec4 crown94;
         #ifdef DKU_LEAF_CARDS
           attribute float leafCard;
           const float botanical=1.;
@@ -338,13 +461,51 @@ export async function court(world,data,outdoor,prepared=null){
           else fibres.xy*=.093;
           // These batches live at world identity throughout their lifetime.
           vec4 pos=instanceMatrix*vec4(local,1.);
+          // Sample before wind displacement. Paint stays attached to the mesh.
+          crown94=vec4(pos.xyz,0.);
           if(breeze.y>.5){
             local+=sway57(local,pos.xyz,origin28,uv,breeze,family41,color.rgb);
             pos=instanceMatrix*vec4(local,1.);
           }
           vec4 eye=viewMatrix*pos;
           float mist=projectionMatrix[3][3]<.5?.216*smoothstep(42.,206.,-eye.z):0.;
-          albedo=foliage28(mix(color.rgb,vec3(.644,.778,.801),mist),pos.xyz-origin28,origin28,botanical,projectionMatrix[3][3]<.5?-eye.z:0.)*season;
+          glint93=vec2(0.);
+          // Survey batches also contain the stone rim and metal trim. Select
+          // green pigment only, without applying wind to the surrounding slab.
+          bool border94=family41==10.&&color.g>max(color.r*1.075,color.b*1.17);
+          if(starry93>.5&&(botanical>.5||family41==9.||border94)){
+            // Sweep across all levels of detail in world metres. The
+            // original pigment distinguishes bark, petals and foliage.
+            bool flower=!border94&&(family41>=8.||family41==0.)&&(color.r>.41||color.b>.37);
+            bool blade=uv.x>.004||color.g>max(color.r*.88,color.b*1.07);
+            bool low=family41==0.||family41>=9.;
+            float lift=low?smoothstep(.01,.68,local.y):smoothstep(1.3,5.9,local.y);
+            float seed=fract(dot(origin28.xz,vec2(.371,.119)));
+            crown94.w=flower?3.:blade?2.:1.;
+            // Keep a consistent field across leaf cards, instanced bushes,
+            // crown proxies and the low poly ridge silhouettes.
+            crown94.xyz+=vec3(seed*6.,seed*2.,seed*3.);
+            float phase=dot(pos.xyz,vec3(.89,1.74,.51))-(breeze.y>.0?breeze.x*1.18:0.);
+            float wave=smoothstep(.54,1.,sin(phase));
+            float edge=smoothstep(-1.7,1.6,dot(pos.xz-origin28.xz,vec2(-.76,.65)));
+            float light=(.13+.48*lift+.39*edge)*(.57+.43*lift);
+            float pigment=clamp(dot(color.rgb,vec3(.68,2.65,.67)),.11,1.);
+            vec3 dusk=vec3(.003,.009,.039);
+            vec3 jade=mix(vec3(.009,.079,.259),vec3(.012,.237,.236),seed);
+            if(family41==2.)jade=vec3(.012,.186,.215);
+            if(family41==4.)jade=mix(jade,vec3(.477,.266,.041),.21+.63*lift);
+            vec3 c=dusk+jade*pigment*light;
+            if(blade||flower){
+              float shine=light*(.22+.78*pigment)*wave;
+              c+=mix(vec3(.034,.189,.228),vec3(.62,.327,.044),step(.78,seed))*shine;
+              if(flower)c=dusk+color.rgb*vec3(.83,.61,.97)*(.38+light)+vec3(.18,.067,.102)*lift;
+              float near93=projectionMatrix[3][3]<.5?1.-smoothstep(6.,18.,-eye.z):1.;
+              glint93=vec2(near93*light,near93*shine);
+            }else c=dusk+color.rgb*vec3(.126,.274,.61)+vec3(.012,.033,.064)*edge*lift;
+            albedo=mix(c,vec3(.018,.054,.156),mist*3.54);
+          }else{
+            albedo=foliage28(mix(color.rgb,vec3(.644,.778,.801),mist),pos.xyz-origin28,origin28,botanical,projectionMatrix[3][3]<.5?-eye.z:0.)*season;
+          }
           #ifndef DKU_LEAF_CARDS
           float lit=bulb*smoothstep(.17,.42,color.g)*smoothstep(2.66,2.71,position.y);
           lit*=1.-smoothstep(.35,.93,season.g);
@@ -353,19 +514,75 @@ export async function court(world,data,outdoor,prepared=null){
           gl_Position=projectionMatrix*eye;
         }`,
       fragmentShader:`varying vec3 albedo;
-        uniform float family41;
+        uniform float family41,starry93;
+        varying vec2 glint93;
+        varying vec4 crown94;
         varying vec3 fibres;
         varying vec2 branchUV;
+        uniform sampler2D astral93;
+        uniform float starClock93;
+        vec3 oil94(vec3 prev){
+          vec3 p=crown94.xyz;
+          bool petal=crown94.w>2.55, wood=crown94.w<1.42;
+          vec2 q=vec2(p.x+.67*p.z,p.y-.41*p.z);
+          if(family41>=9.||family41==0.)q=vec2(p.x-.58*p.y,p.z+p.y)*1.95;
+          // Wind around a different centre for each penumbra. Evaluate the
+          // orientation once at each brush cell, then stroke along its tangent.
+          vec2 c=fract(q*.243+.5)-.5;
+          float a=2.93*exp(-6.1*dot(c,c));
+          vec2 w=q*.243-c+mat2(cos(a),sin(a),-sin(a),cos(a))*c;
+          vec3 imp=texture2D(astral93,.11+.77*fract(w*.189)).rgb;
+          float luma=clamp(imp.b*.78+imp.g*.65+imp.r*.42,0.,1.);
+          float body=smoothstep(.018,.39,prev.g+.44*prev.r+.33*prev.b);
+          vec3 ink=mix(vec3(.006,.014,.099),vec3(.018,.112,.502),luma);
+          vec3 turquoise=mix(vec3(.019,.22,.55),vec3(.061,.66,.63),luma);
+          vec3 color=mix(ink,turquoise,body*.88)*(.5+.62*body);
+          vec2 flow=w*vec2(18.,54.);
+          flow.y+=.8*sin(flow.x*1.25)+.37*sin(flow.x*3.1);
+          flow.x+=fract(floor(flow.y)*.618034);
+          vec2 d=fract(flow)-.5;
+          float grain=fract(dot(floor(flow),vec2(.61803,.38131)));
+          vec2 ext=fwidth(flow);
+          float dash=(1.-smoothstep(.04,.23,d.x*d.x+2.9*d.y*d.y))*(1.-smoothstep(.36,1.31,ext.y));
+          float line=(.28+.72*grain)*dash;
+          float spark=smoothstep(.78,.99,grain)*(.71+.29*cos(starClock93*.92+q.x*1.41));
+          float gold=clamp(smoothstep(.1,.61,imp.r-imp.b*.43)+spark+.35*step(.21,prev.r-prev.b),0.,1.);
+          vec3 accent=mix(vec3(.14,.53,.79),vec3(1.,.66,.081),gold);
+          color+=accent*(line*(.21+body*.65)+gold*(.06+.26*body));
+          if(wood)color=prev*.67+color*.24;
+          if(petal)color=mix(color,mix(vec3(.33,.16,.64),vec3(1.,.63,.121),body),.53)+accent*(.17+line);
+          return mix(color,prev,.21)+prev*vec3(.21,.17,.13);
+        }
         // DKU_SHARED_PROCEDURAL
         void main(){
           #ifdef DKU_LEAF_CARDS
             if(!gl_FrontFacing&&fibres.z<1.5)discard;
           #endif
+          // Reject empty card area before the painted detail work.
           vec3 dye=albedo;
+          float shape94=1.,seam94=0.;
           if(branchUV.x>.004){
             float shape=spray57(branchUV,family41);
+            // Adjacent discarded texels have a negative shape. Take the
+            // derivative before discard for a thin, screen-space gold seam.
+            float seam=starry93>.5?smoothstep(.86,1.87,fwidth(shape)):0.;
             if(shape<.0)discard;
+            shape94=shape;seam94=seam;
+          }
+          if(starry93>.5&&crown94.w>.5)dye=oil94(albedo);
+          if(branchUV.x>.004){
+            float shape=shape94,seam=seam94;
             dye*=shape;
+            // Keep the central vein on the curved rachis used by spray57.
+            // Only the brightest edges catch gold as the breeze passes.
+            if(glint93.x>.001){
+              float t=branchUV.y,key=fract(floor(branchUV.x)*.618034);
+              float stem=abs((fract(branchUV.x)-.5)*2.04-.092*sin(4.6*t+key*6.28)*t);
+              float vein=1.-smoothstep(.006,.041,stem);
+              float rim=(seam*.64+smoothstep(1.14,1.31,shape)*.46)*smoothstep(.16,.71,t);
+              dye+=vec3(.021,.297,.306)*vein*(glint93.x*.41+glint93.y);
+              dye+=vec3(.94,.513,.086)*rim*(glint93.x*.09+glint93.y*1.43);
+            }
           }
           #ifndef DKU_LEAF_CARDS
           if(fibres.z>.5)
@@ -376,15 +593,18 @@ export async function court(world,data,outdoor,prepared=null){
         }`
     });
   }
-  const dyes=lacquer(false),leaves=lacquer(true),lights=lacquer(false,true);
+  const dyes=lacquer(false),leaves=lacquer(true),lights=lacquer(false,true),lotus=lacquer(false,false,0,9);
   const trees41=Array.from({length:8},(_,i)=>lacquer(true,false,0,i+1));
+  const borderPlants94=lacquer(false,false,0,10);
   function pigment41(key){
+    if(/^(?:far)?(?:planter|fw.*(?:Fluted|Bed|Hedge|Shrub|Plant|Sedge|Wells|Border|Bush|Reeds|Meadow|BrookRow|BrookTips|Garden|Grass|81107))/.test(key))return borderPlants94;
     const crown=/^(?:canopy|distant|horizon|ridge)([0-6])$/.exec(key);
     if(crown)return trees41[Number(crown[1])];
     if(key.endsWith('bareOak'))return trees41[4];
     const bare=/^(?:far|ridge)?bare([12346]?)$/.exec(key);
     if(bare)return trees41[Number(bare[1]||4)];
     if(key.endsWith('blossom'))return trees41[7];
+    if(/^(?:far)?waterRose/.test(key))return lotus;
     if(/^(?:far|sky)?(?:grass|rushes|bed|shoreIris|v38|v40|v41)/.test(key))return leaves;
     return /lantern$|^cord$/.test(key)?lights:dyes;
   }
@@ -405,6 +625,7 @@ export async function court(world,data,outdoor,prepared=null){
   curtain.forceSinglePass=true;
   const rain=new T.InstancedMesh(new T.PlaneGeometry(1,1),curtain,1430);
   rain.frustumCulled=false;rain.visible=false;world.add(rain);
+  const fireflies=fireflies93(world,breeze);
   const shades=contact(.275),plane=new T.PlaneGeometry(2,2);
   const batches={},m=new T.Matrix4(),sm=new T.Matrix4();
   const volumes={},counts={};
@@ -606,6 +827,8 @@ export async function court(world,data,outdoor,prepared=null){
         patch.radius+=patch.box.getSize(new T.Vector3()).length()*.5+.002;
       }
       const alternate=batches[tree?kind.replace('canopy','distant'):'far'+kind];
+      if(tree||shore||/^(bed|v38Hedge|v38Clipped|v40Azalea)/.test(kind))
+        fireflies.register(batches[kind],alternate,tree);
       sets.push({kind,tiles,tree,shore,small,bound,wing,alternate,rule:classify(kind,!!alternate),
         fixed:!tree&&!shore&&!small&&!alternate&&!/^fw(Fine|8[12])/.test(kind)&&kind!=='lantern',
         batch:batches[kind],width:widths[kind]||0,
@@ -731,7 +954,8 @@ export async function court(world,data,outdoor,prepared=null){
     let band=0;
     while(band<heights.length&&ry>heights[band])band++;
     const {fair,scene}=s,mode=weather.mode,sight=!!s.sight,wet=rainfall>.24;
-    if(last&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
+    const shimmer=starry93.value>.5&&scene==='campus'&&!s.closeup&&ry<35;
+    if(last&&last.shimmer===shimmer&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
        last.clipped===!!frustum&&last.perspective===!!reach&&last.allowReflection===allowReflection&&
        last.eco===eco&&last.mode===mode&&last.wet===wet&&last.leaves===currentLeaves&&last.band===band&&
        Math.abs(yaw-last.yaw)+Math.abs(angle-last.angle)<.014&&
@@ -739,7 +963,7 @@ export async function court(world,data,outdoor,prepared=null){
        (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<.16&&
        (x-last.x)**2+(y-last.y)**2+(z-last.z)**2<.16&&
        (player.x-last.px)**2+(player.y-last.py)**2+(player.z-last.pz)**2<.16)return;
-    last={full,fair,scene,sight,clipped:!!frustum,perspective:!!reach,allowReflection,
+    last={full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
       eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx,sy,angle,yaw,
       px:player.x,py:player.y,pz:player.z};
     glow.set(-angle,yaw,0,'YXZ');
@@ -888,16 +1112,19 @@ export async function court(world,data,outdoor,prepared=null){
       if(b.userData.stable)compact(b,b.userData);
       const {first,end}=b.userData;
       if(first===-1)continue;
-      b.instanceMatrix.clearUpdateRanges();
-      b.instanceMatrix.addUpdateRange(16*first,16*(end-first));
-      b.instanceMatrix.needsUpdate=true;
+      dirtyRange94(b.instanceMatrix,16*first,16*(end-first));
     }
+    fireflies.update(shimmer,active,level,ex,ez);
   }
   const euler=new T.Euler(),glow=new T.Euler(),scale=new T.Vector3();
   draw.bindSurvey=finishes=>{
     const materials=new Map();
     for(const [key,id] of Object.entries(data.relief36)){
-      if(!materials.has(id))materials.set(id,finishes.relief(id));
+      // Survey materials replace the provisional lacquer. Two meshes can
+      // share a finish ID while only one contains planted borders.
+      const planted=batches[key].material===borderPlants94;
+      const slot=planted?~id:id;
+      if(!materials.has(slot))materials.set(slot,finishes.relief(id,planted));
       const westMesh=key.startsWith('fw69CourtMesh');
       if(westMesh||key.startsWith('fw60Net')||key.startsWith('fw67Wire')||key.startsWith('fw67Scrim')){
         const tennis=westMesh||key.startsWith('fw67'),cloth=key.startsWith('fw67Scrim');
@@ -944,7 +1171,7 @@ export async function court(world,data,outdoor,prepared=null){
         const east=key==='fw67GuardAtriumCenter';
         const pane=new T.ShaderMaterial({
           transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
-          uniforms:{sky:outdoor.cap28,haze:outdoor.rim28},
+          uniforms:{...outdoor,sky:outdoor.cap28,haze:outdoor.rim28},
           vertexShader:`varying vec3 pos;
             void main(){
               vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
@@ -952,9 +1179,15 @@ export async function court(world,data,outdoor,prepared=null){
               gl_Position=projectionMatrix*viewMatrix*p;
             }`,
           fragmentShader:`varying vec3 pos;uniform vec4 sky,haze;
+            ${skySource93}
             // DKU_SHARED_ATRIUM
             void main(){
               gl_FragColor=atriumPane78(pos,cameraPosition,sky,haze,${east?'true':'false'});
+              if(starry93>.5){
+                vec3 dir=normalize(pos-cameraPosition);
+                vec3 r=reflect(dir,normalize(cross(dFdx(pos),dFdy(pos))));
+                gl_FragColor.rgb=mix(gl_FragColor.rgb,skyPaint93(r),.48*smoothstep(-.07,.28,r.y));
+              }
             }`
         });
         pane.forceSinglePass=true;
@@ -962,7 +1195,7 @@ export async function court(world,data,outdoor,prepared=null){
       }else if(key.startsWith('fw67GuardBikes')){
         const shelter=new T.ShaderMaterial({
           transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
-          uniforms:{sky:outdoor.cap28,haze:outdoor.rim28},
+          uniforms:{...outdoor,sky:outdoor.cap28,haze:outdoor.rim28},
           vertexShader:`varying vec3 place;
             void main(){
               vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
@@ -970,6 +1203,7 @@ export async function court(world,data,outdoor,prepared=null){
               gl_Position=projectionMatrix*viewMatrix*p;
             }`,
           fragmentShader:`varying vec3 place;uniform vec4 sky,haze;
+            ${skySource93}
             void main(){
               vec3 dir=normalize(place-cameraPosition);
               vec3 ray=reflect(dir,normalize(vec3(0.,1.,-.0686)));
@@ -984,6 +1218,7 @@ export async function court(world,data,outdoor,prepared=null){
                   tint=mix(base,vec3(.55,.546,.504),max(smoothstep(.45,.49,fine),step(87.,panel.x)));
                 }
               }
+              if(starry93>.5)tint=skyPaint93(ray)*3.3;
               vec3 sheet=mix(vec3(.317,.391,.399),tint,.51);
               gl_FragColor=vec4(sheet*(1.-.724*sky.w),.266+.328*pow(1.-cosI,3.));
             }`
@@ -999,7 +1234,7 @@ export async function court(world,data,outdoor,prepared=null){
         const singleSheet=key==='fw59Glass'||key==='fw65Glass';
         const pane=new T.ShaderMaterial({
           transparent:true,depthWrite:false,side:singleSheet?T.DoubleSide:T.FrontSide,toneMapped:false,
-          uniforms:{sky:outdoor.cap28,haze:outdoor.rim28},
+          uniforms:{...outdoor,sky:outdoor.cap28,haze:outdoor.rim28},
           vertexShader:`varying vec3 ray;
             void main(){
               vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
@@ -1007,6 +1242,7 @@ export async function court(world,data,outdoor,prepared=null){
               gl_Position=projectionMatrix*viewMatrix*p;
             }`,
           fragmentShader:`varying vec3 ray;uniform vec4 sky,haze;
+            ${skySource93}
             void main(){
               vec3 normal72=cross(dFdx(ray),dFdy(ray));
               normal72*=inversesqrt(max(1.e-22,dot(normal72,normal72)));
@@ -1014,6 +1250,7 @@ export async function court(world,data,outdoor,prepared=null){
               vec3 r=reflect(view72,normal72);
               float rim=pow(1.-clamp(abs(dot(view72,normal72)),0.,1.),4.);
               vec3 above=mix(haze.rgb,sky.rgb,smoothstep(.01,.7,r.y));
+              if(starry93>.5)above=skyPaint93(r);
               vec3 below=vec3(.184,.287,.286)*(1.-.74*sky.w);
               vec3 glass=mix(below,above,smoothstep(-.22,.21,r.y));
               gl_FragColor=vec4(glass*vec3(.79,.97,.95),.071+.361*rim);
@@ -1036,9 +1273,9 @@ export async function court(world,data,outdoor,prepared=null){
             }`
         });
         batches[key].material.forceSinglePass=true;
-      }else batches[key].material=materials.get(id);
+      }else batches[key].material=materials.get(slot);
     }
-    compactRelief(Object.values(batches));
+    compactRelief(Object.values(batches),lib.stream?.earlyIndices);
     lib.stream?.bind(batches,compactRelief);
     for(const batch of Object.values(batches)){
       const {geometry:g}=batch;

@@ -15,6 +15,18 @@ window/dpi/allow_hidpi=true
 renderer/rendering_method="gl_compatibility"
 
 [shader_globals]
+starry93={
+"type": "float",
+"value": 0.0
+}
+palette93={
+"type": "sampler2D",
+"value": ""
+}
+pools93={
+"type": "sampler2D",
+"value": ""
+}
 touch33={
 "type": "vec4",
 "value": Vector4(0,0,100,0)

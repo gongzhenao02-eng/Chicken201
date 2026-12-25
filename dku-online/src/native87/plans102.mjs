@@ -1,0 +1,128 @@
+// The floor, furniture, route map and camera all share one plan in metres.
+// Positive z goes into the page in the scene and up in the map.
+import {atriums} from './atriums102.mjs';
+import {wings} from './wings102.mjs';
+export const plans={...atriums,...wings};
+const shapeData=new WeakMap();
+function shape(q){
+  if(shapeData.has(q))return shapeData.get(q);
+  const [x,z,w,d,angle=0]=q,c=Math.cos(angle),s=Math.sin(angle),r=d==null;
+  const dx=r?w:(Math.abs(c*w)+Math.abs(s*d))*.5,dz=r?w:(Math.abs(s*w)+Math.abs(c*d))*.5;
+  const v={x,z,w:r?w:w*.5,d:r?w:d*.5,c,s,r,dx,dz};
+  shapeData.set(q,v);
+  return v;
+}
+function contains(q,x,z,pad){
+  const u=x-q.x,v=z-q.z;
+  if(Math.abs(u)>q.dx+Math.abs(pad)||Math.abs(v)>q.dz+Math.abs(pad))return false;
+  if(q.r)return u*u+v*v<=(q.w+pad)**2;
+  return Math.abs(u*q.c+v*q.s)<=q.w+pad&&Math.abs(v*q.c-u*q.s)<=q.d+pad;
+}
+for(const plan of Object.values(plans)){
+  const floors=plan.floor.map(shape),obstacles=plan.blocks.map(shape);
+  const [tx,tz]=plan.points.talk;
+  obstacles.push(shape([tx,tz,.38]));
+  const bounds=[Math.min(...floors.map(a=>a.x-a.dx)),Math.min(...floors.map(a=>a.z-a.dz)),Math.max(...floors.map(a=>a.x+a.dx)),Math.max(...floors.map(a=>a.z+a.dz))];
+  plan.bounds=bounds;
+  plan.level=plan.height||(()=>0);
+  plan.zones={...plan.points,exit:plan.exit};
+  plan.faces=Object.entries(plan.zones);
+  plan.outline=(x,z,r=.26)=>{
+    for(let i=0;i<floors.length;i++)if(contains(floors[i],x,z,-r))return true;
+    return false;
+  };
+  plan.clear=(x,z,r=.26)=>{
+    if(!Number.isFinite(x+z)||!plan.outline(x,z,r))return false;
+    for(let i=0;i<obstacles.length;i++)if(contains(obstacles[i],x,z,r))return false;
+    return true;
+  };
+}
+export function onFloor(a,x,z){return !!plans[a]?.clear(x,z);}
+export function canCross(plan,x,z,u,v){
+  return plan.clear(u,v)&&Math.abs(plan.level(x,z)-plan.level(u,v))<.305;
+}
+export function targetAt(a,x,z,yaw,pick=''){
+  const plan=plans[a];if(!plan)return null;
+  let best=null,score=-Infinity;
+  const sy=Math.sin(yaw),cy=Math.cos(yaw);
+  for(const [id,[u,v]] of plan.faces){
+    if(pick&&id!==pick)continue;
+    const dx=u-x,dz=v-z,d=Math.hypot(dx,dz);
+    if(d>(id==='exit'?1.94:id==='talk'?2.65:2.95))continue;
+    if(Math.abs(plan.level(x,z)-plan.level(u,v))>.85)continue;
+    const facing=(dz*cy-dx*sy)/Math.max(.001,d);
+    if(!pick&&d>1.18&&facing<-.2)continue;
+    // A short ray to the near side prevents reaching a prop through a wall.
+    const len=d-(id==='talk'?.65:1.26);
+    let blocked=false;
+    for(let step=.24;step<len;step+=.19)if(!plan.clear(x+dx*step/d,z+dz*step/d,.02)){blocked=true;break;}
+    if(blocked)continue;
+    const rank=facing-.26*d;
+    if(rank>score){best=id;score=rank;}
+  }
+  return best;
+}
+export function blocksView(a,aim,sin,cos,angle,length){
+  const plan=plans[a],m=Math.cos(angle),v=Math.sin(angle);
+  // The boom stays over the same floor, including the tiered cinema and tower.
+  for(let d=.1;d<=length;d+=.1){
+    const x=aim.x+d*m*sin,z=-aim.z-d*m*cos,y=aim.y+d*v;
+    if(!plan.clear(x,z,.08)||y<plan.level(x,z)+.2||y>plan.ceiling-.2)return d-.1;
+  }
+  return length;
+}
+export function outDoor(plan,x,z,dx,dz){
+  const [u,v,yaw]=plan.exit,si=Math.sin(yaw),co=Math.cos(yaw);
+  return Math.abs((x-u)*co+(z-v)*si)<1.26 && (x-u)*si-(z-v)*co<=.61 &&
+    Math.hypot(x-u,z-v)<1.53 && dx*si-dz*co<0;
+}
+
+// Lazily sampled for the route preview on the M page, never in the frame loop.
+const grids=new WeakMap();
+const step=.25;
+function grid(plan){
+  if(grids.has(plan))return grids.get(plan);
+  const [x,z,u,v]=plan.bounds,w=Math.ceil((u-x)/step)+1,h=Math.ceil((v-z)/step)+1;
+  const pos=i=>[x+(i%w)*step,z+Math.floor(i/w)*step];
+  const nodes=new Uint8Array(w*h),height=new Float32Array(w*h);
+  for(let i=0;i<nodes.length;i++){
+    const [a,b]=pos(i);if(!plan.clear(a,b,.32))continue;
+    nodes[i]=1;height[i]=plan.level(a,b);
+  }
+  const result={x,z,w,h,pos,nodes,height};
+  grids.set(plan,result);return result;
+}
+export function findPath(a,start,point){
+  const plan=plans[a],{x,z,w,pos,nodes,height}=grid(plan);
+  const [u,v,r]=plan.zones[point], [sx,sz]=start;
+  const base=Math.round((sx-x)/step)+Math.round((sz-z)/step)*w;
+  let from=-1,distance=Infinity;
+  for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+    const at=base+i+j*w;if(!nodes[at])continue;
+    const [px,pz]=pos(at),d=Math.hypot(px-sx,pz-sz);
+    if(d<distance&&Math.abs(plan.level(sx,sz)-height[at])<.3){from=at;distance=d;}
+  }
+  if(from<0)return [];
+  const queue=new Int32Array(nodes.length),prev=new Int32Array(nodes.length);prev.fill(-1);
+  queue[0]=from;prev[from]=from;
+  let best=-1,score=Infinity;
+  const reach=point==='exit'?1:point==='talk'?1.66:1.88;
+  const tx=u+reach*Math.sin(r),tz=v-reach*Math.cos(r);
+  for(let j=0,end=1;j<end;j++){
+    const n=queue[j],[px,pz]=pos(n),dd=(tx-px)**2+(tz-pz)**2;
+    if(dd<score&&targetAt(a,px,pz,Math.atan2(px-u,v-pz))===point){
+      best=n;score=dd;if(dd<.04)break;
+    }
+    for(const delta of [1,-1,w,-w]){
+      const k=n+delta;
+      if(!nodes[k]||prev[k]!==-1||Math.abs(height[k]-height[n])>.3)continue;
+      prev[k]=n;queue[end++]=k;
+    }
+  }
+  if(best<0)return [];
+  const path=[];
+  for(let n=best;;n=prev[n]){
+    path.push(pos(n));if(n===from)break;
+  }
+  return path.reverse();
+}

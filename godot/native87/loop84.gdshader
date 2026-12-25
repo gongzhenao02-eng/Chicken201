@@ -5,6 +5,7 @@ global uniform vec4 era28;
 global uniform vec4 cloud28;
 global uniform vec4 cap28;
 global uniform vec4 rim28;
+global uniform float starry93;
 uniform sampler2D relief57 : filter_linear_mipmap,repeat_disable;
 varying vec3 pos84;
 void vertex(){pos84=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
@@ -54,7 +55,7 @@ void fragment(){
         if(shade>.01 && near84>.01)
             shade*=.85+near84*(.65*mottled84(p*3.86)+.43*mottled84(p*10.8));
         float cover=(.432*shade+.277*smoothstep(.013,.236,occ.r))
-            *(1.-smoothstep(91.,145.,dist))*(1.-cap28.w)*(1.-cloud28.x*.8);
+            *(1.-smoothstep(91.,145.,dist))*(starry93>.5?.89:1.-cap28.w)*(1.-cloud28.x*.8);
         base*=vec3(1.)-vec3(.99,.84,.67)*cover;
     }
     vec3 mist=mix(vec3(.734,.813,.859),rim28.rgb,.43+.46*max(cap28.w,rim28.w));
