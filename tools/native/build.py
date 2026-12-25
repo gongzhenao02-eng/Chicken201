@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv or '--v92' in sys.argv
+release87 = '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv or '--v92' in sys.argv or '--v93' in sys.argv
 app = root / 'app'
 geo = Path('server/src/main/resources/geometry')
 pack = root / 'public'
@@ -297,13 +297,15 @@ write(pack/'campus.json',rules)
 subprocess.run(['node','tools/native/npc-defaults.mjs',str(pack),str(pack/'npc-defaults.json')],check=True)
 for out in (app,web):
     shutil.copytree(pack,out/'pack',dirs_exist_ok=True)
-npc_assets = Path('dku-online/src/native/npc-director/assets')
+from npc_pack import stage as stage_npc_pack
+npc_assets = web/'npc-director/assets'
+stage_npc_pack(npc_assets)
 decoded_npcs, baked_npcs = root/'npc-decoded', root/'npc-models'
 npc_source_hash = hashlib.sha256(''.join(sha(p) for p in sorted(npc_assets.rglob('*')) if p.is_file()).encode()+Path('tools/native/npc-assets/bake.mjs').read_bytes()+Path('tools/native/npc-assets/decode.mjs').read_bytes()+Path('dku-online/src/native/npc-director/src/motions.mjs').read_bytes()).hexdigest()
 stamp = baked_npcs/'source.sha256'
 if not stamp.is_file() or stamp.read_text()!=npc_source_hash:
     subprocess.run(['node','tools/native/npc-assets/decode.mjs',str(npc_assets),str(decoded_npcs)],check=True)
-    subprocess.run(['node','tools/native/npc-assets/bake.mjs',str(decoded_npcs),str(baked_npcs)],check=True)
+    subprocess.run(['node','tools/native/npc-assets/bake.mjs',str(decoded_npcs),str(baked_npcs),str(npc_assets)],check=True)
     stamp.write_text(npc_source_hash)
 for item in read(npc_assets/'cast.json'):
     f = 'npc-'+item['id']+'.bytes'
@@ -313,7 +315,12 @@ for name in ('cast','gestures'):
 for file in ('fieldbook.gd','journal_data.gd','journal.tres'):
     shutil.copy(Path('godot')/file,app)
 shutil.copytree('godot/native',app,dirs_exist_ok=True)
-shutil.copytree('dku-online/src/native',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts'))
+def ignore_sources(folder,names):
+    exclude=shutil.ignore_patterns('*.ts')(folder,names)
+    if Path(folder).name=='npc-director':
+        exclude.add('assets')
+    return exclude
+shutil.copytree('dku-online/src/native',web,dirs_exist_ok=True,ignore=ignore_sources)
 if release87:
     shutil.copytree('godot/native87',app,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts'))
@@ -396,14 +403,14 @@ inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36
 # Tower Fold has one editable source and a separate, local-only data store.
 # Ship it under the native worker scope so offline map links stay in-app.
 preview=web/'community.html'
-template=Path('frontend-preview/index.html').read_text(encoding='utf-8')
+template=Path('frontend-preview/index.html').read_bytes().decode('utf-8')
 marker='const originalPages=null;'
 require(template.count(marker)==1,'Missing community link placeholder')
 for route in rules['links'].values():
     page=route.split('?',1)[0]
     require(Path(page).name==page and page.endswith('.html') and (web.parent/page).is_file(),route)
 routes=json.dumps(rules['links'],ensure_ascii=True).replace('<',r'\u003c')
-preview.write_text(template.replace(marker,'const originalPages='+routes+';'),encoding='utf-8')
+preview.write_text(template.replace(marker,'const originalPages='+routes+';'),encoding='utf-8',newline='')
 inputs.append(preview)
 inputs += [web/name for name in ('site.mjs','landmarks.mjs','pack/landmarks.bin')]
 # Keep the optional character rigs, gestures and editor in the Web release.

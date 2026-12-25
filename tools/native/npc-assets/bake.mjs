@@ -11,7 +11,7 @@ const motion=await fs.readFile('dku-online/src/native/npc-director/src/motions.m
 // Before the Web build, resolve the same pure motion implementation against the source tree.
 const sourceCode=motion.replace(/export \{MeshoptDecoder\}[^;]*;/,'').replace("from 'three'",'from '+JSON.stringify(vendor.href));
 const {normalizedActor,makeActorClips}=await import('data:text/javascript,'+encodeURIComponent(sourceCode));
-const assets='dku-online/src/native/npc-director/assets';
+const assets=process.argv[4]||'dku-online/src/native/npc-director/assets';
 const [decodedDir,out]=process.argv.slice(2).map(x=>resolve(x));
 if(!decodedDir||!out||out===decodedDir)throw Error('Use separate decoded and output directories');
 await fs.mkdir(out,{recursive:true});

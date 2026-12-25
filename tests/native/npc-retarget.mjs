@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {registerHooks} from 'node:module';
 
 const vendor=new URL('../../dku-online/vendor/',import.meta.url);
-const director=new URL('../../dku-online/src/native/npc-director/',import.meta.url);
+const director=new URL(process.argv.includes('--built')?'../../dku-online/native/npc-director/':'../../dku-online/src/native/npc-director/',import.meta.url);
 registerHooks({resolve(spec,context,next){
   if(spec==='three')return next(new URL('three.module.js',vendor).href,context);
   if(spec.endsWith('/meshopt_decoder.module.js'))return next(new URL('meshopt_decoder.module.js',vendor).href,context);

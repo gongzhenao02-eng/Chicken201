@@ -1,4 +1,8 @@
-# DKU Online V55 · Campus NPCs (Nov update)
+# DKU Online · Campus NPCs
+
+For V93 Web, start with the [character editing and local chat guide](../shared/campus/npc/README.md) and [editable roster](../shared/campus/npc/characters.json). It covers the uploaded character pack, schedules, memory, offline dialogue and optional DeepSeek chat.
+
+## Original V55 release notes
 
 NPC-only candidate for Chicken201 V55, based on c9d9fad58. It does not deploy or update the network room or Social UI.
 

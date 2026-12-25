@@ -1,7 +1,7 @@
 // Thresholds are static except while the player approaches or leaves one.
 // Cache the closed pose once per scene. Only upload the changed pairs of panels.
 import * as T from 'three';
-export function thresholds(world,s,cast){
+export function thresholds(world,s,cast,director=null){
   const geo=new T.BoxGeometry(1,.045,.135),mat=new T.MeshStandardMaterial({color:0xe4bc74,roughness:.74});
   const strip=new T.InstancedMesh(geo,mat,2*s.data.doors.length);
   strip.frustumCulled=false;
@@ -23,11 +23,16 @@ export function thresholds(world,s,cast){
       });
       strip.count=panels.length*2;
     }
+    const travelers=director?.travelers().map(r=>director.coordinate(r.frame.position,r.scene))??[];
     let first=panels.length,last=-1;
     const mix=1-Math.exp(-dt*14);
     for(let i=0;i<panels.length;i++){
       const {id,d,p,x,y,z,u,base}=panels[i];
-      const dist2=(s.x-p.x)**2+(s.y-p.y)**2,level=levels.get(id)||0;
+      let dist2=(s.x-p.x)**2+(s.y-p.y)**2;
+      const level=levels.get(id)||0;
+      for(const [x,y] of travelers){
+        dist2=Math.min(dist2,(x-p.x)**2+(y-p.y)**2);
+      }
       if(!rebuild&&!level&&dist2>=100)continue;
       const target=dist2>=100?0:Math.min(1,(10-Math.sqrt(dist2))/6);
       const v=Math.abs(target-level)<.0001?target:level+(target-level)*mix;

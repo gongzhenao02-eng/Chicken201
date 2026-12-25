@@ -1,5 +1,6 @@
 import {createNpcAuthoring,npcWords} from './src/authoring.mjs';
 import {createConversation,createMovement} from './src/director.mjs';
+import {createRoutines} from './src/routines.mjs';
 
 export {npcWords};
 export function createWorldDirector({motion:s,defaults,cast,storage}){
@@ -26,6 +27,11 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
  function validateNpc(n){
   const {scene,move}=positionFor(n);
   if(!s.data.scenes[scene]||!move||!clear(move.home,scene))throw Error(n.id+': home is not on a walkable floor in '+scene+'.');
+  for(const stop of n.profile?.schedule??[]){
+   const p=stop.destination;
+   if(p&&p!=='home'&&(!Object.hasOwn(s.data.scenes,p.scene)||!s.clear(p.x,p.y,p.scene)))
+    throw Error(n.id+': invalid destination at '+stop.at);
+  }
   if(move.mode==='roam'){
    const path=[move.home,...move.waypoints,...(move.loop?[move.home]:[])];
    for(let i=1;i<path.length;i++)if(!clearSegment(path[i-1],path[i],scene))throw Error(n.id+': patrol segment '+i+' crosses an obstacle. Add intermediate waypoints.');
@@ -33,6 +39,8 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
  }
  // Only validated records enter local storage; no external commands, events, or scripts.
  const store=createNpcAuthoring({buildings:defaults.map(n=>({id:n.place})),cast,storage,defaults,validateNpc});
+ const life=createRoutines(s,storage,coordinate);
+ let answered=false,chatCue=null;
  let npcs=new Map(),active=null,session=null,line=null,tip='',asleep=false;
  function sync(){
   const list=new Map([...base,...store.export().npcs.map(n=>[n.id,n])]);
@@ -41,17 +49,26 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
    const old=previous.get(id);
    if(old&&JSON.stringify(old.n)===JSON.stringify(n)){npcs.set(id,old);continue;}
    const {scene,move}=positionFor(n);if(!move)continue;
-   const path=createMovement(move,id,(a,b)=>clearSegment(a,b,scene));
-   npcs.set(id,{n,scene,path,frame:path.sample(),height:1.72});
+   const newPatrol=()=>createMovement(move,id,(a,b)=>clearSegment(a,b,scene));
+   const path=newPatrol(),stops=(n.profile?.schedule??[]).filter(p=>p.destination);
+   const [x,y]=coordinate(move.home,scene);
+   const row={n,scene,path,newPatrol,stops,frame:path.sample(),height:1.72,home:{scene,position:move.home,map:{scene,x,y}}};
+   life.restorePosition(row);
+   npcs.set(id,row);
   }
   if(active&&!npcs.has(active))close();
  }
- function close(){active=null;session=null;line=null;tip='';}
+ function close(){active=null;session=null;line=null;tip='';answered=false;chatCue=null;}
+ function remember(preference){
+  const r=npcs.get(active);if(!r)return;
+  life.remember(r,!answered,preference);answered=true;life.save(npcs.values());
+ }
  function tick(dt,{paused=false,disabled=false}={}){
   asleep=disabled;
   if(disabled)return;
   const [x,z]=s.world(s.x,s.y);
-  for(const r of npcs.values())if(r.scene===s.scene&&Math.hypot(r.frame.position[0]-x,r.frame.position[2]-z)<42)
+  if(!paused&&!active)life.tick([...npcs.values()],dt);
+  for(const r of npcs.values())if(life.canPatrol(r)&&r.scene===s.scene&&Math.hypot(r.frame.position[0]-x,r.frame.position[2]-z)<42)
    r.frame=r.path.sample(dt,paused||r.n.id===active);
  }
  function nearby(max=2.35){
@@ -74,9 +91,16 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
   session=createConversation(c);line=session.current();return line;}
  function selectLine(id){const l=npcs.get(active)?.n.lines?.find(v=>v.id===id);if(!l)return;
   session=null;line={...l,say:l.reply,choices:[]};return line;}
- function choose(i){if(!session)return null;line=session.choose(i);if(!line)session=null;return line;}
- sync();
+ function choose(i){if(!session)return null;line=session.choose(i);remember();if(!line)session=null;return line;}
+ sync();life.restore('guest',npcs.values());
  return {all:()=>[...npcs.values()],get:id=>npcs.get(id),active:()=>npcs.get(active),current:()=>line,nearby,tick,open,close,choose,selectTopic,selectLine,
+  clock:life.clock,advanceTo:life.advanceTo,setPlanner:life.setPlanner,memory:life.memory,remember,
+  performance:()=>chatCue??line,
+  chatGesture:gesture=>{chatCue=gesture?{gesture,hint:{}}:null;},
+  saveLife:()=>life.save(npcs.values()),loadLife:id=>life.restore(id,npcs.values()),
+  playerPoint:()=>({scene:s.scene,x:+s.x.toFixed(2),y:+s.y.toFixed(2)}),
+  scenePlace:scene=>s.doors[s.data.scenes[scene]?.doors[0]]?.placeId,
+  travelers:()=>asleep?[]:[...npcs.values()].filter(r=>r.stops.length&&r.scene===s.scene),
   topics(){const a=npcs.get(active)?.n;return {branches:a?.conversations??[],simple:a?.lines??[]};},
   resetDialogue(){session=null;line=null;},
   selectedTip:()=>tip,setTip:s=>{tip=s;},coordinate,clear,clearSegment,

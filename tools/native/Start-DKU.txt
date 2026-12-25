@@ -1,6 +1,7 @@
-DKU Online  ·  校园漫步 92  /  Campus Walk
+DKU Online  ·  校园漫步 93  /  Campus Walk
 独立网页体验  /  Local Web edition
 单独查资源可直接打开 DKU-Resources-91.html，目录和收藏不需要连接校园游戏服务器。
+V93  在「今日 → 校园 NPC」查看 26 位导览员的行程、推进校园时间或导入角色 JSON。详见 PLAY93.md。
 V92  在通用设置中选择渲染分辨率，按 Shift + P 查看实际尺寸和帧率。
 V91  右侧竖排导航，点击「资源」或按 R 进入目录。推荐使用新版浏览器。首次远距离跳转时会等待目标区域就绪。
 V87  室外实拍对照版

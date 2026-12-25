@@ -2,11 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 if [[ "${1:-}" != --built ]]; then
-  python3 tools/native/build.py --v92
+  python3 tools/native/build.py --v93
 fi
 python3 tools/native/regions86.py verify
 python3 -B tests/native/v87/resource_catalog88.py
-for check in integration76 ab-tour save characters npc-director npc-retarget passage; do
+python3 -B tests/native/npc_server_test.py
+node tests/native/npc-retarget.mjs --built
+for check in integration76 ab-tour save characters npc-director npc-life passage; do
   node "tests/native/$check.mjs"
 done
 node tests/doors/probes.mjs

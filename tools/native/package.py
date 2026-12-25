@@ -47,15 +47,15 @@ manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest
 for launcher in ('Start-DKU.cjs','Start-DKU.txt','Open-Campus.cjs','启动DKU校园.cmd'):
     webpaths[Path(launcher)]=Path('tools/native')/launcher
-if '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv or '--v92' in sys.argv:
+if '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv or '--v92' in sys.argv or '--v93' in sys.argv:
     if 'pack/iris86.json' not in files or 'pack/loop83.bin' not in files:
-        raise SystemExit('Run python3 tools/native/build.py --v92 before packaging')
+        raise SystemExit('Run python3 tools/native/build.py --v93 before packaging')
     from service_cards91 import export_guide
     guide=release/'DKU-Resources-91.html'
     export_guide(web/'native/pack/campus.json',guide)
     webpaths[Path(guide.name)]=guide
     notes=Path('tools/native/release87')
-    version=92 if '--v92' in sys.argv else 91
+    version=93 if '--v93' in sys.argv else 92 if '--v92' in sys.argv else 91
     play=f'PLAY{version}.md'
     webpaths[Path(play)]=notes/play
     for guide_dir in ('performance85','performance86'):

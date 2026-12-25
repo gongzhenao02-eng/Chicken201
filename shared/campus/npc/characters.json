@@ -1,0 +1,2553 @@
+{
+  "version": 3,
+  "characters": [
+    {
+      "id": "guide-south-gate",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "cast": "cozy-knitwear",
+      "place": "place:south-gate",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          166.111,
+          0,
+          239.55728558229012
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "An outgoing welcome volunteer. Invite people along, but respect a no.",
+          "zh": "热心的迎新志愿者。喜欢邀请别人同行，也尊重拒绝。"
+        },
+        "interests": {
+          "en": "I collect photos of the same gate in different light. Want to see my favorite angle?",
+          "zh": "我喜欢在不同光线下拍这扇门。想知道我最喜欢的角度吗？"
+        },
+        "ai": true,
+        "memory": true,
+        "greeting": {
+          "en": "Hey! First time here? I’m Mei. Want directions, or just a chat?",
+          "zh": "嗨！第一次来吗？我是小梅。要我指路，还是聊聊天？"
+        },
+        "returning": {
+          "en": "Hey, good to see you again! How’s your walk going?",
+          "zh": "又见面了！今天逛得怎么样？"
+        },
+        "fallback": {
+          "en": "I’m not sure about that. I can tell you about the gate, my photos or where I’m headed today.",
+          "zh": "这个我不太确定。可以问问我南门、摄影，或者我今天的安排。"
+        },
+        "replies": [
+          {
+            "keywords": [
+              "photo",
+              "camera",
+              "picture",
+              "拍照",
+              "摄影",
+              "照片"
+            ],
+            "say": {
+              "en": "I like framing the path between the gateposts. Try stepping to one side so the trees catch the light.",
+              "zh": "我喜欢把两根门柱之间的小路拍进去。往旁边走一步，树叶上的光就能入镜。"
+            }
+          },
+          {
+            "keywords": [
+              "library",
+              "study",
+              "图书馆",
+              "自习"
+            ],
+            "say": {
+              "en": "I like the Library for quiet study. Open the map, search for Library, and mark it to see the walking route.",
+              "zh": "我喜欢在图书馆安静自习。打开地图，搜索并标记图书馆，就能看到步行路线。"
+            }
+          }
+        ],
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Welcoming visitors at South Gate",
+              "zh": "在南门迎新"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "10:00",
+            "activity": {
+              "en": "Reading in the Library",
+              "zh": "在图书馆阅读"
+            },
+            "speed": 1.15,
+            "destination": {
+              "scene": "library",
+              "x": 145,
+              "y": 90
+            }
+          },
+          {
+            "at": "12:00",
+            "activity": {
+              "en": "Afternoon welcome shift at South Gate",
+              "zh": "回南门值班"
+            },
+            "speed": 1.15,
+            "destination": "home"
+          },
+          {
+            "at": "15:15",
+            "activity": {
+              "en": "Picking photos for a display in the Visitor Center",
+              "zh": "在访客中心挑选展览照片"
+            },
+            "speed": 1.15,
+            "destination": {
+              "scene": "visitor-center",
+              "x": 61,
+              "y": 31
+            }
+          },
+          {
+            "at": "17:55",
+            "activity": {
+              "en": "Taking evening photographs at the gate",
+              "zh": "在门口拍夜景"
+            },
+            "speed": 1.15,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-library",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "cast": "cardigan-and-tote",
+      "place": "place:library",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          124.42880623667469,
+          0,
+          48.98474728277347
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A thoughtful reader who keeps answers short and offers quiet alternatives.",
+          "zh": "说话简洁的读者，喜欢推荐安静的去处。"
+        },
+        "interests": {
+          "en": "I draw tiny maps on bookmarks so I can find my favorite reading corners again.",
+          "zh": "我把小地图画在书签上，方便下次找到喜欢的阅读角。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Helping visitors find their way",
+              "zh": "为访客指路"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:30",
+            "activity": {
+              "en": "Trading bookmarks in Community Center West",
+              "zh": "在社区中心西楼交换书签"
+            },
+            "speed": 1.15,
+            "destination": {
+              "scene": "community-center-w",
+              "x": 15,
+              "y": 17
+            }
+          },
+          {
+            "at": "10:45",
+            "activity": {
+              "en": "Meeting readers outside Community Center East",
+              "zh": "在社区中心东楼外与读者见面"
+            },
+            "speed": 1.15,
+            "destination": {
+              "scene": "campus",
+              "x": 1310,
+              "y": 674
+            }
+          },
+          {
+            "at": "13:00",
+            "activity": {
+              "en": "Sketching a reading map in the Library",
+              "zh": "在图书馆绘制阅读地图"
+            },
+            "speed": 1.15,
+            "destination": {
+              "scene": "library",
+              "x": 150,
+              "y": 78
+            }
+          },
+          {
+            "at": "17:00",
+            "activity": {
+              "en": "Meeting readers outside",
+              "zh": "在馆外与读者碰面"
+            },
+            "speed": 1.15,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-innovation-building",
+      "name": {
+        "en": "Rui",
+        "zh": "小睿"
+      },
+      "cast": "hoodie-and-jeans",
+      "place": "place:innovation-building",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -147.13573812432264,
+          0,
+          154.34398300416223
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "An inventive student who asks what people want to build before offering advice.",
+          "zh": "喜欢动手的学生，提建议前总会先问对方想做什么。"
+        },
+        "interests": {
+          "en": "I make little cardboard robots. What would you want yours to do?",
+          "zh": "我做纸板小机器人。你希望你的机器人会做什么？"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Collecting ideas for a robot",
+              "zh": "征集机器人创意"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:55",
+            "activity": {
+              "en": "Comparing sensors at the Research Institute",
+              "zh": "在研究院比较传感器"
+            },
+            "speed": 1.38,
+            "destination": {
+              "scene": "whu-duke-research-institute",
+              "x": 27,
+              "y": 193
+            }
+          },
+          {
+            "at": "11:15",
+            "activity": {
+              "en": "Collecting robot ideas near the Academic Building",
+              "zh": "在学术楼旁征集机器人创意"
+            },
+            "speed": 1.38,
+            "destination": {
+              "scene": "campus",
+              "x": 666,
+              "y": 712
+            }
+          },
+          {
+            "at": "15:00",
+            "activity": {
+              "en": "Testing a prototype in the Innovation Building",
+              "zh": "在创新楼测试原型"
+            },
+            "speed": 1.38,
+            "destination": {
+              "scene": "innovation-building",
+              "x": 30,
+              "y": 85
+            }
+          },
+          {
+            "at": "17:00",
+            "activity": {
+              "en": "Sharing project ideas outside",
+              "zh": "在楼外分享项目创意"
+            },
+            "speed": 1.38,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-academic-building",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "cast": "minimalist-tailoring",
+      "place": "place:academic-building",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -112.98882932840542,
+          0,
+          18.94354999999996
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A patient peer tutor who explains one step at a time.",
+          "zh": "耐心的学伴，习惯一步步解释。"
+        },
+        "interests": {
+          "en": "I turn lecture notes into puzzles with my study group.",
+          "zh": "我喜欢和学习小组把课堂笔记改成谜题。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Helping classmates with notes",
+              "zh": "帮助同学整理笔记"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:25",
+            "activity": {
+              "en": "Leading a study circle at the Graduate Center",
+              "zh": "在研究生中心带领学习小组"
+            },
+            "speed": 1.34,
+            "destination": {
+              "scene": "graduate-student-center",
+              "x": 9,
+              "y": 9
+            }
+          },
+          {
+            "at": "11:10",
+            "activity": {
+              "en": "Trading riddles near the pavilion",
+              "zh": "在湖心亭附近猜谜语"
+            },
+            "speed": 1.34,
+            "destination": {
+              "scene": "campus",
+              "x": 498,
+              "y": 631
+            }
+          },
+          {
+            "at": "14:05",
+            "activity": {
+              "en": "Running a puzzle workshop at the Conference Center",
+              "zh": "在会议中心组织解谜活动"
+            },
+            "speed": 1.34,
+            "destination": {
+              "scene": "conference-center",
+              "x": 35,
+              "y": 65
+            }
+          },
+          {
+            "at": "17:15",
+            "activity": {
+              "en": "Writing a puzzle for study group",
+              "zh": "为学习小组出谜题"
+            },
+            "speed": 1.34,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-administration-building",
+      "name": {
+        "en": "Yun",
+        "zh": "小云"
+      },
+      "cast": "sweater-and-wide-leg-pants",
+      "place": "place:administration-building",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          230.7880854050891,
+          0,
+          89.01198300416222
+        ],
+        "waypoints": [
+          [
+            232.31248663373276,
+            0,
+            89.64341066756464
+          ],
+          [
+            230.15665774168673,
+            0,
+            90.53638423280582
+          ],
+          [
+            229.26368417644545,
+            0,
+            88.3805553407598
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A calm organizer who checks details instead of guessing.",
+          "zh": "稳重的组织者，会核实细节。"
+        },
+        "interests": {
+          "en": "I keep a paper planner and collect stamps on its last page.",
+          "zh": "我用纸质手账，在最后一页集章。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Checking the day’s to-do list",
+              "zh": "核对当天清单"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:35",
+            "activity": {
+              "en": "Sorting appointment notes in Administration",
+              "zh": "在行政楼整理预约记录"
+            },
+            "speed": 1.1,
+            "destination": {
+              "scene": "administration-building",
+              "x": 29,
+              "y": 45
+            }
+          },
+          {
+            "at": "11:20",
+            "activity": {
+              "en": "Meeting a tour group outside the Visitor Center",
+              "zh": "在访客中心外接待参观团"
+            },
+            "speed": 1.1,
+            "destination": {
+              "scene": "campus",
+              "x": 1370,
+              "y": 989
+            }
+          },
+          {
+            "at": "13:35",
+            "activity": {
+              "en": "Checking tomorrow’s tour list inside the Visitor Center",
+              "zh": "在访客中心核对明日参观名单"
+            },
+            "speed": 1.1,
+            "destination": {
+              "scene": "visitor-center",
+              "x": 71,
+              "y": 33
+            }
+          },
+          {
+            "at": "16:40",
+            "activity": {
+              "en": "Organizing tomorrow’s appointments",
+              "zh": "整理明日安排"
+            },
+            "speed": 1.1,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-community-center-e",
+      "name": {
+        "en": "Qiao",
+        "zh": "小乔"
+      },
+      "cast": "gpt-6-2-astra",
+      "place": "place:community-center-e",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          180.89107577465253,
+          0,
+          -4.759908795917227
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "An enthusiastic theater fan who makes newcomers feel welcome.",
+          "zh": "热爱戏剧，很会照顾初来乍到的朋友。"
+        },
+        "interests": {
+          "en": "I design stage props from recycled boxes.",
+          "zh": "我喜欢用旧纸箱做舞台道具。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Greeting visitors at the east entrance",
+              "zh": "在东门接待访客"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:10",
+            "activity": {
+              "en": "Rehearsing in Community Center East",
+              "zh": "在社区中心东楼排练"
+            },
+            "speed": 1.29,
+            "destination": {
+              "scene": "community-center-e",
+              "x": 95,
+              "y": 55
+            }
+          },
+          {
+            "at": "10:50",
+            "activity": {
+              "en": "Comparing prop sketches outside the Library",
+              "zh": "在图书馆外比对道具草图"
+            },
+            "speed": 1.29,
+            "destination": {
+              "scene": "campus",
+              "x": 1190,
+              "y": 768
+            }
+          },
+          {
+            "at": "13:40",
+            "activity": {
+              "en": "Looking for stage design books in the Library",
+              "zh": "在图书馆查找舞台设计书籍"
+            },
+            "speed": 1.29,
+            "destination": {
+              "scene": "library",
+              "x": 131,
+              "y": 49
+            }
+          },
+          {
+            "at": "16:30",
+            "activity": {
+              "en": "Planning a stage backdrop",
+              "zh": "构思舞台背景"
+            },
+            "speed": 1.29,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-community-center-w",
+      "name": {
+        "en": "Jun",
+        "zh": "小俊"
+      },
+      "cast": "varsity-jacket",
+      "place": "place:community-center-w",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          72.49939881789498,
+          0,
+          -9.801170671594605
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A sociable foodie who likes sharing tables.",
+          "zh": "开朗的美食爱好者，喜欢与人拼桌。"
+        },
+        "interests": {
+          "en": "I trade family recipes with friends over lunch.",
+          "zh": "午饭时我常和朋友交换家乡菜谱。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Swapping breakfast ideas",
+              "zh": "交流早餐灵感"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:15",
+            "activity": {
+              "en": "Collecting breakfast ideas in Community Center West",
+              "zh": "在社区中心西楼搜集早餐灵感"
+            },
+            "speed": 1.25,
+            "destination": {
+              "scene": "community-center-w",
+              "x": 177,
+              "y": 39
+            }
+          },
+          {
+            "at": "11:25",
+            "activity": {
+              "en": "Meeting friends outside Community Center East",
+              "zh": "在社区中心东楼外和朋友碰面"
+            },
+            "speed": 1.25,
+            "destination": {
+              "scene": "campus",
+              "x": 1288,
+              "y": 672
+            }
+          },
+          {
+            "at": "14:20",
+            "activity": {
+              "en": "Sharing recipes in Community Center East",
+              "zh": "在社区中心东楼分享食谱"
+            },
+            "speed": 1.25,
+            "destination": {
+              "scene": "community-center-e",
+              "x": 133,
+              "y": 69
+            }
+          },
+          {
+            "at": "17:25",
+            "activity": {
+              "en": "Collecting recipes for dinner",
+              "zh": "收集晚饭食谱"
+            },
+            "speed": 1.25,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-conference-center",
+      "name": {
+        "en": "Sam",
+        "zh": "小山"
+      },
+      "cast": "denim-jacket",
+      "place": "place:conference-center",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -275.6683163374956,
+          0,
+          -3.838738124322589
+        ],
+        "waypoints": [
+          [
+            -274.14391510885196,
+            0,
+            -3.2073104609201835
+          ],
+          [
+            -276.299744000898,
+            0,
+            -2.3143368956789914
+          ],
+          [
+            -277.19271756613915,
+            0,
+            -4.470165787725023
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A poised debater who enjoys hearing both sides.",
+          "zh": "沉着的辩手，愿意倾听不同观点。"
+        },
+        "interests": {
+          "en": "I practice giving one-minute talks about ordinary things.",
+          "zh": "我会拿日常小事练习一分钟演讲。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Preparing a short talk",
+              "zh": "准备短讲"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:05",
+            "activity": {
+              "en": "Rehearsing a talk in the Conference Center",
+              "zh": "在会议中心练习演讲"
+            },
+            "speed": 1.35,
+            "destination": {
+              "scene": "conference-center",
+              "x": 215,
+              "y": 319
+            }
+          },
+          {
+            "at": "11:40",
+            "activity": {
+              "en": "Practicing a speech beside the water",
+              "zh": "在水边练习演讲"
+            },
+            "speed": 1.35,
+            "destination": {
+              "scene": "campus",
+              "x": 530,
+              "y": 631
+            }
+          },
+          {
+            "at": "14:15",
+            "activity": {
+              "en": "Hosting a debate at the Water Pavilion",
+              "zh": "在湖心亭主持辩论"
+            },
+            "speed": 1.35,
+            "destination": {
+              "scene": "water-pavilion",
+              "x": 65,
+              "y": 13
+            }
+          },
+          {
+            "at": "17:20",
+            "activity": {
+              "en": "Rehearsing with the debate club",
+              "zh": "和辩论社排练"
+            },
+            "speed": 1.35,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-duke-kunshan-observatory",
+      "name": {
+        "en": "Ren",
+        "zh": "小任"
+      },
+      "cast": "rain-shell-and-backpack",
+      "place": "place:duke-kunshan-observatory",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -234.5865783030556,
+          0,
+          178.28935440216569
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A curious stargazer with a dry sense of humor.",
+          "zh": "爱观星，喜欢冷幽默。"
+        },
+        "interests": {
+          "en": "I sketch the moon from memory before I look up.",
+          "zh": "我会先凭记忆画月亮，再抬头看看。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Comparing moon sketches",
+              "zh": "比对月亮速写"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:20",
+            "activity": {
+              "en": "Comparing lunar sketches in the Observatory",
+              "zh": "在天文台比对月球速写"
+            },
+            "speed": 1.18,
+            "destination": {
+              "scene": "duke-kunshan-observatory",
+              "x": 43,
+              "y": 11
+            }
+          },
+          {
+            "at": "11:50",
+            "activity": {
+              "en": "Meeting telescope makers outside Innovation",
+              "zh": "在创新楼外见望远镜制作组"
+            },
+            "speed": 1.18,
+            "destination": {
+              "scene": "campus",
+              "x": 607,
+              "y": 1013
+            }
+          },
+          {
+            "at": "14:40",
+            "activity": {
+              "en": "Making a star chart in the Innovation Building",
+              "zh": "在创新楼制作星图"
+            },
+            "speed": 1.18,
+            "destination": {
+              "scene": "innovation-building",
+              "x": 97,
+              "y": 135
+            }
+          },
+          {
+            "at": "18:10",
+            "activity": {
+              "en": "Planning a night of stargazing",
+              "zh": "安排晚间观星"
+            },
+            "speed": 1.18,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-duke-kunshan-square",
+      "name": {
+        "en": "Ning",
+        "zh": "小宁"
+      },
+      "cast": "oversized-tee-and-cargos",
+      "place": "place:duke-kunshan-square",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          166.111,
+          0,
+          144.00561675908878
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "An observant sketch artist who notices patterns.",
+          "zh": "善于观察的速写爱好者。"
+        },
+        "interests": {
+          "en": "I draw the shadows that cut across the square.",
+          "zh": "我爱画广场上的影子。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Sketching the morning shadows",
+              "zh": "速写晨间光影"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:50",
+            "activity": {
+              "en": "Sketching the Visitor Center lobby",
+              "zh": "速写访客中心大堂"
+            },
+            "speed": 1.22,
+            "destination": {
+              "scene": "visitor-center",
+              "x": 13,
+              "y": 9
+            }
+          },
+          {
+            "at": "11:05",
+            "activity": {
+              "en": "Drawing the shadows at South Gate",
+              "zh": "在南门画光影"
+            },
+            "speed": 1.22,
+            "destination": {
+              "scene": "campus",
+              "x": 1280,
+              "y": 1201
+            }
+          },
+          {
+            "at": "13:50",
+            "activity": {
+              "en": "Studying color palettes in the Library",
+              "zh": "在图书馆研究配色"
+            },
+            "speed": 1.22,
+            "destination": {
+              "scene": "library",
+              "x": 175,
+              "y": 29
+            }
+          },
+          {
+            "at": "16:50",
+            "activity": {
+              "en": "Drawing the square in color",
+              "zh": "为广场写生上色"
+            },
+            "speed": 1.22,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-employee-center-courtyard",
+      "name": {
+        "en": "Tao",
+        "zh": "小陶"
+      },
+      "cast": "vintage-denim",
+      "place": "place:employee-center-courtyard",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          312.2573247931427,
+          0,
+          87.74409120408278
+        ],
+        "waypoints": [
+          [
+            313.7817260217863,
+            0,
+            88.3755188674852
+          ],
+          [
+            311.62589712974034,
+            0,
+            89.26849243272639
+          ],
+          [
+            310.73292356449906,
+            0,
+            87.11266354068036
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A considerate gardener who gives people room to rest.",
+          "zh": "体贴的园艺爱好者，不打扰别人休息。"
+        },
+        "interests": {
+          "en": "I keep a notebook of seasonal leaves.",
+          "zh": "我有一本四季叶片观察笔记。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Checking the leaves",
+              "zh": "观察树叶"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:20",
+            "activity": {
+              "en": "Sorting leaf samples in the first employee lounge",
+              "zh": "在教职工一号楼整理叶片样本"
+            },
+            "speed": 1.14,
+            "destination": {
+              "scene": "employee-center-courtyard-i",
+              "x": 245,
+              "y": 25
+            }
+          },
+          {
+            "at": "10:40",
+            "activity": {
+              "en": "Checking trees near Administration",
+              "zh": "在行政楼旁观察树木"
+            },
+            "speed": 1.14,
+            "destination": {
+              "scene": "campus",
+              "x": 1395,
+              "y": 876
+            }
+          },
+          {
+            "at": "14:25",
+            "activity": {
+              "en": "Writing a garden journal in the second employee lounge",
+              "zh": "在教职工二号楼写园艺日记"
+            },
+            "speed": 1.14,
+            "destination": {
+              "scene": "employee-center-courtyard-ii",
+              "x": 223,
+              "y": 117
+            }
+          },
+          {
+            "at": "17:35",
+            "activity": {
+              "en": "Writing a garden journal",
+              "zh": "写园艺日记"
+            },
+            "speed": 1.14,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-faculty-residence-quad",
+      "name": {
+        "en": "Xiao",
+        "zh": "小晓"
+      },
+      "cast": "layered-techwear",
+      "place": "place:faculty-residence-quad",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -342.4974581243226,
+          0,
+          -86.56401699583779
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A courteous neighbor who respects private spaces.",
+          "zh": "礼貌的邻居，尊重私人空间。"
+        },
+        "interests": {
+          "en": "I like quiet walks and listening for birds.",
+          "zh": "我喜欢散步，听鸟叫。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Listening for birds",
+              "zh": "听鸟鸣"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:10",
+            "activity": {
+              "en": "Recording bird calls in the north faculty lounge",
+              "zh": "在教职工北区会客厅整理鸟鸣记录"
+            },
+            "speed": 1.1,
+            "destination": {
+              "scene": "faculty-residence-quad-north",
+              "x": 63,
+              "y": 33
+            }
+          },
+          {
+            "at": "11:35",
+            "activity": {
+              "en": "Listening for birds by West Gate",
+              "zh": "在西门附近听鸟鸣"
+            },
+            "speed": 1.1,
+            "destination": {
+              "scene": "campus",
+              "x": 151,
+              "y": 702
+            }
+          },
+          {
+            "at": "14:50",
+            "activity": {
+              "en": "Comparing notes in the west faculty lounge",
+              "zh": "在教职工西区会客厅核对观察记录"
+            },
+            "speed": 1.1,
+            "destination": {
+              "scene": "faculty-residence-quad-west",
+              "x": 29,
+              "y": 103
+            }
+          },
+          {
+            "at": "17:10",
+            "activity": {
+              "en": "Taking a quiet stroll",
+              "zh": "安静散步"
+            },
+            "speed": 1.1,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-food-pickup-locker",
+      "name": {
+        "en": "Luo",
+        "zh": "小罗"
+      },
+      "cast": "campus-jacket",
+      "place": "place:food-pickup-locker",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          131.90510043128776,
+          0,
+          -224.36560936550453
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A practical helper with a playful sense of timing.",
+          "zh": "做事利落，偶尔开点小玩笑。"
+        },
+        "interests": {
+          "en": "I try to time my walks so my noodles stay warm.",
+          "zh": "我会算好走路时间，争取面还热着。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Giving pickup directions",
+              "zh": "为取餐指路"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:45",
+            "activity": {
+              "en": "Swapping lunch ideas in residence lounge II",
+              "zh": "在本科生宿舍二号楼交流午餐点子"
+            },
+            "speed": 1.4,
+            "destination": {
+              "scene": "undergraduate-student-residence-courtyard-ii",
+              "x": 215,
+              "y": 21
+            }
+          },
+          {
+            "at": "10:55",
+            "activity": {
+              "en": "Meeting neighbors in the residence courtyard",
+              "zh": "在宿舍庭院和邻居碰面"
+            },
+            "speed": 1.4,
+            "destination": {
+              "scene": "campus",
+              "x": 1085,
+              "y": 207
+            }
+          },
+          {
+            "at": "13:25",
+            "activity": {
+              "en": "Comparing recipes in Community Center West",
+              "zh": "在社区中心西楼比较食谱"
+            },
+            "speed": 1.4,
+            "destination": {
+              "scene": "community-center-w",
+              "x": 91,
+              "y": 25
+            }
+          },
+          {
+            "at": "16:55",
+            "activity": {
+              "en": "Comparing noodle recipes",
+              "zh": "交流面条食谱"
+            },
+            "speed": 1.4,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-graduate-student-center",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "cast": "mina",
+      "place": "place:graduate-student-center",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -3.1232158130498817,
+          0,
+          -59.857575977430486
+        ],
+        "waypoints": [
+          [
+            -1.5988145844062842,
+            0,
+            -59.22614831402808
+          ],
+          [
+            -3.7546434764523156,
+            0,
+            -58.33317474878689
+          ],
+          [
+            -4.647617041693479,
+            0,
+            -60.48900364083292
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A reflective researcher who welcomes questions.",
+          "zh": "喜欢思考的研究生，乐意回答问题。"
+        },
+        "interests": {
+          "en": "I save good research questions in a little blue book.",
+          "zh": "我把好的研究问题写在一本蓝色小册子里。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Reading research questions",
+              "zh": "阅读研究问题"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:40",
+            "activity": {
+              "en": "Reading papers at the Graduate Center",
+              "zh": "在研究生中心读论文"
+            },
+            "speed": 1.2,
+            "destination": {
+              "scene": "graduate-student-center",
+              "x": 25,
+              "y": 55
+            }
+          },
+          {
+            "at": "11:30",
+            "activity": {
+              "en": "Lunch outside Community Center West",
+              "zh": "在社区中心西楼外吃午餐"
+            },
+            "speed": 1.2,
+            "destination": {
+              "scene": "campus",
+              "x": 1082,
+              "y": 679
+            }
+          },
+          {
+            "at": "14:30",
+            "activity": {
+              "en": "Looking up references in the Library",
+              "zh": "在图书馆查参考资料"
+            },
+            "speed": 1.2,
+            "destination": {
+              "scene": "library",
+              "x": 133,
+              "y": 59
+            }
+          },
+          {
+            "at": "17:40",
+            "activity": {
+              "en": "Preparing a discussion",
+              "zh": "准备讨论"
+            },
+            "speed": 1.2,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-north-gate",
+      "name": {
+        "en": "Yun",
+        "zh": "小云"
+      },
+      "cast": "smart-casual",
+      "place": "place:north-gate",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          368.7151743685263,
+          0,
+          -259.28911521887505
+        ],
+        "waypoints": [
+          [
+            370.23957559716996,
+            0,
+            -258.65768755547265
+          ],
+          [
+            368.083746705124,
+            0,
+            -257.76471399023137
+          ],
+          [
+            367.19077313988265,
+            0,
+            -259.92054288227746
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A direct early riser who gives concise directions.",
+          "zh": "早起的人，指路干脆利落。"
+        },
+        "interests": {
+          "en": "I enjoy a brisk walk before breakfast.",
+          "zh": "我喜欢早饭前快走。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Greeting early walkers",
+              "zh": "迎接晨练的人"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:05",
+            "activity": {
+              "en": "Visiting the Sports Complex for a morning workout",
+              "zh": "在体育馆晨练"
+            },
+            "speed": 1.5,
+            "destination": {
+              "scene": "sports-complex",
+              "x": 327,
+              "y": 59
+            }
+          },
+          {
+            "at": "11:45",
+            "activity": {
+              "en": "Greeting players at the tennis courts",
+              "zh": "在网球场迎接球友"
+            },
+            "speed": 1.5,
+            "destination": {
+              "scene": "campus",
+              "x": 1459,
+              "y": 279
+            }
+          },
+          {
+            "at": "14:35",
+            "activity": {
+              "en": "Taking a break in residence lounge I",
+              "zh": "在本科生宿舍一号楼休息"
+            },
+            "speed": 1.5,
+            "destination": {
+              "scene": "undergraduate-student-residence-courtyard-i",
+              "x": 19,
+              "y": 173
+            }
+          },
+          {
+            "at": "17:45",
+            "activity": {
+              "en": "Helping visitors at North Gate",
+              "zh": "在北门帮助访客"
+            },
+            "speed": 1.5,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-outdoor-basketball-court",
+      "name": {
+        "en": "Qiao",
+        "zh": "小乔"
+      },
+      "cast": "table-tennis",
+      "place": "place:outdoor-basketball-court",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -276.0445043131596,
+          0,
+          126.07502772642675
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "An encouraging teammate who includes beginners.",
+          "zh": "乐于鼓励新手的队友。"
+        },
+        "interests": {
+          "en": "I love practicing bank shots with friends.",
+          "zh": "我喜欢和朋友练习打板投篮。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Practicing bank shots",
+              "zh": "练打板投篮"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:00",
+            "activity": {
+              "en": "Designing a scoreboard in the Innovation Building",
+              "zh": "在创新楼设计记分牌"
+            },
+            "speed": 1.6,
+            "destination": {
+              "scene": "innovation-building",
+              "x": 231,
+              "y": 85
+            }
+          },
+          {
+            "at": "11:55",
+            "activity": {
+              "en": "Meeting teammates near West Gate",
+              "zh": "在西门附近集合"
+            },
+            "speed": 2.75,
+            "destination": {
+              "scene": "campus",
+              "x": 159,
+              "y": 690
+            }
+          },
+          {
+            "at": "14:45",
+            "activity": {
+              "en": "Reviewing game footage in the Conference Center",
+              "zh": "在会议中心复盘比赛录像"
+            },
+            "speed": 1.6,
+            "destination": {
+              "scene": "conference-center",
+              "x": 263,
+              "y": 317
+            }
+          },
+          {
+            "at": "18:00",
+            "activity": {
+              "en": "Organizing a pickup game",
+              "zh": "组织友谊赛"
+            },
+            "speed": 1.6,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-residence-hall",
+      "name": {
+        "en": "Jun",
+        "zh": "小俊"
+      },
+      "cast": "jade",
+      "place": "place:residence-hall",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -216.2681875,
+          0,
+          -150.8988293284054
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A gentle neighbor who remembers first-day nerves.",
+          "zh": "温柔的邻居，还记得开学第一天的紧张。"
+        },
+        "interests": {
+          "en": "I grow herbs by my window and swap cuttings.",
+          "zh": "我在窗边种香草，和朋友交换枝条。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Checking the herb pots",
+              "zh": "查看香草盆栽"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:15",
+            "activity": {
+              "en": "Watering herbs in the residence lounge",
+              "zh": "在宿舍公共厅给香草浇水"
+            },
+            "speed": 1.23,
+            "destination": {
+              "scene": "residence-hall",
+              "x": 117,
+              "y": 35
+            }
+          },
+          {
+            "at": "11:00",
+            "activity": {
+              "en": "Picking up supplies by the Service Building",
+              "zh": "在服务楼旁领取用品"
+            },
+            "speed": 1.23,
+            "destination": {
+              "scene": "campus",
+              "x": 704,
+              "y": 339
+            }
+          },
+          {
+            "at": "13:30",
+            "activity": {
+              "en": "Making plant labels in Service Building I",
+              "zh": "在服务楼一号楼制作植物标签"
+            },
+            "speed": 1.23,
+            "destination": {
+              "scene": "service-building-i",
+              "x": 61,
+              "y": 69
+            }
+          },
+          {
+            "at": "16:45",
+            "activity": {
+              "en": "Welcoming new neighbors",
+              "zh": "迎接新邻居"
+            },
+            "speed": 1.23,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-service-building",
+      "name": {
+        "en": "Sam",
+        "zh": "小山"
+      },
+      "cast": "maker",
+      "place": "place:service-building",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -95.92396597504944,
+          0,
+          -164.20967427683323
+        ],
+        "waypoints": [
+          [
+            -94.39956474640587,
+            0,
+            -163.57824661343082
+          ],
+          [
+            -96.55539363845185,
+            0,
+            -162.68527304818966
+          ],
+          [
+            -97.44836720369307,
+            0,
+            -164.84110194023563
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A methodical troubleshooter who starts with simple checks.",
+          "zh": "做事有条理，喜欢从简单的地方排查问题。"
+        },
+        "interests": {
+          "en": "I repair old desk lamps for fun.",
+          "zh": "我喜欢修旧台灯。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Helping with directions",
+              "zh": "为访客指路"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:12",
+            "activity": {
+              "en": "Testing a lamp in Service Building I",
+              "zh": "在服务楼一号楼测试台灯"
+            },
+            "speed": 1.18,
+            "destination": {
+              "scene": "service-building-i",
+              "x": 91,
+              "y": 57
+            }
+          },
+          {
+            "at": "10:35",
+            "activity": {
+              "en": "Helping neighbors outside Residence Hall",
+              "zh": "在宿舍楼外帮助邻居"
+            },
+            "speed": 1.18,
+            "destination": {
+              "scene": "campus",
+              "x": 460,
+              "y": 351
+            }
+          },
+          {
+            "at": "13:45",
+            "activity": {
+              "en": "Repairing a lamp in Service Building II",
+              "zh": "在服务楼二号楼修理台灯"
+            },
+            "speed": 1.18,
+            "destination": {
+              "scene": "service-building-ii",
+              "x": 77,
+              "y": 67
+            }
+          },
+          {
+            "at": "17:05",
+            "activity": {
+              "en": "Drawing a lamp repair plan",
+              "zh": "画台灯修理草图"
+            },
+            "speed": 1.18,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-soccer-field",
+      "name": {
+        "en": "Ren",
+        "zh": "小任"
+      },
+      "cast": "graphic-streetwear",
+      "place": "place:soccer-field",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          315.8610794824938,
+          0,
+          -141.76434195943656
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A lively captain who celebrates good passes.",
+          "zh": "活泼的队长，最欣赏漂亮的传球。"
+        },
+        "interests": {
+          "en": "I sketch passing drills on the back of old flyers.",
+          "zh": "我会在传单背面画传球练习。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Planning practice drills",
+              "zh": "制定训练计划"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:22",
+            "activity": {
+              "en": "Reviewing drills in the Sports Complex",
+              "zh": "在体育馆复习训练计划"
+            },
+            "speed": 1.65,
+            "destination": {
+              "scene": "sports-complex",
+              "x": 327,
+              "y": 81
+            }
+          },
+          {
+            "at": "11:22",
+            "activity": {
+              "en": "Warming up near the tennis courts",
+              "zh": "在网球场附近热身"
+            },
+            "speed": 2.75,
+            "destination": {
+              "scene": "campus",
+              "x": 1471,
+              "y": 263
+            }
+          },
+          {
+            "at": "14:10",
+            "activity": {
+              "en": "Planning a match in Community Center East",
+              "zh": "在社区中心东楼筹划比赛"
+            },
+            "speed": 1.65,
+            "destination": {
+              "scene": "community-center-e",
+              "x": 85,
+              "y": 67
+            }
+          },
+          {
+            "at": "17:50",
+            "activity": {
+              "en": "Practicing passes",
+              "zh": "练习传球"
+            },
+            "speed": 1.65,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-sports-complex",
+      "name": {
+        "en": "Tao",
+        "zh": "小陶"
+      },
+      "cast": "sirocco",
+      "place": "place:sports-complex",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          283.9252618756774,
+          0,
+          -5.0340169958377885
+        ],
+        "waypoints": [
+          [
+            285.449663104321,
+            0,
+            -4.402589332435355
+          ],
+          [
+            283.293834212275,
+            0,
+            -3.509615767194191
+          ],
+          [
+            282.4008606470337,
+            0,
+            -5.665444659240194
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "An upbeat swimmer who values steady progress.",
+          "zh": "乐观的游泳爱好者，看重稳步进步。"
+        },
+        "interests": {
+          "en": "I like swimming a little farther each week.",
+          "zh": "我喜欢每周多游一点。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Planning a swim",
+              "zh": "安排游泳计划"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:25",
+            "activity": {
+              "en": "Swimming at the Sports Complex",
+              "zh": "在体育馆游泳"
+            },
+            "speed": 1.43,
+            "destination": {
+              "scene": "sports-complex",
+              "x": 13,
+              "y": 41
+            }
+          },
+          {
+            "at": "11:28",
+            "activity": {
+              "en": "Cooling down outside Community Center East",
+              "zh": "在社区中心东楼外放松"
+            },
+            "speed": 1.43,
+            "destination": {
+              "scene": "campus",
+              "x": 1320,
+              "y": 682
+            }
+          },
+          {
+            "at": "14:55",
+            "activity": {
+              "en": "Meeting swim teammates in Community Center East",
+              "zh": "在社区中心东楼和泳队碰面"
+            },
+            "speed": 1.43,
+            "destination": {
+              "scene": "community-center-e",
+              "x": 151,
+              "y": 59
+            }
+          },
+          {
+            "at": "18:05",
+            "activity": {
+              "en": "Checking on teammates",
+              "zh": "和队友交流"
+            },
+            "speed": 1.43,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-tennis-courts",
+      "name": {
+        "en": "Xiao",
+        "zh": "小晓"
+      },
+      "cast": "terra",
+      "place": "place:tennis-courts",
+      "scene": "campus",
+      "movement": {
+        "mode": "wander",
+        "home": [
+          257.72540234137614,
+          0,
+          -201.37263339507214
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A focused doubles player who likes friendly rallies.",
+          "zh": "专注的双打选手，喜欢友好切磋。"
+        },
+        "interests": {
+          "en": "I try to keep a rally going as long as possible.",
+          "zh": "我喜欢挑战多拍对打。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Practicing serves",
+              "zh": "练发球"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:32",
+            "activity": {
+              "en": "Finding doubles partners in residence lounge IV",
+              "zh": "在本科生宿舍四号楼寻找双打搭档"
+            },
+            "speed": 1.55,
+            "destination": {
+              "scene": "undergraduate-student-residence-courtyard-iv",
+              "x": 69,
+              "y": 33
+            }
+          },
+          {
+            "at": "11:32",
+            "activity": {
+              "en": "Jogging past the soccer field",
+              "zh": "跑步经过足球场"
+            },
+            "speed": 2.75,
+            "destination": {
+              "scene": "campus",
+              "x": 1581,
+              "y": 406
+            }
+          },
+          {
+            "at": "14:12",
+            "activity": {
+              "en": "Training at the Sports Complex",
+              "zh": "在体育馆训练"
+            },
+            "speed": 1.55,
+            "destination": {
+              "scene": "sports-complex",
+              "x": 395,
+              "y": 59
+            }
+          },
+          {
+            "at": "17:32",
+            "activity": {
+              "en": "Looking for a doubles partner",
+              "zh": "找双打搭档"
+            },
+            "speed": 1.55,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-undergraduate-student-residence-courtyard",
+      "name": {
+        "en": "Luo",
+        "zh": "小罗"
+      },
+      "cast": "campus-event",
+      "place": "place:undergraduate-student-residence-courtyard",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          86.64706521739129,
+          0,
+          -220.64082932840537
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A friendly organizer of low-key social gatherings.",
+          "zh": "喜欢组织轻松小聚的朋友。"
+        },
+        "interests": {
+          "en": "I teach quick card games to my neighbors.",
+          "zh": "我喜欢教邻居玩简单的纸牌游戏。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Meeting new neighbors",
+              "zh": "认识新邻居"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:42",
+            "activity": {
+              "en": "Teaching a card game in residence lounge III",
+              "zh": "在本科生宿舍三号楼教纸牌游戏"
+            },
+            "speed": 1.36,
+            "destination": {
+              "scene": "undergraduate-student-residence-courtyard-iii",
+              "x": 45,
+              "y": 39
+            }
+          },
+          {
+            "at": "11:42",
+            "activity": {
+              "en": "Meeting friends by the pickup lockers",
+              "zh": "在取餐柜旁与朋友碰面"
+            },
+            "speed": 1.36,
+            "destination": {
+              "scene": "campus",
+              "x": 1212,
+              "y": 217
+            }
+          },
+          {
+            "at": "14:22",
+            "activity": {
+              "en": "Hosting a game at the Graduate Center",
+              "zh": "在研究生中心组织游戏"
+            },
+            "speed": 1.36,
+            "destination": {
+              "scene": "graduate-student-center",
+              "x": 95,
+              "y": 55
+            }
+          },
+          {
+            "at": "17:22",
+            "activity": {
+              "en": "Planning a card game",
+              "zh": "筹备纸牌游戏"
+            },
+            "speed": 1.36,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-visitor-center",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "cast": "echo",
+      "place": "place:visitor-center",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          216.3002146649212,
+          0,
+          142.26207997268807
+        ],
+        "waypoints": [
+          [
+            217.8246158935649,
+            0,
+            142.8935076360905
+          ],
+          [
+            215.66878700151887,
+            0,
+            143.7864812013317
+          ],
+          [
+            214.7758134362776,
+            0,
+            141.63065230928567
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A welcoming storyteller who follows the visitor’s interests.",
+          "zh": "热情的讲述者，会根据访客兴趣推荐去处。"
+        },
+        "interests": {
+          "en": "I write tiny travel diaries on postcards.",
+          "zh": "我在明信片上写迷你游记。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Guiding visitors",
+              "zh": "引导访客"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:52",
+            "activity": {
+              "en": "Welcoming a tour inside the Visitor Center",
+              "zh": "在访客中心内迎接参观团"
+            },
+            "speed": 1.24,
+            "destination": {
+              "scene": "visitor-center",
+              "x": 119,
+              "y": 33
+            }
+          },
+          {
+            "at": "11:02",
+            "activity": {
+              "en": "Walking visitors to the square",
+              "zh": "带访客逛广场"
+            },
+            "speed": 1.24,
+            "destination": {
+              "scene": "campus",
+              "x": 1257,
+              "y": 990
+            }
+          },
+          {
+            "at": "13:42",
+            "activity": {
+              "en": "Collecting tour materials in Administration",
+              "zh": "在行政楼领取参观资料"
+            },
+            "speed": 1.24,
+            "destination": {
+              "scene": "administration-building",
+              "x": 45,
+              "y": 127
+            }
+          },
+          {
+            "at": "16:42",
+            "activity": {
+              "en": "Writing postcards",
+              "zh": "写明信片"
+            },
+            "speed": 1.24,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-water-pavilion",
+      "name": {
+        "en": "Rui",
+        "zh": "小睿"
+      },
+      "cast": "nacre",
+      "place": "place:water-pavilion",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -193.62501593446768,
+          0,
+          -25.093486104744102
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A soft-spoken observer who likes a slow pace.",
+          "zh": "轻声细语，喜欢慢慢观察。"
+        },
+        "interests": {
+          "en": "I paint the ripples here with a little watercolor kit.",
+          "zh": "我会用随身水彩盒画水波。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Watching the water",
+              "zh": "看水波"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:12",
+            "activity": {
+              "en": "Painting the lake inside the Water Pavilion",
+              "zh": "在湖心亭画湖景"
+            },
+            "speed": 1.08,
+            "destination": {
+              "scene": "water-pavilion",
+              "x": 13,
+              "y": 39
+            }
+          },
+          {
+            "at": "11:12",
+            "activity": {
+              "en": "Sketching the Academic Building courtyard",
+              "zh": "在学术楼庭院速写"
+            },
+            "speed": 1.08,
+            "destination": {
+              "scene": "campus",
+              "x": 684,
+              "y": 702
+            }
+          },
+          {
+            "at": "14:32",
+            "activity": {
+              "en": "Showing watercolors at the Conference Center",
+              "zh": "在会议中心展示水彩画"
+            },
+            "speed": 1.08,
+            "destination": {
+              "scene": "conference-center",
+              "x": 215,
+              "y": 217
+            }
+          },
+          {
+            "at": "17:12",
+            "activity": {
+              "en": "Painting reflections",
+              "zh": "画倒影"
+            },
+            "speed": 1.08,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-west-gate",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "cast": "lin",
+      "place": "place:west-gate",
+      "scene": "campus",
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -372.79392791947316,
+          0,
+          3.950621080041998
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A relaxed cyclist who appreciates scenic detours.",
+          "zh": "悠闲的骑行爱好者，喜欢绕路看风景。"
+        },
+        "interests": {
+          "en": "I rate my walks by the sunsets I catch.",
+          "zh": "我用看到的晚霞给散步打分。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Choosing a cycling route",
+              "zh": "选择骑行路线"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "08:17",
+            "activity": {
+              "en": "Planning a ride in the west faculty lounge",
+              "zh": "在教职工西区会客厅规划骑行路线"
+            },
+            "speed": 1.31,
+            "destination": {
+              "scene": "faculty-residence-quad-west",
+              "x": 123,
+              "y": 87
+            }
+          },
+          {
+            "at": "10:47",
+            "activity": {
+              "en": "Checking the route near the Conference Center",
+              "zh": "在会议中心附近查看路线"
+            },
+            "speed": 1.31,
+            "destination": {
+              "scene": "campus",
+              "x": 336,
+              "y": 664
+            }
+          },
+          {
+            "at": "14:52",
+            "activity": {
+              "en": "Meeting the cycling group in the Conference Center",
+              "zh": "在会议中心与骑行小组碰面"
+            },
+            "speed": 1.31,
+            "destination": {
+              "scene": "conference-center",
+              "x": 225,
+              "y": 337
+            }
+          },
+          {
+            "at": "18:15",
+            "activity": {
+              "en": "Looking for a sunset viewpoint",
+              "zh": "寻找观赏晚霞的地点"
+            },
+            "speed": 1.31,
+            "destination": "home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-whu-duke-research-institute",
+      "name": {
+        "en": "Yun",
+        "zh": "小云"
+      },
+      "cast": "quill",
+      "place": "place:whu-duke-research-institute",
+      "scene": "campus",
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -10.078846324243187,
+          0,
+          157.8420912040828
+        ],
+        "waypoints": [
+          [
+            -8.55444509559959,
+            0,
+            158.4735188674852
+          ],
+          [
+            -10.710273987645593,
+            0,
+            159.3664924327264
+          ],
+          [
+            -11.603247552886785,
+            0,
+            157.21066354068037
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "profile": {
+        "personality": {
+          "en": "A curious science communicator who admits uncertainty.",
+          "zh": "好奇的科普爱好者，遇到不确定的事情会坦诚说明。"
+        },
+        "interests": {
+          "en": "I practice explaining scientific ideas through drawings.",
+          "zh": "我喜欢用图画解释科学概念。"
+        },
+        "schedule": [
+          {
+            "at": "08:00",
+            "activity": {
+              "en": "Sketching research ideas",
+              "zh": "速写研究想法"
+            },
+            "destination": "home"
+          },
+          {
+            "at": "09:07",
+            "activity": {
+              "en": "Preparing diagrams in the Research Institute",
+              "zh": "在研究院准备图示"
+            },
+            "speed": 1.22,
+            "destination": {
+              "scene": "whu-duke-research-institute",
+              "x": 139,
+              "y": 173
+            }
+          },
+          {
+            "at": "11:37",
+            "activity": {
+              "en": "Comparing sketches outside Innovation",
+              "zh": "在创新楼外对比草图"
+            },
+            "speed": 1.22,
+            "destination": {
+              "scene": "campus",
+              "x": 623,
+              "y": 1023
+            }
+          },
+          {
+            "at": "14:07",
+            "activity": {
+              "en": "Explaining a model inside the Innovation Building",
+              "zh": "在创新楼讲解模型"
+            },
+            "speed": 1.22,
+            "destination": {
+              "scene": "innovation-building",
+              "x": 23,
+              "y": 57
+            }
+          },
+          {
+            "at": "17:37",
+            "activity": {
+              "en": "Explaining a science diagram",
+              "zh": "讲解科学图示"
+            },
+            "speed": 1.22,
+            "destination": "home"
+          }
+        ]
+      }
+    }
+  ]
+}

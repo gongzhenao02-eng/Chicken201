@@ -193,6 +193,7 @@ async function start(){
   function toast(str:string){output.textContent=str;clearTimeout(timer);timer=window.setTimeout(()=>output.textContent='',2800);}
   const autosave=periodicSave(save);
   function activate(id){
+    npcDirector?.saveLife();npcDirector?.loadLife(id);
     autosave.cancel();
     link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
     recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();
@@ -201,6 +202,7 @@ async function start(){
   const account=identity({body,s,j,save,activate,show,stop,toast,title,warning:()=>recovered.blocked});
   const link=pond(s,j,{button,line,show,stop,toast,body,title,arrive:()=>{progress(data,j,'enter:'+s.scene);save();sound();}});
   function save(){
+    npcDirector?.saveLife();
     autosave.cancel();
     if(recovered.blocked)return;
     try{persist(s,j,account.storage());}catch{warning='error';recovered.blocked=true;}
@@ -773,7 +775,7 @@ async function start(){
     add(tr('community'),feed?(j.lang==='zh'?'活动服务在线':'Live events available'):(j.lang==='zh'?'浏览社团与本机内容':'Browse clubs and local content'),'community','violet');
     const views=Object.keys(data.moments).filter(id=>j.progress.includes('moment/'+id)).length;
     add(tr('moments'),L.text('Collected')+' '+views+' / 12','moments','sun');
-    if(npcUi)add(j.lang==='zh'?'校园 NPC':'Campus NPCs',j.lang==='zh'?'导入角色与对话':'Import guides and conversations','npc-settings','violet');
+    if(npcUi)add(j.lang==='zh'?'校园 NPC':'Campus NPCs',j.lang==='zh'?'每日行程与角色导入':'Schedules and character imports','npc-settings','violet');
     add(tr('picture'),j.lang==='zh'?'保存当前校园画面':'Save the current campus view','picture','coral');
     const tools=document.createElement('div');tools.className='dashboard-tools';body.append(tools);
     for(const key of ['sky','scene','diary','studio','settings'])tools.append(button(tr(key),()=>action(key)));
@@ -1473,6 +1475,7 @@ async function start(){
     if(scenes.active()){if(scenes.key(e))e.preventDefault();return;}
     if(studio.active()||e.isComposing||e.keyCode===229||dialog.open||e.metaKey||e.altKey||e.ctrlKey)return;
     if(npcUi?.isOpen()){
+      if(e.target?.closest?.('#npcDialogueHud input')&&e.code!=='Escape')return;
       if(npcUi.key(e)){e.preventDefault();return;}
       if(e.code==='Tab'||e.code==='Enter'||e.code==='Space'&&e.target?.tagName==='BUTTON')return;
       heldDuringTalk.add(e.code);e.preventDefault();return;
@@ -1609,7 +1612,7 @@ async function start(){
       npcChanged=false;try{npcDirector?.restoreFromStorage();}catch(error){toast(error.message);}
     }
     const disabled=!!(s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
-    npcDirector?.tick(dt,{paused:dialog.open||talking||document.hidden,disabled});
+    npcDirector?.tick(dt,{paused:!active,disabled});
     npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby():null;
     if(npcNear)near='';
     season.tick();
@@ -1678,6 +1681,8 @@ async function start(){
     navigation=router(data,s.terrain.graph);
     tag=''; // Replan any saved marker against the updated walkable areas.
   }
+  npcDirector?.setPlanner(router(data,s.terrain?.graph));
+  npcDirector?.loadLife(account.id());
   try{npcDirector?.restoreFromStorage();}catch(error){console.warn('Using default campus guides',error.message);}
   loading=false;refreshEvents();
   if(!wantAB||!s.ab||s.ab.ready)abUI?.readyRoom();

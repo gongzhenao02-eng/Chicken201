@@ -1,4 +1,5 @@
 import {checkedId,normalizeConversations,normalizeMovement,createConversation} from './director.mjs';
+import {normalizeProfile,expandCards} from './profiles.mjs';
 const KEY='dku-npc-authoring-v1';
 const GESTURES=['greet','guide','info','reminder'];
 const short=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
@@ -8,6 +9,7 @@ export const npcWords=(pair,locale)=>pair?.[locale]||pair?.[locale==='zh'?'en':'
 export function createNpcAuthoring({buildings,cast,storage,defaults=[],validateNpc=()=>{}}){
  const locations=new Set(buildings.map(x=>x.id)),models=new Set(cast.map(x=>x.id));let npcs=[];
  function normalize(x){
+  if(/sk-[A-Za-z0-9_-]{16,}/.test(JSON.stringify(x)))throw Error('Remove credentials from NPC data.');
   if(!x||typeof x!=='object'||!locations.has(x.place)||!models.has(x.cast))throw Error('Select a valid location and character.');
   const name=words(x.name,90),role=words(x.role,100);
   if(!name.en&&!name.zh)throw Error('Enter an NPC name.');
@@ -21,6 +23,7 @@ export function createNpcAuthoring({buildings,cast,storage,defaults=[],validateN
   });
   if(new Set(lines.map(l=>l.id)).size!==lines.length)throw Error('Duplicate dialogue IDs.');
   const npc={id:x.id==null?id():checkedId(x.id,'NPC ID'),place:x.place,cast:x.cast,name,role,lines,...(conversations.length?{conversations}:{}),...(x.movement==null?{}:{movement:normalizeMovement(x.movement)}),...(x.scene==null?{}:{scene:checkedId(x.scene,'Scene ID')})};
+  if(x.profile!=null)npc.profile=normalizeProfile(x.profile);
   validateNpc(npc);return npc;
  }
  function read(data){if(![1,2].includes(data?.version)||!Array.isArray(data.npcs)||data.npcs.length>200)throw Error('Expected a version 1 or 2 pack with at most 200 NPCs.');const list=data.npcs.map(normalize);if(new Set(list.map(x=>x.id)).size!==list.length)throw Error('Duplicate NPC IDs.');return list;}
@@ -33,7 +36,9 @@ export function createNpcAuthoring({buildings,cast,storage,defaults=[],validateN
   remove(key){npcs=npcs.filter(x=>x.id!==key);return persist();},export:()=>structuredClone(envelope()),
   import(data){
    let list,conversationCount=0;
-   if(data?.version===2&&data.npcId!=null){
+   if(data?.version===3){
+    list=read({version:2,npcs:expandCards(data,[...defaults,...npcs])});
+   }else if(data?.version===2&&data.npcId!=null){
     if(data.npcs!=null||data.npc!=null)throw Error('A conversation update cannot include a new roster.');
     const target=checkedId(data.npcId,'Target NPC ID');
     const npc=npcs.find(n=>n.id===target)||defaults.find(n=>n.id===target);
@@ -53,8 +58,8 @@ export function createNpcAuthoring({buildings,cast,storage,defaults=[],validateN
   }
  };
 }
-export function mountNpcAuthoring({buildings,cast,storage,getPlace,lang,onNpc,onLine,onPlace,onStatus,onConversation,defaultNpc}){
- const store=createNpcAuthoring({buildings,cast,storage}),make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
+export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,lang,onNpc,onLine,onPlace,onStatus,onConversation,defaultNpc}){
+ const store=createNpcAuthoring({buildings,cast,storage,defaults}),make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
  const tr=(en,zh)=>lang()==='zh'?zh:en;
  const pick=make('select'),picker=make('div'),buttons=make('div'),popup=make('dialog');
  picker.className='npc-picker';buttons.className='choices npc-custom-choices';buttons.hidden=true;popup.className='npc-author-dialog';
@@ -113,7 +118,7 @@ export function mountNpcAuthoring({buildings,cast,storage,getPlace,lang,onNpc,on
  function sync(){
   const list=store.at(getPlace());if(!list.some(n=>n.id===active)){active='';activeLine='';branch=null;}
   pick.setAttribute('aria-label',tr('Choose an NPC','选择 NPC'));pick.replaceChildren(option('',tr('Default building guide','楼宇默认向导')),...list.map(n=>option(n.id,npcWords(n.name,lang())+(npcWords(n.role,lang())?' · '+npcWords(n.role,lang()):''))));pick.value=active;
-  add.textContent=tr('+ Add NPC','＋添加 NPC');edit.textContent=active?tr('Edit NPC','编辑 NPC'):tr('Copy guide','复制向导');edit.hidden=!active&&!defaultNpc;
+  add.textContent=tr('+ Add NPC','＋添加 NPC');edit.textContent=active?tr('Edit NPC','编辑 NPC'):tr('Edit guide','编辑向导');edit.hidden=!active&&!defaultNpc;
   const npc=store.get(active);document.querySelector('.talk .choices').hidden=!!npc;buttons.hidden=!npc;
   const session=branch,node=session?.current();
   if(node){
@@ -139,17 +144,22 @@ export function mountNpcAuthoring({buildings,cast,storage,getPlace,lang,onNpc,on
   const place=make('select'),model=make('select'),lp=make('label',tr('Location','地点')),lm=make('label',tr('Character model','角色模型'));
   for(const b of buildings)place.append(option(b.id,npcWords(b,lang())));for(const c of cast)model.append(option(c.id,npcWords(c,lang())||c.label||c.id));
   place.value=npc?.place||getPlace();if(npc)model.value=npc.cast;lp.append(place);lm.append(model);const col=make('div');col.className='editrow';col.append(lp,lm);fields.append(col);
-  const advanced=make('details'),summary=make('summary',tr('Movement & branching dialogue (JSON)','移动与分支对话（JSON）'));
+  const advanced=make('details'),summary=make('summary',tr('Personality, routine & dialogue (JSON)','性格、日程与分支对话（JSON）'));
   advanced.append(summary);
+  const profile=labelInput(advanced,tr('Personality, offline replies & schedule (JSON)','性格、离线回答与日程（JSON）'),npc?.profile?JSON.stringify(npc.profile,null,2):'',true,100000);
+  profile.placeholder='{"personality":"Warm and curious","ai":true}';
   const move=labelInput(advanced,tr('Movement JSON','移动 JSON'),npc?.movement?JSON.stringify(npc.movement,null,2):'',true,50000);
   move.placeholder='{"mode":"stay","home":[0,0,0]}';
   const branches=labelInput(advanced,tr('Conversations JSON (array)','对话 JSON（数组）'),npc?.conversations?JSON.stringify(npc.conversations,null,2):'',true,16000000);
   branches.placeholder='[]';fields.append(advanced);
   const parse=(field,name)=>{if(!field.value.trim())return undefined;try{return JSON.parse(field.value);}catch(e){throw Error(name+': '+e.message);}};
   lines.replaceChildren();for(const l of (npc?.lines||[{gesture:'greet'}]))addLine(l);
-  draft={npc,read:()=>({id:npc?.id,place:place.value,cast:model.value,name:readPair(nm),role:readPair(ro),lines:[...lines.children].map(x=>x.readLine()),movement:parse(move,'Movement JSON'),conversations:parse(branches,'Conversations JSON')})};popup.showModal();
+  draft={npc,read:()=>({id:npc?.id,scene:npc?.scene,profile:parse(profile,'Profile JSON'),place:place.value,cast:model.value,name:readPair(nm),role:readPair(ro),lines:[...lines.children].map(x=>x.readLine()),movement:parse(move,'Movement JSON'),conversations:parse(branches,'Conversations JSON')})};popup.showModal();
  }
- pick.onchange=()=>activate(pick.value);add.onclick=()=>open(null);edit.onclick=()=>open(store.get(active)||defaultNpc?.());
+ pick.onchange=()=>activate(pick.value);add.onclick=()=>open(null);edit.onclick=()=>{
+  const guide=defaults.find(n=>n.place===getPlace());
+  open(store.get(active)||store.get(guide?.id)||guide||defaultNpc?.());
+ };
  sel('close').onclick=()=>popup.close();sel('more').onclick=()=>{if(lines.children.length<30)addLine()};
  form.onsubmit=async e=>{e.preventDefault();try{
   const {npc,saved}=store.put(draft.read());popup.close();if(npc.place!==getPlace())await onPlace?.(npc.place);

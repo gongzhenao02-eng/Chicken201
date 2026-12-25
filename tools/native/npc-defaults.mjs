@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createNpcAuthoring} from '../../dku-online/src/native/npc-director/src/authoring.mjs';
 import {buildingInfo} from '../../dku-online/src/native/npc-director/src/campus-lines.mjs';
 import {buildings} from '../../dku-online/src/native/npc-director/integration/buildings.mjs';
 import {normalizeMovement,normalizeConversations} from '../../dku-online/src/native/npc-director/src/director.mjs';
@@ -58,5 +59,19 @@ for(const [i,b] of buildings.entries()){
  const id='guide-'+slug;
  made.push({id,place:b.id,scene:'campus',cast,name:pair(en,zh),role:pair(isGate?'Welcome guide':'Campus guide',isGate?'迎新向导':'校园向导'),movement:normalizeMovement(movement),conversations:normalizeConversations([{id:'campus-help',title:pair('Ask about this stop','聊聊这个地点'),start:'hello',nodes}]),lines:[]});
 }
-fs.writeFileSync(out,JSON.stringify({version:2,npcs:made},null,2)+'\n');
+const cards=JSON.parse(fs.readFileSync('shared/campus/npc/characters.json','utf8'));
+const cast=JSON.parse(fs.readFileSync('asset-packs/43 character and animation pack/cast.json','utf8'));
+const editor=createNpcAuthoring({buildings,cast,defaults:made,validateNpc(n){
+ for(const {destination:p} of n.profile?.schedule??[]){
+  if(!p||p==='home')continue;
+  const area=Object.hasOwn(data.scenes,p.scene)&&data.scenes[p.scene];
+  if(!area||p.x<0||p.x>=area.w||p.y<0||p.y>=area.h)throw Error(n.id+' invalid scene or position');
+  const bits=fs.readFileSync(dir+'/'+p.scene+'.stand'),i=Math.round(p.y)*area.w+Math.round(p.x);
+  if(!(bits[i>>3] & (1<<(i&7))))throw Error(n.id+' schedule crosses a blocked destination');
+ }
+}});
+editor.import(cards);
+const roster=new Map(made.map(n=>[n.id,n]));
+for(const n of editor.export().npcs)roster.set(n.id,n);
+fs.writeFileSync(out,JSON.stringify({version:2,npcs:[...roster.values()]},null,2)+'\n');
 console.log(made.length+' walk-mask-checked NPC homes:',Object.fromEntries(['stay','roam','wander'].map(m=>[m,made.filter(n=>n.movement.mode===m).length])));

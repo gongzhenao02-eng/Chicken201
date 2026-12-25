@@ -315,7 +315,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     else message.hidden=true;
   }
   const trimSurvey=surveyTrimmer(flowers.courtBatches);
-  const doors=thresholds(world,s,cast);
+  const doors=thresholds(world,s,cast,npcDirector);
   // Render the original skinned mesh against a single still illustration.
   // Keep the illustrated paving at the bottom even on ultrawide screens.
   for(const lamp of [key,ambient,fill])lamp.layers.enable(1);

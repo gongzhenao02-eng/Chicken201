@@ -3,9 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-app}" in
   web)
-    python3 tools/native/build.py --v92
+    python3 tools/native/build.py --v93
     echo "http://127.0.0.1:8092/native/"
-    exec python3 -m http.server 8092 --bind 127.0.0.1 --directory dku-online ;;
+    exec python3 tools/native/npc_server.py ;;
   app)
     python3 tools/native/build.py --v91
     python3 tools/native/native87.py
@@ -20,19 +20,19 @@ case "${1:-app}" in
     done ;;
   combined)
     if [[ "${2:-}" != --built ]]; then
-      python3 tools/native/build.py --v92
+      python3 tools/native/build.py --v93
     fi
-    python3 tools/native/package.py --v92 --web-only
+    python3 tools/native/package.py --v93 --web-only
     mvn -B -f server/pom.xml package
-    INCLUDE_GAME=build/native/release/DKU-Web-92.zip JOURNAL_OUTPUT=build/native/release \
-      JOURNAL_NAME=DKU-Campus-92.jar python3 tests/letters/package.py ;;
+    INCLUDE_GAME=build/native/release/DKU-Web-93.zip JOURNAL_OUTPUT=build/native/release \
+      JOURNAL_NAME=DKU-Campus-93.jar python3 tests/letters/package.py ;;
   packages|portable)
-    python3 tools/native/build.py --v92
+    python3 tools/native/build.py --v93
     if [[ "$1" == packages ]]; then
       python3 tools/native/native87.py
-      python3 tools/native/package.py --v92
+      python3 tools/native/package.py --v93
     else
-      python3 tools/native/package.py --v92 --web-only
+      python3 tools/native/package.py --v93 --web-only
       python3 tools/native/portable87/build.py
     fi ;;
   rollback)

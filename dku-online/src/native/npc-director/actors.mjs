@@ -101,8 +101,13 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    else if(!r.frame.moving){const range=Math.hypot(px-px3,pz-pz3);yaw=range<9?Math.atan2(px-px3,pz-pz3):a.holder.rotation.y;}
    const d=Math.atan2(Math.sin(yaw-a.holder.rotation.y),Math.cos(yaw-a.holder.rotation.y));
    a.holder.rotation.y+=d*(dt?Math.min(1,dt*9):1);
-   const line=id===active?.n.id?director.current():null;
-   if(line!==a.line){a.line=line;if(line)a.gesture?.begin(line.gesture);else a.gesture?.close();}
+   const line=id===active?.n.id?director.performance():null;
+   if(line!==a.line){
+    a.line=line;
+    if(line?.gesture==='listen')a.gesture?.listen();
+    else if(line)a.gesture?.begin(line.gesture);
+    else a.gesture?.close();
+   }
    a.gesture?.speaking(Boolean(line&&voice));
    const travelled=a.lastTravel?Math.hypot(px3-a.lastTravel[0],pz3-a.lastTravel[1]):0;
    a.lastTravel=[px3,pz3];
@@ -122,7 +127,7 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   if(!b?.loaded){bubble.hidden=true;return;}
   const [x,y,z]=b.holder.position.toArray();
   const v=q.set(x,y+(rows.get(picked.n.cast)?.skinned?1.97:1.04),z).project(cam);
-  const text=active?npcWords(director.current()?.hint,language):(language==='zh'?'聊一聊':'Talk');
+  const text=active?npcWords(director.performance()?.hint,language):(language==='zh'?'聊一聊':'Talk');
   if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){bubble.hidden=true;return;}
   const bounds=canvas.getBoundingClientRect();
   if(bubble.textContent!==text)bubble.textContent=text;

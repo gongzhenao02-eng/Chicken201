@@ -125,10 +125,15 @@ async function start(){
  let storage=null;try{storage=localStorage}catch{}
  try{const p=await fetch(new URL('../assets/cast.json',import.meta.url));if(p.ok){const json=await p.json();castIndex=Array.isArray(json)?json:json.cast||[]}}catch{}
  const defaults=createCastDefaults(buildings,castIndex);
+ let guides=[];
+ try{
+  const res=await fetch(new URL('../../pack/npc-defaults.json',import.meta.url));
+  if(res.ok)guides=(await res.json()).npcs;
+ }catch{} // Standalone editor bundles can omit the campus pack.
  system=createNpcSystem({buildings,defaults,storage,storageKey:'dku-npc-character-edition-v1'});rows=system.buildings;
  controller=mountNpcSystem({showDialogue:renderDialogue,setWaypoint(p){$('notice').textContent=t('schematic')+' · '+p.label;drawMap(p);return true}},system);
  if(document.body&&document.querySelector)author=mountNpcAuthoring({
-  buildings,cast:castIndex,storage,getPlace:()=>current,lang:()=>locale,onPlace:selectBuilding,
+  buildings,cast:castIndex,storage,defaults:guides,getPlace:()=>current,lang:()=>locale,onPlace:selectBuilding,
   onStatus:message=>{$('notice').textContent=message;},
   defaultNpc(){
    const n=system.resolve(current);
