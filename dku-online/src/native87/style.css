@@ -868,3 +868,25 @@ dialog[data-page=npc-dialogue]{--guide-ink:#133b5c}
 @media(max-width:800px){#renderStats85:not([hidden]){top:calc(76px + env(safe-area-inset-top));font-size:10px;padding:5px 9px}#renderStats85 strong{font-size:11px}}
 
 #regionalProgress:not([hidden]){position:fixed;z-index:51;bottom:18%;left:50%;transform:translateX(-50%);padding:9px 17px;border-radius:16px;background:#153d40ed;color:white;pointer-events:none;font-size:14px;white-space:nowrap}
+
+/* Keep both the door and a nearby speaker available on touchscreens. */
+#door103:not([hidden]){
+ position:fixed;left:50%;transform:translateX(-50%);z-index:3;
+ bottom:calc(max(env(safe-area-inset-bottom),12px) + 68px);
+ display:flex;align-items:center;gap:.8em;max-width:min(85vw,540px);width:max-content;
+ min-height:44px;padding:8px 16px 8px 10px;cursor:pointer;
+ border-radius:16px;border:1px solid #dcca9c99;background:#112b3bf2;
+ color:#fff9e8;box-shadow:0 4px 16px #102d3838;font:600 .91rem/1.38 system-ui;
+}
+#door103 kbd{flex:none;color:#ffe0a1;border:1px solid #f1cc8270;border-radius:8px;padding:4px 7px;font:inherit}
+#door103:is(:hover,:focus-visible){background:#254857;outline:2px solid #f0d491}
+@media(max-width:630px),(pointer:coarse){
+ #door103:not([hidden]){bottom:calc(max(12px,env(safe-area-inset-bottom)) + 136px);max-width:74vw;padding:8px 15px;font-size:.84rem}
+ #door103 kbd{display:none}
+}
+
+.director-timetable [hidden]{display:none!important}
+.director-timetable [data-guide-route]:not([hidden]){background:#195a54;color:#fff;border:1px solid #74a99d;border-radius:12px;font-weight:650;min-height:44px}
+.director-timetable [data-guide-route]:focus-visible{outline:3px solid #d49333;outline-offset:2px}
+.director-timetable [data-guide-route]+small{font-size:.83em;margin-bottom:3px}
+.director-timetable #director-building{width:100%;min-width:0;max-width:100%}

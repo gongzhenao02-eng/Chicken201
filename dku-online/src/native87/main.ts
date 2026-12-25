@@ -1,3 +1,8 @@
+import {platform94} from './platform94.mjs';
+import {installResidences} from './residences101.mjs';
+import {installGallery} from './gallery94.mjs';
+import {profiler94} from './profile94.mjs';
+import {meetings} from './meet100.mjs';
 import {resolutions} from './resolution.mjs';
 import {resourceHub} from './resource-hub91.mjs';
 import {campusHud} from './hud90.mjs';
@@ -16,7 +21,7 @@ import {JUMP,DASH} from './travel.mjs';
 import {controls} from './orbit.mjs';
 import {climate,lightMode} from './climate.mjs';
 import {pond} from './pond.mjs';
-import {router} from './route.mjs';
+import {router,guideDestination} from './route.mjs';
 import {Lap,bestTime,timeLabel} from './lap.mjs';
 import {find,fold} from './design/finder.js';
 import {identity,notebook} from './identity.mjs';
@@ -84,12 +89,25 @@ const read=async (p:string)=>{const r=await art('pack/'+p);if(!r.ok)throw Error(
 function digest(bytes:ArrayBuffer){
   return crypto.subtle.digest('SHA-256',bytes).then(h=>Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join(''));
 }
-// Write each pixel in a single store, packing RGBA in the host's byte order.
-// Read the current mask on every open so a newly loaded terrain stays in sync.
-function paintWalkMask(img:ImageData,mask:Uint8Array){
+// Cache only the walkable surface. Terrain can replace the entire grid or
+// patch an existing mask. Keep doors, route, stamps and player on the live map.
+const walkBases94=new WeakMap<Uint8Array,{surface:HTMLCanvasElement,bits:Uint8Array}>();
+function paintWalkMask(mask:Uint8Array,w:number,h:number){
+  const saved=walkBases94.get(mask);
+  if(saved&&saved.surface.width===w&&saved.surface.height===h){
+    let i=0;
+    while(i<mask.length&&saved.bits[i]===mask[i])i++;
+    if(i===mask.length)return saved.surface;
+  }
+  const surface=document.createElement('canvas');
+  surface.width=w;surface.height=h;
+  const ctx=surface.getContext('2d')!,img=ctx.createImageData(w,h);
   const colors=new Uint32Array(Uint8Array.of(42,94,95,255,217,235,221,255).buffer);
   const pixels=new Uint32Array(img.data.buffer,img.data.byteOffset,img.data.length/4);
   for(let i=0;i<pixels.length;i++)pixels[i]=colors[(mask[i>>3]>>(i&7))&1];
+  ctx.putImageData(img,0,0);
+  walkBases94.set(mask,{surface,bits:mask.slice()});
+  return surface;
 }
 async function start(){
   await L.ready;
@@ -118,6 +136,14 @@ async function start(){
     return [id,new Uint8Array(bytes)];
   })));
   const s=new Motion(data,grids);
+  const hall=installGallery(s);
+  const dorm=installResidences(s);
+  const privateSpace=()=>hall.active()||dorm.active();
+  let walkAfterLoad='',guideAfterLoad='';
+  data.scenes[hall.scene]={w:12,h:84,doors:[],boxes:{},slice:[0,0]};
+  const perf94=profiler94(s);
+  const world94=s.world.bind(s);
+  let meet=null;
   const abMode=new URLSearchParams(location.search).get('ab');
   let abUI=null,guideFactory=null,wantAB=abMode==='visit',abLanding=null;
   if(!lite&&abMode!=='legacy'){
@@ -147,11 +173,13 @@ async function start(){
   try{recovered=restore(s,localStorage);}catch{recovered={j:blank(s),blocked:true};}
   const {j}=recovered;
   j.lang=contentLanguage();
-  let lap:Lap;
+  let lap:Lap,steeringReady=false;
   function apply(){
     lap=new Lap();
     s.travel.reset();
     Object.assign(s,{x:j.x,y:j.y,scene:j.scene,lock:j.last,last:j.last});
+    s.restoreSideDoor(j);
+    if(steeringReady){hall.restore();dorm.restore();walkAfterLoad=guideAfterLoad="";}
     if(s.ab?.active())s.ab.restore(j);
     else s.travel.height=s.travel.floor=s.travel.platform(s.x,s.y,s.scene);
   }
@@ -190,22 +218,32 @@ async function start(){
     if(keepTour!==true||!abUI?.pauseTour())abUI?.cancel();
     pilot.cancel();keys.clear();s.travel.stop();moving=false;steering?.clear();
   }
-  function toast(str:string){output.textContent=str;clearTimeout(timer);timer=window.setTimeout(()=>output.textContent='',2800);}
+  function toast(str:string){output.textContent=str;clearTimeout(timer);timer=window.setTimeout(()=>output.textContent='',6000);}
   const autosave=periodicSave(save);
+  let writeFailed=false;
   function activate(id){
+    writeFailed=false;
+    npcUi?.close();npcNear=null;
     npcDirector?.saveLife();npcDirector?.loadLife(id);
     autosave.cancel();
     link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
     recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();
     warning=recovered.blocked?'error':'';
   }
-  const account=identity({body,s,j,save,activate,show,stop,toast,title,warning:()=>recovered.blocked});
+  const account=identity({body,s,j,save,activate,show,stop,toast,title,warning:()=>recovered.blocked||writeFailed});
   const link=pond(s,j,{button,line,show,stop,toast,body,title,arrive:()=>{progress(data,j,'enter:'+s.scene);save();sound();}});
   function save(){
     npcDirector?.saveLife();
     autosave.cancel();
-    if(recovered.blocked)return;
-    try{persist(s,j,account.storage());}catch{warning='error';recovered.blocked=true;}
+    if(recovered.blocked||meet?.disableSave())return false;
+    try{
+      persist(s,j,account.storage());
+      writeFailed=false;return true;
+    }catch{
+      // A transient quota error may be retried. restore() still owns the
+      // read-only flag and persist() validates the old journal before writing.
+      writeFailed=true;return false;
+    }
   }
   function stop(){
     npcUi?.close();account.hide();s.focus='';snapshot.delete("import");stack.length=0;dialog.close();hosts();clear();
@@ -217,7 +255,7 @@ async function start(){
   if(npcDirector)npcUi=worldNpcUi({director:npcDirector,language:()=>j.lang,hud:document.getElementById('npcDialogueHud')!,
     begin:()=>{for(const key of keys)heldDuringTalk.add(key);clear();sitting=false;},
     resume:()=>{clear();canvas.focus({preventScroll:true});},
-    mark:id=>mark(id),title,toast,voice:v=>{npcVoice=v;}});
+    findGuide,canGuide,mark:id=>mark(id),title,toast,voice:v=>{npcVoice=v;}});
   window.addEventListener('storage',e=>{if(e.key==='dku-npc-authoring-v1')npcChanged=true;});
   let npcChanged=false;
   const studio=atelier(s,j,L,stop,()=>camera?.cast?.stride,toast,account.id);
@@ -332,6 +370,10 @@ async function start(){
   function currentTask(){return data.tasks.find(q=>j.progress.includes(q.id)&&!j.stamps.includes(q.reward))||data.tasks.find(q=>!j.stamps.includes(q.reward));}
   function menu(...ids:string[]){for(const k of ids)button(tr(k),()=>action(k));}
   function external(url:string){if(/^https:\/\//.test(url))window.open(url,'_blank','noopener,noreferrer');}
+  function openServices(page='home'){
+    save();
+    window.open('../hub/index.html#'+page,'_blank','noopener,noreferrer');
+  }
   function openLink(id:string){
     save();
     const journal=feed&&({channels:'channels',profile:'profile',world:'map'})[id];
@@ -340,9 +382,30 @@ async function start(){
   // Only index the temporary graph if a route is requested during loading.
   // The final campus graph is prepared once the terrain is ready.
   let navigation:ReturnType<typeof router>|undefined;
+  const privateEntrance=id=>id===hall.door||!!dorm.gate(id);
+  function canGuide(){
+    return !lite&&!paused&&s.scene==='campus'&&!link.active()&&!lap.active&&
+      !s.closeup&&!studio.active()&&!scenes.active()&&!wantAB&&!s.travel.vertical;
+  }
+  function findGuide(row){
+    if(!row||!canGuide())return toast(tr('shoreBusy'));
+    if(!camera||loading||!navigation){
+      guideAfterLoad=row.n.id;walkAfterLoad='';stop();return;
+    }
+    const dest=guideDestination(s,npcDirector,row,navigation);
+    if(!dest)return toast(F('none'));
+    if(typeof dest!=='string'){
+      // Remove only the transient route. A saved place stays in bookmarks.
+      source=changed=null;j.marker='';tag='';
+    }
+    walk(dest);
+  }
   function planRoute(id){
-    navigation??=router(data);
-    return navigation.plan(s,id);
+    const started94=perf94&&performance.now();
+    navigation??=router(data,data.nav,privateEntrance);
+    const result=navigation.plan(s,id);
+    perf94?.route(started94);
+    return result;
   }
   const F=k=>L.t('find.'+k);
   const ribbon=document.createElement('div');ribbon.setAttribute('role','navigation');ribbon.id='wayfinder';ribbon.hidden=true;document.body.append(ribbon);
@@ -380,10 +443,25 @@ async function start(){
     const plan=planRoute(id);
     if(!plan?.points.length)return toast(F('none'));
     if(typeof id==='string')mark(id);else stop();
-    pilot.start(plan);
+    if(pilot.start(plan)&&typeof id==='string'){
+      // The movement controller already owns a tested polyline. The guide
+      // can consume its exact suffix until input or a scene change cancels it.
+      cachedWalk94={plan,id,cursor:0,remaining:plan.cost};
+    }
     sitting=false;
   }
   function pick(x,y,double=false){
+    if(dorm.active()){
+      if(camera&&!paused&&!dialog.open&&!s.closeup&&!studio.active()&&!arrival.open){
+        const point=camera.pick(x,y)?.residence;
+        if(point)dorm.interact(point);
+      }
+      return;
+    }
+    if(hall.active()){
+      if(camera&&!paused&&!dialog.open&&!hall.modal&&!s.closeup&&!studio.active()&&!arrival.open)hall.pick(camera.pick(x,y)?.gallery);
+      return;
+    }
     if(!camera||paused||(s.scene!=='campus'&&!s.ab?.active())||s.closeup||studio.active()||dialog.open||npcUi?.isOpen()||lap.active||link.active())return;
     const hit=camera.pick(x,y);
     if(!hit)return;
@@ -422,8 +500,29 @@ async function start(){
     if(id===data.doors[14].id)progress(data,j,'mark:place:library');
     j.marker=id;progress(data,j,'mark:'+id);tag='';stop();
   }
+  let cachedWalk94=null;
   function updateTrip(){
+    if(privateSpace()){cachedWalk94=null;tag='';return trip=null;}
     const now=performance.now(),k=account.id()+'|'+s.scene+'|'+j.marker+'|'+s.last;
+    if(cachedWalk94){
+      const record=cachedWalk94,walk=record.plan;
+      if(s.scene==='campus'&&j.marker===record.id&&pilot.route===walk){
+        if(tag!==k||now>recheck&&Math.hypot(s.x-origin[0],s.y-origin[1])>7){
+          const cursor=Math.min(walk.points.length-1,Math.max(1,pilot.cursor));
+          for(let i=record.cursor+1;i<cursor;i++){
+            const a=walk.points[i-1],b=walk.points[i];
+            record.remaining-=Math.hypot(b[0]-a[0],b[1]-a[1]);
+          }
+          record.cursor=cursor-1;
+          const start=walk.points[record.cursor];
+          trip={...walk,points:[[s.x,s.y],...walk.points.slice(cursor)],
+            cost:Math.max(0,record.remaining-Math.hypot(s.x-start[0],s.y-start[1]))};
+          s.path=trip.points;recheck=now+400;origin[0]=s.x;origin[1]=s.y;tag=k;
+        }
+        return trip;
+      }
+      cachedWalk94=null;tag='';
+    }
     if(tag!==k||j.marker&&now>recheck&&Math.hypot(origin[0]-s.x,origin[1]-s.y)>7){
       recheck=now+400;tag=k;origin=[s.x,s.y];
       trip=j.marker?planRoute(j.marker):null;
@@ -436,7 +535,7 @@ async function start(){
     return p?{x:p[0],y:p[1]}:null;
   }
   function guide(){
-    const folded=hidden||dialog.open||!j.marker;
+    const folded=privateSpace()||hidden||dialog.open||!j.marker;
     if(ribbon.hidden!==folded)ribbon.hidden=folded;
     if(ribbon.hidden)return;
     let text=F('none');
@@ -466,10 +565,10 @@ async function start(){
     const task=currentTask(),done=task?taskDone(task):0;
     const meters=trip?Math.ceil(trip.cost/data.meterScale):0;
     const modes={neutral:['花庭日光','Garden daylight'],mist:['雾色清晨','Misty morning'],gold:['金色傍晚','Golden hour'],night:['星灯夜游','Lantern night'],noon:['晴朗正午','Bright noon']};
-    const mode=(modes[lightMode(s,j)]||modes.neutral)[j.lang==='zh'?0:1];
-    const place=s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?(onLoop(s.x,s.y)?say('校园环路','Campus Loop'):say('花庭中轴','Garden axis')):(data.targets[s.last]?title(s.last):tr('indoor'));
+    const mode=s.starry93?say('星月夜','Starry Night'):(modes[lightMode(s,j)]||modes.neutral)[j.lang==='zh'?0:1];
+    const place=dorm.active()?dorm.title(dorm.letter()):hall.active()?say('画框之外 · 15F','Beyond the Frame · 15F'):s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?(onLoop(s.x,s.y)?say('校园环路','Campus Loop'):say('花庭中轴','Garden axis')):(data.targets[s.last]?title(s.last):tr('indoor'));
     const next=task?.steps.find(([key])=>!j.progress.includes(task.id+'/'+key));
-    const note=s.ab?.active()&&!near&&!trip?say('M 楼层图  ·  V 视角  ·  H 隐藏界面','M Map · V Camera · H Hide UI'):trip?title(j.marker)+' · '+meters+' m':near?s.prefs.bind+' · '+title(near):next?.[j.lang==='zh'?1:2]||tr('done');
+    const note=dorm.active()?say('M 宿舍  ·  '+s.prefs.bind+' 交互','M Halls  ·  '+s.prefs.bind+' Interact'):hall.active()?say('M 展册  ·  '+s.prefs.bind+' 交互','M Album  ·  '+s.prefs.bind+' Interact'):s.ab?.active()&&!near&&!trip?say('M 楼层图  ·  V 视角  ·  H 隐藏界面','M Map · V Camera · H Hide UI'):trip?title(j.marker)+' · '+meters+' m':near?s.prefs.bind+' · '+title(near):next?.[j.lang==='zh'?1:2]||tr('done');
     const signature=[L.state.lang,mode,place,note,task?.id,done,feed?1:0].join('|');
     if(signature===metaKey)return;
     metaKey=signature;
@@ -524,9 +623,8 @@ async function start(){
     if(j.marker)cardButton(summary,tr('remove'),()=>mark(''));
     const m=document.createElement('canvas'),info=data.scenes[s.scene];
     m.width=info.w;m.height=info.h;
-    const ctx=m.getContext('2d')!,img=ctx.createImageData(m.width,m.height);
-    paintWalkMask(img,grids[s.scene]);
-    ctx.putImageData(img,0,0);
+    const ctx=m.getContext('2d')!;
+    ctx.drawImage(paintWalkMask(s.grids[s.scene],m.width,m.height),0,0);
     function dot(p,color,r){ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI);ctx.fill();}
     const a=Math.max(1,m.width/450);
     if(s.scene==='campus')paintCircuit(ctx,loop,a);
@@ -598,8 +696,8 @@ async function start(){
       return L.withEdition(L.contentLocale(),()=>renderResults(more||restored>2,restored));
     }
     function appendRows(rows:any[],draw:(item:any)=>void,restored:number){
-      // Keep the existing directory intact. Only large catalogs need paging.
-      const batch=rows.length>(page==='resources'?128:384)?48:rows.length;
+      // Preserve restored rows and focus while limiting the first DOM pass.
+      const batch=Math.min(rows.length,40);
       let cursor=0;
       function append(count:number){
         const stop=Math.min(rows.length,cursor+count);
@@ -775,7 +873,7 @@ async function start(){
     add(tr('community'),feed?(j.lang==='zh'?'活动服务在线':'Live events available'):(j.lang==='zh'?'浏览社团与本机内容':'Browse clubs and local content'),'community','violet');
     const views=Object.keys(data.moments).filter(id=>j.progress.includes('moment/'+id)).length;
     add(tr('moments'),L.text('Collected')+' '+views+' / 12','moments','sun');
-    if(npcUi)add(j.lang==='zh'?'校园 NPC':'Campus NPCs',j.lang==='zh'?'每日行程与角色导入':'Schedules and character imports','npc-settings','violet');
+    if(npcUi)add(j.lang==='zh'?'校园 NPC':'Campus NPCs',npcDirector.clock()+' · '+say('行程与寻人','Schedules and directions'),'npc-settings','violet');
     add(tr('picture'),j.lang==='zh'?'保存当前校园画面':'Save the current campus view','picture','coral');
     const tools=document.createElement('div');tools.className='dashboard-tools';body.append(tools);
     for(const key of ['sky','scene','diary','studio','settings'])tools.append(button(tr(key),()=>action(key)));
@@ -808,6 +906,9 @@ async function start(){
   }
   function communityBoard(){
     const hero=card('community-card',feed?(j.lang==='zh'?'在线社区':'Online community'):(j.lang==='zh'?'离线社区':'Offline community'),feed?(j.lang==='zh'?'正在同步活动、社团和同行信息':'Events, club desks and co-presence are syncing'):(j.lang==='zh'?'查看社团资料、保存问题或浏览本地帖子':'Browse clubs, save questions and open local posts'));
+    cardButton(hero,say('校园服务','Campus services'),()=>openServices(),true);
+    cardButton(hero,say('论坛导航','Forum directory'),()=>openServices('forums'));
+    cardButton(hero,say('校园公告','Notices'),()=>openServices('notices'));
     const preview=cardButton(hero,say('社区预览 · 本机示例','Community preview · local demo'),previewCommunity);
     preview.dataset.semantic='preview';
     if(feed)cardButton(hero,L.text('Open live campus'),()=>window.open('/#channels','_blank','noopener,noreferrer'),true);
@@ -845,6 +946,9 @@ async function start(){
       if(feed)button(L.t('life.visit'),()=>window.open('/#services/'+t.id,'_blank','noopener,noreferrer'));
     }
     if(t.directory&&feed)button(L.t('life.link'),()=>window.open('/#place/'+t.id,'_blank','noopener,noreferrer'));
+    if(t.id==='facility:library-booking'||t.id==='resource:room-booking'||t.id.startsWith('study:'))
+      button(say('教室预约与计划','Book a room'),()=>openServices('rooms'+(t.id.startsWith('study:')?'?id='+encodeURIComponent(t.id.slice(6)):'')));
+    if(t.id.startsWith('club:'))button(say('查看社团主页','Club profile'),()=>openServices('clubs?id='+encodeURIComponent(t.id.slice(5))));
     if(t.id.startsWith('study:')){
       line(new URL(t.resource.url).hostname);
       button(L.t('life.private'),()=>{if(!j.plans.includes(title(t.id))&&j.plans.length<500){j.plans.push(title(t.id));progress(data,j,'plan:study');save();show('diary');}});
@@ -923,6 +1027,9 @@ async function start(){
     const endpoint=feed?'/#notices':local&&location.protocol==='http:'?'http://127.0.0.1:8080/#notices':data.services.notices;
     const online=P.link('wc-clear',endpoint,P.word('span','','letters.open'));
     online.target='_blank';online.rel='noopener noreferrer';
+    const board=P.link('wc-clear','../hub/index.html#notices',say('查看与发布公告','Read and post notices'));
+    board.target='_blank';board.rel='noopener noreferrer';
+    controls.append(board,document.createElement('br'));
     controls.append(online);
     P.guide(reading,selected||data.letters.guides[0],a=>{
       const b=document.createElement('button');
@@ -1039,6 +1146,7 @@ async function start(){
     studio:['#db568f','M2 7h6l2-3h4l2 3h6v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'],
     sidebar:['','M3 4h18v16H3zM10 4v16M6 8h1m-1 4h1'],
     search:['','M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'],
+    services92:['#205ee5','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
     back:['','M15 5l-7 7 7 7']
   };
   function glyph(key:string){
@@ -1082,7 +1190,12 @@ async function start(){
       const abButton=button(say('进入 AB  ·  学术楼三层巡视','Enter AB  ·  Three-floor tour'),enterAB);
       abButton.className='ab-boot';abButton.dataset.semantic='ab';
     }
+    if(!lite&&!link.active()&&!lap.active){
+      const residence=button(say('宿舍探索  ·  A 至 H 栋','Explore residence halls  ·  A to H'),()=>show('dorm101'));
+      residence.className='ab-boot';residence.dataset.semantic='dorm101';
+    }
     const explore=group(say('探索校园','Explore campus'));
+    item(explore,'services92',say('教室预约 · 公告 · 论坛 · 社团','Rooms · Notices · Forums · Clubs'),()=>openServices(),say('校园服务','Campus services'));
     item(explore,'map',say('查找建筑与教室','Buildings and classrooms'));
     const preview=item(explore,'community',say('地图与活动 · 本机示例','Map & events · local demo'),
       previewCommunity,say('社区预览','Community preview'));
@@ -1148,6 +1261,7 @@ async function start(){
     const records=group(say('资料与进度','Profile and progress'));
     for(const id of ['profile','import'])records.append(button(tr(id),()=>action(id)));
   }
+  const skyKey=()=>s.prefs.bind==='X'?'Shift + X':'X';
   function preferences(){
     season.menu();
     const nodes=Array.from(body.children);
@@ -1175,6 +1289,14 @@ async function start(){
           b.classList.add('pref-switch');b.textContent=b.textContent.replace(/^✓\s*/,'');
         }
         box.append(b);
+      }
+      if(keys[0]==='auto'&&hall.owned){
+        const b=button(say('星月夜','Starry Night')+'  ·  '+skyKey(),()=>{
+          hall.toggle();perf94?.effect();show('climate',true);
+          body.querySelector('[data-pref=starry93]')?.focus();
+        });
+        b.dataset.pref='starry93';b.className='pref-switch';
+        b.setAttribute('aria-pressed',String(!!s.starry93));box.append(b);
       }
       if(keys[0]==='mute')for(const label of nodes.filter(n=>n.tagName==='LABEL'))box.append(label);
     }
@@ -1260,6 +1382,10 @@ async function start(){
     'passport','events','daily','group','studio','news','npc-settings'
   ]);
   function show(k:string,replace=false,repaint=false){
+    if(steeringReady&&privateSpace()&&k==='pond')return toast(say('请先回到校园再联机','Return outside before joining a room'));
+    if(steeringReady&&dorm.active()&&k==='map')k='dorm101';
+    if(steeringReady&&hall.active()&&k==='map'){if(dialog.open)stop();hall.handle('map');return;}
+    if(link.detailed()&&['import','pond'].includes(k))return toast(say('请先离开集合','Leave the meeting first'));
     if(npcUi?.isOpen())npcUi.close();
     if(dialog.open&&!replace&&page!==k)returns.set(page,[...body.querySelectorAll('button,input,a')].indexOf(document.activeElement));
     if(page==='mine')account.hide();
@@ -1286,7 +1412,10 @@ async function start(){
     const pageTitle=document.querySelector('h1')!;
     pageTitle.lang=body.lang;
     pageTitle.dir=body.dir;
-    if(k==='npc-settings')pageTitle.textContent=j.lang==='zh'?'校园 NPC':'Campus NPCs';
+    if(k==='dorm101')pageTitle.textContent=say('宿舍探索','Residence halls');
+    else if(k==='west94')pageTitle.textContent=say('15F 西门','15F West');
+    else if(k==='platform94')pageTitle.textContent=say('往右一点','A Little to the Right');
+    else if(k==='npc-settings')pageTitle.textContent=j.lang==='zh'?'校园 NPC':'Campus NPCs';
     else if(target||moment)pageTitle.textContent=title(k);
     else if(mail)pageTitle.textContent=L.t('letters.title');
     else if(k==='group'||k==='daily')pageTitle.textContent=L.t(k==='group'?'talk.group':'talk.today');
@@ -1316,6 +1445,8 @@ async function start(){
           ['Tab',labelFor('map')],['N',L.text('Change lighting')],['F8 / T',L.text('Switch camera view')],
           ['Shift + P',say('性能统计','Performance stats')],['F2',L.text('Take a photo')],['␣',say('跳跃','Jump')],['C',say('冲刺','Dash')],['O',tr('lookouts')]
         ])line(keys+' · '+label);
+        line('Shift + '+s.prefs.bind+' · '+say('门旁有人或物品时，直接通过这扇门。','Use the door when a person or object is nearby.'));
+        if(hall.owned)line(skyKey()+' · '+say('切换星月夜。N 切回常规时段，保留解锁。','Toggle Starry Night. N restores normal lighting and keeps your unlock.'));
         line(L.text('Drag to look around, pinch to zoom and tap the compass to reset your view. Push the stick to the edge to run.'));
         line(L.text('In a view, A shows campus, R orbits and C changes season. Tap a building for details or double-click walkable ground to start walking.'));
         break;
@@ -1323,8 +1454,32 @@ async function start(){
       case 'daily':case 'events':activities();break;
       case 'group':line(L.t(data.groupStudy.length?'talk.confirm':'talk.offline'));for(const id of data.groupStudy)button(title(id),()=>show(id));button(title('resource:room-booking'),()=>show('resource:room-booking'));break;
       case 'track':lapPage();break;
-      case 'map':map();menu('lookouts','moments','track','space');list(t=>'x'in t);break;
+      case 'dorm101':dorm.render(body);break;
+      case 'map':{
+        if(s.scene==='campus'&&!link.active()&&!lite){
+          const dormLink=button(say('宿舍探索  ·  A 至 H 栋','Explore residence halls  ·  A to H'),()=>show('dorm101'));
+          dormLink.className='ab-boot';dormLink.dataset.semantic='dorm101';
+        }
+        const started94=perf94&&performance.now();
+        map();
+        if(s.scene==='campus'&&!link.active()){
+          button(say('步行至 15F 西门','Walk to 15F west door'),()=>{stop();walk(hall.door);});
+          if(feed)button(say('在 AB 见 · 活动','Meet at AB'),()=>window.open('/meet/','_blank','noopener,noreferrer'));
+        }
+        menu('lookouts','moments','track','space');list(t=>'x'in t);
+        perf94?.map(started94);break;
+      }
+      case 'west94':
+        line(say('画廊是个人场景。离开在线房间后，可以从单机位置步行到西门。','The gallery is a solo room. Leave the session to walk here from your solo position.'));
+        button(say('留在联机房间','Stay online'),stop);
+        button(say('离开房间，步行至西门','Leave and walk to the west door'),()=>{
+          if(link.detailed())meet.exit();else link.leave();
+          stop();if(s.scene==='campus')walk(hall.door);
+        });
+        break;
+      case 'platform94':story.render();break;
       case 'journal':{
+        story.offer();
         const history=group(say('我的记录','My records'));
         if(feed)history.append(button(L.t('life.clock'),()=>window.open('/#agenda','_blank','noopener,noreferrer')));
         for(const key of ['saved','diary','passport'])history.append(button(tr(key),()=>action(key)));
@@ -1337,8 +1492,11 @@ async function start(){
       case 'resources':
         if(feed)button(L.t('life.visit'),()=>window.open('/#services','_blank','noopener,noreferrer'));
         list(t=>['RESOURCE','PLACE'].includes(t.kind));break;
-      case 'study':list(t=>t.id.startsWith('study:'));break;
+      case 'study':
+        button(say('教室预约与计划','Book a room'),()=>openServices('rooms'));
+        list(t=>t.id.startsWith('study:'));break;
       case 'clubs':
+        button(say('社团名录与收藏','Explore clubs'),()=>openServices('clubs'));
         if(!link.active()){
           const free=s.canOpenFair();
           const label=displayFair?(j.lang==='zh'?'收起草坪展台':'Hide fair stalls'):
@@ -1410,7 +1568,7 @@ async function start(){
           const note=document.createElement('small');note.textContent=L.t('portrait.'+id);b.append(note);
           const image=new Image();image.alt='';image.src='pack/'+id+'.png';b.prepend(image);b.setAttribute('aria-pressed',String(j.avatar===id));
         }break;
-      case 'passport':menu('moments','tasks');for(const q of data.tasks)if(j.stamps.includes(q.reward))line('❧ '+L.text(q[j.lang])+' · '+q.steps.map(x=>L.text(x[j.lang==='zh'?1:2])).join(' → '));line(j.stamps.map(k=>data.stamps[k]?.[j.lang]||k).join('\n')||tr('empty'));break;
+      case 'passport':story.offer();menu('moments','tasks');for(const q of data.tasks)if(j.stamps.includes(q.reward))line('❧ '+L.text(q[j.lang])+' · '+q.steps.map(x=>L.text(x[j.lang==='zh'?1:2])).join(' → '));line(j.stamps.map(k=>data.stamps[k]?.[j.lang]||k).join('\n')||tr('empty'));break;
       case 'tasks':taskBoard();break;
       case 'diary':{
         const note=document.createElement('input'),day=document.createElement('input');day.type='date';note.maxLength=240;
@@ -1441,8 +1599,65 @@ async function start(){
     }
     if(['today','community'].includes(k))button(L.t('pond.play'),()=>show('pond')).dataset.semantic='pond';
   }
+  // The prompt is only a preview. Recheck the precise doorway on activation
+  // so tapping a fading label cannot take the player to another building.
+  const doorButton=document.createElement('button');
+  doorButton.type='button';doorButton.id='door103';doorButton.hidden=true;
+  document.body.append(doorButton);
+  let shownDoor=null,doorLabel='',doorReady=0;
+  function currentDoor(){
+    if(!camera||camera.streaming||paused||arrival.open||dialog.open||document.hidden||
+        studio.active()||scenes.active()||s.closeup||privateSpace()||npcUi?.isOpen()||
+        link.active()||lap.active||pilot.route||abUI?.going()||performance.now()<doorReady)return null;
+    return s.doorHint();
+  }
+  function showDoor(hint){
+    shownDoor=hint;
+    if(!hint){if(!doorButton.hidden)doorButton.hidden=true;return;}
+    const key=(near||npcNear?'Shift + ':'')+s.prefs.bind;
+    const label=[hint.id,hint.inward,hint.side,key,L.state.lang].join('|');
+    if(doorLabel!==label){
+      doorLabel=label;
+      const letter=hint.inward&&(hint.id===hall.door?'F':dorm.gate(hint.id));
+      const place=hint.side?(hint.id.includes('community-center')?
+        say('社区中心西楼东侧门','Community Center West · side entrance'):
+        say('学生公寓南侧门','Residence Hall · south entrance')):letter?dorm.title(letter):title(hint.id);
+      const verb=hint.inward?say('进入','Enter'):say('离开','Exit');
+      const kbd=document.createElement('kbd');kbd.textContent=key;
+      doorButton.replaceChildren(kbd,verb+'  '+place);
+      doorButton.setAttribute('aria-keyshortcuts',key.replaceAll(' ',''));
+    }
+    if(doorButton.hidden)doorButton.hidden=false;
+  }
+  function settleDoor(event,inAB){
+    acc=0;
+    if(!event.startsWith('point:')){
+      clear();fromScene='';near='';npcNear=null;s.seatTarget=null;sitting=false;
+      doorReady=performance.now()+320;showDoor(null);
+      if(inAB&&s.scene==='campus'&&s.doors[event]){
+        const d=s.doors[event];s.facing=[d.dx,d.dy];
+      }
+      if(!s.ab?.active()&&!privateSpace()){
+        const yaw=Math.atan2(-s.facing[0],-s.facing[1]);
+        Object.assign(steering.orbit,{yaw,goal:yaw,tilt:0,pitch:0});
+        s.loopJump=true;
+      }
+      if(s.ab&&(inAB||s.ab.active()))abUI?.transition();
+    }
+    progress(data,j,'enter:'+s.scene);save();
+    if(event.startsWith('point:'))show('community');else sound();
+  }
+  function tryDoor(expected=null){
+    const hint=currentDoor();
+    if(!hint||expected&&(expected.id!==hint.id||expected.inward!==hint.inward||expected.side!==hint.side))return false;
+    const inAB=s.ab?.active(),event=s.useDoor();if(!event)return false;
+    settleDoor(event,inAB);canvas.focus({preventScroll:true});return true;
+  }
+  doorButton.onclick=()=>{if(shownDoor)tryDoor(shownDoor);};
   function action(k:string){
+    if(hall.modal||hall.handle(k)||dorm.handle(k))return;
     if(npcUi?.isOpen())return;
+    if(link.detailed()&&['reset','lookouts','pond'].includes(k))return toast(say('请先离开集合','Leave the meeting first'));
     if(k==='events'){show(k);refreshEvents();return;}
     if(Object.hasOwn(data.services,k)){save();window.open(feed?'/#'+k:data.services[k],'_blank','noopener,noreferrer');return;}
     if(Object.hasOwn(data.links,k)){openLink(k);return;}
@@ -1450,13 +1665,15 @@ async function start(){
       case 'lookouts':if(paused)album.open();else scenes.enter();break;
       case 'language':L.toggle();break;
       case 'start':case 'go':stop();sound();break;
-      case 'interact':if(npcNear)npcUi?.open(npcNear.n.id);else if(near)show(near);break;
-      case 'sky':s.prefs.mode='legacy';season.apply();j.sky=(j.sky+1)%4;stop();break;
+      case 'interact':if(npcNear)npcUi?.open(npcNear.n.id);else if(near)show(near);else tryDoor();break;
+      case 'sky':hall.disable();s.starry93=false;s.prefs.mode='legacy';season.apply();j.sky=(j.sky+1)%4;stop();break;
       case 'scene':if(s.ab?.visiting)abUI.swap();else{steering.orbit.tilt=steering.orbit.pitch=0;j.view=(j.view+1)%5;}stop();break;
       case 'quiet':j.quiet=!j.quiet;stop();break;
       case 'music':j.music=!j.music;sound();stop();break;
       case 'reset':s.travel.reset();steering.reset();Object.assign(s,{x:data.spawn.x,y:data.spawn.y,scene:'campus',last:'',lock:'',portal:false});stop();sound();break;
-      case 'picture':if(camera){stop();camera.draw(0,false);canvas.toBlob(blob=>{
+      case 'picture':if(camera){
+        stop();if(camera.draw(0,false)===false)break;
+        camera.print().toBlob(blob=>{
         if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='DKU-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
       });}break;
       default:show(k);
@@ -1472,6 +1689,15 @@ async function start(){
   const shortcuts={KeyO:'lookouts',F7:'studio',KeyM:'map',KeyI:'moments',KeyZ:'track',KeyB:'music',KeyN:'sky',Tab:'map',KeyR:'resources',F8:'scene',F2:'picture'};
   window.addEventListener('keydown',e=>{
     if(arrival.open)return;
+    if(hall.key(e)){e.preventDefault();return;}
+    if(e.code==='KeyX'&&(s.prefs.bind==='X'?e.shiftKey:!e.shiftKey)&&!e.isComposing&&e.keyCode!==229&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&
+        !studio.active()&&!s.closeup&&!dialog.open&&!npcUi?.isOpen()&&!heldDuringTalk.has(e.code)&&
+        !e.target?.closest?.('input,textarea,select,[contenteditable]')){
+      e.preventDefault();
+      if(e.repeat)return;
+      if(hall.owned){hall.toggle();perf94?.effect();}
+      return;
+    }
     if(scenes.active()){if(scenes.key(e))e.preventDefault();return;}
     if(studio.active()||e.isComposing||e.keyCode===229||dialog.open||e.metaKey||e.altKey||e.ctrlKey)return;
     if(npcUi?.isOpen()){
@@ -1482,6 +1708,7 @@ async function start(){
     }
     if(heldDuringTalk.has(e.code)){e.preventDefault();return;}
     if(e.target?.matches?.('input,textarea,select,[contenteditable]')||e.code==='Tab'&&(e.target!==canvas||e.shiftKey))return;
+    if(hall.modal)return;
     if(e.code==='KeyP'&&e.shiftKey){
       e.preventDefault();if(!e.repeat)meter.toggle();return;
     }
@@ -1491,8 +1718,12 @@ async function start(){
       abUI.cancel();if(e.code==='Escape')return;
     }
     if(pilot.route&&!s.ab?.active()){pilot.cancel();if(e.code==='Escape')return;}
-    if(e.code==='Key'+s.prefs.bind){if(!e.repeat)action('interact');return;}
+    if(e.code==='Key'+s.prefs.bind){
+      if(!e.repeat&&!(e.shiftKey&&tryDoor()))action('interact');
+      return;
+    }
     if(e.code==='KeyP'){if(!e.repeat)postcard(canvas,s,j,L,camera);return;}
+    if((hall.active()||s.dorm?.active())&&['KeyU','KeyY','KeyT','F7','Space','KeyC'].includes(e.code))return;
     if(e.code==='KeyU'||e.code==='KeyY'){if(!e.repeat)studio.open(e.code==='KeyY');return;}
     if(e.code==='Space'||e.code==='KeyC'){
       if(e.target?.matches?.('button'))return;
@@ -1508,15 +1739,26 @@ async function start(){
     if(e.code==='F6'){e.preventDefault();hud.focus();}
     if(e.code==='KeyH'&&!e.repeat)hidden=!hidden;
     if(e.code==='Escape')show('today');
+    if(!e.repeat)perf94?.input(e.code);
     keys.add(e.code);
   });
-  window.addEventListener('keyup',e=>{keys.delete(e.code);heldDuringTalk.delete(e.code);});
+  window.addEventListener('keyup',e=>{perf94?.release(e.code);keys.delete(e.code);heldDuringTalk.delete(e.code);});
   window.addEventListener('blur',()=>{heldDuringTalk.clear();clear(true);});
   document.addEventListener('visibilitychange',()=>{clear(true);prev=performance.now();if(document.hidden)save();});
   window.addEventListener('pagehide',e=>{save();if(!e.persisted)camera?.dispose();});
-  steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
+  steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!hall.modal&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
     (k,x,y)=>camera.zoom(k,x,y),()=>camera?.center());
-  const hub=resourceHub({body,data,j,say,title,show,player:()=>s,openExternal:external});
+  hall.bind({s,j,canvas,steering,save,toast,clear});steeringReady=true;
+  meet=meetings({s,j,link,steering,toast,save,canvas,pilot,stop,show});
+  s.inMeeting=()=>link.detailed();
+  const story=platform94({s,j,button,line,say,save,toast,body,show,stop,walk,walkDorm:a=>dorm.route(a)});
+  dorm.bind({s,j,story,say,show,save,toast,clear,steering,canvas,stop,allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!s.ab?.active()&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB,
+    walkTo(id){
+      if(!camera||loading){guideAfterLoad='';walkAfterLoad=id;stop();return;}
+      walk(id);
+    }
+  });
+  const hub=resourceHub({body,data,j,say,title,show,player:()=>s,openExternal:external,openServices});
   const overlay=campusHud({field,meta:sceneMeta,canvas,pace,data,locale:L,say,show,action,save,title});
   if(guideFactory&&s.ab){
     abUI=guideFactory({s,j,steering,pilot,stop,open:()=>show('map'),toast,canvas,save,onPosition(){
@@ -1538,13 +1780,15 @@ async function start(){
     e.preventDefault();scenes.leave();save();unavailable('lost');
   });
   const held=(a:string,b:string)=>Number(keys.has(a)||keys.has(b));
-  let stamps=j.stamps.length,readyAt=0;
+  let stamps=j.stamps.length,readyAt=0,onlineDoor94=false;
   let prev=performance.now(),acc=0,lastSave=0;
   // Keep only the last two collision-resolved positions for local rendering.
   let fromX=s.x,fromY=s.y,fromScene='';
   function frame(now:number){
+    perf94?.begin(now,!!camera,dialog.open,paused);
     try{advanceFrame(now);}
     catch(err){console.error(err);unavailable('render');}
+    finally{perf94?.end();}
   }
   function advanceFrame(now){
     const dt=Math.max(0,Math.min(.12,(now-prev)/1000));prev=now;
@@ -1555,13 +1799,22 @@ async function start(){
       if(!document.hidden){scenes.update(dt);season.tick();camera?.draw(dt,false,sitting);}
       requestAnimationFrame(frame);return;
     }
-    const talking=Boolean(npcUi?.isOpen());
+    dorm.frame(!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
+    hall.frame(dt,!dorm.active()&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
+    const talking=Boolean(npcUi?.isOpen()||hall.modal);
     studio.tick(dt,hidden||dialog.open||talking);
     const stick=steering.update(dt,!studio.active()&&!hidden&&!dialog.open&&!talking);
     const keyX=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),keyY=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
     let [x,y]=keyX||keyY?steering.orbit.intent(keyX,keyY):steering.orbit.intent(stick.x,stick.y);
     const running=!!held('ShiftLeft','ShiftRight')||(!keyX&&!keyY&&stick.run);
     const active=!studio.active()&&!dialog.open&&!arrival.open&&!talking&&!paused&&!document.hidden&&!!camera;
+    if(guideAfterLoad&&active&&!camera.streaming){
+      const row=npcDirector?.get(guideAfterLoad);guideAfterLoad='';
+      findGuide(row);
+    }else if(walkAfterLoad&&active&&!camera.streaming){
+      const target=walkAfterLoad;walkAfterLoad='';
+      if(s.scene==='campus')walk(target);
+    }
     if(!active||x||y||s.travel.queued||lap.active||link.active()){
       if(abUI?.going()&&!(document.hidden&&abUI.pauseTour()))abUI.cancel();
       pilot.cancel();
@@ -1572,7 +1825,16 @@ async function start(){
     if(!sitting||s.seatTarget&&s.seatTarget.scene!==s.scene){s.seatTarget=null;sitting=false;}
     if(moving&&s.closeup){s.pair29=false;s.mood29=0;s.closeup=false;s.portraitZoom=1;s.portraitYaw=0;s.demo='';}
 
-    const online=link.update(dt,active?x:0,active?y:0,running,!active);
+    perf94?.sim(active,!!(x||y||pilot.route),!!camera?.streaming);
+    if(meet)[x,y]=meet.tick(dt,active,x,y);
+    if(active&&link.active()&&s.scene==='campus'){
+      const d=s.doors[hall.door],a=s.x-d.trigger.x,b=s.y-d.trigger.y;
+      if(Math.abs(a)>8||Math.abs(b)>5)onlineDoor94=false;
+      else if(!onlineDoor94&&a<0&&a> -6&&Math.abs(b)<d.width*.5&&x>.35){
+        onlineDoor94=true;show('west94');x=y=0;
+      }
+    }
+    const online=link.update(dt,active?x:0,active?y:0,running,!active||dialog.open);
     s.fair=displayFair||online||link.active();
     if(online){acc=0;fromScene='';}
     // Hold local simulation during an unfinished arrival. Keep the route
@@ -1580,7 +1842,7 @@ async function start(){
     else if(active&&!camera.streaming){
       acc+=dt;
       while(acc>=1/60){
-        acc-=1/60;
+        acc-=1/60;perf94?.step();
         fromX=s.x;fromY=s.y;fromScene=s.scene;
         if(pilot.route){
           const seat=pilot.route.seat;
@@ -1591,10 +1853,10 @@ async function start(){
         }
         const inAB=s.ab?.active();
         const event=(inAB&&s.ab.finishExit(x,y))||s.travel.step(s,x,y,running,s.travel.take(),s.stroll);
-        if(event&&s.ab&&(inAB||s.ab.active()))abUI.transition();
-        if(event){acc=0;progress(data,j,'enter:'+s.scene);save();if(event.startsWith('point:'))show('community');else sound();break;}
+        if(event){settleDoor(event,inAB);break;}
       }
     }else{acc=0;fromScene='';}
+    perf94?.moved();
     moving=active&&!!(x||y||s.travel.moving);
     if(now-lastSave>5000){if(!recovered.blocked)autosave.queue();lastSave=now;}
     if(j.stamps.length>stamps){
@@ -1611,10 +1873,13 @@ async function start(){
     if(npcChanged&&!dialog.open&&!talking){
       npcChanged=false;try{npcDirector?.restoreFromStorage();}catch(error){toast(error.message);}
     }
-    const disabled=!!(s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
+    const disabled=!!(privateSpace()||s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
+    perf94?.mark('stateMs');
     npcDirector?.tick(dt,{paused:!active,disabled});
     npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby():null;
     if(npcNear)near='';
+    showDoor(active&&!hidden?currentDoor():null);
+    perf94?.mark('npcMs');
     season.tick();
     if(!hidden)overlay.sync(feed,feedTime);
     insignia();
@@ -1623,26 +1888,30 @@ async function start(){
     const covered=dialog.open&&page==='boot'&&!paused&&!studio.active();
     const showOverlay=!hidden&&!talking&&(!dialog.open||covered);
     deck((active||covered)&&!hidden&&!s.closeup);
-    hud.update((showOverlay&&!studio.active()?1:0)|(j.sky===2?2:0)|(near||npcNear?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
+    hud.update((showOverlay&&!studio.active()?1:0)|(s.starry93||j.sky===2?2:0)|(near||npcNear||shownDoor?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
     abUI?.frame(active?dt:0,active&&!hidden&&!s.closeup);updateTrip();guide();context(showOverlay&&!studio.active());
+    camera?.regions?.route?.(pilot.route?.points||s.path,pilot.route?pilot.cursor:0,world94);
     dial(active&&!hidden&&!s.closeup&&s.scene==='campus',pilot.route?.points||s.path,
       !!pilot.route,steering.orbit.yaw,now,pilot.route?pilot.cursor:0);
-    const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',recovered.blocked?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'?'':tr('indoor'),
+    const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',(recovered.blocked||writeFailed)?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'||privateSpace()?'':tr('indoor'),
       npcNear?(s.prefs.bind+' · '+npcWords(npcNear.n.name,j.lang)):near?(s.prefs.bind+' · '+title(near)):'',lap.status(s,tr,now),ready&&(!readyAt||now-readyAt<3200)&&!moving&&!near&&!npcNear&&!lap.active?tr('offline'):''].filter(Boolean).join('\n');
     // Give the ready confirmation once. Keep the centre clear while exploring.
     if(ready&&!readyAt)readyAt=now;
-    const hideInfo=hidden||studio.active()||talking||!info||!!s.ab?.active()&&!loading&&!paused&&!recovered.blocked;
+    const hideInfo=hidden||studio.active()||talking||!info||!!s.ab?.active()&&!loading&&!paused&&!recovered.blocked&&!writeFailed;
     if(head.hidden!==hideInfo)head.hidden=hideInfo;
     if(head.textContent!==info)head.textContent=info;
     s.focus=dialog.open&&page===near?page:'';
     s.npcContext={show:!disabled,near:npcNear,active:talking?npcDirector?.active():null,language:j.lang,voice:npcVoice};
+    perf94?.mark('hudMs');
     if(camera&&!paused&&!document.hidden){
+      if(active&&!camera.streaming)meet?.start();
       // The orbit follows every display frame, even between 60 Hz movement ticks.
       // Never interpolate a teleport, a doorway or a network correction.
       const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
         ?1-acc*60:0;
       const freeze=dialog.open&&!s.focus&&!s.npcContext.active;
       camera.draw(freeze?0:dt,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);
+      if(camera.streaming&&shownDoor)showDoor(null);
       if(meter.enabled&&!camera.streaming)meter.sample(now,camera.stats85,active&&!hidden&&!talking);
       if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;}
     }
@@ -1669,6 +1938,7 @@ async function start(){
   const id=L.target(location.search,data.targets,data.aliases);
   contextMission.onclick=()=>show('tasks');
   show(id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'boot'));requestAnimationFrame(frame);
+  if(new URL(location.href).searchParams.has('meet')&&!lite)stop();
   if(wantAB&&s.ab&&abUI)abUI.waitingRoom(dialog);
   if(lite){loading=false;paused=true;album.open();refreshEvents();return;}
   try{camera=await (await import('./view.mjs')).view(canvas,s,j,steering.orbit,npcDirector,npcCast,arrival.stage);}
@@ -1678,13 +1948,20 @@ async function start(){
   }
   settleJournal(s,j);
   if(s.terrain){
-    navigation=router(data,s.terrain.graph);
+    navigation=router(data,s.terrain.graph,privateEntrance);
     tag=''; // Replan any saved marker against the updated walkable areas.
   }
-  npcDirector?.setPlanner(router(data,s.terrain?.graph));
+  navigation??=router(data,data.nav,privateEntrance);
+  npcDirector?.setPlanner(navigation.guides);
   npcDirector?.loadLife(account.id());
   try{npcDirector?.restoreFromStorage();}catch(error){console.warn('Using default campus guides',error.message);}
   loading=false;refreshEvents();
+  // Warm the largest mask once the final terrain is installed. Skip a
+  // short idle slot rather than borrowing time from the next render.
+  if(window.requestIdleCallback)window.requestIdleCallback(deadline=>{
+    const {w,h}=data.scenes.campus,grid=s.grids.campus;
+    if(!walkBases94.has(grid)&&deadline.timeRemaining()>12)paintWalkMask(grid,w,h);
+  });
   if(!wantAB||!s.ab||s.ab.ready)abUI?.readyRoom();
   if(wantAB&&camera&&s.ab&&abUI){wantAB=false;enterAB();}
   camera.regions.complete.then(ok=>ok&&prepareOffline()).then(ok=>{ready=ok;}).catch(()=>{});

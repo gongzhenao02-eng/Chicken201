@@ -7,6 +7,7 @@ var grids: Dictionary
 var sites=null
 var travel
 var doors := {}
+var gallery_gate:Callable
 var scene := "campus"
 var x: float
 var y: float
@@ -87,6 +88,67 @@ func nearest() -> String:
                 reach=ds
     return best
 
+# Keep probes in pack coordinates, using the same threshold and width as
+# walking. Retired doors are never in a scene's active list.
+var exit_via={}
+
+func reachable_door():
+    if travel.vertical!=0. or not clear(x,y):return {}
+    var outside=scene=="campus"
+    var best={}
+    var nearest_distance=INF
+    for id in data.scenes[scene].doors:
+        var d=doors[id]
+        var p=d.trigger if outside else d.inside
+        var u=x-p.x
+        var v=y-p.y
+        if absf(u)>4.4 or absf(v)>4.4:continue
+        var depth=(u*d.dx+v*d.dy)*(1 if outside else -1)
+        if outside and depth< -data.motion.plane:continue
+        if absf(u*d.dy-v*d.dx)>d.width*.5:continue
+        # Faculty doors 24 and 31 overlap. Give both the actual threshold
+        # and the mapped landing a vote, as on the web client.
+        var distance=u*u+v*v
+        if outside:distance=minf(distance,(x-d.outside.x)**2+(y-d.outside.y)**2)
+        if distance>=nearest_distance or not open_path(p):continue
+        nearest_distance=distance
+        best={"id":id,"via":{}}
+    if outside:
+        for alt in data.get("commons55",{}).get("passages",[]):
+            var u=x-alt.x
+            var v=y-alt.y
+            var depth=u*alt.nx+v*alt.nz
+            if depth< -data.motion.plane or depth>4.4 or absf(v*alt.nx-u*alt.nz)>alt.half:continue
+            if u*u+v*v<nearest_distance and open_path(alt):
+                nearest_distance=u*u+v*v
+                best={"id":alt.id,"via":alt}
+    return best
+
+func open_path(p):
+    # Prevent button presses across walls or sealed spaces.
+    for i in range(1,7):
+        if not clear(lerpf(x,p.x,i/6.),lerpf(y,p.y,i/6.)):return false
+    return true
+
+func cross_door(door,via={},online=false):
+    var outside=scene=="campus"
+    var dest=door.inside if outside else door.outside
+    var to=door.scene if outside else "campus"
+    var returning=not online and not outside and return_via.get("id")==door.id
+    if returning:dest=return_via.point
+    if not clear(dest.x,dest.y,to,online):return ""
+    if outside and gallery_gate.is_valid() and gallery_gate.call(door.id,online):
+        lock=door.id
+        return ""
+    exit_via=return_via if returning else {}
+    return_via=via
+    x=dest.x
+    y=dest.y
+    scene=to
+    lock=door.id
+    last=door.id
+    return door.id
+
 func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=false) -> String:
     var c = data.motion
     var length := sqrt(ax*ax+ay*ay)
@@ -109,16 +171,7 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
                 var dv=y-alt.y
                 var depth=du*alt.nx+dv*alt.nz
                 if depth<0 or depth+dx*alt.nx+dy*alt.nz>=0 or absf(dv*alt.nx-du*alt.nz)>alt.half:continue
-                var parent=doors[alt.id]
-                var inside_pos=parent.inside
-                if alt.id==lock or not clear(inside_pos.x,inside_pos.y,parent.scene):continue
-                x=inside_pos.x
-                y=inside_pos.y
-                scene=parent.scene
-                return_via=alt
-                last=alt.id
-                lock=alt.id
-                return alt.id
+                return cross_door(doors[alt.id],alt)
         for id in data.scenes[scene].doors:
             var door=doors[id]
             var p=door.trigger if outside else door.inside
@@ -127,8 +180,10 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             if id==lock:
                 if u*u+v*v>=c.release*c.release:
                     lock=""
-                else:
+                elif network:
                     continue
+                # Solo landings sit on the navigable side of the plane.
+                # Only a fresh crossing toward the door can go back.
             if absf(u)>5 or absf(v)>5:
                 continue
             var side=1 if outside else -1
@@ -141,19 +196,8 @@ func step(ax: float, ay: float, run := false, rate:=0., network:=false, assist:=
             var cy=v+dy*f
             if absf(cx*door.dy-cy*door.dx)>door.width/2 or not clear(p.x+cx,p.y+cy,scene,online):
                 continue
-            var dest=door.inside if outside else door.outside
-            if not network and not outside and return_via.get("id")==id:dest=return_via.point
-            var to=door.scene if outside else "campus"
-            if not clear(dest.x,dest.y,to,online):
-                continue
             if assist:return ""
-            return_via={}
-            x=dest.x
-            y=dest.y
-            scene=to
-            lock=id
-            last=id
-            return id
+            return cross_door(door,{},online)
         if clear(x+dx,y,scene,online) and (not rate or travel.can_step(x+dx,y,scene)):
             x+=dx
         if clear(x,y+dy,scene,online) and (not rate or travel.can_step(x,y+dy,scene)):

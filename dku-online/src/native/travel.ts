@@ -66,8 +66,11 @@ export class Travel {
     const event=speed?s.step(this.vx/speed,this.vz/speed,run||this.dash>0,speed*this.scale,network):'';
     if(event){this.reset();return event;}
     if(this.dash)this.dash--;
-    if(Math.abs(s.x-oldX)<1e-9)this.vx=0;
-    if(Math.abs(s.y-oldY)<1e-9)this.vz=0;
+    // Local doorway guidance spends forward speed on sideways movement.
+    if(!s.slidingAtDoor){
+      if(Math.abs(s.x-oldX)<1e-9)this.vx=0;
+      if(Math.abs(s.y-oldY)<1e-9)this.vz=0;
+    }
     if(!this.moving)this.dash=0;
     this.floor=this.platform(s.x,s.y,s.scene);
     if(this.height<=this.floor){

@@ -11,6 +11,12 @@ var last_mode:=""
 var last_fov=0.
 var last_time=-1.
 var wet_mesh:Node3D
+var reprojecting:=false
+
+func reproject(enable:bool):
+    if reprojecting==enable:return
+    reprojecting=enable
+    sheet.set_shader_parameter("reproject47",enable)
 
 func setup(world,data):
     height=data.level
@@ -46,7 +52,7 @@ func setup(world,data):
     wet_mesh.material_override=sheet
     return true
 
-func update(camera,shown,quality,mode,clock,rain):
+func update(camera,shown,quality,mode,clock,rain,lookout=false):
     if not shown or not wet_mesh.visible:
         offscreen.render_target_update_mode=SubViewport.UPDATE_DISABLED
         last_time=-1.
@@ -58,11 +64,23 @@ func update(camera,shown,quality,mode,clock,rain):
     sheet.set_shader_parameter("time47",clock)
     sheet.set_shader_parameter("rain47",rain)
     sheet.set_shader_parameter("live47",active)
-    if not active:return
+    if not active:
+        last_time=-1.
+        reproject(false)
+        return
     var view=camera.get_viewport().get_visible_rect().size
     var scale=minf(1.,(1120. if quality=="high" else (480. if quality=="low" else 768.))/maxf(1.,view.x))
     var target=Vector2i(maxi(2,roundi(view.x*scale)),maxi(2,roundi(view.y*scale)))
-    if last_time>=0. and last_transform.is_equal_approx(camera.global_transform) and last_mode==mode and target==offscreen.size and is_equal_approx(last_fov,camera.fov) and abs(clock-last_time)<.25:return
+    if last_time>=0. and last_mode==mode and target==offscreen.size:
+        var still=last_transform.is_equal_approx(camera.global_transform) and is_equal_approx(last_fov,camera.fov)
+        var delay=(.8 if camera.get_viewport().scaling_3d_scale<.8 else .43) if still else (.05 if quality=="high" else (.10 if quality=="low" else .067))
+        # Anchor the cached view to the water plane for small steps. A
+        # camera cut, explicit scenic shot or frozen clock gets a fresh view.
+        if clock-last_time<delay and (still or (not lookout and clock>last_time and absf(camera.fov-last_fov)<1. and eye.distance_squared_to(last_transform.origin)<.49 and forward.dot(-last_transform.basis.z)>.998)):
+            reproject(not still)
+            return
+    reproject(false)
+    sheet.set_shader_parameter("source_view47",camera.get_camera_projection()*Projection(camera.global_transform.affine_inverse()))
     offscreen.size=target
     reflected.set_perspective(camera.fov,.055,460.)
     reflected.global_position=eye*sign47+Vector3.UP*(2.*height)

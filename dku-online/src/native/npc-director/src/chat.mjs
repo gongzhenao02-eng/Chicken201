@@ -51,7 +51,8 @@ export function localAnswer(question,row,card,memory) {
 
 export async function ask({question,row,card,memory,turns,online,signal,request=globalThis.fetch}) {
   const local=()=>({answer:localAnswer(question,row,card,memory),source:'local'});
-  if(!online||row.n.profile?.ai===false||globalThis.navigator?.onLine===false)return local();
+  if(online!==true||row.n.profile?.ai===false||globalThis.navigator?.onLine===false||
+     globalThis.location?.protocol==='file:'||signal?.aborted)return local();
   const controller=new AbortController(),stop=()=>controller.abort();
   const timer=setTimeout(stop,8500);
   signal?.addEventListener('abort',stop,{once:true});

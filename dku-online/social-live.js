@@ -1,6 +1,7 @@
 // The same-origin journal is optional. No identity is inferred from local storage.
 (async()=>{
   'use strict';
+  if(location.protocol==='file:')return;
   async function get(path,opts={}){
     const res=await fetch('/api/'+path,{cache:'no-store',...opts});
     if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error();
@@ -21,7 +22,7 @@
   modal.id='live-sky';launch.id='sky-open';
   launch.setAttribute('aria-haspopup','dialog');
   $('.mast').insertBefore(launch,$('.home-link'));
-  $('.home-link').href='/native/index.html';
+  if(new URLSearchParams(location.search).get('from')!=='hub')$('.home-link').href='/native/index.html';
   document.body.append(modal);
   let epoch=0;
   function reset(){epoch++;modal.replaceChildren();}

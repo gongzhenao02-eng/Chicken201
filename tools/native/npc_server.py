@@ -13,7 +13,8 @@ from time import monotonic
 from urllib.request import urlopen
 import webbrowser
 
-WEB = Path(__file__).resolve().parents[2] / 'dku-online'
+HERE = Path(__file__).resolve().parent
+WEB = HERE if (HERE/'native/sw.js').is_file() else HERE.parent.parent / 'dku-online'
 ADDRESS = ('127.0.0.1', 8092)
 HOST = '%s:%s' % ADDRESS
 ORIGIN = 'http://' + HOST
@@ -119,13 +120,25 @@ class Campus(SimpleHTTPRequestHandler):
                       '.js':'text/javascript','.bin':'application/octet-stream'}
 
     def end_headers(self):
-        self.send_header('Cache-Control','no-store' if self.command=='POST' else 'no-cache')
+        self.send_header('Cache-Control','no-store' if self.command=='POST' or self.path=='/api/npc/status' else 'no-cache')
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Content-Security-Policy',"frame-ancestors 'self'")
         super().end_headers()
 
     def log_message(self, *args):
         pass
+
+    def do_GET(self):
+        if self.path != '/api/npc/status':
+            return super().do_GET()
+        if self.headers.get('Host') != HOST:
+            return self.send_error(403)
+        data=json.dumps({'enabled':bool(read_key())}).encode()
+        self.send_response(200)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Content-Length',str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         # Closing with unread POST data can reset the socket on Windows
@@ -161,7 +174,7 @@ class LocalServer(ThreadingHTTPServer):
     request_queue_size = 64
     allow_reuse_address = False
 
-def main():
+def serve(WEB):
     if not (WEB/'native/sw.js').is_file():
         sys.exit('Build the Web campus first.')
     try:
@@ -182,6 +195,31 @@ def main():
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+def main():
+    # The combined edition carries the same native Web files in its jar.
+    # Serve only that static tree, never .meet-local or user configuration.
+    jar = HERE/'DKU-Campus-104.jar'
+    if not jar.is_file():
+        return serve(WEB)
+    from tempfile import TemporaryDirectory
+    from zipfile import ZipFile
+    import shutil
+    prefix='BOOT-INF/classes/static/'
+    with TemporaryDirectory(prefix='dku-npc-') as tmp:
+        target=Path(tmp)
+        with ZipFile(jar) as src:
+            for info in src.infolist():
+                name=info.filename
+                if info.is_dir() or not name.startswith(prefix):continue
+                rel=Path(name[len(prefix):])
+                if rel.is_absolute() or '..' in rel.parts or not rel.parts:continue
+                if rel.parts[0] not in {'native','assets','design','vendor','hub','forum'} and not (
+                    len(rel.parts)==1 and rel.suffix in {'.js','.html','.css'}):continue
+                dest=target/rel
+                dest.parent.mkdir(exist_ok=True,parents=True)
+                with src.open(info) as r,dest.open('wb') as out:shutil.copyfileobj(r,out)
+        serve(target)
 
 if __name__=='__main__':
     main()

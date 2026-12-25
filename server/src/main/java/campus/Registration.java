@@ -104,6 +104,7 @@ class Registration {
           and coalesce(ends_at,starts_at)>current_timestamp order by id for update
           """,channel,removed)){
             long id=id(e,"id");
+            s.db.update("delete from meet_ready where event_id=? and account_id=?",id,uid);
             if(s.db.update("update enrolment set state='LEFT' where account_id=? and event_id=? and state in ('IN','WAIT')",uid,id)>0)promote(s,id);
             s.db.update("delete from personal_alarm where account_id=? and target=?",uid,"e:"+id);
         }
@@ -127,6 +128,7 @@ class Registration {
             throw error(403,"请联系频道负责人");
         var state=state(s,p,eid);
         if(action.equals("leave")){
+            s.db.update("delete from meet_ready where event_id=? and account_id=?",eid,p.id());
             s.db.update("update enrolment set state='LEFT' where event_id=? and account_id=?",eid,p.id());
             promote(s,eid);
         }else if(action.equals("confirm")&&Set.of("IN","WAIT").contains(state)){

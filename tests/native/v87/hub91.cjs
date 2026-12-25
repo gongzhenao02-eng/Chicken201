@@ -117,6 +117,26 @@ async function exercise(browser){
     await back();await page(target);
   }
   assert.deepEqual(await p.evaluate(()=>openedLinks),links);
+  // Preserve the original online links and route the new service pages by target.
+  async function serviceEntry(control, hash) {
+    await control.first().click();
+    links.push(['../hub/index.html#'+hash,'_blank','noopener,noreferrer']);
+    assert.deepEqual(await p.evaluate(()=>openedLinks),links);
+  }
+  await show('boot');
+  await serviceEntry(p.locator('[data-semantic="services92"]'),'home');
+  await show('resources');
+  await finder.fill('');
+  await button('home').tap();
+  await serviceEntry(button('services92'),'home');
+  await show('study:lib-1124');
+  await serviceEntry(p.getByRole('button',{name:/教室预约与计划|Book a room/}),'rooms?id=lib-1124');
+  await show('club:volleyball');
+  await serviceEntry(p.getByRole('button',{name:/查看社团主页|Club profile/}),'clubs?id=volleyball');
+  await show('community');
+  await serviceEntry(p.getByRole('button',{name:/论坛导航|Forum directory/}),'forums');
+  await show('news');
+  assert.equal(await p.locator('.wc-controls a[href*="hub/index.html"]').getAttribute('href'),'../hub/index.html#notices');
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   console.log('V91 resource hub passed: 9 groups, 14 tasks, 8 official links, bookmarks, Back, search, nearby, place and NPC, 390px viewport');
 }

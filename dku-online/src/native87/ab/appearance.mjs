@@ -113,10 +113,15 @@ function floorReflection(r,s,root,night){
  const previous=new T.Matrix4(),outside=[];
  const surface={value:0},amount={value:0},matrix={value:new T.Matrix4()},texture={value:null};
  const uniforms={abReflection:texture,abSurface:surface,abAmount:amount,abProject:matrix};
- let buffer=null,frameStamp=-1,sky=-1,season=null,dirty=true,level=-1,drops=0;
+ let buffer=null,frameStamp=-1,sky=-1,season=null,dirty=true,level=-1,drops=0,starsOn=false;
  const lowPower=()=>s.prefs.quality==='low'||s.prefs.quality==='mobile'||window.matchMedia('(pointer: coarse)').matches&&s.prefs.quality!=='high';
  function dispose(){buffer?.dispose();buffer=null;texture.value=null;amount.value=0;dirty=true}
  function reflect(cam,clock,dt){
+  // Keep measuring while the mirror is suspended, otherwise one busy
+  // staircase permanently disables it for the rest of the visit.
+  if(drops>44||s.prefs.quality==='high'){
+    drops=s.prefs.quality==='high'?0:Math.max(0,drops-(dt>0&&dt<.027?.18:0));
+  }
   if(!root.visible||!cam.isPerspectiveCamera||lowPower()||drops>44){
    amount.value=0;dirty=true;return;
   }
@@ -133,14 +138,18 @@ function floorReflection(r,s,root,night){
     point.k===1&&(point.y>12.12||point.y< -12.5&&point.x<6.72)){
     amount.value=0;dirty=true;return;
   }
-  if(!high&&dt>0)drops=Math.max(0,drops+(dt>.033?1:-.35));
+  if(!high&&dt>0){
+    drops=Math.max(0,drops+(dt>.033?1:-.35));
+    if(drops>44)drops=60;
+  }
   if(!buffer){
    buffer=new T.WebGLRenderTarget(size,rows,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,depthBuffer:true});
    buffer.texture.generateMipmaps=true;buffer.texture.name='AB stone reflection';
    texture.value=buffer.texture;
   }
   if(buffer.width!==size||buffer.height!==rows){buffer.setSize(size,rows);dirty=true;}
-  if(y!==level||night.value!==sky||season!==s.ab.field.eventOn)dirty=true;
+  if(y!==level||night.value!==sky||season!==s.ab.field.eventOn||starsOn!==!!s.starry93)dirty=true;
+  starsOn=!!s.starry93;
   amount.value=high?1:.865;
   if(!dirty&&clock-frameStamp<1/(high?29:18))return;
   cam.updateMatrixWorld();
@@ -197,7 +206,7 @@ const reflectionFragment=`
   outgoingLight=mix(outgoingLight,stoneImage,min(.317,.104+.278*graze)*abAmount*fade);
  }
 `;
-function shade(o,night,grounds,reflection){
+function shade(o,night,grounds,reflection,stars,skySource){
  const old=o.material,k=old.name,tag=k.replace(/^Event\./,'');
  const pos=!!old.map,lit=k.startsWith('Lit.'),matType=lit?k.slice(4):tag;
  const mirror=k==='Lit.Terrazzo'||k==='Lit.Slab';
@@ -265,6 +274,12 @@ function shade(o,night,grounds,reflection){
    outgoingLight=mix(campus,outgoingLight,min(.83,.124+.23*grazing+rim));
    outgoingLight+=vec3(.014,.022,.022)+vec3(strip*.68+grazing*.061);
   `;
+  if(stars)modify+=`
+    if(starry93>.5){
+      vec3 blue=skyPaint93(ray);
+      outgoingLight=mix(outgoingLight*vec3(.66,.89,1.19),blue*blue,.12+.73*smoothstep(.022,.27,ray.y));
+    }
+  `;
  }else{
   modify=localShade;
   if(['Oak','Amber','Honey','Cognac','Walnut'].includes(tag))modify+=`
@@ -301,6 +316,10 @@ function shade(o,night,grounds,reflection){
   material.customProgramCacheKey=()=>codeKey;
   material.onBeforeCompile=p=>{
    p.uniforms.abNight=night;
+   if(stars&&tag==='Vista'){
+     Object.assign(p.uniforms,stars);
+     p.fragmentShader=skySource+p.fragmentShader;
+   }
    if(mirror){Object.assign(p.uniforms,reflection.uniforms);p.fragmentShader=reflectionDeclarations+p.fragmentShader;}
    if(tag==='Vista'&&grounds){
     p.uniforms.abSky={value:grounds};
@@ -349,7 +368,7 @@ function boomLength(boxes,cam,sin,cos,a,reach){
  }
  return reach;
 }
-export async function mount(world,loader,s,r,chase,ab,mirrorTarget){
+export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource){
  const tree=[],night={value:0},boxes=cameraBoxes();
  const file=new URL('academic.glb',import.meta.url);
  const [result,grounds]=await Promise.all([
@@ -361,7 +380,7 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget){
  const reflection=floorReflection(r,s,root,night),pickable=[];
  root.traverse(o=>{
   if(!o.isMesh)return;
-  shade(o,night,grounds,reflection);
+  shade(o,night,grounds,reflection,stars,skySource);
   if(o.material.name.startsWith('Event.'))tree.push(o);
   if(!['Glass','Frit','CobaltGlass'].includes(o.material.name))pickable.push(o);
  });

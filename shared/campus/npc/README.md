@@ -53,7 +53,7 @@ A version 3 entry merges by ID. Omitted fields keep the existing values. A suppl
 | `profile.interests` | First-person hobby answer, also used for local chat. |
 | `profile.greeting`, `returning`, `fallback` | First and repeat greetings for the hello node, plus a local answer when no topic matches. |
 | `profile.replies` | In order of priority, up to 40 keyword groups with authored answers. Matching is case-insensitive. The matching answer also provides context for online chat. |
-| `profile.ai`, `memory` | Each defaults to true. Set either to false to disable it for this person. |
+| `profile.ai`, `memory` | These character capabilities default to true. Set either to false to disable it for this person. Each player's online chat setting starts off. |
 | `profile.schedule` | Up to 24 stops sorted by time. Each has `at` in 24-hour HH:MM format, `activity`, and optional `destination` and `speed` fields. |
 
 ## Travel and memory
@@ -75,20 +75,23 @@ Here is one stop from Mei's `profile.schedule`. Edit it in the full array to kee
 - Set `"destination": "home"` to return to the guide's post and resume local movement. An activity-only schedule keeps the usual patrol.
 - Set `speed` per trip from 0.1 to 6 metres per second or omit it to use `movement.speed`. Try 2.75 for a run.
 
-The single-player Web campus uses walkable routes and doors across 23 standard indoor scenes. A blocked route waits and retries. The special Academic Building tour and separate 31-building interior viewer use different coordinate systems and remain outside this feature.
+When outdoors in solo play, use **Walk to current position** in the selected guide's timetable. For an indoor guide, **Walk to building entrance** picks an accessible entrance to the building. These directions use a snapshot. A guide may leave for another stop while you walk. Select the guide again to refresh the destination.
+
+The single-player Web campus uses walkable routes and doors across 23 standard indoor scenes. A blocked route waits and retries. The A–H solo entrances, Academic Building tour and separate interior viewer keep their own routes. The timetable schedules up to two route calculations per frame when several people depart together.
 
 Memory is local to the browser and player. It records encounter counts and an explicit quiet or group study preference. Try “I prefer quiet places” and then “Do you remember what I like?” It does not store full transcripts. Future changes to the roster should keep existing IDs to retain encounters.
 
 ## DeepSeek and offline use
 
-The local Web launcher uses [npc_server.py](../../../tools/native/npc_server.py). On this PC the launcher reads a private file path outside the project. On another machine, point `DKU_DEEPSEEK_KEY_FILE` at a private file containing a single key, or set `DEEPSEEK_API_KEY` in the server environment. Keep keys out of all character files, chat and browser code. Start the built site with `python tools/native/npc_server.py` from the repository root. The server is bound to 127.0.0.1 on port 8092.
+Chat starts offline for each player. The portable edition opened from a file stays offline. The optional local Web launcher uses [npc_server.py](../../../tools/native/npc_server.py). To configure it, point `DKU_DEEPSEEK_KEY_FILE` at a private file containing a single key, or set `DEEPSEEK_API_KEY` in the server environment. Keep keys out of all character files, chat and browser code. Start the built site with `python tools/native/npc_server.py` from the repository root. The server is bound to 127.0.0.1 on port 8092.
 
-**DeepSeek on** sends only typed submissions, up to two previous online exchanges in that conversation, and a short character card including relevant memory and campus context. Click the switch to choose **Offline** before sending anything. This setting persists on this browser. Ordinary dialogue choices, walking, scheduling and memory do not use tokens. **Listen** uses existing device voices when available.
+Choose **Enable DeepSeek** in a chat if you want online responses. Each submission sends the typed question, up to two recent online exchanges and a character card with relevant memory, study preferences and campus context to the same-origin chat service. Click **DeepSeek on** to return to local replies. Switching modes clears the recent turns. The setting is saved separately per player when browser storage is available. Ordinary choices, walking, scheduling and local memory do not use tokens. **Listen** uses device voices when available.
 
 The local proxy accepts at most six provider requests per rolling minute and 60 per server run. It allows one simultaneous request, caps output at 140 tokens and waits one minute after a provider failure. No automatic retries. Turning chat off or closing the conversation ignores late answers. A request already sent may still be billed. Offline chat uses authored subjects and keyword matching. It cannot generate arbitrary new answers. The free-text feature runs in the Web campus. The standalone Studio previews authored dialogue. Godot and multiplayer do not use this local chat service.
 
 ## Verification
 
+- `node tests/native/npc-director.mjs` checks player switches, schedule routing controls, backtracking, offline mode, late chat responses and indexed door panel positioning.
 - `node tests/native/npc-life.mjs` simulates a day for the shipped roster and checks all 130 stops, 52 indoor visits, door crossings and returns home. It also checks pack identity, memory, imports and fallback responses against a built Web campus.
 - `node tests/native/npc-retarget.mjs --built` tests the 43 deployed rigs, 301 clips and 258 gestures.
 - `python tests/native/npc_server_test.py` checks the server without reading a real key or calling DeepSeek.

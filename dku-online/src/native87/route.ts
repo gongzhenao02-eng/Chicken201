@@ -32,7 +32,11 @@ function localPath(s,path,local){
   }
   return out;
 }
-export function router(data,graph=data.nav){
+export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
+  // Shared rooms and the solo A–H halls have distinct destinations at the
+  // same address. The player may walk to every gate. Guide trips can only
+  // cross doors which actually lead into the shared interior.
+  const privateGates=new Set(graph.ports.map(p=>p[2]).filter(privateEntrance));
   const {tiles,coords,arcs,ports}=graph;
   const doors=Object.fromEntries(data.doors.map(d=>[d.id,d])),gate=new Map();
   // Store contiguous adjacency lists. A signed 1-based port denotes a
@@ -117,8 +121,8 @@ export function router(data,graph=data.nav){
     }
     return top;
   }
-  function search(source,to,ends,at){
-    const key=JSON.stringify([source,to,...ends.keys()]);
+  function search(source,to,ends,at,guide){
+    const key=JSON.stringify([guide,source,to,...ends.keys()]);
     if(signature!==key){
       signature=key;size=0;transitions.clear();
       cost.fill(Infinity);slot.fill(-1);settled.fill(0);next.fill(-1);
@@ -132,6 +136,7 @@ export function router(data,graph=data.nav){
         if(port[i]){
           const k=ports[Math.abs(port[i])-1][2];
           // We are relaxing b -> a, the reverse of the stored arc.
+          if(guide&&privateGates.has(k))continue;
           const area=doors[k].scene;
           if(area!=='water-pavilion'&&area!==(port[i]>0?source:to))continue;
           transitions.set(b,k);
@@ -141,7 +146,7 @@ export function router(data,graph=data.nav){
     }
     return settled[at];
   }
-  function plan(s,id){
+  function plan(s,id,guide=false){
     let t=typeof id==='object'?id:id==='track'?data.startLine:data.targets[id]??data.moments?.[id];
     if(!t)return null;
     if(t.anchor)t=data.targets[t.anchor];
@@ -160,7 +165,7 @@ export function router(data,graph=data.nav){
       if(end.best>400)return null;
       ends.set(end.at,'');
     }
-    if(!search(s.scene,to,ends,from.at))return null;
+    if(!search(s.scene,to,ends,from.at,guide))return null;
     const all=[],transfers=[],points=[[s.x,s.y],from.point];
     for(let i=from.at;i>=0;i=next[i]){
       all.push(i);
@@ -192,5 +197,20 @@ export function router(data,graph=data.nav){
     }
     return {points:line,via,cost:cost[from.at],all,goal,transfers};
   }
-  return {plan:(s,id)=>s.ab?s.ab.plan(id,plan):plan(s,id)};
+  return {plan:(s,id)=>s.ab?s.ab.plan(id,plan):plan(s,id),
+    guides:{plan:(s,id)=>plan(s,id,true)}};
+}
+
+// The timetable freezes while it is open. Route to the current snapshot,
+// ending outdoors at the shared entrance if the person has already gone in.
+export function guideDestination(s,director,row,nav){
+  if(!row||s.scene!=='campus')return null;
+  const {scene}=row,[x,y]=director.coordinate(row.frame.position,scene);
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Object.hasOwn(s.data.scenes,scene))return null;
+  if(scene==='campus')return {scene,x,y};
+  const doors=s.data.scenes[scene].doors.filter(id=>s.doors[id]?.active&&
+    s.gallery?.door!==id&&!s.dorm?.gate(id));
+  if(!doors.length)return null;
+  const path=nav.guides.plan(s,{kind:'PLACE',doors});
+  return path?.goal||null;
 }

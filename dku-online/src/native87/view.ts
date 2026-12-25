@@ -1,3 +1,7 @@
+import {rooms101} from './rooms101.mjs';
+import {hall94} from './hall94.mjs';
+import {profiler94} from './profile94.mjs';
+import {createStarry93,skySource93} from './starry93.mjs';
 import {appleDesktop,outdoorHeight,targetRatio} from './resolution.mjs';
 import {installApproaches} from './approaches.mjs';
 import {installWaterways} from './waterways.mjs';
@@ -15,7 +19,7 @@ import {address} from './passage.mjs';
 import {elements} from './elements.mjs';
 import {architecture,court,removeLegacyGroves} from './iris.mjs';
 import {surfaces,primeArrival} from './surface.mjs';
-import {environment,renderRatio} from './climate.mjs';
+import {environment,crispRatio93} from './climate.mjs';
 import {thresholds} from './doors.mjs';
 import {company} from './cast.mjs';
 import * as T from 'three';
@@ -62,6 +66,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // an asynchronously linking program. Leave that pass to High on Windows.
   const windows=/Windows/i.test(navigator.userAgent);
   const r=new T.WebGLRenderer({canvas,antialias:false,alpha:false});
+  const perf94=profiler94(s);
+  perf94?.attach(r);
   const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
   const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
   // Keep surveyed paving and the lighter facade/water pass at fixed
@@ -72,6 +78,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
   const world=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
   const outdoor=elements(T);
+  const exhibition=s.gallery?hall94(world,s,j):null;
+  const residences=s.dorm?rooms101(world,s,j):null;
+  const night93=createStarry93(s.data);
+  Object.assign(outdoor.fields,night93.fields);
+  world.add(night93.lamps);
   const air={...outdoor.fields,zenith:{value:new T.Vector3()},horizon:{value:new T.Vector3()},sunAxis:{value:new T.Vector3()}};
   const dome=new T.Mesh(new T.SphereGeometry(336,24,12),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:air,
@@ -81,7 +92,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28;
     uniform vec3 zenith,horizon,sunAxis;
     // DKU_SHARED_HORIZON
-    void main(){gl_FragColor=vec4(daylight(direction,zenith,horizon,sunAxis),1.);}`
+    ${skySource93}
+    void main(){
+      if(starry93>.5)gl_FragColor=vec4(firmament93(direction),1.);
+      else gl_FragColor=vec4(daylight(direction,zenith,horizon,sunAxis),1.);
+    }`
   }));
   dome.renderOrder=20;
   world.add(dome);
@@ -144,7 +159,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function loadAB(){
     if(!s.ab)return;
     const ab=s.ab;
-    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47)).then(m=>indoor=m).catch(error=>{
+    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93)).then(m=>indoor=m).catch(error=>{
       console.warn('Retaining the previous Academic Building interior',error);
       ab.failed=true;
       if(s.ab===ab)ab.detach();
@@ -155,11 +170,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // library pivot and scale once, before addressPanes46 and the path survey.
   removeLegacyGroves(model);
   world.add(model);
-  const climate=environment(T,model,s,j);let scale=0;
+  const climate=environment(T,model,s,j);let scale=0,boost=false;
   const cover84={value:null};
   const ringGeometry=installLoop(world,loader,s.data,outdoor.fields,cover84);
   const surveyPack=survey(loader).catch(e=>{console.warn('Retaining original landmarks',e);return null;});
-  const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields).catch(e=>{
+  const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields,skySource93).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
   const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared),surfaces(world,asset,s.data,r,outdoor.fields,compact)]);
@@ -169,7 +184,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   cover84.value=finishes.relief57.value;
   const drawLoop=await ringGeometry;
   let sites=null;
-  try{sites=install(await surveyPack,world,model,s,j,shore,flowers,finishes,outdoor.fields,r);}
+  try{sites=install(await surveyPack,world,model,s,j,shore,flowers,finishes,outdoor.fields,r,skySource93);}
   catch(e){console.warn('Could not install landmarks',e);}
   // A multi-material node may contain a child mesh whose generated name
   // collides with the name of a different tier. Select authored nodes only.
@@ -204,7 +219,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   for(const name of ['fw47Lobby','fw47South','fwLetters','fw47Clamps','fw47Board','fw47Gate','fw47Sill','fw68AB','fw63Island','fw67Academic']){
     flowers.courtBatches[name]?.layers.enable(layer47);
   }
-  const fields47={sourceVP47:{value:new T.Matrix4()},reproject47:{value:false},mirror47:{value:offscreen47.texture},time47:{value:0},live47:{value:false},
+  const fields47={...night93.fields,sourceVP47:{value:new T.Matrix4()},reproject47:{value:false},mirror47:{value:offscreen47.texture},time47:{value:0},live47:{value:false},
     rain47:{value:0},night47:{value:0}};
   sheet47.material=new T.ShaderMaterial({uniforms:fields47,toneMapped:false,side:T.DoubleSide,
     vertexShader:`uniform mat4 sourceVP47;
@@ -224,9 +239,12 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     uniform sampler2D mirror47;
     uniform float rain47,night47,time47;
     // DKU_SHARED_COURT
+    ${skySource93}
     void main(){
       vec2 uv=clip47.xy/clip47.w*vec2(.5,-.5)+.5;
-      gl_FragColor=vec4(court47(p47,cameraPosition,uv,night47),1.);
+      vec3 water=court47(p47,cameraPosition,uv,night47);
+      if(starry93>.5)water=ripple93(water,p47,cameraPosition,live47?.39:.77);
+      gl_FragColor=vec4(water,1.);
     }`});
   const forward47=new T.Vector3(),buffer47=new T.Vector2(),last47=new T.Matrix4();
   const poolBounds=new T.Box3();
@@ -247,6 +265,19 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     poolBounds.copy(sheet47.boundingBox).applyMatrix4(sheet47.matrixWorld).expandByScalar(.1);
     return frustum.intersectsBox(poolBounds);
   }
+  const corner47=new T.Vector3();
+  let sparse47=false;
+  function coverage47(cam){
+    const a=poolBounds.min,b=poolBounds.max;
+    let l=1,t=1,r=-1,d=-1;
+    for(let i=0;i<8;i++){
+      corner47.set(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z).project(cam);
+      if(corner47.z>1||corner47.z< -1)return 1;
+      l=Math.min(l,corner47.x);r=Math.max(r,corner47.x);
+      t=Math.min(t,corner47.y);d=Math.max(d,corner47.y);
+    }
+    return Math.max(0,r-l)*Math.max(0,d-t)*.25;
+  }
   function reflect47(cam,daylight,clock){
     const eye=cam.position;
     fields47.rain47.value=daylight.sky[1];
@@ -261,7 +292,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     buffer47.multiplyScalar(ratio).round();
     cam.getWorldDirection(forward47);
     const sameView=last47.equals(cam.matrixWorld)&&cam.fov===lastFov47;
-    const step=sameView?.25:s.prefs.quality==='high'?.05:s.prefs.quality==='mobile'?.14:s.prefs.quality==='low'?.1:.067;
+    // A distant stationary reflection covering under 2% can reuse its
+    // last frame longer. A cut, turn, lens change or close-up still refreshes.
+    const cover=coverage47(cam);
+    sparse47=cover<(sparse47?.04:.02);
+    const step=sameView&&sparse47&&!s.sight&&!j.quiet&&!weatherMotion.matches?1.:sameView?(j.quiet||weatherMotion.matches?1.5:scale<.8?.8:.43):s.prefs.quality==='high'?.05:s.prefs.quality==='mobile'?.14:s.prefs.quality==='low'?.1:.067;
     // Large turns, camera cuts and lens changes need a fresh image even
     // within one interval. Static shots use the original, exact projection.
     if(then47>=0&&clock-then47<step&&cam.aspect===lastAspect47&&
@@ -292,6 +327,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   if(shore.pool)shore.pool.material=finishes.basin();
   for(const [mesh,kind] of shore.finish41||[])mesh.material=finishes.relief(kind);
   const regions=flowers.stream;
+  perf94?.sources(regions,guides);
   const drawBlocks=campusBatches(model);
   const lips=ibNosing(finishes.relief(28));
   model.add(lips);
@@ -388,9 +424,44 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     r.setRenderTarget(offscreen47);
     r.render(dome,mirror47);
   }finally{r.setRenderTarget(previousTarget);}
+  // The old rooms share the cube geometry but own their instance buffers.
+  // Retain at most three detached layouts. Account for matrices on both
+  // sides of the GPU boundary, with an allowance for material and mesh state.
+  const recentRooms=new Map();
+  let recentBytes=0,currentLayout=null;
+  function discardRoom(parts){
+    for(const part of parts){part.material.dispose();part.dispose();}
+  }
+  function furnish(layout,interior){
+    if(layout===currentLayout)return;
+    if(currentLayout&&furniture.children.length){
+      const parts=furniture.children.slice();
+      furniture.clear();
+      const bytes=parts.reduce((v,p)=>v+4096+2*p.instanceMatrix.array.byteLength,0);
+      recentRooms.set(currentLayout,{parts,bytes});recentBytes+=bytes;
+    }
+    currentLayout=layout;
+    const saved=recentRooms.get(layout);
+    if(saved){
+      recentRooms.delete(layout);recentBytes-=saved.bytes;
+      for(const part of saved.parts)furniture.add(part);
+    }
+    while(recentBytes>6*1024*1024||recentRooms.size>3){
+      const key=recentRooms.keys().next().value,entry=recentRooms.get(key);
+      recentRooms.delete(key);recentBytes-=entry.bytes;discardRoom(entry.parts);
+    }
+    if(saved||!layout)return;
+    for(const [color,boxes] of Object.entries(layout)){
+      const mat=finishes.furnishing(color,interior);
+      const mesh=new T.InstancedMesh(cube,mat,boxes.length);
+      boxes.forEach(([a,b,c,u,v,t],i)=>mesh.setMatrixAt(i,m.makeScale(u,v,t).setPosition(a,b,c)));
+      furniture.add(mesh);
+    }
+  }
   function release(){
-    for(const part of furniture.children){part.material.dispose();part.dispose();}
-    furniture.clear();
+    discardRoom(furniture.children);furniture.clear();
+    for(const entry of recentRooms.values())discardRoom(entry.parts);
+    recentRooms.clear();recentBytes=0;currentLayout=null;
   }
   const aim=new T.Vector3(),focus=new T.Vector3(),follow=new T.Vector3(),offset=new T.Vector3();
   let scene='',time=0,light=-1,w=0,h=0,dpr=0,quality='',resolution='',target=0;
@@ -398,6 +469,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let frozen=false,prior='',wasInAB=false;
   if(s.ab?.active())await loadAB();
   stage(3);
+  const projectTag=new T.Vector3();
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
   function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
     // A modal without an active conversation freezes its backdrop. Keep
@@ -408,9 +480,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const [x,z]=s.world(displayX,displayY);
     if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
     const inAB=!!s.ab?.active(),inside=inAB&&!s.closeup,first=inside&&s.ab.first;
-    orbit.inAB=inside;
+    const room=s.dorm?.letter()||'';
+    const inHall=!!(room||s.gallery?.active())&&!s.closeup;
+    orbit.inAB=inside||inHall;
     const kitty=Object.hasOwn(s.data.cast.catClips,s.demo);
-    const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(inside||j.view===4||!!sight);
+    const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(inside||inHall||j.view===4||!!sight);
     const swapped=third!==(cam===chase);
     cam=third?chase:ortho;
     const t=s.travel;
@@ -426,34 +500,42 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const growth=lookSize?.height??1,legs=(lookSize?.legs??1)-1;
     const portraitFit=growth*(1+legs*.48);
     const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
-    follow.set(x,inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
+    follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
     if(swapped||inAB&&s.ab.snap||s.loopJump){focus.copy(follow);offset.setScalar(0);s.loopJump=false;}
     if(scene!==s.scene||wasInAB!==inAB){
       wasInAB=inAB;
       scene=s.scene;
       model.visible=scene==='campus';
-      release();
-      const layout=inAB?{}:scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes;
-      for(const [color,boxes] of Object.entries(layout)){
-        const mat=finishes.furnishing(color,scene!=='campus');
-        const mesh=new T.InstancedMesh(cube,mat,boxes.length);
-        boxes.forEach(([a,b,c,u,v,t],i)=>mesh.setMatrixAt(i,m.makeScale(u,v,t).setPosition(a,b,c)));
-        furniture.add(mesh);
-      }
+      furnish(inAB||inHall?null:scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes,scene!=='campus');
       focus.copy(follow);offset.set(0,0,0);
     }
     const weather=climate(dt);
-    if(safe)weather.scale=.68;
+    if(s.starry93&&!night93.fields.astral93.value&&!s.pending93){
+      const progress=j.progress;
+      const pending=night93.ensure().catch(()=>{
+        if(!disposed&&s.starry93&&progress===j.progress){
+          s.starry93=false;s.gallery?.assetError('theme');
+        }
+      }).finally(()=>{if(s.pending93===pending)s.pending93=null;});
+      s.pending93=pending;
+    }
+    const stars=!!s.starry93&&!s.closeup&&!!night93.fields.astral93.value;
+    night93.lamps.visible=stars&&model.visible&&!inAB;
+    const relight=night93.fields.starry93.value!==Number(stars);
+    night93.fields.starry93.value=Number(stars);
+    night93.fields.starClock93.value=weather.air.clock;
+    if(relight)then47=-1;
+    if(safe){weather.scale=.68;weather.boost=false;}
     const automatic=apple&&s.prefs.resolution==='auto'&&s.prefs.quality==='dynamic';
     const outside=automatic&&model.visible&&!s.closeup;
     const adaptive=adapt(performance.now(),outside&&dt>0&&!document.hidden&&!streaming);
     const heightPx=outside?adaptive:Number(s.prefs.resolution)||0;
-    if(resolution!==s.prefs.resolution||target!==heightPx||quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
+    if(boost!==weather.boost||resolution!==s.prefs.resolution||target!==heightPx||quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
-      scale=weather.scale;quality=s.prefs.quality;
+      scale=weather.scale;quality=s.prefs.quality;boost=weather.boost;
       resolution=s.prefs.resolution;target=heightPx;
       const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):
-        target?targetRatio(w,h,target,limit):renderRatio(w,h,dpr,scale,quality);
+        target?targetRatio(w,h,target,limit):crispRatio93(w,h,dpr,scale,quality,boost);
       // A promotion at the pixel cap must not reallocate the same framebuffer.
       if(r.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
         r.setDrawingBufferSize(w,h,ratio);
@@ -461,7 +543,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(s.closeup&&!artRequested){artRequested=true;preparePortrait();}
     const portraitSession=s.closeup&&s.portraitBackdrop&&imageRatio>0;
     const mode=portraitSession?'neutral':weather.mode;
-    if(light!==mode){
+    if(light!==mode||relight||prior!==s.scene){
       light=mode;cast.fill.value=light==='night'?.36:.185;
       const [sky,sun,n,x,z,zenith,horizon]=s.data.pond.modes[light];
       air.sunAxis.value.set(x,68,z);
@@ -473,11 +555,19 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       key.color.set(sun);key.intensity=n*2;
       fill.color.set(light==='night'?0x8198e7:light==='gold'?0xffb886:0x9ad8c6);fill.intensity=light==='night'?.31:.22;
       ambient.intensity=n*2.02+.36;
+      if(stars){
+        world.background.set('#0c2059');
+        key.color.setHex(0xc3dcff);fill.color.setHex(0xffb75d);
+        fill.intensity=.65;cast.fill.value=.43;ambient.intensity=.98;
+      }
+      if(room==='H')world.background.set('#8cd5fa');
     }
     indoor?.update(inAB&&!portraitSession,mode);
+    exhibition?.update();
+    residences?.update(s.closeup?'':room,dynamic?dt:0,!!room&&s.dorm.stamped);
     const daylight=weather.air;
     key.position.fromArray(daylight.sun).normalize().multiplyScalar(200);
-    key.intensity=s.data.pond.modes[light][2]*2*(1-.61*daylight.sky[0]);
+    key.intensity=stars?1.54:s.data.pond.modes[light][2]*2*(1-.61*daylight.sky[0]);
     time+=dt;
     outdoor.fields.touch33.value.z=Math.min(100,outdoor.fields.touch33.value.z+dt);
     if(s.closeup)offset.setScalar(0);
@@ -493,7 +583,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
     prior=scene;
-    const angle=inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
+    const angle=inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     let reach=inAB?2.15:500;
     nearEye=false;
@@ -517,9 +607,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       chase.aspect=w/h;chase.fov=sight.fov;
       if(!sight.overview)half=reach*Math.tan(chase.fov*Math.PI/360);
     }else if(third){
-      if(inside){
+      if(inside||inHall){
         const desired=T.MathUtils.clamp(3.48/Math.pow(j.zoom,.74),1.044,5.31);
-        const limit=first?0:indoor?.boom(aim,sin,cos,angle,desired)??desired;
+        const limit=inHall?(room?s.dorm:s.gallery).boom(aim,sin,cos,angle,desired):first?0:indoor?.boom(aim,sin,cos,angle,desired)??desired;
         distance=snap||first?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*9)));
         nearEye=first||distance<1.014;
         reach=nearEye ? .001 : distance;
@@ -536,7 +626,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
           }
         }else aim.y-=.143*T.MathUtils.clamp((2.97-distance)/1.74,0,1);
         chase.near=.038;chase.aspect=w/h;
-        chase.fov=T.MathUtils.clamp((nearEye?72:62)+Math.max(0,1.28-chase.aspect)*25+(nearEye?0:Math.max(0,2.79-distance)*7)-(first?Math.log2(j.zoom)*13:0),39,98);
+        chase.fov=T.MathUtils.clamp((nearEye?72:room?71:62)+Math.max(0,1.28-chase.aspect)*25+(nearEye?0:Math.max(0,2.79-distance)*7)-(first?Math.log2(j.zoom)*13:0),39,98);
         half=Math.max(.91,reach*Math.tan(chase.fov*Math.PI/360));
       }else{
         const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
@@ -552,7 +642,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         aim.y-=.36*T.MathUtils.clamp((5.2-distance)/1.72,0,1);
         // Match the native 3.08 m minimum frame height at close obstacles.
         const lensFloor=360/Math.PI*Math.atan(1.54/distance);
-        chase.aspect=w/h;chase.fov=Math.max(48+pull*3.4,lensFloor);
+        chase.aspect=w/h;chase.fov=Math.max((stars&&model.visible?57:48)+pull*3.4,lensFloor);
         half=distance*Math.tan(chase.fov*Math.PI/360);
       }
     }else{
@@ -570,6 +660,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       cam.translateY(-half*s.dress29.y/h);
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    perf94?.mark('cameraMs');
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     drawLoop(third?cam.position:aim,model.visible,scale<.8,!!third,frustum);
     cam.layers.set(portraitSession?1:0);
@@ -585,17 +676,21 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       adjustDistricts(cam.position,third&&model.visible?(sight||s.prefs?.quality==='high'?217:s.prefs?.quality==='mobile'?105:s.prefs?.quality==='low'?86:134):0,frustum);
       if(model.visible)drawBlocks(frustum);
       flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam));
-      if(!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause)){
+      if(!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause,yaw,speed)){
+        perf94?.waiting(flowers.active86);
         loadingArea(true);frozen=false;return false;
       }
       trimSurvey(frustum);
     }
+    perf94?.mark('visibilityMs');
     loadingArea(false);
     cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum);
     if(s.ab?.snap)s.ab.snap=false;
+    perf94?.mark('castMs');
     guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
+    perf94?.mark('npcMs');
     const floor=cast.ground(x,z);
-    if(cast.people.has(j.avatar)&&(sight||inAB))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
+    if(cast.people.has(j.avatar)&&(sight||inAB||inHall))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
@@ -627,10 +722,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     dome.visible=third&&model.visible;
     if(dome.visible)dome.position.copy(cam.position);
     outdoor.update(daylight,cam,cast,t,moving);
+    perf94?.mark('effectsMs');
+    perf94?.pass('reflect47');
     reflect47(cam,daylight,time);
+    perf94?.pass('floorReflection');
     if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
+    perf94?.pass(null);
     if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
-    try{r.render(world,cam);}finally{occlude.restore();}
+    perf94?.pass('main');
+    try{r.render(world,cam);}finally{occlude.restore();perf94?.pass(null);}
+    perf94?.submitted(displayX,displayY,yaw);
     if(!pumpPending){
       pumpPending=true;
       // First display has priority over prefetch and offline assembly.
@@ -671,7 +772,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(accessory?.parent)accessory.removeFromParent();
     if(s.bubble29&&!s.bubble29.hidden){
       const o=cast.people.get(j.avatar),b=s.bubble29;
-      const v=o.pivot.position.clone();v.y+=1.86*o.pivot.scale.y;v.project(cam);
+      const v=projectTag.copy(o.pivot.position);v.y+=1.86*o.pivot.scale.y;v.project(cam);
       b.style.left=T.MathUtils.clamp((1+v.x)*w/2,78,w-78)+'px';
       b.style.top=T.MathUtils.clamp((1-v.y)*h/2,62,h-10)+'px';
       b.style.visibility=Math.abs(v.z)>1?'hidden':'visible';
@@ -681,7 +782,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         if(!o.tag.hidden)o.tag.hidden=true;
         continue;
       }
-      const p=o.pivot.position.clone();p.y+=2.16;p.project(cam);
+      const p=projectTag.copy(o.pivot.position);p.y+=2.16;p.project(cam);
       const hidden=Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
       if(o.tag.hidden!==hidden)o.tag.hidden=hidden;
       if(hidden)continue;
@@ -706,9 +807,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     offset.clampLength(0,cam.top*.6);
   }
   function dispose(){
+    perf94?.detach();
     regions.dispose();clearTimeout(notice);message.remove();
     disposed=true;clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
-    offscreen47.dispose();sites?.dispose();indoor?.dispose();
+    residences?.dispose();exhibition?.dispose();night93.dispose();offscreen47.dispose();sites?.dispose();indoor?.dispose();
     cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
       o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
@@ -723,13 +825,17 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2(2*(x-bounds.left)/bounds.width-1,1-2*(y-bounds.top)/bounds.height),cam);
+    if(s.dorm?.active())return {residence:residences.pick(ray)};
+    if(s.gallery?.active())return exhibition.pick(ray);
     if(s.ab?.active())return indoor?.pick(ray)||null;
     return address(s.data,ray.ray.origin,ray.ray.direction,sites?.pick(ray));
   }
   // Re-render from the same 3D camera. No resampling of the gameplay bitmap.
   function print(){
     const old=r.getPixelRatio(),cap=Math.min(4096,r.capabilities.maxTextureSize);
-    const dpi=Math.min(cap/Math.max(w,h),Math.sqrt(8294400/(w*h)));
+    const pixels=safe||s.prefs.quality==='mobile'?2600000:8294400;
+    const dpi=Math.min(cap/Math.max(w,h),Math.sqrt(pixels/(w*h)));
+    if(dpi<=old)return canvas;
     const photo=document.createElement('canvas');
     try{
       r.setDrawingBufferSize(w,h,dpi);

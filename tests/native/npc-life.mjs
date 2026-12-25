@@ -1,6 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {Motion} from '../../dku-online/native/motion.mjs';
-import {router} from '../../dku-online/native/route.mjs';
+import {installGallery} from '../../dku-online/native/gallery94.mjs';
+import {installResidences} from '../../dku-online/native/residences101.mjs';
+import {router,guideDestination} from '../../dku-online/native/route.mjs';
 import {createWorldDirector} from '../../dku-online/native/npc-director/world-runtime.mjs';
 const read=n=>readFileSync('dku-online/native/pack/'+n);
 const data=JSON.parse(read('campus.json'));
@@ -110,7 +112,19 @@ console.log('PASS character profiles, guest memory isolation, two-way Library tr
 
 // Run a continuous day in the built client, including offscreen actors and midnight.
 const day=createWorldDirector({motion,defaults,cast});
-day.setPlanner(router(data,site.graph));
+globalThis.matchMedia=()=>({matches:false});
+const gallery=installGallery(motion),dorm=installResidences(motion);
+const exclusive=id=>id===gallery.door||!!dorm.gate(id);
+const nav=router(data,site.graph,exclusive);
+const crossed=new Set();
+day.setPlanner({plan(actor,goal){
+  const path=nav.guides.plan(actor,goal);
+  for(const gate of path?.transfers??[]){
+    assert(!exclusive(gate),'NPC entered a private hall through '+gate);
+    crossed.add(gate);
+  }
+  return path;
+}});
 const roster=day.all();
 assert.equal(roster.length,26);
 assert.equal(new Set(roster.map(r=>r.n.cast)).size,26);
@@ -123,7 +137,13 @@ for(let frame=0;frame<72000;frame++){
     if(r.retry)assert.fail(r.n.id+' blocked at '+day.clock()+' in '+r.scene);
     if(log.scene!==r.scene){
       if(r.scene==='campus')log.exited++;
-      else {assert.equal(log.scene,'campus');log.entered++;buildings.add(r.scene);}
+      else {
+        assert.equal(log.scene,'campus');log.entered++;buildings.add(r.scene);
+        const id=guideDestination(motion,day,r,nav);
+        assert(id&&motion.doors[id].active&&!exclusive(id),'invalid timetable destination '+id);
+        assert.equal(motion.doors[id].scene,r.scene);
+        assert.equal(nav.plan(motion,id).goal,id);
+      }
       log.scene=r.scene;
     }else if(p!==log.last){
       const meters=Math.hypot(p[0]-log.last[0],p[2]-log.last[2]);
@@ -152,6 +172,13 @@ for(const [i,r] of roster.entries()){
 assert.deepEqual([motion.scene,motion.x,motion.y,motion.last],player);
 console.log('PASS day cycle',roster.length,'guides',logs.reduce((n,l)=>n+l.seen.size,0),'stops',
   logs.reduce((n,l)=>n+l.entered,0),'visits',buildings.size,'indoor scenes');
+for(const r of roster){
+  const pos=guideDestination(motion,day,r,nav);
+  assert.equal(pos.scene,'campus');
+  assert(nav.plan(motion,pos)?.points.length,r.n.id+' inaccessible from campus');
+}
+assert(crossed.size>=23);
+console.log('PASS timetable directions to 26 outdoor guides and all 52 indoor visits, excluding 8 solo portals');
 const updates=JSON.parse(readFileSync('shared/campus/npc/characters.json'));
 assert.equal(day.import(updates).count,26);
 for(const n of day.export().npcs){

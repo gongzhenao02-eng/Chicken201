@@ -11,7 +11,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 class CampusPages implements WebMvcConfigurer {
     @Override
     public void addViewControllers(ViewControllerRegistry pages) {
-        for (String directory : new String[]{"/native/", "/native/lab/", "/forum/"}) {
+        for (String directory : new String[]{"/native/", "/native/lab/", "/forum/", "/hub/", "/meet/"}) {
             pages.addViewController(directory).setViewName("forward:" + directory + "index.html");
         }
         pages.addRedirectViewController("/walk.html", "/native/index.html").setKeepQueryParams(true);

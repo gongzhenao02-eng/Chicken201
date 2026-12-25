@@ -1,17 +1,77 @@
 """Bake V87 Godot scenes from the matching Web and native inputs."""
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 
 
 def record(path):
     with path.open('rb') as src:
         return {'bytes': path.stat().st_size, 'sha256': hashlib.file_digest(src, 'sha256').hexdigest()}
+
+
+def night_field(campus):
+    """Bake the Web nightField93 RG8 light/shadow grid once, outside gameplay."""
+    width, height = 1024, 768
+    field = bytearray(width * height * 2)
+
+    def stamp(x, z, rx, rz, channel, gain):
+        x, z = x * 1.25 + width / 2 - .5, z * 1.25 + height / 2 - .5
+        rx, rz = rx * 1.25, rz * 1.25
+        if min(rx, rz) <= 0:
+            return
+        for row in range(max(0, math.ceil(z - rz)), min(height, math.floor(z + rz) + 1)):
+            dy = (row - z) / rz
+            for col in range(max(0, math.ceil(x - rx)), min(width, math.floor(x + rx) + 1)):
+                dx = (col - x) / rx
+                fade = max(0., 1. - dx * dx - dy * dy)
+                i = 2 * (row * width + col) + channel
+                field[i] = max(field[i], int(gain * fade * fade + .5))
+
+    for key, points in campus.items():
+        if key.startswith('canopy'):
+            for x, _, z, b, *_ in points:
+                stamp(x - 1.85 * b, z + 3.98 * b, 2.93 * b, 4.41 * b, 1, 214)
+                stamp(x, z, 1.41 * b, 1.52 * b, 1, 249)
+        elif key in ('fw69TrackLamp', 'fw69CollegeLamp', 'fwWhiteLamp', 'fw42Light', 'lantern'):
+            for x, _, z, b, *_ in points:
+                size = (4.9 if key == 'lantern' else 7.1) * b
+                stamp(x, z, size, size, 0, 223)
+    return zlib.compress(field)
+
+
+def gallery94(pack, assets, strict=True):
+    gallery = Path('shared/gallery94')
+    windows = Path('godot/native87/windows')
+    target = pack / 'gallery94'
+    target.mkdir(exist_ok=True)
+    catalog = json.loads((gallery / 'catalog.json').read_bytes())
+    ids = [side + f'{i:02}' for i in range(1, 10) for side in 'LR'] + ['END']
+    if [art['id'] for art in catalog] != ids:
+        raise ValueError('Unexpected gallery sequence')
+    entries = [gallery / 'catalog.json']
+    for row in catalog:
+        for field in ('small', 'file'):
+            name = row[field]
+            if Path(name).name != name or not name.endswith('.webp'):
+                raise ValueError('Invalid gallery filename')
+            src = gallery / name
+            if src.is_file() or strict or row['id'] == 'END':
+                entries.append(src)
+    for period in ('neutral', 'gold', 'night', 'starry'):
+        entries.append(windows / (period + '.webp'))
+    for i in range(3):
+        entries.append(windows / f'card{i}.png')
+    for src in entries:
+        name = src.name
+        shutil.copyfile(src, target / (name + '.bytes' if name.endswith(('.webp', '.png')) else name))
+        assets['gallery94/' + name] = record(src)
 
 
 def build(web, source, support, output, engine):
@@ -50,6 +110,15 @@ def build(web, source, support, output, engine):
             # Reuse the project's local audio, art and collision data verbatim.
             dest = name if name.endswith('.stand') else name + '.bytes'
             shutil.copyfile(src, pack / dest)
+        gallery94(pack, assets)
+        # The panorama is an on-demand Web asset, outside the ordinary pack.
+        # Keep identical image bytes in the native export and its checksum list.
+        sky = web / 'src' / 'native87' / 'starry93.webp'
+        shutil.copyfile(sky, pack / (sky.name + '.bytes'))
+        assets[sky.name] = record(sky)
+        lighting = pack / 'night93.bin.bytes'
+        lighting.write_bytes(night_field(data['iris']['campus']))
+        assets['night93.bin'] = record(lighting)
         for src, dst in [('landmarks.bin', 'landmarks.bin.bytes'), ('npc-defaults.json', 'npc-defaults.json')]:
             shutil.copyfile(public / src, pack / dst)
         ui = web / 'native' / 'design'
@@ -92,6 +161,10 @@ def build(web, source, support, output, engine):
         write_manifest()
         bake('bake_iris86')
         bake('bake_court87')
+        bake('bake_speed94')
+        for path in [pack/'starry94.res', *pack.glob('npc-*.scn')]:
+            assets[path.name] = record(path)
+        write_manifest()
         subprocess.run([sys.executable, str(app / 'sync86.py')], check=True)
         stage.unlink()
         bake('test_loop83')

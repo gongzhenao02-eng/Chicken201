@@ -1,4 +1,4 @@
-# DKU Online · V93 校园漫步
+# DKU Online · V104 校园漫步
 
 **Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V76 整合说明](docs/integration76.md) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
 
@@ -6,11 +6,17 @@
 
 从南门出发，在校园中与 26 位导览员互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。沿校园环路可绕行天文台。[V77 水庭和环路](docs/model-calibration/west-court-77.md)与 [V78 中庭和桥前铺装](docs/model-calibration/courts-78.md)记录了实拍参照、模型估算和复查方法。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
 
+**[V104 联合版](tools/native/release87/PLAY104.md)** 将 V92 的分辨率、滨水地形和 AB 修复以及 V93 的向导行程接入 V103 的室内、门和社区服务。单人模式在「今日校园 → 校园 NPC」中选人，可前往当前地点或公共入口，保留 A–H 主题馆的独立门位。在线文字问答默认为关闭。详见[构建与检查](docs/integration104.md)。
+
 **[V93 校园 NPC](tools/native/release87/PLAY93.md)** 为 26 位导览员安排独立行程，使用角色包中的 26 个不同模型和配套动作。Web 单机模式下，导览员每天按时穿过校园，进入和离开 23 个常规室内场景。打开「今日 → 校园 NPC」可查看行程，或导入[角色 JSON](shared/campus/npc/characters.json)。行程、互动记忆与预设对话均可离线运行。使用源码启动本机服务时可选配 [DeepSeek 对话](shared/campus/npc/README.md)。
 
 **V92 网页版**调整了 IB 台阶、桥面、沿水步道与铺装纹理，修复了学术楼室内加载报错。在「通用设置 → 渲染分辨率」选择自动、720p、1080p、2K（1440p）或 4K（2160p）。浏览器会保存选择。使用动态画质时，识别到 Apple 芯片的 Mac 默认在室外优先渲染 1080p，持续低帧率时逐级降至 900p、720p，负载减轻后回升。按 Shift + P 可查看实际渲染尺寸与帧率。
 
 **V91 室内与社区整合版**保留 24 个室内场景和 66 个启用门位。另有 6 个旧门名会转到现在的入口。Web 单机的[学术楼三层巡视](docs/ab-tour.md)有 75 个不同停靠点。Godot 和联机模式沿用原有室内布局。两个客户端按最终室外碰撞图生成本机导航，绕开新增树木和路缘。
+
+**校园服务** 在 Web 校园概览、社区和资源目录均有入口。可查询图书馆的 27 个学习空间、起草及发布公告、跳到 9 个论坛或频道、探索 46 个社团与对应的 3D 展位。查找教室、社团和学校资源可按 Ctrl / ⌘ + K。便携版完整解压后也可直接打开根目录的「校园服务.html」。
+
+教室申请需本人确认发送邮件，研讨室与团队室由校方 EMS 处理。保存到本机的日历计划不代表校方预约成功。公告默认仅本机可见。合包模式中，开发者可发布全校公告，频道负责人可在自己的有效频道内发布。标有「本机」的论坛包含本机示例，正式交流请登录后进入「在线频道」。
 
 [V91 校园资源](docs/model-calibration/resources-91.md)包含 157 个用途、9 个分类和 14 份办事清单。按 R 搜索，或单独打开发布包中的 DKU-Resources-91.html。
 
@@ -32,21 +38,22 @@
 
 ## 启动校园
 
-从 Git 克隆的仓库根目录执行命令。V93 网页版已在 Python 3.12 与 Node.js 26 下验证。首次运行请在 Python 虚拟环境中执行 `python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0`。
+从 Git 克隆的仓库根目录执行命令。建议使用 Python 3.12 和 Node.js 24 或更新版本。首次运行请在 Python 虚拟环境中执行 `python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0`。
 
 | 体验 | 运行命令 | 打开位置 |
 | --- | --- | --- |
 | 浏览器 3D 漫游 | `bash tools/native/launch.sh web` | [本机 8092 端口的校园](http://127.0.0.1:8092/native/)，保持终端开启 |
+| [校园服务页面](dku-online/hub/) | 同上 | [服务首页](http://127.0.0.1:8092/hub/) · [预约](http://127.0.0.1:8092/hub/#rooms) · [公告](http://127.0.0.1:8092/hub/#notices) · [论坛](http://127.0.0.1:8092/hub/#forums) · [社团](http://127.0.0.1:8092/hub/#clubs) |
 | 学术楼三层巡视 | 同上，或在游戏首页点「进入 AB」 | [直接到中庭](http://127.0.0.1:8092/native/?ab=visit) · [楼层和操作说明](docs/ab-tour.md) |
 | 网页版人物和动作 | 进入校园后按 U 换装，Y 选动作，F7 预览 | [人物工作台](http://127.0.0.1:8092/native/lab/) · [启动、兼容模式和测试](docs/web-characters.md) |
 | 社区预览 | 校园概览或校园社区 → 社区预览 | [地图与活动](http://127.0.0.1:8092/native/community.html) · 本机示例。点「原社区」进入原有页面 |
 | Godot 3D 应用 | `bash tools/native/launch.sh app` | 需 Godot 4.8 的 `godot` 命令，生成工程在 `build/native/app87/` |
-| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-93.jar` |
+| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-104.jar` |
 | 经典 Java 桌面版 | `java tools/Build.java --run` | JDK 17 或以上，[桌面端指南](desktop/) |
 
 已下载独立网页包时，解压后在包含 `Start-DKU.cjs` 的目录运行 `node Start-DKU.cjs`，访问终端显示的网址。已下载桌面 JAR 时，运行 `java -jar DKU-Online.jar`。账号、同步与多人功能另需配套服务端。
 
-要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-93.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-93.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
+要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-104.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-104.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
 
 ## 开发入口
 
@@ -66,7 +73,9 @@
 
 ## 验证与交接
 
-修改 V93 网页场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
+构建校园后运行 `node tests/native/v87/services92.cjs` 测试校园服务。需要 Playwright 与 Chromium，可用 `CHROME` 指定浏览器路径。只更改目录数据时运行 `python3 tools/native/services92.py` 重新生成数据文件。
+
+修改 V104 场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
 
 已有本次构建时可加 `--built` 复用。以下命令在仓库根目录执行，Godot 检查使用独立存档。合包检查会启动临时服务并验证入口、脚本与资源清单。
 

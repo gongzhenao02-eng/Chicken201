@@ -60,7 +60,7 @@ function press(parent,cls,key,run){
   const b=node(parent,'button',cls);b.type='button';b.dataset.hub=key;b.onclick=run;return b;
 }
 
-export function resourceHub({body,data,j,say,title,show,player,openExternal}){
+export function resourceHub({body,data,j,say,title,show,player,openExternal,openServices}){
   const {groups,trails}=data.hub91;
   const resources=groups.flatMap(g=>g.items).map(id=>data.targets[id]);
   const linked=new Map();
@@ -150,6 +150,7 @@ export function resourceHub({body,data,j,say,title,show,player,openExternal}){
         press(section,'rh-text','all-trails',()=>go('trails')).textContent=say('全部清单','All tasks')+' ↗';
         picks(trails.slice(0,4),'trails');
         const links=node(root,'section','rh-links');
+        if(openServices)press(links,'rh-text','services92',()=>openServices()).textContent=say('校园服务','Campus services')+' ↗';
         for(const [name,zh,en] of [['study','自习与研讨室','Study rooms'],['clubs','校园社团','Clubs']])
           press(links,'rh-text',name,()=>show(name)).textContent=say(zh,en)+' ›';
         node(root,'div','rh-head',say('资源与地点','Services and places'));

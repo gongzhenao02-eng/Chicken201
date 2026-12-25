@@ -8,6 +8,12 @@ const portable={name:'portable', setup(build) {
   if(name==='public-assets.mjs'){
     src="export const art=(p)=>window.DKU82.asset(p);\nexport const prepareOffline=async()=>false;\n"+
       src.slice(src.indexOf('export async function mapTexture'),src.indexOf('// serviceWorker.ready')).replace('if(!web)return loader.loadAsync(path);','');
+  } else if(name==='regions86.mjs'){
+    // file: origins cannot import sibling modules. A classic Blob worker
+    // also works offline where even Blob module loading may be disabled.
+    const codec=fs.readFileSync(path.join(base,'region-codec88.mjs'),'utf8');
+    const worker=esbuild.transformSync(codec,{format:'iife',target:'es2021',minifyWhitespace:true}).code;
+    change('const bundledRegionCodec=null;',()=>'const bundledRegionCodec='+JSON.stringify(worker)+';');
   } else if(name==='ab/appearance.mjs'){
     src="import {mapTexture as portableMap} from '../public-assets.mjs';\n"+src;
     change("new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href)","portableMap(new T.TextureLoader(),'ab/grounds.jpg')");

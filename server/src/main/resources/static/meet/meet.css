@@ -1,0 +1,65 @@
+:root{font:16px/1.55 system-ui,"PingFang SC",sans-serif;color:#123b40;background:#f3f5ef;--ink:#103d42;--mint:#c7f1dd;--teal:#006a65;--muted:#526e70;--line:#d9e5df}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+a,button,input,select,textarea{font:inherit;color:inherit}
+a,button{cursor:pointer;touch-action:manipulation;text-decoration:none}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:43px;border:1px solid var(--line);background:#fff;border-radius:13px;padding:9px 15px;font-size:.91rem;font-weight:610;text-align:center}
+button:hover,.button:hover{filter:brightness(.96)}
+:focus-visible{outline:3px solid #e5a448;outline-offset:3px}
+button:disabled{opacity:.53;cursor:wait}
+.primary{color:#fff;background:var(--teal);border-color:var(--teal)}
+.danger{color:#a33d33}
+header{background:#fff;border-bottom:1px solid var(--line)}
+nav,main,footer{width:min(1080px,92%);margin:auto}
+nav,.row,.between,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.between{justify-content:space-between}
+nav{padding:14px 0}
+nav>*:first-child{margin-right:auto;font-weight:800;letter-spacing:.06em}
+nav a:not(:first-child){font-size:.88rem;padding:8px}
+nav button{border:0;background:#edf4f0}
+main{padding:26px 0;outline:0}
+.hero{isolation:isolate;position:relative;overflow:hidden;border-radius:26px;padding:34px;background:linear-gradient(125deg,#11373f,#115458);color:white}
+.hero:before,.hero:after{content:'';position:absolute;z-index:-1;right:-75px;bottom:-102px;width:50%;height:132%;transform:skew(-20deg,-10deg);border:solid #add2b775;border-width:4px 0;background:repeating-linear-gradient(90deg,#aacfb339 0 3px,transparent 3px 21px),repeating-linear-gradient(0deg,#add9d042 0 3px,transparent 3px 68px)}
+.hero:after{right:22%;bottom:-145px;background:#94c1be24;width:22%;transform:skew(-20deg,24deg)}
+.hero small{display:block;letter-spacing:.1em;color:#b5e9d5;font-weight:670;margin-bottom:8px}
+.hero p{color:#d7ece2;max-width:605px}
+h1{font-size:clamp(1.8rem,5vw,3.15rem);line-height:1.22;font-weight:710;letter-spacing:-.04em;margin:7px 0 13px}
+h2{font-size:1.27rem;margin:22px 0 13px}
+h3{font-size:1.06rem}
+p{font-size:.93rem;line-height:1.7}
+small,.muted{color:var(--muted);font-size:.86rem}
+form{display:grid;gap:13px}
+label{display:grid;gap:5px;color:var(--muted);font-weight:550;font-size:.91rem}
+input,select,textarea{font-size:1rem;background:#fff;color:var(--ink);min-width:0;width:100%;padding:11px;border-radius:11px;border:1px solid #cbdbd6}
+textarea{resize:vertical}
+.hero input{margin-top:22px;max-width:475px;padding:15px 18px;border-radius:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:21px}
+.grid>*,form>*,.row>*,.between>*{min-width:0}
+.card{display:grid;gap:10px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow-wrap:anywhere;box-shadow:0 4px 16px #083e3210}
+.actions{margin-top:6px}
+.tag{display:inline-flex;align-items:center;background:#e9f5eb;color:#1e7252;border-radius:30px;font-size:.82rem;font-weight:620;padding:4px 10px}
+.student{background:#fff0d9;color:#89501a}
+.status{padding:13px 16px;background:var(--mint);border-radius:13px;margin:12px 0}
+.hero .button,.hero button{color:var(--ink);border:none}
+.hero .primary{background:var(--mint)}
+a.text{color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+.thread{border-top:1px solid var(--line);padding:13px 0;display:grid;gap:7px}
+.thread p{white-space:pre-wrap}
+#clock{color:var(--teal);font-size:1.7rem;font-weight:bold;font-variant-numeric:tabular-nums}
+#toast{position:fixed;bottom:28px;left:50%;max-width:95%;width:max-content;transform:translateX(-50%);color:white;background:#0d363dde;padding:14px 23px;border-radius:15px;z-index:10}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:22px;padding:23px;width:min(480px,94vw);color:var(--ink)}
+dialog::backdrop{background:#022c38a6}
+dialog h2{margin:0 0 14px}
+.error{color:#a33d33}
+footer{border-top:1px solid var(--line);padding:19px 0 34px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+@media(max-width:700px){
+ nav{gap:5px;padding:9px 0}nav>*:first-child{font-size:.86rem}
+ nav a:not(:first-child){padding:6px 2px}
+ nav button{padding:7px 9px;font-size:.83rem;min-height:39px}
+ .hero{padding:21px;border-radius:20px}.hero:before{right:-58px}
+ .grid{grid-template-columns:1fr;gap:0}
+ main{padding:16px 0}.card{padding:15px}
+ button,.button{padding:9px 12px}
+ h2{margin-top:18px}
+}

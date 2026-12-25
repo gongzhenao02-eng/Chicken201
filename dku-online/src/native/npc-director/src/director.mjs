@@ -44,8 +44,19 @@ export function normalizeConversations(input){
 }
 export function createConversation(conversation){
  const byId=new Map(conversation.nodes.map(n=>[n.id,n]));
+ const history=[];
  let at=byId.get(conversation.start)??null;
- return {current:()=>at,choose(i){if(!Number.isInteger(i)||!at?.choices[i])throw Error('Choose one of the current replies.');const {next}=at.choices[i];at=next===null?null:byId.get(next);return at;},close(){at=null;}};
+ return {
+  current:()=>at,canBack:()=>history.length>0,
+  previous(){if(history.length)at=history.pop();return at;},
+  choose(i){
+   if(!Number.isInteger(i)||!at?.choices[i])throw Error('Choose one of the current replies.');
+   const {next}=at.choices[i];
+   if(next!==null){history.push(at);if(history.length>64)history.shift();}
+   at=next===null?null:byId.get(next);return at;
+  },
+  close(){at=null;history.length=0;}
+ };
 }
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 function number(v,low,high,label){if(typeof v!=='number'||!Number.isFinite(v)||v<low||v>high)throw Error(label+': expected a number from '+low+' to '+high+'.');return v;}

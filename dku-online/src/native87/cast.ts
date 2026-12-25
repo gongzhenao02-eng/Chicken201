@@ -68,6 +68,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   const heights=new Map();
   for(const [base,len,y] of spec.ground)for(let i=0;i<len;i++)heights.set(base+i,y*.001);
   function ground(x,z){
+    if(s.dorm?.active())return s.dorm.elevation(x,-z);
     if(s.scene!=='campus')return 0;
     const surveyed=approachLevel(x,z)??s.terrain?.ground(x,z);
     if(surveyed!==undefined)return surveyed;
@@ -374,10 +375,11 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     if(changed){
       clearParked();
       for(const k of people.keys())drop(k);
-      if(scene&&scene!==s.scene)stride.play('door');
+      const crossed=scene&&scene!==s.scene;
+      if(crossed)stride.play('door');
       id=j.avatar;scene=s.scene;px=x;pz=z;stride.phase=0;stride.wasMoving=false;
       spawn(id);
-      if(s.ab?.active())stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
+      if(crossed||s.ab?.active()||s.dorm?.active()||s.gallery?.active())stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
     }else if(s.ab?.snap&&s.ab.active()){
       px=x;pz=z;stride.wasMoving=false;stride.phase=0;
       stride.yaw=Math.atan2(s.facing[0],s.facing[1]);

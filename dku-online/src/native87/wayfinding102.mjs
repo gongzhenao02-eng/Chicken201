@@ -1,0 +1,93 @@
+import {plans,findPath} from './plans102.mjs';
+import {sections} from './gallery94.mjs';
+
+// Draw from the same floor and fixture coordinates that constrain walking.
+// F still uses the gallery's own album and layout. Only its tile needs an icon.
+const gallery={floor:sections.map(([l,r,w])=>[0,(l+r)/2,w*2,r-l]),blocks:[],bounds:[-6,0,6,84]};
+const mapIds=['left','right','talk','back','exit'];
+const accent='#ffd086',water='#7edccc';
+function trace(ctx,shapes){
+  ctx.beginPath();
+  for(const [x,z,w,d,yaw=0] of shapes){
+    ctx.save();ctx.translate(x,-z);ctx.rotate(-yaw);
+    if(d==null){ctx.moveTo(w,0);ctx.arc(0,0,w,0,2*Math.PI);}
+    else ctx.rect(-w/2,-d/2,w,d);
+    ctx.restore();
+  }
+}
+function dot(c,x,y,r,bg,fg){
+  c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=bg;c.fill();
+  if(fg){c.strokeStyle=fg;c.lineWidth=2;c.stroke();}
+}
+export function drawPlan(canvas,a,player=null,yaw=0,selected='left',small=''){
+  const plan=plans[a]||gallery;
+  const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  const [l,b,r,t]=plan.bounds,m=small?9:40;
+  const k=Math.min((W-2*m)/(r-l),(H-2*m)/(t-b));
+  const X=x=>W/2+(x-(l+r)*.5)*k,Y=z=>H/2-(z-(t+b)*.5)*k;
+  c.clearRect(0,0,W,H);
+  if(!small){
+    c.fillStyle='#0d202a';c.fillRect(0,0,W,H);
+    c.fillStyle='#28404c';
+    for(let u=12;u<W;u+=24)for(let v=12;v<H;v+=24)c.fillRect(u,v,2,2);
+  }
+  c.save();c.translate(X(0),Y(0));c.scale(k,k);
+  c.lineJoin='round';trace(c,plan.floor);
+  c.lineWidth=(small?5:6)/k;c.strokeStyle=small||'#95bec5';c.stroke();
+  c.fillStyle=small?'#537979':'#284653';c.fill();
+  c.clip();
+  if(!small&&plan.height){
+    c.fillStyle='#80cfc42d';
+    for(let z=b;z<t;z+=.26)for(let x=l;x<r;x+=.26){
+      const dz=plan.level(x,z);
+      if(dz>0){c.globalAlpha=Math.min(1,dz*.91+.15);c.fillRect(x,-z,.28,.28);}
+    }
+    c.globalAlpha=1;
+  }
+  trace(c,plan.blocks);c.fillStyle=small?'#132832':'#102832';c.fill();
+  c.strokeStyle=small||'#7395a4';c.lineWidth=(small?1.72:2)/k;c.stroke();
+  c.restore();
+  if(small)return;
+  if(player&&a!=='F'){
+    const path=findPath(a,player,selected);
+    c.beginPath();c.moveTo(X(player[0]),Y(player[1]));
+    for(const [x,z] of path)c.lineTo(X(x),Y(z));
+    c.lineJoin='round';c.lineCap='round';c.strokeStyle=accent;c.lineWidth=5;c.stroke();
+    for(const [i,id] of mapIds.entries()){
+      const [x,z]=plan.zones[id],on=selected===id;
+      dot(c,X(x),Y(z),on?20:17,on?accent:'#10232d',on?'#fff0bb':'#a4ced7');
+      c.textAlign='center';c.textBaseline='middle';c.font='bold 22px system-ui';c.fillStyle=on?'#173240':'#f5f5e8';
+      c.fillText(String(i+1),X(x),Y(z)+1);
+    }
+    const [px,pz]=player;
+    c.save();c.translate(X(px),Y(pz));c.rotate(-yaw);
+    dot(c,0,0,13,water,'#081e24');
+    c.fillStyle=water;c.beginPath();c.moveTo(-9,-16);c.lineTo(0,-29);c.lineTo(9,-16);c.closePath();c.fill();
+    c.restore();
+  }
+}
+export function miniature(parent,a,foil){
+  const canvas=document.createElement('canvas');canvas.width=156;canvas.height=156;
+  canvas.setAttribute('aria-hidden','true');parent.append(canvas);
+  drawPlan(canvas,a,null,0,'',foil);
+}
+export function showPlan(parent,a,pos,yaw,host){
+  const {say,story}=host,p=plans[a],s=story.status(a);
+  const el=(parent,tag,txt='')=>{const v=document.createElement(tag);v.textContent=txt;parent.append(v);return v;};
+  const wrap=el(parent,'div');wrap.className='diagram';
+  const canvas=el(wrap,'canvas');canvas.width=740;canvas.height=570;
+  const menu=el(wrap,'div'),options=[];
+  el(menu,'strong',say(...p.name));
+  el(menu,'p',say('青色为你的位置，选择目标查看路线。','You are in teal. Choose a destination for directions.'));
+  const select=key=>{
+    drawPlan(canvas,a,pos,yaw,key);
+    for(const b of options)b.setAttribute('aria-pressed',String(b.dataset.map102===key));
+    canvas.setAttribute('aria-label',say('步行路线图','Walking route')+' · '+options[mapIds.indexOf(key)].textContent);
+  };
+  for(const [index,key] of mapIds.entries()){
+    const name=key==='exit'?say('出口','Exit'):story.label(a,key==='talk'?'npc':key);
+    const b=el(menu,'button',(index+1)+'　'+name);
+    b.type='button';b.dataset.map102=key;b.onclick=()=>select(key);options.push(b);
+  }
+  select(s.done?'exit':!s.clue?'left':!s.solved?'right':'talk');
+}

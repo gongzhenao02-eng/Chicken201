@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
             }
             with zipfile.ZipFile(os.environ['INCLUDE_GAME']) as game:
                 for name in game.namelist():
-                    if (name.startswith(('native/','assets/','vendor/','design/')) or name in public) and '..' not in name.split('/'):
+                    if (name.startswith(('native/','assets/','vendor/','design/','hub/')) or name in public) and '..' not in name.split('/'):
                         z.writestr('BOOT-INF/classes/static/'+name,game.read(name))
         for folder in (out,Path('server/src/main/resources')):
             for f in folder.rglob('*'):

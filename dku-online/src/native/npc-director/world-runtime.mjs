@@ -24,12 +24,14 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
   const scene=n.scene??(n.movement?'campus':defaultFor(n.place)?.scene??'campus');
   return {scene,move:n.movement??defaultFor(n.place)?.movement};
  }
+ const supportsScene=scene=>Object.hasOwn(s.data.scenes,scene)&&scene!=='academic-building'&&
+   !s.dorm?.isRoom(scene)&&scene!==s.gallery?.scene;
  function validateNpc(n){
   const {scene,move}=positionFor(n);
-  if(!s.data.scenes[scene]||!move||!clear(move.home,scene))throw Error(n.id+': home is not on a walkable floor in '+scene+'.');
+  if(!supportsScene(scene)||!move||!clear(move.home,scene))throw Error(n.id+': home is not on a walkable floor in '+scene+'.');
   for(const stop of n.profile?.schedule??[]){
    const p=stop.destination;
-   if(p&&p!=='home'&&(!Object.hasOwn(s.data.scenes,p.scene)||!s.clear(p.x,p.y,p.scene)))
+   if(p&&p!=='home'&&(!supportsScene(p.scene)||!s.clear(p.x,p.y,p.scene)))
     throw Error(n.id+': invalid destination at '+stop.at);
   }
   if(move.mode==='roam'){
@@ -39,9 +41,22 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
  }
  // Only validated records enter local storage; no external commands, events, or scripts.
  const store=createNpcAuthoring({buildings:defaults.map(n=>({id:n.place})),cast,storage,defaults,validateNpc});
- const life=createRoutines(s,storage,coordinate);
+ const life=createRoutines(s,storage,coordinate,supportsScene);
  let answered=false,chatCue=null;
- let npcs=new Map(),active=null,session=null,line=null,tip='',asleep=false;
+ let npcs=new Map(),roster=[],active=null,session=null,line=null,tip='',asleep=false;
+ let consentKey='',online=false;
+ function loadLife(id){
+  // Logout passes an empty ID. Cold starts and logouts must use the same guest.
+  const owner=id||'guest';
+  consentKey='dku.npc.online.v1.'+owner;
+  online=false;
+  try{online=storage?.getItem(consentKey)==='yes';}catch{}
+  life.restore(owner,roster);
+ }
+ function setChatOnline(enabled){
+  online=enabled===true;
+  try{storage?.setItem(consentKey,online?'yes':'no');}catch{}
+ }
  function sync(){
   const list=new Map([...base,...store.export().npcs.map(n=>[n.id,n])]);
   const previous=npcs;npcs=new Map();
@@ -56,28 +71,31 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
    life.restorePosition(row);
    npcs.set(id,row);
   }
-  if(active&&!npcs.has(active))close();
+  roster=Array.from(npcs.values());
+  if(active&&previous.get(active)!==npcs.get(active))close();
  }
  function close(){active=null;session=null;line=null;tip='';answered=false;chatCue=null;}
  function remember(preference){
   const r=npcs.get(active);if(!r)return;
-  life.remember(r,!answered,preference);answered=true;life.save(npcs.values());
+  if(answered&&!preference)return;
+  life.remember(r,!answered,preference);answered=true;life.save(roster);
  }
  function tick(dt,{paused=false,disabled=false}={}){
   asleep=disabled;
   if(disabled)return;
   const [x,z]=s.world(s.x,s.y);
-  if(!paused&&!active)life.tick([...npcs.values()],dt);
-  for(const r of npcs.values())if(life.canPatrol(r)&&r.scene===s.scene&&Math.hypot(r.frame.position[0]-x,r.frame.position[2]-z)<42)
+  if(!paused&&!active)life.tick(roster,dt);
+  for(const r of roster)if(life.canPatrol(r)&&r.scene===s.scene&&Math.hypot(r.frame.position[0]-x,r.frame.position[2]-z)<42)
    r.frame=r.path.sample(dt,paused||r.n.id===active);
  }
  function nearby(max=2.35){
   if(asleep)return null;
   const [x,z]=s.world(s.x,s.y);
   let best=null,dist=max;
-  for(const r of npcs.values()){
+  for(const r of roster){
+   if(r.scene!==s.scene)continue;
    const [u,,v]=r.frame.position,d=Math.hypot(u-x,v-z);
-   if(s.scene===r.scene&&d<=dist&&clearSegment([x,0,z],r.frame.position,r.scene)){best=r;dist=d;}
+   if(d<=dist&&clearSegment([x,0,z],r.frame.position,r.scene)){best=r;dist=d;}
   }
   if(!best)return null;
   // Honor the host's target arbitration when an existing interaction is at least as close.
@@ -92,16 +110,22 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
  function selectLine(id){const l=npcs.get(active)?.n.lines?.find(v=>v.id===id);if(!l)return;
   session=null;line={...l,say:l.reply,choices:[]};return line;}
  function choose(i){if(!session)return null;line=session.choose(i);remember();if(!line)session=null;return line;}
- sync();life.restore('guest',npcs.values());
- return {all:()=>[...npcs.values()],get:id=>npcs.get(id),active:()=>npcs.get(active),current:()=>line,nearby,tick,open,close,choose,selectTopic,selectLine,
+ function forEachTraveler(visit){
+  if(asleep)return;
+  for(const r of roster)if(r.stops.length&&r.scene===s.scene)visit(r.frame.position[0],r.frame.position[2]);
+ }
+ sync();loadLife('guest');
+ return {all:()=>roster.slice(),get:id=>npcs.get(id),active:()=>npcs.get(active),current:()=>line,nearby,tick,open,close,choose,selectTopic,selectLine,
   clock:life.clock,advanceTo:life.advanceTo,setPlanner:life.setPlanner,memory:life.memory,remember,
   performance:()=>chatCue??line,
   chatGesture:gesture=>{chatCue=gesture?{gesture,hint:{}}:null;},
-  saveLife:()=>life.save(npcs.values()),loadLife:id=>life.restore(id,npcs.values()),
+  saveLife:()=>life.save(roster),loadLife,supportsScene,chatOnline:()=>online,setChatOnline,forEachTraveler,
   playerPoint:()=>({scene:s.scene,x:+s.x.toFixed(2),y:+s.y.toFixed(2)}),
   scenePlace:scene=>s.doors[s.data.scenes[scene]?.doors[0]]?.placeId,
-  travelers:()=>asleep?[]:[...npcs.values()].filter(r=>r.stops.length&&r.scene===s.scene),
+  travelers:()=>asleep?[]:roster.filter(r=>r.stops.length&&r.scene===s.scene),
   topics(){const a=npcs.get(active)?.n;return {branches:a?.conversations??[],simple:a?.lines??[]};},
+  canBack:()=>!!session?.canBack(),
+  previous(){if(session?.canBack())line=session.previous();return line;},
   resetDialogue(){session=null;line=null;},
   selectedTip:()=>tip,setTip:s=>{tip=s;},coordinate,clear,clearSegment,
   import(data){const result=store.import(data);sync();return result;},

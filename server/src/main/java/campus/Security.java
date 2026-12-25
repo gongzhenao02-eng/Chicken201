@@ -50,7 +50,7 @@ class Security {
                 // Only the matching bundled page may run its pinned inline script.
                 if(page.startsWith("/native/") || page.equals("/DKU-Resources-91.html")) {
                     String script=switch(page) {
-                        case "/native/community.html" -> "'sha256-nBOdt/snLUAWwSStqz3O9EWhNi3gNuHlHCChUzPAmBo='";
+                        case "/native/community.html" -> "'sha256-PoI1SvvpVP6U6Hyh43FhZh6wc9iFc2weEiGG6UenHC4='";
                         case "/native/npc-director/editor.html" -> "'wasm-unsafe-eval' 'sha256-bJLFtnsNsFXaLlhzahSX+vOx+KMfDCcnRZTQ+QBpXA8='";
                         case "/DKU-Resources-91.html" -> "'sha256-BRQ18TZJnMzhUqWA6ZFWMoDMkCEoxwn7d68I1c3jdHY='";
                         default -> "'wasm-unsafe-eval' 'sha256-himuDWmHJj9k7NqZPO91aLforE+939ndLhAWdZKgCrc='";
@@ -63,7 +63,7 @@ class Security {
                     String host=q.getHeader("Host");
                     if(host==null||!((q.isSecure()?"https://":"http://")+host).equals(origin)||(!q.isSecure()&&!q.getRemoteAddr().equals("127.0.0.1")&&!q.getRemoteAddr().equals("0:0:0:0:0:0:0:1"))){r.sendError(403);return;}
                 }
-                if(page.equals("/social.html")||page.equals("/rooms.html")||page.equals("/world.html")||page.equals("/profile.html")||page.equals("/forum/index.html")||page.equals("/forum/")){
+                if(page.startsWith("/hub/")||page.equals("/social.html")||page.equals("/rooms.html")||page.equals("/world.html")||page.equals("/profile.html")||page.equals("/forum/index.html")||page.equals("/forum/")){
                     boolean embedded=page.equals("/rooms.html");
                     if(embedded) r.setHeader("X-Frame-Options","SAMEORIGIN");
                     r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors "+(embedded?"'self'":"'none'"));
@@ -78,7 +78,7 @@ class Security {
                                         .requestMatchers("/review.js").hasRole("DEVELOPER")
                                         .requestMatchers(
                                                 "/",
-                                                "/index.html","/native/**","/assets/**","/vendor/**","/walk.html","/design/**",
+                                                "/index.html","/meet/**","/native/**","/hub/**","/assets/**","/vendor/**","/walk.html","/design/**",
                                                 "/profile.html","/lobby.js","/lobby.css","/world.html","/world.js","/world.css","/campus.css","/gestures.js",
                                                 "/forum/","/forum/index.html","/forum/styles.css","/forum/market.js","/forum/assets/hero.jpg",
                                                 "/campus-space.html","/DKU-Resources-91.html",

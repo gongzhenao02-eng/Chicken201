@@ -142,6 +142,8 @@ func tick():
         g.notice=g.local(["前方有阻挡，已停下","Path interrupted · stopped"])
         return
     cancel()
+    var hit=g.available_door()
+    if hit:g.face_door(s.doors[hit.id],true,hit.via)
     g.notice=g.local(["已到达 · 自由探索","Arrived · explore freely"])
 
 func begin(e):

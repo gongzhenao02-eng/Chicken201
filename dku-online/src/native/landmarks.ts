@@ -34,9 +34,10 @@ void main(){
   if(uv.x==35.&&pos.y<.1)gl_Position.z-=4.8e-7*gl_Position.w;
 }
 `;
-const fragmentShader=vary+`
+const landmarkShader=(skySource='')=>skySource+vary+`
 uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28,campus_eye26,campus_light26;
 uniform vec4 reliefBounds;
+${skySource?'uniform sampler2D pools93;':''}
 uniform sampler2D coast,silk,relief57,engraving;
 `+weatherAndStride+`
 
@@ -44,6 +45,23 @@ uniform sampler2D coast,silk,relief57,engraving;
 void main(){
   vec3 c=landmark58(cameraPosition,isOrthographic,vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z));
   if(c.r<-.5)discard;
+  ${skySource?`
+  if(starry93>.5){
+    float kind=floor(role.x+.01);
+    if(kind==27.)c=ripple93(c,worldPos,cameraPosition,.59);
+    else if(kind<1.5||kind==29.||kind==30.){
+      vec3 incident=normalize(worldPos-cameraPosition);
+      vec3 n=normalize(face);
+      vec3 reflected=reflect(incident,n);
+      float glint=pow(1.-clamp(abs(dot(n,incident)),0.,1.),3.);
+      c=mix(c,skyPaint93(reflected),.19+.35*smoothstep(.0,.49,reflected.y));
+      c+=vec3(.34,.239,.063)*glint;
+    }else{
+      c*=vec3(.77,.87,1.07);
+      if(worldPos.y<1.45)c+=vec3(.57,.297,.049)*texture(pools93,worldPos.xz*vec2(2.5/2048.,2.5/1536.)+.5).r;
+    }
+  }
+  `:''}
   gl_FragColor=vec4(c,1.);
 }`;
 
@@ -161,7 +179,7 @@ function incline(model,grade,material){
   }
 }
 
-export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,renderer){
+export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,renderer,skySource=''){
   if(!pack||!shore.legacyDome)return null;
   const {scene}=pack,sites=scene.userData;
   const retired=[];
@@ -177,7 +195,7 @@ export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,rend
     name:'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
     uniforms:{...outdoor,coast:{value:coast},reliefBounds:{value:new T.Vector4(left,top,cells/w,cells/h)},silk:{value:silk},engraving:{value:engraving},
       relief57:finishes.relief57,campus_eye26:finishes.eye,campus_light26:finishes.light},
-    vertexShader,fragmentShader
+    vertexShader,fragmentShader:landmarkShader(skySource)
   });
   const pickables=[],zone=[];
   const sources=new Set();

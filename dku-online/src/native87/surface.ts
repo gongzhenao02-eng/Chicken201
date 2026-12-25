@@ -1,3 +1,4 @@
+import {surfaceSource93} from './starry93.mjs';
 import {waterCuts,boundary} from './waterways.mjs';
 import {poolCut,sluiceDrop} from './ib-pools.mjs';
 import {entryShader} from './compile86.mjs';
@@ -82,7 +83,7 @@ const fragmentShader=`
   uniform vec4 touch33;
   uniform sampler2D site57,relief57;
   uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28;
-  uniform bool entryLanes;
+  uniform bool entryLanes,border94;
   uniform vec4 profile26,campus_eye26,campus_light26;
   uniform vec3 pigment26;
   in vec2 base26,detail26;
@@ -90,6 +91,7 @@ const fragmentShader=`
   in float depthJade;
   layout(location=0) out vec4 surfaceColor;
   ${shared}
+  ${surfaceSource93}
   ${waterCuts}
   // IMG_5015, 5031, 5040. Keep the stone grain in metres on both the
   // tread and the vertical return. Suppress subpixel inclusions in the distance.
@@ -811,6 +813,7 @@ const fragmentShader=`
         opacity=max(opacity,evening*(high?.774:.811));
       }
       surfaceColor=vec4(mist28(tone36(c),depthJade),min(opacity,1.));
+      if(starry93>.5)surfaceColor.rgb=paint93(surfaceColor.rgb,p,face36,relative36,9.);
       return;
     }
     #else
@@ -848,6 +851,13 @@ const fragmentShader=`
       result*=mix(.31,1.,smoothstep(-.18,1.12,shade));
     }
     surfaceColor=vec4(result,1.);
+    if(starry93>.5){
+      // Select in original linear RGB. The lit sRGB output can look green
+      // on wet stone and blue on real leaves, especially at sunset.
+      if(border94&&era28.z>=0.&&swatch36.g>max(swatch36.r*1.075,swatch36.b*1.17))
+        surfaceColor.rgb=hedge94(surfaceColor.rgb,coord26,swatch36);
+      else surfaceColor.rgb=paint93(surfaceColor.rgb,coord26,face36,relative36,profile36.x);
+    }
     #endif
   }
 `;
@@ -1101,7 +1111,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     const detail=prime||ready||(sports&&!safe);
     const mat=new T.RawShaderMaterial({name:row[0],glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader:detail?(sports?sportShader:fragmentShader):initialShader,
       uniforms:{
-        instanced26:{value:false},shore26:{value:boundary},probeCounts28:probes,octaves56:{value:4},entryLanes,
+        instanced26:{value:false},border94:{value:false},shore26:{value:boundary},probeCounts28:probes,octaves56:{value:4},entryLanes,
         ...outdoor,site57:{value:site},relief57:{value:relief},
         campus_eye26:eye,campus_light26:light,
         profile26:{value:new T.Vector4().fromArray(row,1)},pigment26:{value:new T.Vector3().fromArray(row,5)}
@@ -1180,5 +1190,9 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
-  return {update,furnishing,primeMaps,refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:(n,variant=0)=>material(["Relief",n,0,0,variant,1,1,1]),block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
+  return {update,furnishing,primeMaps,refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:(n,variant=0,planted=false)=>{
+    const finish=material(["Relief",n,0,0,variant,1,1,1]);
+    finish.uniforms.border94.value=planted;
+    return finish;
+  },block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
 }

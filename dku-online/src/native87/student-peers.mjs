@@ -19,6 +19,7 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
   const cfg={footIK:true,lock:true};
   function update(keep,x,z,cam,dt,pixels){
     if(!s.peers?.size)return;
+    const here=s.ab?.active()?s.ab.here()?.k:null;
     const eco=s.prefs?.quality==='low'||s.prefs?.quality==='mobile';
     const clock=stride.clock,range=eco?56:104;
     if(cam)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
@@ -40,7 +41,7 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
     }
     let index=0;
     for(const r of s.peers.values()){
-      if(r.sceneId!==s.scene)continue;
+      if(r.sceneId!==s.scene||here!=null&&r.level!=null&&r.level!==here)continue;
       const k='peer-'+r.id;
       let o=people.get(k);
       const [a,b]=s.world(r.a,r.b),dist=Math.hypot(x-a,z-b);
@@ -76,7 +77,13 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
       const speed=Math.hypot(vx,vz);
       const moved=o.last?Math.hypot(a-o.lastX,b-o.lastZ):0;
       o.lastX=a;o.lastZ=b;
-      const offset=dist<.7?.88*(index%2?-1:1):0;
+      let offset=dist<.7?.88*(index%2?-1:1):0;
+      // Prevent the overlap aid shifting a remote student into a wall or through a railing.
+      if(offset&&here!=null){
+        const field=s.ab.field,p=field.sample(a,-b,r.travel[8]);
+        const q=p&&field.move(p,offset,0);
+        if(!q||q.k!==here||Math.abs(q.x-a-offset)>.01||Math.abs(q.z-p.z)>.1)offset=0;
+      }
       o.pivot.position.set(a+offset,base+r.lift,b);
       const yaw=r.yaw||0;
       o.pivot.rotation.y=o.last?o.pivot.rotation.y+wrap(yaw-o.pivot.rotation.y)*(1-Math.exp(-dt*16)):yaw;

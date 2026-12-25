@@ -1,6 +1,6 @@
 import {art} from './public-assets.mjs';
 // The optional visual layer has no portals, spawns or network state.
-export async function shoreline(T,loader,world,model,data,outdoor){
+export async function shoreline(T,loader,world,model,data,outdoor,skySource=''){
   if(!data.shore||!globalThis.DecompressionStream)return ()=>{};
   const extra=await art('pack/shore.bin');
   if(!extra.ok)throw Error('Shore layer missing');
@@ -58,7 +58,18 @@ export async function shoreline(T,loader,world,model,data,outdoor){
       fragmentShader:`varying vec3 panel33,facing33;
         uniform vec4 eye28,rim28,cap28,sun28,cloud28;
         // DKU_SHARED_GLASS
-        void main(){gl_FragColor=pavilion33(panel33,facing33);}`
+        ${skySource}
+        void main(){
+          gl_FragColor=pavilion33(panel33,facing33);
+          ${skySource?`
+            if(starry93>.5){
+              vec3 ray=reflect(normalize(panel33-cameraPosition),normalize(facing33));
+              gl_FragColor.rgb=mix(gl_FragColor.rgb,skyPaint93(ray),.11+.59*smoothstep(-.14,.24,ray.y));
+              gl_FragColor.rgb+=vec3(.31,.134,.017)*(1.-smoothstep(.6,4.7,panel33.y));
+              gl_FragColor.a=min(.92,gl_FragColor.a+.224);
+            }
+          `:''}
+        }`
     });
     if(o.name==='Spray')o.material=new T.ShaderMaterial({
       uniforms:outdoor,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,

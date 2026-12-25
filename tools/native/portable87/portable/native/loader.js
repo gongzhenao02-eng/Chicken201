@@ -14,9 +14,14 @@
       load(task.key).then(task.resolve,task.reject).finally(()=>{active--;drain()});
     }
   }
-  function part(key) {
-    if(pending.has(key))return pending.get(key).promise;
-    const record={};
+  function part(key,packed=false) {
+    const previous=pending.get(key);
+    if(previous){
+      // A content hash may also occur in another file. Never give a
+      // consumer a text fragment when it expects decompressed bytes.
+      return previous.packed===packed?previous.promise:previous.promise.then(()=>part(key,packed));
+    }
+    const record={packed};
     record.promise=new Promise((resolve,reject)=>{queue.push({key,resolve,reject})}).finally(()=>pending.delete(key));
     pending.set(key,record);
     drain();
@@ -39,6 +44,7 @@
         document.head.append(script);
       });
       if(!record.data)throw Error('Incomplete asset '+key);
+      if(record.packed)return record.data;
       const bytes=base64(record.data);
       record.data=null;
       if(key[0]!=='z')return bytes;
@@ -50,6 +56,14 @@
     const u=new URL(p instanceof Request?p.url:p,base);
     u.search='';u.hash='';
     return u;
+  }
+  // A file: worker cannot import sibling files. Read the packaged scripts
+  // through the existing queue but leave inflation and assembly to the
+  // region worker. The fallback and all other assets still use asset().
+  async function packedRegion(path){
+    const item=manifest.get(toURL(path).href);
+    if(!item||!/^pack\/iris86-\d+\.bin$/.test(path))throw Error('Missing offline region');
+    return Promise.all(item[2].map(async key=>[key[0]==='z',await part(key,true)]));
   }
   async function asset(path){
     const url=toURL(path), item=manifest.get(url.href);
@@ -77,7 +91,7 @@
       text:async()=>new TextDecoder().decode(result)
     };
   }
-  window.DKU82=Object.freeze({receive,asset});
+  window.DKU82=Object.freeze({receive,asset,packedRegion});
   window.fetch=async (input,options)=>{
     const url=toURL(input);
     if(manifest.has(url.href)){

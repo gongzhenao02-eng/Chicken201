@@ -28,7 +28,8 @@ const common=`
 varying vec2 roadUV;
 varying vec3 loopPosition;
 uniform vec4 sun28,cloud28,cap28,rim28,era28;
-uniform sampler2D relief57;
+uniform sampler2D relief57,pools93;
+uniform float starry93;
 float speck84(vec2 cell){
   vec3 q=fract(cell.xyx*vec3(.1031,.1030,.0973));
   q+=dot(q,q.yzx+33.33);
@@ -133,13 +134,17 @@ const materialField=`
   }
 `;
 const haze=`
+  if(starry93>.5){
+    vec2 shade93=texture2D(pools93,loopPosition.xz*vec2(2.5/2048.,2.5/1536.)+.5).rg;
+    gl_FragColor.rgb=gl_FragColor.rgb*vec3(.67,.78,1.08)*(1.-.48*shade93.g)+vec3(.59,.354,.11)*shade93.r;
+  }
   float dist84=length(cameraPosition-loopPosition);
   vec3 mist84=mix(vec3(.734,.813,.859),rim28.rgb,.43+.46*max(cap28.w,rim28.w));
   float veil84=.39*smoothstep(41.,286.,dist84)+.32*smoothstep(160.,633.,dist84);
   gl_FragColor.rgb=mix(gl_FragColor.rgb,mist84,clamp(veil84+cloud28.w*.59*smoothstep(14.,194.,dist84),0.,.91));
 `;
 function weatherStone(shader,air,relief){
-  for(const k of ['sun28','cloud28','cap28','rim28','era28'])shader.uniforms[k]=air[k];
+  for(const k of ['sun28','cloud28','cap28','rim28','era28','starry93','pools93'])shader.uniforms[k]=air[k];
   shader.uniforms.relief57=relief;
   shader.vertexShader='varying vec2 roadUV; varying vec3 loopPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nloopPosition=position; roadUV=uv;');
   shader.fragmentShader=common+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+materialField)

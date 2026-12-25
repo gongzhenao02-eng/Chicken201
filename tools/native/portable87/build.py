@@ -12,7 +12,7 @@ here=Path(__file__).resolve().parent
 release=here.parents[2]/'build/native/release'
 with tempfile.TemporaryDirectory(dir=release) as temp:
     root=Path(temp)
-    with zipfile.ZipFile(release/'DKU-Web-93.zip') as archive:
+    with zipfile.ZipFile(release/'DKU-Web-104.zip') as archive:
         archive.extractall(root)
     # The file adapter already compresses four-MiB slices. Keep them
     # independently decodable instead of inflating each full region twice.
@@ -33,6 +33,17 @@ with tempfile.TemporaryDirectory(dir=release) as temp:
     shutil.copytree(here/'portable',workspace/'portable')
     subprocess.run([sys.executable,here/'package_assets.py'],cwd=workspace,check=True)
     subprocess.run(['node',here/'buildtools/build.cjs'],cwd=workspace,check=True)
-    shutil.copy(root/'DKU-Resources-91.html',workspace/'portable')
-    shutil.make_archive(str(release/'DKU-V93-Portable'),'zip',root_dir=workspace/'portable')
-    print('Ready',release/'DKU-V93-Portable.zip')
+    dest = workspace / 'portable'
+    shutil.copy(root/'DKU-Resources-91.html',dest)
+    shutil.copy(root/'PLAY104.md',dest)
+    shutil.copy(here.parents[2]/'shared/gallery94/catalog.json',dest/'gallery-credits.json')
+    # Include the actual local forums as well as the campus directory.
+    for folder in ('hub', 'design', 'forum'):
+        shutil.copytree(root / folder, dest / folder)
+    shutil.copytree(root / 'assets', dest / 'assets', ignore=shutil.ignore_patterns('*.glb'))
+    for name in ('social.html social-hub.css social-hub.js social-posts.js social-live.css social-live.js '
+                 'rooms.html channels.js channels.css workspace.css ocean.css reef.css current.css tides.css sky.css '
+                 'campus-space.css campus-space.js space-directory.js space-bodies.css').split():
+        shutil.copy(root / name, dest)
+    shutil.make_archive(str(release/'DKU-V104-Portable'),'zip',root_dir=workspace/'portable')
+    print('Ready',release/'DKU-V104-Portable.zip')

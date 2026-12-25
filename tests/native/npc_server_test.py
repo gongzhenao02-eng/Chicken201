@@ -51,6 +51,14 @@ class ServerTests(unittest.TestCase):
         server.budget=self.budget
         thread=Thread(target=server.serve_forever,daemon=True)
         thread.start()
+        for enabled in [False,True]:
+            with patch.object(api,'read_key',return_value='example' if enabled else ''):
+                conn=HTTPConnection(*server.server_address,timeout=3)
+                conn.request('GET','/api/npc/status',headers={'Host':api.HOST})
+                response=conn.getresponse()
+                self.assertEqual(response.status,200)
+                self.assertEqual(json.loads(response.read()),{'enabled':enabled})
+                conn.close()
         def send(**override):
             conn=HTTPConnection(*server.server_address,timeout=3)
             try:

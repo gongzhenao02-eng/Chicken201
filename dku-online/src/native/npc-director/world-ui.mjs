@@ -3,18 +3,25 @@ import {speakLine,stopSpeech} from './src/speech.mjs';
 import {ask,characterContext,preference} from './src/chat.mjs';
 import {routineAt} from './src/routines.mjs';
 
-export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mark,title,toast,voice}) {
+export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mark,title,toast,voice,findGuide,canGuide=()=>true}) {
  const text=(en,zh)=>language()==='zh'?zh:en;
- let epoch=0,options=[],pending=null,turns=[],chatting=false;
- const setting='dku.npc.offline';
- let online=true;
- try{if(typeof window!=='undefined')online=window.localStorage.getItem(setting)!=='yes';}catch{}
+ let epoch=0,options=[],pending=null,turns=[],chatting=false,returning=false;
  function cancel(){pending?.abort();pending=null;}
  function quiet(){epoch++;voice(false);stopSpeech();}
  function isOpen(){return Boolean(director.active());}
  function close(){
   const had=isOpen();cancel();turns=[];chatting=false;quiet();director.close();options=[];hud.hidden=true;hud.replaceChildren();
   if(had)resume();
+ }
+ function multiple(){
+  const t=director.topics();return t.branches.length+t.simple.length>1;
+ }
+ function previous(){
+  if(!director.current())return;
+  quiet();
+  if(director.canBack())director.previous();
+  else if(multiple())director.resetDialogue();
+  render(true);
  }
  function render(focusChoice=false){
   cancel();
@@ -26,8 +33,8 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
   const name=document.createElement('strong');name.textContent=npcWords(n.name,lang);
   const reply=document.createElement('p');reply.setAttribute('aria-live','polite');
   reply.textContent=node?npcWords(node.say,lang):text('What would you like to ask?','想问点什么？');
-  const profile=n.profile??{},memory=director.memory(row);
-  if(node?.id==='hello')reply.textContent=npcWords(memory.visits?profile.returning:profile.greeting,lang)||reply.textContent;
+  const profile=n.profile??{};
+  if(node?.id==='hello')reply.textContent=npcWords(returning?profile.returning:profile.greeting,lang)||reply.textContent;
   captions.append(name,reply);
   const choices=document.createElement('div');choices.className='npc-talk-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label',text('Replies','回复选项'));
   const button=(target,label,fn,kind='')=>{
@@ -46,7 +53,10 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    for(const [i,ch] of (node.choices??[]).entries())option(npcWords(ch.label,lang),()=>{
     quiet();if(director.choose(i))render(true);else close();
    });
-   if(!node.choices?.length)option(text('Continue','继续'),close);
+   if(!node.choices?.length){
+    if(director.canBack()||multiple())option(text('Ask another question','继续提问'),previous);
+    else option(text('Finish','结束对话'),close);
+   }
   }else{
    const {branches,simple}=director.topics();
    for(const c of branches)option(npcWords(c.title,lang),()=>update(()=>director.selectTopic(c.id)));
@@ -60,6 +70,8 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    if(!ok)toast(text('No matching voice installed on this device.','当前设备未安装对应语言的语音。'));
   });
   if(!chatting&&node?.gesture==='guide')button(tools,text('Mark on map','在地图上标记'),()=>{close();mark(n.place);});
+  if(!chatting&&node&&node.choices?.length&&(director.canBack()||multiple()))
+   button(tools,director.canBack()?text('Previous reply','返回上句'):text('All topics','所有话题'),previous);
   button(tools,chatting?text('Back to choices','返回选项'):text('Chat','自由聊天'),()=>{
    quiet();chatting=!chatting;director.chatGesture(chatting?'listen':null);render(true);
   },'npc-chat-switch');
@@ -80,17 +92,31 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    const send=document.createElement('button');send.type='submit';send.textContent=text('Send','发送');
    const mode=document.createElement('button');mode.type='button';mode.className='npc-mode';
    const status=document.createElement('small');status.setAttribute('role','status');
-   const available=()=>online&&profile.ai!==false;
+   // Only the opt-in local Python service implements this endpoint. The
+   // offline bundle, static host and Spring edition never probe a provider.
+   let supported=false;
+   const available=()=>supported&&director.chatOnline();
    const local=text('Offline','离线');
    function describe(){
-    mode.textContent=available()?text('DeepSeek on','DeepSeek 已开启'):local;
-    mode.setAttribute('aria-pressed',String(available()));mode.disabled=profile.ai===false;
-    status.textContent=available()?text('Sends your question, recent chat and character context to DeepSeek.','问题、最近的对话与角色背景将发送至 DeepSeek。'):text('Replies stay on this device.','仅在本机回答。');
+    mode.textContent=available()?text('DeepSeek on','DeepSeek 已开启'):supported?text('Enable DeepSeek','开启 DeepSeek'):local;
+    mode.setAttribute('aria-pressed',String(available()));mode.disabled=!supported;
+    status.textContent=available()?text('Sends your question, recent online chat, character context and preferences to DeepSeek.','将问题、最近的在线对话、角色背景和学习偏好发送至 DeepSeek。'):text('Replies stay on this device.','仅在本机回答。');
    }
    describe();
+   if(profile.ai!==false&&globalThis.location?.origin==='http://127.0.0.1:8092'){
+    fetch('/api/npc/status',{cache:'no-store',credentials:'omit',redirect:'error'})
+      .then(r=>r.ok?r.json():null).then(config=>{
+       if(config?.enabled!==true||!chatting||director.active()!==row||!mode.isConnected)return;
+       supported=true;
+       if(!pending&&!turns.length)describe();
+       else{mode.disabled=false;mode.textContent=available()?text('DeepSeek on','DeepSeek 已开启'):text('Enable DeepSeek','开启 DeepSeek');}
+      }).catch(()=>{});
+   }
    mode.onclick=()=>{
-    cancel();input.disabled=send.disabled=false;turns=[];online=!online;
-    try{localStorage.setItem(setting,online?'no':'yes');}catch{}
+    if(!supported)return;
+    cancel();quiet();input.disabled=send.disabled=false;turns=[];
+    director.setChatOnline(!available());
+    prompt.textContent='';reply.textContent=text('What would you like to ask?','想问点什么？');
     describe();input.focus();
    };
    form.append(input,send);
@@ -98,6 +124,7 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    captions.insertBefore(form,tools);captions.insertBefore(footer,tools);
    form.onsubmit=async event=>{
     event.preventDefault();
+    if(!chatting||director.active()!==row)return;
     const question=input.value.trim();
     if(!question||pending)return;
     if(/sk-[a-zA-Z0-9_-]{16,}/.test(question)){
@@ -117,7 +144,7 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
     director.chatGesture(/where|direction|怎么走|在哪/i.test(question)?'guide':/remember|记得/i.test(question)?'reminder':'info');
     turns=[...turns.slice(-1),{question,...result}];
     reply.textContent=result.answer;reply.scrollTop=0;
-    status.textContent=result.source==='DeepSeek'?text('DeepSeek · AI reply','DeepSeek · AI 回复'):text('Local reply · no API needed','本地回复 · 无需 API');
+    status.textContent=result.source==='DeepSeek'?text('DeepSeek · AI reply','DeepSeek · AI 回复'):available()?text('Online service unavailable · local reply','在线服务暂不可用 · 本地回复'):text('Local reply · no API needed','本地回复 · 无需 API');
     input.disabled=send.disabled=false;input.value='';input.focus({preventScroll:true});
    };
   }
@@ -127,6 +154,7 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
  }
  function open(id){
   if(!director.open(id))return false;
+  cancel();turns=[];chatting=false;returning=Boolean(director.memory(director.active()).visits);
   quiet();begin();
   const {branches,simple}=director.topics();
   if(branches.length===1&&!simple.length)director.selectTopic(branches[0].id);
@@ -136,7 +164,10 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
  function key(e){
   if(!isOpen()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return false;
   if(e.code==='Escape'){if(!e.repeat)close();return true;}
+  if(chatting&&e.target?.tagName==='INPUT')return false;
+  if(e.repeat&&(e.code==='Enter'||e.code==='Space'))return true;
   if(chatting)return false;
+  if(e.code==='Backspace'){if(!e.repeat)previous();return true;}
   const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);
   if(n){if(!e.repeat)options[Number(n[1])-1]?.click();return true;}
   if(['ArrowUp','ArrowDown'].includes(e.code)&&options.length){
@@ -156,7 +187,13 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
   const template=el('select');template.id='director-building';
   const pl=el('label',text('Daily schedule','每日行程'));pl.htmlFor=template.id;
   const current=el('small'),list=el('ol'),clock=el('div');clock.className='director-time';
-  board.append(pl,template,current,list,clock);
+  const route=el('button');route.type='button';route.setAttribute('data-guide-route','');
+  const routeHint=el('small',text('This route uses the current location. The guide may continue walking.','路线按当前地点规划，向导可能继续移动。'));
+  route.onclick=()=>{
+   const row=director.get(template.value);
+   if(row&&canGuide())findGuide?.(row);
+  };
+  board.append(pl,template,current,route,routeHint,list,clock);
   const sceneName=scene=>{
    if(scene==='campus')return text('Outdoors','室外');
    const place=director.scenePlace(scene);
@@ -164,7 +201,10 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
   };
   const draw=()=>{
    const r=director.get(template.value);list.replaceChildren();current.textContent='';
+   route.hidden=routeHint.hidden=!r||!findGuide||!canGuide();
    if(!r)return;
+   route.textContent=r.scene==='campus'?text('Walk to current position','步行至当前位置'):text('Walk to building entrance','步行至所在楼的入口');
+   route.setAttribute('data-guide-route',r.n.id);
    const schedule=r.n.profile?.schedule??[];
    const {now}=routineAt(r.n,director.clock());
    const [x,y]=director.coordinate(r.frame.position,r.scene);
@@ -194,7 +234,7 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
   clock.append(time,wait);
   board.append(el('small',text('Times are departures. Close this menu to resume walking.','以上为出发时间。关闭菜单后继续行走。')));
   const point=director.playerPoint();
-  if(point.scene!=='academic-building'){
+  if(director.supportsScene(point.scene)){
    const marker=el('details');marker.append(el('summary',text('Use my position as a destination','把当前位置用作目的地')),el('code',JSON.stringify(point)));
    board.append(marker);
   }

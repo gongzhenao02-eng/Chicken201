@@ -151,6 +151,7 @@ func aerial():
     go(index)
 
 func next_light():
+    if g.world.has_method("set_starry"):g.world.set_starry(false)
     light=(light+1)%LIGHTS.size()
     layout()
     update_view(0.)

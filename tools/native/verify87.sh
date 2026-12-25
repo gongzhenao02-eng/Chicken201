@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 if [[ "${1:-}" != --built ]]; then
-  python3 tools/native/build.py --v93
+  python3 tools/native/build.py --v104
 fi
 python3 tools/native/regions86.py verify
 python3 -B tests/native/v87/resource_catalog88.py
@@ -12,7 +12,8 @@ for check in integration76 ab-tour save characters npc-director npc-life passage
   node "tests/native/$check.mjs"
 done
 node tests/doors/probes.mjs
-for check in budget86 resolution program86 ab-appearance approaches ib-pools waterways verifyregions stream88 walls86 walk89 proof84; do
+node tests/doors/entrances103.mjs
+for check in budget86 resolution program86 ab-appearance approaches ib-pools waterways verifyregions stream88 stream93 starry93 gallery94 platform94 story101 residences101 profile94 npc94 regions94 walls86 walk89 proof84; do
   node "tests/native/v87/$check.mjs"
 done
 python3 - <<'PY'

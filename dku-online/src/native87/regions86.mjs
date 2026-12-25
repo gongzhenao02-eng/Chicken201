@@ -5,57 +5,95 @@ import * as T from 'three';
 import {decodeRegion88} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 
+// The portable packer embeds the self-contained worker module here.
+const bundledRegionCodec=null;
 const pause=ms=>new Promise(done=>setTimeout(done,ms));
 function distance(g,x,z){
   const [l,b,r,t]=g.bounds;
   return Math.max(0,l-x,x-r)**2+Math.max(0,b-z,z-t)**2;
 }
+// A broad page bounds several disjoint buildings. Rank spawn and route
+// candidates by their placed geometry. Keep the original page rectangle for
+// the 90 m safety test: hints are never authority for visibility.
+function nearest(p,x,z){
+  let best=Infinity;
+  for(const e of p.records){
+    if(!e.bounds)return distance(p,x,z);
+    best=Math.min(best,distance(e,x,z));
+  }
+  return best;
+}
+async function timedRead(file,read){
+  let timer;
+  try{
+    return await Promise.race([read(),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('Region read timed out '+file)),45000);
+    })]);
+  }finally{clearTimeout(timer);}
+}
 function decoder(){
-  let worker=null,sequence=0;
+  let worker=null,sequence=0,localURL=null;
   const pending=new Map();
+  function revoke(){
+    if(localURL){URL.revokeObjectURL(localURL);localURL=null;}
+  }
   function stop(){
+    revoke();
     worker?.terminate();worker=null;
     for(const job of pending.values()){
       clearTimeout(job.timer);job.reject(Error('Region worker stopped'));
     }
     pending.clear();
   }
-  if(typeof Worker==='function'&&globalThis.location?.protocol!=='file:'){
+  if(typeof Worker==='function'&&(bundledRegionCodec||globalThis.location?.protocol!=='file:')){
     try{
-      worker=new Worker(new URL('./region-codec88.mjs',import.meta.url),{type:'module',name:'Campus regions'});
+      if(bundledRegionCodec)localURL=URL.createObjectURL(new Blob([bundledRegionCodec],{type:'text/javascript'}));
+      worker=new Worker(localURL||new URL('./region-codec88.mjs',import.meta.url),{type:localURL?'classic':'module',name:'Campus regions'});
       worker.onerror=event=>{event.preventDefault();stop();};
       worker.onmessageerror=stop;
-      worker.onmessage=({data:{id,result,error}})=>{
+      worker.onmessage=({data:{id,result,error,times}})=>{
+        revoke();
         const job=pending.get(id);
         if(!job)return;
         clearTimeout(job.timer);pending.delete(id);
-        if(error)job.reject(Error(error));else job.resolve(result);
+        if(error)job.reject(Error(error));
+        else{Object.assign(job.times,times);job.resolve(result);}
       };
     }catch{stop();}
   }
   async function get(c,runs=[]){
-    const response=await art('pack/'+c.file);
-    if(!response.ok)throw Error(c.file+' unavailable');
-    const wire=await response.arrayBuffer();
-    // Local file adapters already decompress their own independent pieces.
-    // Retain the original in-thread compactRelief pass if workers are blocked.
-    if(!worker)return decodeRegion88(wire,c,[]);
+    const path='pack/'+c.file,times=c.times,start=performance.now();
+    times.attempts++;
+    const wire=await timedRead(c.file,async()=>{
+      if(bundledRegionCodec&&globalThis.DKU82?.packedRegion&&!c.encoding)
+        return globalThis.DKU82.packedRegion(path);
+      const response=await art(path);
+      if(!response.ok)throw Error(c.file+' unavailable');
+      return response.arrayBuffer();
+    });
+    times.readMs+=performance.now()-start;
+    times.inputBytes=Array.isArray(wire)?wire.reduce((n,[,part])=>n+part.length,0):wire.byteLength;
+    times.worker=!!worker;
+    if(!worker)return decodeRegion88(wire,c,runs,times,true);
     const {file,bytes,encoding,wireBytes,sha256}=c;
     return new Promise((resolve,reject)=>{
       const id=++sequence;
-      pending.set(id,{resolve,reject,timer:setTimeout(stop,30000)});
-      try{worker.postMessage({id,wire,meta:{file,bytes,encoding,wireBytes,sha256},runs},[wire]);}
+      pending.set(id,{resolve,reject,times,timer:setTimeout(stop,30000)});
+      try{worker.postMessage({id,wire,meta:{file,bytes,encoding,wireBytes,sha256},runs},Array.isArray(wire)?[]:[wire]);}
       catch{stop();}
     });
   }
   return {get,stop};
 }
 export async function campusLibrary(data,point){
-  const file=await art('pack/iris86.json');
-  if(!file.ok)throw Error('Missing region index');
-  const m=await file.json(),source=data.assets['iris.bin'];
+  const m=await timedRead('iris86.json',async()=>{
+    const file=await art('pack/iris86.json');
+    if(!file.ok)throw Error('Missing region index');
+    return file.json();
+  }),source=data.assets['iris.bin'];
   if(m.version!==1||m.sha256!==source.sha256||m.length!==source.bytes)throw Error('Campus regions do not match this version');
-  const pages=m.chunks.map((chunk,id)=>({...chunk,id,records:[],state:0,urgent:false}));
+  const pages=m.chunks.map((chunk,id)=>({...chunk,id,records:[],state:0,urgent:false,onscreen:false,
+    times:{attempts:0,readMs:0,publishMs:0,slices:0}}));
   const decode=decoder();
   let shared;
   try{({buffer:shared}=await decode.get(pages[0]));}
@@ -65,15 +103,16 @@ export async function campusLibrary(data,point){
     decode.stop();
     ({buffer:shared}=await decode.get(pages[0]));
   }
-  try{return await assemble(m,pages,point,shared,decode);}
+  pages[0].state=2;
+  try{return await assemble(m,pages,point,shared,decode,data.iris?.campus);}
   catch(error){decode.stop();throw error;}
 }
-async function assemble(m,pages,point,shared,decode){
+async function assemble(m,pages,point,shared,decode,places){
   const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(shared,20,m.header-28)));
   if(doc.nodes.length!==m.nodes.length||doc.bufferViews.length!==m.slots.length)throw Error('Mismatch in campus node table');
   const children=[];
-  function attach(entry,bytes){
-    const {geometry:g,primitive:p,page}=entry;
+  function attach(entry,bytes,g=entry.geometry){
+    const {primitive:p,page}=entry;
     function bind(key,arrayType,size,norm=false){
       const a=doc.accessors[key],id=a.bufferView,v=doc.bufferViews[id],slot=m.slots[id];
       if(slot[0]!==0&&slot[0]!==page.id||v.byteLength!==a.count*size*arrayType.BYTES_PER_ELEMENT)
@@ -103,6 +142,7 @@ async function assemble(m,pages,point,shared,decode){
     }else g.setIndex(indices);
     g.userData.waiting86=0;
   }
+  const transform=new T.Matrix4(),scale=new T.Vector3(),placed=new T.Box3();
   for(const [i,node] of doc.nodes.entries()){
     const page=pages[m.nodes[i]],g=new T.BufferGeometry(),p=doc.meshes[node.mesh].primitives[0];
     const a=doc.accessors[p.attributes.POSITION];
@@ -110,7 +150,16 @@ async function assemble(m,pages,point,shared,decode){
     const entry={geometry:g,name:node.name,page,primitive:p};
     children.push(entry);
     if(page.id===0)attach(entry,shared);
-    else{g.userData.waiting86=page.id;page.records.push(entry);}
+    else{
+      g.userData.waiting86=page.id;page.records.push(entry);
+      const site=places?.[node.name]?.[0];
+      if(site){
+        const [u,h,v,k,yaw]=site;
+        transform.makeRotationY(yaw).scale(scale.setScalar(k)).setPosition(u,h,v);
+        placed.copy(g.boundingBox).applyMatrix4(transform).expandByScalar(2);
+        entry.bounds=[placed.min.x,placed.min.z,placed.max.x,placed.max.z];
+      }
+    }
   }
   const zones=pages.slice(1);
   let [x,z]=point,remaining=zones.length,workers=0,disposed=false,background=false,error=null;
@@ -119,19 +168,45 @@ async function assemble(m,pages,point,shared,decode){
   // Two concurrent responses at most. Explicit travel can jump the queue,
   // even while offline staging is working through distant map regions.
   const width=navigator.connection?.saveData?1:2;
-  let priming=false;
+  let priming=false,stagedBytes=0,peakStagedBytes=0,blockedAt=0,blockedMs=0;
+  let wakeBind;
+  const bound=new Promise(resolve=>{wakeBind=resolve;});
+  let tick=0,heading=0,routeStart=null,routeEnd=null,routePath=null,routeCursor=-1;
+  let backgroundTimer=0;
+  const cold=[0];
+  const stamp=()=>performance.now();
+  function hold(p,idle){
+    return new Promise(done=>{
+      let handle,timer;
+      const resume=()=>{
+        clearTimeout(timer);
+        if(idle)globalThis.cancelIdleCallback?.(handle);
+        else globalThis.cancelAnimationFrame?.(handle);
+        p.resume=null;done();
+      };
+      p.resume=resume;
+      if(idle)handle=requestIdleCallback(resume,{timeout:60});
+      else if(globalThis.requestAnimationFrame&&!globalThis.document?.hidden){
+        handle=requestAnimationFrame(resume);
+        timer=setTimeout(resume,55);
+      }else timer=setTimeout(resume,0);
+    });
+  }
+  const earlyIndices=new Map(),earlyBounds=[];
   async function work(p){
     p.state=1;workers++;
+    p.times.queueMs=p.queued===undefined?0:stamp()-p.queued;
     try{
       // Prepare only page-local index candidates. The basketball fences
       // have a separate filter and shared data cannot be transferred away.
       const runs=[];
-      if(cut||priming)for(let i=0;i<p.records.length;i++){
+      for(let i=0;i<p.records.length;i++){
         const e=p.records[i],a=doc.accessors[e.primitive.indices],slot=m.slots[a.bufferView];
         if(slot[0]===p.id&&a.count>=6&&(!batches||batches[e.name].material.name==='Relief')&&
            e.name!=='fw44Sport'&&e.name!=='farfw44Sport'){
           const pos=doc.accessors[e.primitive.attributes.POSITION],v=m.slots[pos.bufferView];
-          const warm=v[0]===p.id&&(e.geometry.boundingSphere?.radius??Infinity)>6;
+          const {boundingSphere:s,boundingBox:b}=e.geometry;
+          const warm=v[0]===p.id&&(s?s.radius>6:b.min.distanceToSquared(b.max)>12**2);
           runs.push([i,slot[1],a.count,warm?v[1]:-1,pos.count*3]);
         }
       }
@@ -141,32 +216,69 @@ async function assemble(m,pages,point,shared,decode){
         if(disposed)return;
         decoded=await decode.get(p,runs);
       }
-      // Leave background decompression and index compaction away from
-      // pointer events. Never delay work that is needed by this camera.
-      if(background&&!p.urgent&&!p.onscreen&&globalThis.requestIdleCallback)
-        await new Promise(done=>requestIdleCallback(done,{timeout:60}));
       if(disposed)return;
-      // Early pages can finish while materials are still being assembled.
-      // Defer publishing these attributes until bind has all final batches.
-      if(priming&&!cut)p.staged=decoded;
-      else publish(p,decoded);
-    }catch(e){error=p.error=e;p.state=3;resolve(false);}
-    finally{
-      if(background&&!p.urgent&&!p.onscreen&&!disposed)await pause(20);
-      workers--;pump();
+      // A decoded page retains its slot until commit. Thus at most two
+      // decoded pages can be staged, even while bind() waits for shaders.
+      let size=decoded.buffer.byteLength;
+      for(const [,ix,boxes] of decoded.indices)size+=(ix?.byteLength||0)+(boxes?.byteLength||0);
+      stagedBytes+=size;peakStagedBytes=Math.max(peakStagedBytes,stagedBytes);
+      try{
+        if(priming&&!cut)await bound;
+        if(!disposed&&background&&!p.urgent&&!p.onscreen&&globalThis.requestIdleCallback)
+          await hold(p,true);
+        if(!disposed)await publish(p,decoded);
+      }finally{stagedBytes-=size;}
+    }catch(e){
+      if(!disposed){
+        error=p.error=Error(p.file+': '+(e.message||e.name||String(e)),{cause:e});
+        p.state=3;resolve(false);
+      }
+    }finally{
+      workers--;
+      // Throttle discretionary transfers without holding a critical slot.
+      if(background&&remaining&&!p.urgent&&!p.onscreen&&!disposed&&!backgroundTimer)
+        backgroundTimer=setTimeout(()=>{backgroundTimer=0;pump();},20);
+      pump();
     }
   }
-  function publish(p,decoded){
-    for(const entry of p.records)attach(entry,decoded.buffer);
-    if(cut){
-      const reduced=new Map();
-      for(const [i,ix] of decoded.indices)reduced.set(p.records[i].geometry,ix);
-      cut(p.records.map(e=>batches[e.name]),reduced);
-      for(const [i,ix,bounds] of decoded.indices){
-        const g=p.records[i].geometry;
-        if(bounds&&(!ix||g.index.array===ix))g.userData.clipBounds88=bounds;
+  async function publish(p,decoded){
+    const ready=[],candidates=new Map();
+    for(const item of decoded.indices)candidates.set(item[0],item);
+    let i=0,deadline=stamp()+(p.urgent||p.onscreen?1.6:1);
+    while(i<p.records.length){
+      const start=stamp();
+      const slice=[],reduced=cut?new Map():earlyIndices;
+      do{
+        const entry=p.records[i],row=candidates.get(i++);
+        // Prepare pending attributes on a detached geometry. Even an
+        // exception or disposal between slices cannot expose half a page.
+        const g=new T.BufferGeometry(),target=entry.geometry;
+        g.groups=target.groups;g.drawRange=target.drawRange;
+        attach(entry,decoded.buffer,g);
+        if(row)reduced.set(cut?g:target,row[1]);
+        if(cut)slice.push({geometry:g,material:batches[entry.name].material});
+        ready.push({target,g,row});
+      }while(i<p.records.length&&slice.length<16&&stamp()<deadline);
+      if(cut)cut(slice,reduced);
+      p.times.slices++;
+      p.times.publishMs+=stamp()-start;
+      if(i<p.records.length&&stamp()>=deadline){
+        await hold(p,false);
+        if(disposed)return;
+        deadline=stamp()+(p.urgent||p.onscreen?1.6:1);
       }
     }
+    const commit=stamp();
+    for(const {target,g,row} of ready){
+      target.attributes=g.attributes;target.setIndex(g.index);
+      if(row?.[2]){
+        const [,ix,boxes]=row;
+        if(!cut)earlyBounds.push([target,ix,boxes]);
+        else if(!ix||g.index.array===ix)target.userData.clipBounds88=boxes;
+      }
+      target.userData.waiting86=0;
+    }
+    p.times.publishMs+=stamp()-commit;
     // The visibility cache may reuse the previous instance list while
     // the camera is stationary. Restore just the suppressed active meshes.
     if(p.hidden){
@@ -174,7 +286,7 @@ async function assemble(m,pages,point,shared,decode){
       p.hidden.clear();
     }
     p.state=2;remaining--;
-    if(!remaining){decode.stop();resolve(true);}
+    if(!remaining){decode.stop();clearTimeout(backgroundTimer);resolve(true);}
   }
   function pump(){
     if(disposed)return;
@@ -182,7 +294,9 @@ async function assemble(m,pages,point,shared,decode){
       let best=null,value=Infinity;
       for(const p of zones){
         if(p.state||(!p.urgent&&!p.onscreen&&!background))continue;
-        const score=distance(p,x,z)-(p.onscreen?2e8:p.urgent?1e8:0);
+        if(!p.onscreen&&!p.urgent&&backgroundTimer)continue;
+        const score=(p.onscreen||p.urgent?nearest(p,x,z):p.hint??distance(p,x,z))
+          +p.bytes/8192-(p.onscreen?2e8:p.urgent?1e8:0);
         if(score<value){value=score;best=p;}
       }
       // Reserve the second slot for a turn or a map jump instead of
@@ -212,51 +326,105 @@ async function assemble(m,pages,point,shared,decode){
         const depth=5.35-(dx*sin+dz*cos)*ca-(h+c.y*k-1)*sa;
         if(depth< -radius||depth>210+radius)continue;
         if(Math.abs(dx*cos-dz*sin)>tan*(depth+radius)+radius)continue;
-        p.onscreen=true;
+        p.onscreen=true;p.queued??=stamp();
         break;
       }
     }
     pump();
   }
-  function nearby(u,v,radius=125){
-    x=u;z=v;requireFull=true;
-    for(const p of zones)p.onscreen=false;
-    for(const p of zones)if(p.state===0)p.urgent=distance(p,x,z)<=radius**2;
+  // Angle and route hints affect the idle slot only. Re-evaluate on a
+  // quick turn without doing a full placement walk on every frame.
+  function predict(yaw,speed){
+    if(!Number.isFinite(yaw)||width===1)return;
+    const now=stamp(),elapsed=now-tick,turn=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading));
+    if(tick&&elapsed<130&&Math.abs(turn)<.18)return;
+    const angle=yaw+(tick?Math.max(-.8,Math.min(.8,turn*180/Math.max(elapsed,32))):0);
+    heading=yaw;tick=now;
+    const lead=52+Math.min(58,Math.abs(speed||0)*4);
+    const u=x-Math.sin(angle)*lead,v=z-Math.cos(angle)*lead;
+    for(const p of zones){
+      if(p.state)continue;
+      let hint=Math.min(nearest(p,x,z)+1600,nearest(p,u,v));
+      if(routeStart)hint=Math.min(hint,nearest(p,...routeStart)+400,nearest(p,...routeEnd)+4200);
+      p.hint=hint;
+    }
+  }
+  function route(points,cursor,world){
+    if(!remaining||disposed||width===1||points===routePath&&cursor===routeCursor)return;
+    routePath=points;routeCursor=cursor;tick=0;
+    const last=points?.length-1;
+    if(!(last>=0)){routeStart=routeEnd=null;return;}
+    const at=i=>world(points[i][0],points[i][1],'campus');
+    routeStart=at(Math.min(last,Math.max(0,cursor+3)));
+    routeEnd=at(last);
+  }
+  function nearby(u,v,radius=32){
+    x=u;z=v;requireFull=true;tick=0;routePath=routeStart=routeEnd=null;
+    for(const p of zones){
+      p.onscreen=false;
+      p.hint=undefined;
+      p.urgent=p.state<2&&nearest(p,x,z)<=radius**2;
+      if(p.urgent){p.queued??=stamp();p.resume?.();}
+    }
     pump();
   }
   // Start with common objects and a small guaranteed area around the saved
   // player position. The actual frustum promotes any additional visible zone.
-  const nearbyFirst=zones.filter(p=>distance(p,x,z)<125**2);
-  for(let i=0;i<nearbyFirst.length;i+=width){
-    await Promise.all(nearbyFirst.slice(i,i+width).map(work));
-    if(error)throw error;
+  const nearbyFirst=zones.filter(p=>nearest(p,x,z)<32**2)
+    .sort((a,b)=>nearest(a,x,z)-nearest(b,x,z)||a.bytes-b.bytes);
+  for(const p of nearbyFirst){cold.push(p.id);p.queued=stamp();}
+  let next=0;
+  async function fill(){
+    // A small adjacent page can finish much earlier than its neighbour.
+    // Keep both slots occupied without waiting at a per-pair barrier.
+    while(!error&&next<nearbyFirst.length)await work(nearbyFirst[next++]);
   }
+  await Promise.all(Array.from({length:width},fill));
+  if(error)throw error;
+  if(!remaining){decode.stop();resolve(true);}
   const stream={
-    complete,
+    complete,earlyIndices,
     bind(groups,compact){
       batches=groups;cut=compact;priming=false;
       for(const p of zones)for(const entry of p.records){
         const mesh=batches[entry.name];
         if(!mesh||mesh.instanceMatrix.count!==1)throw Error('Region layout changed '+entry.name);
       }
-      for(const p of zones)if(p.staged){
-        publish(p,p.staged);p.staged=null;
+      // A non-Relief material may have rejected its worker candidate.
+      // Cache clipping bounds only for the actual final index ordering.
+      for(const [g,ix,bounds] of earlyBounds){
+        if(!ix||g.index.array===ix)g.userData.clipBounds88=bounds;
       }
+      earlyBounds.length=0;earlyIndices.clear();
+      wakeBind();
     },
-    nearby,prime,
-    visible(active,eye,walking=false){
-      if(!remaining||disposed)return true;
+    nearby,prime,route,
+    diagnostics(){
+      return {remaining,workers,width,background,disposed,stagedBytes,peakStagedBytes,
+        blockedMs:blockedMs+(blockedAt?stamp()-blockedAt:0),cold:cold.slice(),
+        pages:pages.map(p=>({id:p.id,file:p.file,state:p.state,bytes:p.bytes,
+          error:p.error?.message,urgent:p.urgent,onscreen:p.onscreen,...p.times}))};
+    },
+    visible(active,eye,walking=false,yaw,speed=0){
+      if(!remaining||disposed){
+        if(blockedAt){blockedMs+=stamp()-blockedAt;blockedAt=0;}
+        return true;
+      }
       x=eye.x;z=eye.z;
       // Promote only this camera's requests. Old turns must not keep
       // priority over an explicit jump or the current near field.
-      for(const p of zones)p.onscreen=false;
+      predict(yaw,speed);
+      for(const p of zones){p.onscreen=false;p.urgent=false;}
       let ready=true,waiting=false;
       for(let i=0;i<active.length;i++){
         const o=active[i],id=o.geometry.userData.waiting86;
         if(!id)continue;
         const p=pages[id];
         if(p.error)throw p.error;
-        waiting=p.onscreen=true;
+        if(!p.onscreen){
+          waiting=p.onscreen=true;p.queued??=stamp();
+          p.resume?.();
+        }
         // Gate spawn, jumps and near geometry exactly as before. If only
         // distant props are missing, continue drawing the resident campus.
         // The normal visibility pass restores each batch next frame.
@@ -266,11 +434,28 @@ async function assemble(m,pages,point,shared,decode){
         else ready=false;
       }
       if(waiting)pump();
-      if(ready)requireFull=false;
+      if(ready){
+        requireFull=false;
+        if(blockedAt){blockedMs+=stamp()-blockedAt;blockedAt=0;}
+      }else if(!blockedAt)blockedAt=stamp();
       return ready;
     },
-    start(){if(!background){background=true;pump();}return complete;},
-    dispose(){disposed=true;decode.stop();resolve(false);}
+    start(){
+      if(!background&&!disposed){
+        background=true;
+        // Headless consumers can request the full scene without materials.
+        if(priming&&!cut){priming=false;wakeBind();}
+        for(const p of zones)if(!p.state)p.queued??=stamp();
+        pump();
+      }
+      return complete;
+    },
+    dispose(){
+      disposed=true;decode.stop();wakeBind();clearTimeout(backgroundTimer);
+      for(const p of zones){p.resume?.();p.hidden?.clear();}
+      earlyBounds.length=0;earlyIndices.clear();
+      resolve(false);
+    }
   };
   return {children,stream};
 }

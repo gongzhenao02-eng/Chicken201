@@ -12,6 +12,7 @@ class Batch:
     var written:Array=[]
     var count:int=0
     var submitted:int=0
+    var changes94:=0
     func _init(instance:MultiMeshInstance3D):
         node=instance
         mm=instance.multimesh
@@ -24,6 +25,7 @@ class Batch:
         if written[count]!=at:
             written[count]=at
             mm.set_instance_transform(count,at)
+            changes94+=1
         count+=1
 
     # Setup and this method are the only writers of the visibility count.
@@ -105,6 +107,8 @@ const FAUNA={"butterfly":1.,"bird":2.,"duck":3.}
 var mark=[]
 var phase=0.0
 var season=""
+var star_canopy:=false
+var fireflies:Batch
 const WIDTHS={"posters":1.05,"vending":.67,"parcel":1.32,"rack":1.18,"bicycle":.8,"bicycleOchre":.8,"pennant":1.64,"lantern":.55,"shelf":1.58,"planter":.53}
 var tints={"neutral":"ffffff","mist":"ddeefa","gold":"ffd29b","night":"8096d0","noon":"fffaed"}
 
@@ -158,6 +162,14 @@ func init(data,finishes):
         mat.shader=dye.shader
         mat.set_shader_parameter("species",FAUNA[key])
         pets[key]=mat
+    var aquatic=dye.duplicate()
+    aquatic.set_shader_parameter("petal94",true)
+    # Mixed shoreline meshes contain painted leaves, planter rims,
+    # retaining walls and posts. Do not assign the wind/cutout shader.
+    var borders94=RegEx.create_from_string("^(?:far)?(?:planter|fw.*(?:Fluted|Bed|Hedge|Shrub|Plant|Sedge|Wells|Border|Bush|Reeds|Meadow|BrookRow|BrookTips|Garden|Grass|81107))")
+    var borderPlants94=dye.duplicate()
+    borderPlants94.set_shader_parameter("borderPlants94",true)
+    pets["borderPlants94"]=borderPlants94
     var finishes36={}
     for key:String in prototypes:
         var mesh: ArrayMesh=prototypes[key]
@@ -168,17 +180,28 @@ func init(data,finishes):
                 family=int(key.right(1))+1
                 break
         var foliage=family>0 or stem.begins_with("bed") or stem.begins_with("v38") or stem.begins_with("v40") or stem.begins_with("v41") or stem in ["grass","rushes","shoreIris"]
+        var mixed94=borders94.search(key)!=null
         var lit=key.ends_with("lantern") or key=="cord"
         mesh.surface_set_material(0,pets.get(key,trees41[family] if foliage else (lights if lit or key=="teaHall" else dye)))
-        if key.begins_with("fw67GuardAtrium"):
+        if stem.begins_with("waterRose") or stem in ["petals","ginkgo"]:
+            pets[key]=aquatic
+            mesh.surface_set_material(0,aquatic)
+        elif key.begins_with("fw67GuardAtrium"):
             var pane=ShaderMaterial.new()
             pane.shader=preload("res://atrium78.gdshader")
             pane.set_shader_parameter("is_community",key=="fw67GuardAtriumCenter")
             mesh.surface_set_material(0,pane)
         elif data.relief36.has(key):
             var slot=int(data.relief36[key])
-            if not finishes36.has(slot):finishes36[slot]=finishes.material(slot,null,null,[slot,0.,0.,0.,1.,1.,1.])
-            mesh.surface_set_material(0,finishes36[slot])
+            # The same relief slot may also be used by pure architecture.
+            var variant=Vector2i(slot,int(mixed94))
+            if not finishes36.has(variant):
+                var mat=finishes.material(slot,null,null,[slot,0.,0.,0.,1.,1.,1.])
+                mat.set_shader_parameter("borderPlants94",mixed94)
+                finishes36[variant]=mat
+            mesh.surface_set_material(0,finishes36[variant])
+        elif mixed94:
+            mesh.surface_set_material(0,borderPlants94)
         var box=mesh.get_aabb()
         bounds[key]=Vector2(box.get_center().y,box.size.length()*.5)
         var source_key=key.replace("horizon","canopy").replace("distant","canopy").trim_prefix("far").trim_prefix("sky")
@@ -247,6 +270,16 @@ func index_room(scene:String):
             patch.ridge=batches[model.distant]
     mark.clear()
 
+# A single, lazily created pair of quads per nearby tree. Their positions
+# are animated in the shader, so an idle camera never resubmits the batch.
+func star_batch():
+    var mote=QuadMesh.new()
+    mote.material=ShaderMaterial.new()
+    mote.material.shader=preload("res://stardust93.gdshader")
+    batch("stardust93",mote,384)
+    fireflies=batches.stardust93
+    fireflies.node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet:bool,yaw:float=0.,actor=null,reach:float=0.,air=null,lookout:bool=false):
     var player:Vector3=aim if actor==null else actor
     var foliage_index=air.season if air else 0
@@ -261,15 +294,17 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
         current_leaves=foliage_index
         drops.multimesh.visible_instance_count=[18,9,36,0][current_leaves]
         for i in 64:drops.multimesh.set_instance_color(i,Color(PALETTES[current_leaves][i%4]))
-    if mode!=season:
+    var starry:bool=air!=null and air.get("starry",false)
+    if mode!=season or starry!=star_canopy:
+        star_canopy=starry
         for mat in pets.values():mat.set_shader_parameter("season",Color(tints[mode]))
         dye.set_shader_parameter("season",Color(tints[mode]))
-        for mat in trees41:mat.set_shader_parameter("season",Color(tints[mode]))
+        for mat in trees41:mat.set_shader_parameter("season",Color.WHITE if starry else Color(tints[mode]))
         lights.set_shader_parameter("season",Color(tints[mode]))
         lights.set_shader_parameter("evening",1. if mode=="night" else (.48 if mode=="gold" else .0))
         season=mode
     var eco:bool=get_viewport().scaling_3d_scale<.8
-    drops.visible=not quiet and not eco and s.scene=="campus" and ry<35 and rainfall<.2 and current_leaves!=3
+    drops.visible=not starry and not quiet and not eco and s.scene=="campus" and ry<35 and rainfall<.2 and current_leaves!=3
     if not quiet:phase+=minf(dt,.08)
     if drops.visible:
         var eye=aim+Vector3(sin(yaw)*cos(angle),sin(angle),cos(yaw)*cos(angle))*reach
@@ -284,7 +319,7 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
             drops.multimesh.set_instance_transform(i,Transform3D(basis,pos))
     for mat in trees41:mat.set_shader_parameter("breeze",Vector2(phase,breeze if ry<35 else 0.))
     var full:bool=s.prefs.get("quality","dynamic")=="high"
-    var key=[full,lookout,s.scene,(aim*2).round(),rx,ry,angle,yaw,(player*2).round(),reach,eco,mode,current_leaves,rainfall>.24]
+    var key=[full,lookout,s.scene,(aim*2).round(),rx,ry,angle,yaw,(player*2).round(),reach,eco,mode,current_leaves,rainfall>.24,starry]
     if key==mark:return
     mark=key
     previous.clear()
@@ -294,6 +329,8 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
     for dst:Batch in previous:dst.count=0
     var shades:Batch=batches.shade
     var glows:Batch=batches.glow
+    var glints:bool=starry and s.scene=="campus" and ry<30. and not eco
+    if glints and fireflies==null:star_batch()
     var sn:=sin(yaw)
     var cs:=cos(yaw)
     var a:=sin(angle)
@@ -323,6 +360,9 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
     var wide_near:=ry>(15. if eco else 21.)
     var wide_canopy:=ry>(33. if eco else 52.)
     var far_canopy:=39. if eco else 66.
+    var tan_h:=rx/reach if reach else 0.
+    var tan_v:=ry/reach if reach else 0.
+    var limit_ground:=sqrt(ground_limit)
     for i in index.selected:
         var patch:Patch=index.patches[i]
         var offset:=patch.center-aim
@@ -330,8 +370,8 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
         var along:=offset.x*sn+offset.z*cs
         var depth_max:=reach-offset.y*a-along*b
         if reach and (depth_max< -radius or depth_max>210.+radius):continue
-        var span:=maxf(0.,(depth_max+radius)/reach) if reach else 1.
-        if absf(offset.x*cs-offset.z*sn)>rx*span+radius or absf(offset.y*b-along*a)>ry*span+radius:continue
+        var span:=depth_max+radius
+        if absf(offset.x*cs-offset.z*sn)>(tan_h*span if reach else rx)+radius or absf(offset.y*b-along*a)>(tan_v*span if reach else ry)+radius:continue
         var rule:Visibility.Model=index.models[i]
         var threshold:float=rule.limits[level]
         var bound:=rule.bound
@@ -342,6 +382,15 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
         var secondary:=patch.secondary
         var depth_only:=rule.depth_only
         var alternate:=rule.alternate
+        # Survey pieces use only plane and depth gates. Once the entire
+        # padded tile is in one LOD, direct submission preserves ordering.
+        if depth_only and patch.items.size()>=4 and reach and depth_max>radius and depth_max+radius<210.:
+            var last_d:=depth_max+radius
+            var first_d:=depth_max-radius
+            if (not alternate and not culled_at_end or last_d<threshold or first_d>threshold) and absf(offset.x*cs-offset.z*sn)+radius<tan_h*first_d and absf(offset.y*b-along*a)+radius<tan_v*first_d:
+                var dst:=secondary if alternate and first_d>threshold else primary
+                for part:Array in patch.items:dst.put(part[3],active)
+                continue
         var skyline_batch:Batch
         var ridge_batch:Batch
         var kind:String
@@ -361,10 +410,12 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
             if kind=="ginkgo" and current_leaves!=2 or kind=="petals" and current_leaves!=0:continue
             if kind=="butterfly" and (night or current_leaves==3 or wet):continue
             if kind=="bird" and (night or wet):continue
-            if small or shore or rule.detail:
-                var max_distance:=64. if shore else (17. if small else near_detail)
+            # A distant lawn patch can contain dozens of blades. Use the
+            # same two anchors as its item test and the padded radius.
+            if small or shore or rule.detail or (rule.ground and not single):
+                var max_distance:=64. if shore else (17. if small else (limit_ground if rule.ground else near_detail))
                 var centre44:=Vector2(patch.center.x,patch.center.z)
-                var anchor:=player_xz if rule.detail else aim_xz
+                var anchor:=player_xz if rule.detail or rule.ground else aim_xz
                 if minf(centre44.distance_squared_to(lens44),centre44.distance_squared_to(anchor))>(max_distance+radius)**2:continue
             # Resolve seasonal substitutions per patch, including the legacy
             # winter convention where the skyline uses the normal bare LOD.
@@ -388,8 +439,8 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
             var dy:=pos.y+bound.x*k-aim.y
             var ahead:=reach-dy*a-depth*b
             if reach and (ahead< -r or ahead>210+r):continue
-            var spread:=maxf(0.,(ahead+r)/reach) if reach else 1.
-            if absf(dx*cs-dz*sn)>rx*spread+r or absf(dy*b-depth*a)>ry*spread+r:continue
+            var spread:=ahead+r
+            if absf(dx*cs-dz*sn)>(tan_h*spread if reach else rx)+r or absf(dy*b-depth*a)>(tan_v*spread if reach else ry)+r:continue
             # Survey props need depth checks only. The same frustum test
             # serves all props, including animated foliage and silhouettes.
             if depth_only:
@@ -397,8 +448,10 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
                     if alternate:secondary.put(item[3],active)
                 else:primary.put(item[3],active)
                 continue
-            var side:=absf((pos.x-player.x)*cs-(pos.z-player.z)*sn)
-            var forward:=(pos.x-player.x)*sn+(pos.z-player.z)*cs
+            var hx:=pos.x-player.x
+            var hz:=pos.z-player.z
+            var side:=absf(hx*cs-hz*sn)
+            var forward:=hx*sn+hz*cs
             # Each tripod and its crown obey the same player occlusion.
             # In scenic views the raised trees are part of the foreground.
             var cover:float=item[5]
@@ -414,6 +467,9 @@ func scan(s,aim:Vector3,rx:float,ry:float,angle:float,dt:float,mode:String,quiet
                     if reach>0. and lod>ridge_at*crown:destination=ridge_batch
                     elif skyline_batch:destination=skyline_batch
                 destination.put(item[3],active)
+                if glints and not use_far and fireflies.count<fireflies.mm.instance_count:
+                    fireflies.put(item[3],active)
+                    fireflies.put(item[3],active)
                 shades.put(item[4],active)
                 continue
             if rule.width>0. and forward>-.38 and side<rule.width*k+.85 and forward*a<(bound.x+bound.y)*k*b+.5:continue
