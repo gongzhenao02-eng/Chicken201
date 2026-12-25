@@ -1,3 +1,4 @@
+import {portrait} from './portrait.mjs';
 import {createMovement,routeProjection} from './director.mjs';
 import {mountNpcAuthoring,npcWords} from './authoring.mjs';
 import {createNpcSystem,mountNpcSystem} from './npc-system.mjs';
@@ -7,8 +8,8 @@ const $=id=>document.getElementById(id);
 const by=(en,zh)=>({en,zh});
 const strings={
  importScript:by('Import NPC JSON','导入 NPC JSON'),stay:by('Stay at home','原地停留'),roam:by('Roam a route','沿路线巡游'),wander:by('Wander nearby','在附近漫游'),moving:by('Walking','行走中'),waiting:by('At rest','停留中'),paused:by('Paused for conversation','对话时暂停'),moveMap:by('Top-down NPC movement preview','NPC 移动俯视预览'),chooseTopic:by('Choose something to talk about.','选择一个话题开始对话。'),
- lab:by('NPC LAB · DIRECTOR EDITION','向导实验室 · 导演版'),standalone:by('Standalone preview','独立预览'),eyebrow:by('CAMPUS COMPANIONS','校园伙伴'), heading:by('A guide at every stop.','每到一处，都有校园向导。'),intro:by('Pick a building and try a conversation. Edit any guide without changing the live campus.','选一栋建筑，试试和向导聊天。编辑不会影响正式校园。'),
- directory:by('Campus directory','校园地点'),search:by('Find a building…','搜索建筑…'),station:by('GUIDE STATION','向导站'),edit:by('Customize','自定义'),anime:by('Anime','动漫'),original:by('Original','原始材质'),motion:by('Motion','动作'),asset:by('Character preview','角色预览'),talk:by('CONVERSATION','对话'),talkTitle:by('How can I help?','有什么我可以帮你？'),
+ lab:by('NPC Studio','向导工作室'),standalone:by('Browser workspace','本机工作区'),eyebrow:by('CAMPUS COMPANIONS','校园伙伴'), heading:by('Campus guides','校园向导'),intro:by('Choose a guide to preview their motion and dialogue. Saved edits apply to the campus in this browser.','选择向导预览动作和对话。保存后，当前浏览器里的校园将同步更新。'),
+ directory:by('Campus directory','校园地点'),search:by('Find a guide or place…','搜索向导或地点…'),station:by('Home station','向导站'),edit:by('Customize','自定义'),anime:by('Anime','动漫'),original:by('Original','原始材质'),motion:by('Motion','动作'),asset:by('Character preview','角色预览'),talk:by('Conversation','对话'),talkTitle:by('Dialogue preview','对话预览'),
  greet:by('Say hello','打个招呼'),guide:by('Show me the way','帮我找路'),info:by('What’s here?','这里有什么？'),reminder:by('Any reminders?','有什么提醒？'),listen:by('Listen','听语音'),marker:by('Show marker','查看标记'),editHelp:by('Edit this building’s guide. Changes stay in this browser until exported.','编辑这栋建筑的向导。修改保存在当前浏览器，可单独导出。'),cast:by('Character','角色'),advanced:by('Placement & exchange','放置位置与导入导出'),anchor:by('NPC anchor (x, y, z; blank keeps default)','向导坐标（x, y, z；留空用默认值）'),export:by('Export overrides','导出修改'),import:by('Import overrides','导入修改'),reset:by('Reset this guide','重置此向导'),save:by('Save changes','保存修改'),name:by('Display name','显示名称'),
  loading:by('Loading character…','正在加载角色…'),no3d:by('3D preview unavailable on this device','此设备暂不支持 3D 预览'),noCast:by('No packaged character at this stop','此处暂无角色资源'),closeTalk:by('End conversation','结束对话'),greeting:by('Greeting','打招呼'),guiding:by('Giving directions','指路中'),explaining:by('Explaining','介绍中'),reminding:by('Giving a reminder','提醒中'),listening:by('Listening','倾听中'),speaking:by('Speaking','说话中'),voiceFail:by('No installed voice for this language. The caption is still available.','设备没有安装此语言的语音，仍可阅读字幕。'),voiceWait:by('Reading aloud…','正在朗读…'),default:by('Use building default','跟随建筑默认值'),saved:by('Changes saved.','已保存。'),memoryOnly:by('Browser storage unavailable. Export to keep the changes.','浏览器无法保存，请导出以保留修改。'),imported:by('Overrides loaded and saved.','已导入并保存修改。'),noResults:by('No buildings match.','未找到建筑。'),ready:by('Live 3D preview','实时 3D 预览'),static:by('Static character','静态角色'),rig:by('Preview only · rig not matched','仅预览 · 骨骼未匹配'),motionFallback:by('Preview only · motions failed to load','仅预览 · 动作加载失败'),source:by('Campus reference ↗','校园资料 ↗'), schematic:by('Campus location sketch, not a walking route','校园地点示意图，非步行路线'),arrival:by('Show reminder on first arrival','首次到达时显示提醒'),
  'Idle':by('Idle','待机'),'Walk forward':by('Walk','行走'),'Run forward':by('Run','跑步'),'Sit down':by('Sit down','坐下'),'Bench idle':by('Seated idle','坐姿待机'),'Stand up':by('Stand up','起身'),'Idle fidget':by('Idle fidget','待机小动作')
@@ -59,26 +60,60 @@ function setBehavior(m,modelId){
  }
  movePreview={m};requestAnimationFrame(frame);
 }
-function translate(){document.documentElement.lang=locale==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));document.querySelectorAll('[data-intent]').forEach(x=>x.textContent=t(x.dataset.intent));$('language').textContent=locale==='en'?'中文':'English';$('search').placeholder=t('search')}
+function translate(){document.documentElement.lang=locale==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));document.querySelectorAll('button[data-intent]').forEach(x=>x.textContent=t(x.dataset.intent));$('language').textContent=locale==='en'?'中文':'English';$('search').placeholder=t('search')}
 function renderList(){
- const q=$('search').value.trim().toLocaleLowerCase(), visible=rows.filter(b=>[b.id,b.en,b.zh].some(v=>v.toLocaleLowerCase().includes(q)));
- $('list').replaceChildren(...visible.map(b=>{const bt=document.createElement('button');bt.textContent=label(b);bt.type='button';bt.className='building';bt.dataset.id=b.id;bt.setAttribute('aria-pressed',String(b.id===current));bt.onclick=()=>selectBuilding(b.id,true);return bt}));
- $('count').textContent=visible.length?(locale==='en'?visible.length+' campus locations':visible.length+' 个校园地点'):t('noResults');
+ const q=$('search').value.trim().toLocaleLowerCase(),guides=author?.guides()??[];
+ const visible=rows.flatMap(b=>{
+  const people=guides.filter(n=>n.place===b.id);
+  return (people.length?people:[null]).filter(n=>[b.id,b.en,b.zh,n?.name.en,n?.name.zh,n?.cast].some(v=>v?.toLocaleLowerCase().includes(q))).map(n=>({b,n}));
+ });
+ $('list').replaceChildren(...visible.map(({b,n})=>{
+  const bt=document.createElement('button');bt.type='button';bt.className='building';bt.dataset.id=b.id;
+  if(n){
+   const words=document.createElement('span'),home=document.createElement('small');
+   words.textContent=npcWords(n.name,locale);home.textContent=label(b);words.append(home);
+   bt.append(portrait(n.cast),words);
+  }else bt.textContent=label(b);
+  bt.setAttribute('aria-pressed',String(b.id===current&&(!authoredNpc||n?.id===authoredNpc.id)));
+  bt.onclick=()=>selectBuilding(b.id,true,n?.id);return bt;
+ }));
+ const chosen=$('list').querySelector('[aria-pressed=true]');
+ if(chosen){
+  const box=chosen.getBoundingClientRect(),view=$('list').getBoundingClientRect();
+  if(box.top<view.top||box.bottom>view.bottom)$('list').scrollTop+=box.top-view.top-6;
+  if(box.left<view.left||box.right>view.right)$('list').scrollLeft+=box.left-view.left-6;
+ }
+ $('count').textContent=visible.length?(locale==='en'?visible.length+' results':visible.length+' 个结果'):t('noResults');
+}
+function renderSchedule(npc){
+ const schedule=npc?.profile?.schedule??[],panel=$('guide-schedule');
+ panel.hidden=!schedule.length;
+ const heading=document.createElement('h3');heading.textContent=locale==='zh'?'每日行程':'Daily schedule';
+ panel.replaceChildren(heading,...schedule.map(stop=>{
+  const row=document.createElement('div'),time=document.createElement('time');
+  time.textContent=stop.at;row.append(time,npcWords(stop.activity,locale));return row;
+ }));
 }
 function renderDialogue(r){
  currentResponse=r;const hint=$('guideHint');hint.hidden=!r.hint;hint.firstElementChild.textContent=r.hint;hint.dataset.intent=r.intent;$('speaker').textContent=r.speaker;$('line').textContent=r.text;
  $('pin').hidden=!r.waypoint;$('notice').textContent='';$('map').hidden=true;
  const src=system.resolve(r.id).building.source;$('sourceLink').hidden=r.intent!=='info'||!src;if(src){$('sourceLink').href=src;$('sourceLink').textContent=t('source');}
- document.querySelectorAll('[data-intent]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.intent===intent)));
+ document.querySelectorAll('button[data-intent]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.intent===intent)));
  $('endTalk').hidden=false;view?.interact(r.intent);return r;
 }
 async function selectIntent(k){resetVoice();intent=k;await controller.talk(current,k,locale);}
 function options(clips){
  $('motion').replaceChildren(...clips.map(v=>new Option(t(v),v)));
 }
-async function selectBuilding(id,focus){
+async function selectBuilding(id,focus,guideId){
  if(!id)return;setBehavior(null);current=id;author?.reset();authoredNpc=null;$('edit').hidden=false;intent='greet';renderList();const npc=system.resolve(id);
  $('building').textContent=label(npc.building);$('name').textContent=npc.name[locale];if(focus)$('list').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ const guide=author?.guides().find(n=>n.place===id&&(!guideId||guideId===n.id));
+ if(guide){
+  await author.activate(guide.id,{autoReply:false});
+  if(focus)$('list').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  return;
+ }
  await selectIntent('greet');const alert=system.arrivalReminder(id,locale);if(alert)$('notice').textContent=alert.text;await showCast(npc.cast);
 }
 async function showCast(id){
@@ -130,10 +165,20 @@ async function start(){
   const res=await fetch(new URL('../../pack/npc-defaults.json',import.meta.url));
   if(res.ok)guides=(await res.json()).npcs;
  }catch{} // Standalone editor bundles can omit the campus pack.
+ let validateNpc;
+ if(guides.length){
+  try{validateNpc=await (await import('./studio-routes.mjs')).studioRoutes(guides,castIndex);}
+  catch(error){
+   console.warn('NPC navigation unavailable',error.message);
+   $('error').hidden=false;
+   $('error').textContent=locale==='zh'?'地图未加载，无法验证或保存。请重新打开工作室。':'The campus map did not load. Reopen Studio to validate and save guides.';
+   validateNpc=()=>{throw Error($('error').textContent);};
+  }
+ }
  system=createNpcSystem({buildings,defaults,storage,storageKey:'dku-npc-character-edition-v1'});rows=system.buildings;
  controller=mountNpcSystem({showDialogue:renderDialogue,setWaypoint(p){$('notice').textContent=t('schematic')+' · '+p.label;drawMap(p);return true}},system);
  if(document.body&&document.querySelector)author=mountNpcAuthoring({
-  buildings,cast:castIndex,storage,defaults:guides,getPlace:()=>current,lang:()=>locale,onPlace:selectBuilding,
+  buildings,cast:castIndex,storage,defaults:guides,validateNpc,getPlace:()=>current,lang:()=>locale,onPlace:selectBuilding,
   onStatus:message=>{$('notice').textContent=message;},
   defaultNpc(){
    const n=system.resolve(current);
@@ -143,7 +188,7 @@ async function start(){
     })};
   },
   async onNpc(npc){
-   resetVoice();authoredNpc=npc;setBehavior(npc?.movement,npc?.id);$('edit').hidden=!!npc;
+   resetVoice();authoredNpc=npc;renderList();renderSchedule(npc);setBehavior(npc?.movement,npc?.id);$('edit').hidden=!!npc;
    if(!npc){const n=system.resolve(current);$('name').textContent=n.name[locale];await selectIntent('greet');await showCast(n.cast);return;}
    $('name').textContent=[npcWords(npc.name,locale),npcWords(npc.role,locale)].filter(Boolean).join(' · ');
    $('pin').hidden=true;$('sourceLink').hidden=true;$('map').hidden=true;
@@ -168,6 +213,11 @@ async function start(){
   }
  });
  if(author){
+  const issues=author.store.recovery().issues;
+  if(issues.length&&$('error').hidden){
+   $('error').hidden=false;
+   $('error').textContent=(locale==='zh'?'已跳过无效记录。请在校园中下载备份。':'Invalid changes skipped. Download a backup in Campus NPCs. ')+issues.map(i=>i.id).join(', ');
+  }
   $('scriptLabel').hidden=false;
   $('npcScript').onchange=async e=>{
    try{const msg=await author.importFile(e.target.files?.[0]);if(msg)$('notice').textContent=msg;}
@@ -177,8 +227,8 @@ async function start(){
  }
  $('search').oninput=renderList;
  $('look').onclick=()=>{anime=!anime;view?.setAnime(anime);$('look').dataset.t=anime?'anime':'original';$('look').textContent=t($('look').dataset.t);$('look').setAttribute('aria-pressed',String(anime));};
- $('language').onclick=async()=>{locale=locale==='en'?'zh':'en';try{storage?.setItem('dku-npc-language',locale)}catch{}translate();updateCue(physicalCue);renderList();if(authoredNpc){$('building').textContent=label(system.resolve(current).building);$('name').textContent=[npcWords(authoredNpc.name,locale),npcWords(authoredNpc.role,locale)].filter(Boolean).join(' · ');if(!currentResponse)$('line').textContent=t('chooseTopic');author?.refresh();return}author?.sync();$('building').textContent=label(system.resolve(current).building);$('name').textContent=system.resolve(current).name[locale];await selectIntent(intent);await showCast(system.resolve(current).cast)};
- document.querySelectorAll('[data-intent]').forEach(x=>x.onclick=()=>selectIntent(x.dataset.intent));
+ $('language').onclick=async()=>{locale=locale==='en'?'zh':'en';try{storage?.setItem('dku-npc-language',locale)}catch{}translate();updateCue(physicalCue);renderList();renderSchedule(authoredNpc);if(authoredNpc){$('building').textContent=label(system.resolve(current).building);$('name').textContent=[npcWords(authoredNpc.name,locale),npcWords(authoredNpc.role,locale)].filter(Boolean).join(' · ');if(!currentResponse)$('line').textContent=t('chooseTopic');author?.refresh();await showCast(authoredNpc.cast);return}author?.sync();$('building').textContent=label(system.resolve(current).building);$('name').textContent=system.resolve(current).name[locale];await selectIntent(intent);await showCast(system.resolve(current).cast)};
+ document.querySelectorAll('button[data-intent]').forEach(x=>x.onclick=()=>selectIntent(x.dataset.intent));
  $('read').onclick=async()=>{
   if(!currentResponse)return;
   resetVoice();const token=talkToken,r=currentResponse;
@@ -202,6 +252,9 @@ async function start(){
  $('reset').onclick=async()=>{const ok=system.reset(current);$('editor').close();await selectBuilding(current);$('notice').textContent=t(ok?'saved':'memoryOnly')};
  $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(system.exportEdits(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dku-npc-overrides.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
  $('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>1048576)throw Error('Override file must be under 1 MB.');const remembered=system.importEdits(JSON.parse(await f.text()));$('editor').close();await selectBuilding(current);$('notice').textContent=t(remembered?'imported':'memoryOnly')}catch(error){$('editStatus').textContent=error.message}finally{e.target.value=''}};
- const id=rows.find(b=>/academic/i.test(b.id+' '+b.en))?.id||rows[0]?.id;await selectBuilding(id);
+ const id=new URLSearchParams(location.search).get('guide');
+ const selected=author?.guides().find(n=>n.id===id);
+ await selectBuilding(selected?.place??rows.find(b=>/academic/i.test(b.id+' '+b.en))?.id??rows[0]?.id,false,selected?.id);
+
 }
 start().catch(error=>{console.error(error);$('error').hidden=false;$('error').textContent='Could not start the NPC demo. '+error.message;});

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url));
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.glb':'model/gltf-binary','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8','.json':'application/json'};
+const types={'.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.bin':'application/octet-stream','.otf':'font/otf','.stand':'application/octet-stream','.wav':'audio/wav','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.glb':'model/gltf-binary','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8','.json':'application/json'};
 const port=Number(process.env.PORT||4173);
 http.createServer((req,res)=>{
   if(req.url==='/frame'){render(req,res,root,port).catch(()=>res.destroy());return;}
@@ -13,6 +13,9 @@ http.createServer((req,res)=>{
   let name;
   try{
     const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+    if(pathname==='/'&&!fs.existsSync(path.join(root,'native/main.mjs'))){
+      res.writeHead(302,{Location:'/index.html?view=desktop'}).end();return;
+    }
     if(pathname.startsWith('/campus/')){
       const route=pathname.slice(8);
       if(!/^(today|notices|events|channels|map|go\/(?:directory|(?:point|club|place|npc):[a-zA-Z0-9_-]+))$/.test(route))throw Error('invalid route');
@@ -22,6 +25,7 @@ http.createServer((req,res)=>{
       return;
     }
     // Browsers request a favicon even on pages without an icon.
+    if(pathname==='/api/hosts'){res.writeHead(204,{'X-DKU-Local':'1'}).end();return;}
     if(pathname==='/favicon.ico'){res.writeHead(204).end();return;}
     if(pathname.includes('\\')||pathname.includes('\0'))throw Error('invalid path');
     name=path.resolve(root,`.${pathname}${pathname.endsWith('/')?'index.html':''}`);

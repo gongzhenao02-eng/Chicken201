@@ -28,10 +28,45 @@ export function createNpcAuthoring({buildings,cast,storage,defaults=[],validateN
  }
  function read(data){if(![1,2].includes(data?.version)||!Array.isArray(data.npcs)||data.npcs.length>200)throw Error('Expected a version 1 or 2 pack with at most 200 NPCs.');const list=data.npcs.map(normalize);if(new Set(list.map(x=>x.id)).size!==list.length)throw Error('Duplicate NPC IDs.');return list;}
  const envelope=()=>({version:npcs.some(x=>x.movement||x.conversations)?2:1,npcs});
- function persist(){try{if(!storage)return false;storage.setItem(KEY,JSON.stringify(envelope()));return true;}catch{return false;}}
- function restore(){const old=storage?.getItem(KEY);if(old)npcs=read(JSON.parse(old));else npcs=[];}
+ // Explicit imports are atomic. Only boot/restore can salvage valid records individually.
+ let rejected=[],original=null;
+ function persist(){
+  try{
+   if(!storage)return false;
+   if(original!==null){
+    storage.setItem(KEY+'.recovery',original);
+    original=null;
+   }
+   storage.setItem(KEY,JSON.stringify(envelope()));rejected=[];
+   return true;
+  }catch{return false;}
+ }
+ function restore(){
+  const old=storage?.getItem(KEY);
+  npcs=[];rejected=[];original=null;
+  if(!old)return;
+  try{
+   const data=JSON.parse(old);
+   if(![1,2].includes(data?.version)||!Array.isArray(data.npcs)||data.npcs.length>200)
+    throw Error('Invalid saved roster.');
+   const seen=new Set();
+   for(const [index,row] of data.npcs.entries()){
+    try{
+     const n=normalize(row);
+     if(seen.has(n.id))throw Error('Duplicate ID');
+     seen.add(n.id);npcs.push(n);
+    }catch(e){rejected.push({id:typeof row?.id==='string'?row.id.slice(0,72):'#'+(index+1),reason:e.message});}
+   }
+  }catch(e){rejected.push({id:'JSON',reason:e.message});}
+  if(rejected.length)original=old;
+ }
+ function recovery(){
+  let raw=original;
+  try{raw??=storage?.getItem(KEY+'.recovery');}catch{}
+  return {issues:rejected.slice(),raw};
+ }
  try{restore()}catch{}
- return {restore,at:place=>structuredClone(npcs.filter(x=>x.place===place)),get:key=>structuredClone(npcs.find(x=>x.id===key)||null),
+ return {restore,recovery,validate:normalize,at:place=>structuredClone(npcs.filter(x=>x.place===place)),get:key=>structuredClone(npcs.find(x=>x.id===key)||null),
   put(data){const npc=normalize(data),map=new Map(npcs.map(x=>[x.id,x]));map.set(npc.id,npc);if(map.size>200)throw Error('The NPC pack is full.');npcs=[...map.values()];return {npc:structuredClone(npc),saved:persist()};},
   remove(key){npcs=npcs.filter(x=>x.id!==key);return persist();},export:()=>structuredClone(envelope()),
   import(data){
@@ -58,8 +93,14 @@ export function createNpcAuthoring({buildings,cast,storage,defaults=[],validateN
   }
  };
 }
-export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,lang,onNpc,onLine,onPlace,onStatus,onConversation,defaultNpc}){
- const store=createNpcAuthoring({buildings,cast,storage,defaults}),make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
+export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,lang,onNpc,onLine,onPlace,onStatus,onConversation,defaultNpc,validateNpc}){
+ const store=createNpcAuthoring({buildings,cast,storage,defaults,validateNpc}),make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
+ const resolve=key=>store.get(key)??defaults.find(n=>n.id===key);
+ function guides(){
+  const rows=new Map(defaults.map(n=>[n.id,n]));
+  for(const n of store.export().npcs)rows.set(n.id,n);
+  return [...rows.values()];
+ }
  const tr=(en,zh)=>lang()==='zh'?zh:en;
  const pick=make('select'),picker=make('div'),buttons=make('div'),popup=make('dialog');
  picker.className='npc-picker';buttons.className='choices npc-custom-choices';buttons.hidden=true;popup.className='npc-author-dialog';
@@ -98,7 +139,7 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
   return onLine(npc,line);
  }
  function say(npc,node){
-  return reply(npc,{...node,reply:node.say});
+  return reply(npc,{...node,reply:node.id==='hello'&&npc.profile?.greeting?npc.profile.greeting:node.say});
  }
  function stop(npc,notify=true){
   branch?.close();branch=null;activeLine='';
@@ -106,7 +147,7 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
   sync();
  }
  function startBranch(npc,c){
-  branch?.close();branch=createConversation(c);onConversation?.(true,npc);
+  branch?.close();branch=createConversation(c,npc.profile);onConversation?.(true,npc);
   sync();buttons.firstElementChild?.focus();return say(npc,branch.current());
  }
  function choose(npc,session,i){
@@ -116,12 +157,16 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
   sync();buttons.firstElementChild?.focus();return say(npc,node);
  }
  function sync(){
-  const list=store.at(getPlace());if(!list.some(n=>n.id===active)){active='';activeLine='';branch=null;}
-  pick.setAttribute('aria-label',tr('Choose an NPC','选择 NPC'));pick.replaceChildren(option('',tr('Default building guide','楼宇默认向导')),...list.map(n=>option(n.id,npcWords(n.name,lang())+(npcWords(n.role,lang())?' · '+npcWords(n.role,lang()):''))));pick.value=active;
-  add.textContent=tr('+ Add NPC','＋添加 NPC');edit.textContent=active?tr('Edit NPC','编辑 NPC'):tr('Edit guide','编辑向导');edit.hidden=!active&&!defaultNpc;
-  const npc=store.get(active);document.querySelector('.talk .choices').hidden=!!npc;buttons.hidden=!npc;
+  const list=guides().filter(n=>n.place===getPlace());if(!list.some(n=>n.id===active)){active='';activeLine='';branch=null;}
+  pick.setAttribute('aria-label',tr('Choose an NPC','选择 NPC'));pick.replaceChildren(option('',tr('Classic preview','旧版预览')),...list.map(n=>option(n.id,npcWords(n.name,lang())+(npcWords(n.role,lang())?' · '+npcWords(n.role,lang()):''))));pick.value=active;
+  add.textContent=tr('+ Add NPC','＋添加 NPC');edit.textContent=active?tr('Edit NPC','编辑 NPC'):tr('Edit guide','编辑向导');edit.hidden=!active&&(!defaultNpc||list.length>0);
+  const npc=resolve(active);document.querySelector('.talk .choices').hidden=!!npc;buttons.hidden=!npc;
   const session=branch,node=session?.current();
   if(node){
+   if(!node.choices.length){
+    buttons.replaceChildren(button(tr('Continue','继续'),()=>stop(npc)));
+    return;
+   }
    buttons.replaceChildren(...node.choices.map((ch,i)=>button(npcWords(ch.label,lang()),()=>choose(npc,session,i))));
    return;
   }
@@ -130,14 +175,15 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
   buttons.replaceChildren(...opts);
  }
  async function activate(key,{autoReply=true}={}){
-  const n=++revision;active=key;activeLine='';branch=null;sync();const npc=store.get(active);
+  const n=++revision;active=key;activeLine='';branch=null;sync();const npc=resolve(active);
   await onNpc(npc);
   if(n===revision&&autoReply&&npc?.lines.length&&!npc.conversations?.length&&!npc.movement)return reply(npc,npc.lines[0]);
  }
  function open(npc){
   popup.querySelector('h2').textContent=npc?.id?tr('Edit NPC','编辑 NPC'):npc?tr('Copy default guide','复制默认向导'):tr('Add an NPC','添加 NPC');
-  sel('help').textContent=tr('Choose a role and character, then write what the NPC says. One language is enough. Import merges custom NPCs and leaves default guides alone.','选择角色和用途，再编写对话。可只填写一种语言。导入仅合并自定义 NPC，不会修改默认向导。');
-  sel('status').textContent='';sel('more').textContent=tr('+ Add dialogue option','＋添加对话选项');sel('save').textContent=tr('Save and preview','保存并预览');sel('export').textContent=tr('Export NPCs','导出 NPC');sel('importLabel').querySelector('span').textContent=tr('Import NPCs','导入 NPC');sel('delete').textContent=tr('Delete this NPC','删除此 NPC');sel('delete').hidden=!npc?.id;
+  sel('help').textContent=tr('Choose a role and character, then write what the NPC says. One language is enough. Saving updates the campus in this browser.','选择角色和用途，再编写对话。可只填写一种语言。保存后本浏览器的校园会同步更新。');
+  sel('status').textContent='';sel('more').textContent=tr('+ Add dialogue option','＋添加对话选项');sel('save').textContent=tr('Save and preview','保存并预览');sel('export').textContent=tr('Export NPCs','导出 NPC');sel('importLabel').querySelector('span').textContent=tr('Import NPCs','导入 NPC');sel('delete').textContent=tr('Delete this NPC','删除此 NPC');sel('delete').hidden=!store.get(npc?.id);
+  if(defaults.some(n=>n.id===npc?.id))sel('delete').textContent=tr('Restore original guide','恢复原向导');
   const fields=sel('fields');fields.replaceChildren();
   const nm=pairUi(fields,tr('Name · EN','名称 · EN'),tr('Name · 中文','名称 · 中文'),npc?.name,false,90);
   const ro=pairUi(fields,tr('Role or purpose · EN','用途 · EN'),tr('Role or purpose · 中文','用途 · 中文'),npc?.role,false,100);
@@ -147,30 +193,44 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
   const advanced=make('details'),summary=make('summary',tr('Personality, routine & dialogue (JSON)','性格、日程与分支对话（JSON）'));
   advanced.append(summary);
   const profile=labelInput(advanced,tr('Personality, offline replies & schedule (JSON)','性格、离线回答与日程（JSON）'),npc?.profile?JSON.stringify(npc.profile,null,2):'',true,100000);
-  profile.placeholder='{"personality":"Warm and curious","ai":true}';
+  profile.placeholder='{"personality":"Warm and curious"}';
   const move=labelInput(advanced,tr('Movement JSON','移动 JSON'),npc?.movement?JSON.stringify(npc.movement,null,2):'',true,50000);
   move.placeholder='{"mode":"stay","home":[0,0,0]}';
   const branches=labelInput(advanced,tr('Conversations JSON (array)','对话 JSON（数组）'),npc?.conversations?JSON.stringify(npc.conversations,null,2):'',true,16000000);
   branches.placeholder='[]';fields.append(advanced);
   const parse=(field,name)=>{if(!field.value.trim())return undefined;try{return JSON.parse(field.value);}catch(e){throw Error(name+': '+e.message);}};
   lines.replaceChildren();for(const l of (npc?.lines||[{gesture:'greet'}]))addLine(l);
+  const check=button(tr('Check route','检查路线'),()=>{
+   try{
+    const plan=validateNpc(store.validate(draft.read()));
+    sel('status').textContent=plan.length?plan.map(t=>t.at+'  '+Math.round(t.meters)+' m  '+t.minutes+tr(' campus min',' 校园分钟')).join('  /  '):tr('No scheduled travel.','没有定时出行。');
+   }catch(e){sel('status').textContent=e.message;}
+  });
+  if(validateNpc)fields.append(check);
   draft={npc,read:()=>({id:npc?.id,scene:npc?.scene,profile:parse(profile,'Profile JSON'),place:place.value,cast:model.value,name:readPair(nm),role:readPair(ro),lines:[...lines.children].map(x=>x.readLine()),movement:parse(move,'Movement JSON'),conversations:parse(branches,'Conversations JSON')})};popup.showModal();
  }
  pick.onchange=()=>activate(pick.value);add.onclick=()=>open(null);edit.onclick=()=>{
   const guide=defaults.find(n=>n.place===getPlace());
-  open(store.get(active)||store.get(guide?.id)||guide||defaultNpc?.());
+  open(resolve(active)||store.get(guide?.id)||guide||defaultNpc?.());
  };
  sel('close').onclick=()=>popup.close();sel('more').onclick=()=>{if(lines.children.length<30)addLine()};
  form.onsubmit=async e=>{e.preventDefault();try{
   const {npc,saved}=store.put(draft.read());popup.close();if(npc.place!==getPlace())await onPlace?.(npc.place);
   await activate(npc.id);if(!saved)onStatus?.(tr('Saved for this session only. Export to keep it.','仅保存在本次会话，请导出备份。'));
  }catch(e){if(popup.open)sel('status').textContent=e.message;else onStatus?.(e.message);}};
- sel('delete').onclick=async()=>{if(!draft?.npc?.id||!confirm(tr('Delete this custom NPC?','删除此自定义 NPC？')))return;store.remove(draft.npc.id);popup.close();await activate('');};
+ sel('delete').onclick=async()=>{
+  const key=draft?.npc?.id,original=defaults.find(n=>n.id===key);
+  if(!key||!confirm(original?tr('Restore the original guide?','恢复原向导？'):tr('Delete this custom NPC?','删除此自定义 NPC？')))return;
+  const saved=store.remove(key);popup.close();
+  if(original&&original.place!==getPlace())await onPlace(original.place);
+  await activate(original?.id??guides().find(n=>n.place===getPlace())?.id??'');
+  if(!saved)onStatus?.(tr('Changed for this session only.','仅在本次会话中生效。'));
+ };
  sel('export').onclick=()=>{const uri=URL.createObjectURL(new Blob([JSON.stringify(store.export(),null,2)],{type:'application/json'})),a=make('a');a.href=uri;a.download='dku-custom-npcs.json';a.click();setTimeout(()=>URL.revokeObjectURL(uri),5000);};
  async function importFile(f){
   if(!f)return;if(f.size>16_000_000)throw Error('The NPC pack is too large.');
-  const res=store.import(JSON.parse(await f.text()));
-  const selected=res.ids.length===1?store.get(res.ids[0]):store.get(active);
+  const res=store.import(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));
+  const selected=res.ids.length===1?store.get(res.ids[0]):resolve(active);
   if(selected){
    if(selected.place!==getPlace())await onPlace?.(selected.place);
    await activate(selected.id,{autoReply:false});
@@ -180,8 +240,8 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
    (res.saved?'':tr(' Saved for this session only.',' 仅保存在本次会话。'));
  }
  sel('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const msg=await importFile(f);popup.close();onStatus?.(msg);}catch(error){sel('status').textContent=error.message;}finally{e.target.value='';}};
- return {sync,importFile,end(){const n=store.get(active);if(n)stop(n);},
+ return {sync,importFile,guides,activate,end(){const n=resolve(active);if(n)stop(n);},
   reset(){revision++;active='';activeLine='';branch=null;sync();},
-  current(){return store.get(active);},
-  refresh(){sync();const n=store.get(active);if(!n)return;const node=branch?.current();if(node)return say(n,node);const line=n.lines.find(l=>l.id===activeLine);if(line)return reply(n,line);},store};
+  current(){return resolve(active);},
+  refresh(){sync();const n=resolve(active);if(!n)return;const node=branch?.current();if(node)return say(n,node);const line=n.lines.find(l=>l.id===activeLine);if(line)return reply(n,line);},store};
 }

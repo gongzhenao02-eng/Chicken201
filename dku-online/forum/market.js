@@ -30,6 +30,7 @@ function render(){
  const grid=$('#catalog');grid.replaceChildren();
  for(const x of data){
   const card=$('#product-template').content.firstElementChild.cloneNode(true), f=(s,t)=>card.querySelector(s).textContent=t;
+  card.dataset.category=x.category;
   const pic=card.querySelector('img');if(x.image){pic.src=x.image;pic.loading='lazy';}else{pic.hidden=true;card.querySelector('.media-placeholder').hidden=false;}
   f('.stock',x.id.startsWith('demo-')?`示例 · ${x.sold?'已售':'在售'}`:(x.sold?'已售':'在售')); f('.product-category',x.category);f('.product-title',x.name);f('.price',cash(x.price));f('.condition',x.condition);f('.location span',x.location||'校内面交');
   card.addEventListener('click',()=>openDetail(x));grid.append(card);

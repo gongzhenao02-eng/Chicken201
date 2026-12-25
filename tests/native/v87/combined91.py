@@ -1,4 +1,5 @@
 """Smoke-test the combined V104 jar and its real HTTP routes in a disposable H2 profile."""
+import os
 import base64
 import hashlib
 import json
@@ -12,7 +13,7 @@ import urllib.request
 from zipfile import ZipFile
 
 release = Path('build/native/release')
-jar = (release/'DKU-Campus-104.jar').resolve()
+jar = Path(os.environ.get('DKU_TEST_JAR',release/'DKU-Campus-104.jar')).resolve()
 static = 'BOOT-INF/classes/static/'
 with ZipFile(jar) as bundled, ZipFile(release/'DKU-Web-104.zip') as web:
     pack = json.loads(web.read('native/pack/campus.json'))
@@ -42,7 +43,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 time.sleep(.5)
         else:
             raise TimeoutError('Server startup')
-        routes = ['/hub/', '/native/resolution.mjs', '/native/npc-director/src/routines.mjs', '/native/npc-director/src/chat.mjs', '/native/gallery94.mjs', '/native/?ab=visit', '/native/main.mjs', '/native/ab/academic.glb', '/native/lab/',
+        routes = ['/native/community/app.js', '/native/community/boot.js', '/native/community/campusMesh.js',
+                  '/native/community/facultySeed.js', '/native/community/g01.jpg', '/native/tablet/preferences.mjs',
+                  '/hub/', '/native/resolution.mjs', '/native/npc-director/src/routines.mjs', '/native/npc-director/src/chat.mjs', '/native/gallery94.mjs', '/native/?ab=visit', '/native/main.mjs', '/native/ab/academic.glb', '/native/lab/',
                   '/native/lab/index.html', '/native/lab/workbench.mjs',
                   '/native/npc-director/editor.html', '/native/community.html', '/native/sw.js',
                   '/DKU-Resources-91.html', '/world.js', '/lobby.js', '/forum/', '/forum/market.js',

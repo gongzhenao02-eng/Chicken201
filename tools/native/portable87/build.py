@@ -41,7 +41,8 @@ with tempfile.TemporaryDirectory(dir=release) as temp:
     for folder in ('hub', 'design', 'forum'):
         shutil.copytree(root / folder, dest / folder)
     shutil.copytree(root / 'assets', dest / 'assets', ignore=shutil.ignore_patterns('*.glb'))
-    for name in ('social.html social-hub.css social-hub.js social-posts.js social-live.css social-live.js '
+    for name in ('profile.html lobby.js lobby.css world.html world.js campus.css world.css gestures.js '
+                 'social.html social-hub.css social-hub.js social-posts.js social-live.css social-live.js '
                  'rooms.html channels.js channels.css workspace.css ocean.css reef.css current.css tides.css sky.css '
                  'campus-space.css campus-space.js space-directory.js space-bodies.css').split():
         shutil.copy(root / name, dest)

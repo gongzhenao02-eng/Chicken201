@@ -23,7 +23,7 @@ const baseLooks=[
  ['oversized-tee-and-cargos','Ning','小宁'],['vintage-denim','Tao','小陶'],['layered-techwear','Xiao','小晓'],['cozy-knitwear','Luo','小罗']
 ];
 const pair=(en,zh)=>({en,zh}), choice=(en,zh,next)=>({label:pair(en,zh),next});
-const back=choice('Back to the first question','返回','hello'),leave=choice('Thanks, see you!','谢谢，回头见！',null);
+const back=choice('Back','返回','hello'),leave=choice('Bye','再见',null);
 const made=[];
 for(const [i,b] of buildings.entries()){
  const {x,y}=data.targets[b.id]??{};if(!Number.isFinite(x+y))throw Error(b.id+' has no map target');
@@ -51,9 +51,9 @@ for(const [i,b] of buildings.entries()){
  const [cast,en,zh]=isGate?baseLooks[0]:baseLooks[(i+2)%baseLooks.length], info=buildingInfo[slug]||['You can find this stop on your campus map.','可以在校园地图上找到这个地点。'];
  const note=isGate?pair('If you’re new here, pick a nearby stop from the map. You can turn on a walking route without moving your character automatically.','刚来校园的话，可以在地图上选一个附近的地点。标记路线不会自动移动角色。'):pair('If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.','和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。');
  const nodes=[
-  {id:'hello',say:pair(isGate?'Hey! First time here? I can help you find your way.':'Hey! Looking for something around '+b.en+'?',isGate?'你好！第一次来吗？我可以帮你认认路。':'你好！想了解'+b.zh+'附近吗？'),hint:pair('Need a hand?','需要帮忙吗？'),gesture:'greet',choices:[choice('What’s here?','这里有什么？','about'),choice('Show me the way','怎么走？','route'),choice('Any tips?','有小提示吗？','tip'),leave]},
-  {id:'about',say:pair(...info),hint:pair('Good to know','这里有个小提示'),gesture:'info',choices:[back,choice('Show me the way','怎么走？','route')]},
-  {id:'route',say:pair('I can mark '+b.en+' on your map. Follow the route from where you are.','可以在地图上标出'+b.zh+'，从你现在的位置跟着路线走就行。'),hint:pair('Open your map','看看地图'),gesture:'guide',choices:[back,leave]},
+  {id:'hello',say:pair(isGate?'First time here?':'Looking for '+b.en+'?',isGate?'你好！第一次来吗？我可以帮你认认路。':'你好！想了解'+b.zh+'附近吗？'),hint:pair('Need a hand?','需要帮忙吗？'),gesture:'greet',choices:[choice('What’s here?','这里有什么？','about'),choice('Directions','怎么走？','route'),choice('Tips','小提示','tip'),leave]},
+  {id:'about',say:pair(...info),hint:pair('Good to know','这里有个小提示'),gesture:'info',choices:[back,choice('Directions','怎么走？','route')]},
+  {id:'route',say:pair('I can mark '+b.en+' on your map.','可以在地图上标出'+b.zh+'。'),hint:pair('Open your map','看看地图'),gesture:'guide',choices:[back,leave]},
   {id:'tip',say:note,hint:pair('Quick tip','小提醒'),gesture:'reminder',choices:[back,leave]}
  ];
  const id='guide-'+slug;

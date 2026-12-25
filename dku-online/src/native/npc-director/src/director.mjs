@@ -42,8 +42,26 @@ export function normalizeConversations(input){
   return {id,title,start,nodes};
  }), 'Conversations');
 }
-export function createConversation(conversation){
+export function createConversation(conversation,profile){
  const byId=new Map(conversation.nodes.map(n=>[n.id,n]));
+ // Enrich the standard tour without mutating the imported script or saved choices.
+ const hello=byId.get('hello'),about=byId.get('about');
+ const topics=profile?.replies?.filter(r=>r.label).slice(0,6)??[];
+ if(conversation.id==='campus-help'&&hello?.choices[2]?.next==='tip'&&about?.choices.length<8&&
+    profile?.topic&&profile.interests&&topics.length&&!conversation.nodes.some(n=>n.id.startsWith('personal'))){
+  const choices=hello.choices.slice();
+  byId.set('about',{...about,choices:[...about.choices,choices[2]]});
+  choices[2]={label:profile.topic,next:'personal'};
+  byId.set('hello',{...hello,choices});
+  const back={label:{en:'Back',zh:'返回'},next:'hello'};
+  const more={label:{en:'More',zh:'再聊聊'},next:'personal'};
+  const questions=topics.map(({label,say},i)=>{
+   const id='personal-'+i;
+   byId.set(id,{id,say,gesture:'info',hint:{},choices:[more,back]});
+   return {label,next:id};
+  });
+  byId.set('personal',{id:'personal',say:profile.interests,gesture:'info',hint:{},choices:[...questions,back]});
+ }
  const history=[];
  let at=byId.get(conversation.start)??null;
  return {
@@ -83,7 +101,7 @@ export function createMovement(settings,seed='npc',allowSegment=()=>true){
   const angle=rand()*Math.PI*2,r=m.radius*(.42+.58*Math.sqrt(rand()));
   return [m.home[0]+Math.cos(angle)*r,m.home[1],m.home[2]+Math.sin(angle)*r];
  }
- return {sample(dt=0,paused=false){
+ return {sample(dt=0,paused=false,canMove=null){
   moving=false;let remaining=Number.isFinite(dt)&&!paused?Math.min(.1,Math.max(0,dt)):0;
   for(let i=0;i<40&&remaining>1e-8;i++){
    if(time>0){const step=Math.min(time,remaining);time-=step;remaining-=step;if(remaining<=1e-8)break;}
@@ -92,7 +110,9 @@ export function createMovement(settings,seed='npc',allowSegment=()=>true){
    if(d<1e-8){next=null;time=m.pause;continue;}
    const step=Math.min(d,m.speed*remaining),frac=step/d;
    if(Math.hypot(x,z)>1e-8)heading=Math.atan2(x,z);
-   pos=pos.map((v,j)=>v+(next[j]-v)*frac);
+   const candidate=pos.map((v,j)=>v+(next[j]-v)*frac);
+   if(canMove&&!canMove(candidate))break;
+   pos=candidate;
    remaining-=step/m.speed;moving=step>1e-8;
    if(d-step<1e-8){pos=[...next];next=null;time=m.pause;if(time>0)moving=false;}
   }

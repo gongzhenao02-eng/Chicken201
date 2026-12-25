@@ -33,9 +33,9 @@ def package():
     destfile=dest/file.relative_to(src)
     destfile.parent.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(file,destfile)
- for folder in ['design','gallery']:
+ for folder in ['design','gallery','community','tablet']:
   shutil.copytree(src/folder,dest/folder,dirs_exist_ok=True)
- for name in ['style.css','lab/style.css','ab/welcome.jpg','ab/guide.css','ab/LICENSE-flag-icons.txt']:
+ for name in ['style.css','npc-director/portraits.webp','lab/style.css','ab/welcome.jpg','ab/guide.css','ab/LICENSE-flag-icons.txt']:
   out=dest/name
   out.parent.mkdir(exist_ok=True,parents=True)
   shutil.copyfile(src/name,out)

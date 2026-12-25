@@ -32,24 +32,56 @@
           "en": "I collect photos of the same gate in different light. Want to see my favorite angle?",
           "zh": "我喜欢在不同光线下拍这扇门。想知道我最喜欢的角度吗？"
         },
-        "ai": true,
         "memory": true,
         "greeting": {
-          "en": "Hey! First time here? I’m Mei. Want directions, or just a chat?",
-          "zh": "嗨！第一次来吗？我是小梅。要我指路，还是聊聊天？"
+          "en": "Hey! First time here?",
+          "zh": "嗨！第一次来吗？"
         },
         "returning": {
-          "en": "Hey, good to see you again! How’s your walk going?",
-          "zh": "又见面了！今天逛得怎么样？"
+          "en": "Good to see you! How’s the walk?",
+          "zh": "又见面啦！逛得怎么样？"
         },
         "fallback": {
-          "en": "I’m not sure about that. I can tell you about the gate, my photos or where I’m headed today.",
-          "zh": "这个我不太确定。可以问问我南门、摄影，或者我今天的安排。"
+          "en": "Ask me about photos or the gate.",
+          "zh": "可以问问我摄影或南门。"
         },
         "replies": [
           {
+            "label": {
+              "en": "Best angle?",
+              "zh": "最佳角度？"
+            },
+            "keywords": [
+              "angle",
+              "角度"
+            ],
+            "say": {
+              "en": "Stand a little left of the gate. The two paths line up like an arrow.",
+              "zh": "站到校门左侧一点，两条路刚好拼成一支箭。"
+            }
+          },
+          {
+            "label": {
+              "en": "Rainy days?",
+              "zh": "下雨呢？"
+            },
+            "keywords": [
+              "rain",
+              "puddle",
+              "雨",
+              "水洼"
+            ],
+            "say": {
+              "en": "I look for a puddle and take the whole gate home upside down.",
+              "zh": "找个水洼，把整座校门倒着拍回家。"
+            }
+          },
+          {
             "keywords": [
               "photo",
+              "photos",
+              "photograph",
+              "photography",
               "camera",
               "picture",
               "拍照",
@@ -127,7 +159,11 @@
             "speed": 1.15,
             "destination": "home"
           }
-        ]
+        ],
+        "topic": {
+          "en": "Photo walk",
+          "zh": "散步拍照"
+        }
       }
     },
     {
@@ -217,6 +253,41 @@
             },
             "speed": 1.15,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Bookmarks",
+          "zh": "书签"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Your symbols?",
+              "zh": "画什么符号？"
+            },
+            "keywords": [
+              "symbol",
+              "图标",
+              "符号"
+            ],
+            "say": {
+              "en": "A sun means a warm seat. A tiny moon means I fell asleep there.",
+              "zh": "太阳代表座位很暖和。小月亮嘛，说明我在那里睡着过。"
+            }
+          },
+          {
+            "label": {
+              "en": "Lost one?",
+              "zh": "丢过吗？"
+            },
+            "keywords": [
+              "lost",
+              "丢"
+            ],
+            "say": {
+              "en": "Once. It came back tucked into a mystery novel, with a new star on my map.",
+              "zh": "丢过一次。后来在一本推理小说里找到了，地图上还多了一颗星。"
+            }
           }
         ]
       }
@@ -309,6 +380,44 @@
             "speed": 1.38,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Tiny robots",
+          "zh": "小机器人"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Carry my books",
+              "zh": "帮我背书"
+            },
+            "keywords": [
+              "book",
+              "carry",
+              "背书",
+              "搬书"
+            ],
+            "say": {
+              "en": "Mine buckled under one dictionary. Let’s give yours six wheels.",
+              "zh": "我的那只被一本词典压趴了。给你的装六个轮子吧。"
+            }
+          },
+          {
+            "label": {
+              "en": "Wake me up",
+              "zh": "叫我起床"
+            },
+            "keywords": [
+              "wake",
+              "alarm",
+              "闹钟",
+              "起床"
+            ],
+            "say": {
+              "en": "I’d have it roll away with your alarm. You’d have to chase it.",
+              "zh": "让它带着闹钟跑，你只好爬起来追。"
+            }
+          }
         ]
       }
     },
@@ -399,6 +508,42 @@
             },
             "speed": 1.34,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Study puzzles",
+          "zh": "学习谜题"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Give me one",
+              "zh": "出一道吧"
+            },
+            "keywords": [
+              "riddle",
+              "puzzle",
+              "谜题",
+              "出一道"
+            ],
+            "say": {
+              "en": "I grow shorter every time I help you write. What am I?",
+              "zh": "每帮你写一个字，我就矮一点。猜猜我是谁？"
+            }
+          },
+          {
+            "label": {
+              "en": "A pencil?",
+              "zh": "铅笔？"
+            },
+            "keywords": [
+              "pencil",
+              "铅笔"
+            ],
+            "say": {
+              "en": "Exactly. Our team mascot is a pencil too short to sharpen.",
+              "zh": "答对啦。我们组的吉祥物就是一支短得没法削的铅笔。"
+            }
           }
         ]
       }
@@ -507,6 +652,41 @@
             "speed": 1.1,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Stamp book",
+          "zh": "印章册"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "First stamp?",
+              "zh": "第一枚印章？"
+            },
+            "keywords": [
+              "first",
+              "第一"
+            ],
+            "say": {
+              "en": "A crooked little pear. I carved it from an eraser during lunch.",
+              "zh": "一颗歪歪的小梨，午休时拿橡皮刻的。"
+            }
+          },
+          {
+            "label": {
+              "en": "Room for one?",
+              "zh": "还有空位吗？"
+            },
+            "keywords": [
+              "room",
+              "space",
+              "空位"
+            ],
+            "say": {
+              "en": "One square left. I’m saving it for the day I finally finish this planner.",
+              "zh": "还剩一格，等这本手账用完那天再盖。"
+            }
+          }
         ]
       }
     },
@@ -598,6 +778,40 @@
             "speed": 1.29,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Stage props",
+          "zh": "舞台道具"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "A castle?",
+              "zh": "城堡？"
+            },
+            "keywords": [
+              "castle",
+              "城堡"
+            ],
+            "say": {
+              "en": "Six boxes and a lamp made a whole skyline. The drawbridge took us all night.",
+              "zh": "六个箱子加一盏灯就有了天际线。光做吊桥却忙了一整晚。"
+            }
+          },
+          {
+            "label": {
+              "en": "A dragon?",
+              "zh": "巨龙？"
+            },
+            "keywords": [
+              "dragon",
+              "龙"
+            ],
+            "say": {
+              "en": "Two friends inside a long box. The tail kept bowing before the head.",
+              "zh": "长箱子里藏两个朋友。谢幕时，尾巴老是抢在脑袋前面鞠躬。"
+            }
+          }
         ]
       }
     },
@@ -688,6 +902,44 @@
             },
             "speed": 1.25,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Family recipes",
+          "zh": "家常菜"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Comfort food?",
+              "zh": "想家吃什么？"
+            },
+            "keywords": [
+              "comfort",
+              "home",
+              "家",
+              "想家"
+            ],
+            "say": {
+              "en": "Tomato noodles. Dad always leaves the tomatoes chunky. I do too now.",
+              "zh": "番茄面。爸爸总把番茄切得很大块，现在我也这样切了。"
+            }
+          },
+          {
+            "label": {
+              "en": "Secret ingredient?",
+              "zh": "秘诀？"
+            },
+            "keywords": [
+              "secret",
+              "ingredient",
+              "秘诀",
+              "配料"
+            ],
+            "say": {
+              "en": "A spoonful of the noodle water. It helps the sauce cling to every strand.",
+              "zh": "一勺面汤，酱汁就能裹住每根面条。"
+            }
           }
         ]
       }
@@ -796,6 +1048,42 @@
             "speed": 1.35,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "One-minute talk",
+          "zh": "一分钟演讲"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Talk about a cup",
+              "zh": "讲讲杯子"
+            },
+            "keywords": [
+              "cup",
+              "mug",
+              "杯"
+            ],
+            "say": {
+              "en": "My mug has a chip right where my thumb rests. I’d know it in the dark.",
+              "zh": "我的杯子有个缺口，正好卡住拇指。关了灯也摸得出来。"
+            }
+          },
+          {
+            "label": {
+              "en": "Stage fright?",
+              "zh": "紧张吗？"
+            },
+            "keywords": [
+              "fright",
+              "nervous",
+              "紧张"
+            ],
+            "say": {
+              "en": "Always. I find one friendly face and tell the first sentence just to them.",
+              "zh": "每次都紧张。我会找一张友善的脸，第一句就说给那个人听。"
+            }
+          }
         ]
       }
     },
@@ -887,6 +1175,43 @@
             "speed": 1.18,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Moon sketches",
+          "zh": "画月亮"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "How close?",
+              "zh": "画得像吗？"
+            },
+            "keywords": [
+              "close",
+              "accurate",
+              "像",
+              "准"
+            ],
+            "say": {
+              "en": "Yesterday I got the crescent right and put it on the wrong side.",
+              "zh": "昨天月牙的弧度画得刚好，可惜方向反了。"
+            }
+          },
+          {
+            "label": {
+              "en": "Cloudy nights?",
+              "zh": "阴天呢？"
+            },
+            "keywords": [
+              "cloud",
+              "阴天",
+              "多云"
+            ],
+            "say": {
+              "en": "I leave the moon blank and shade the clouds around it. Try it with a soft pencil.",
+              "zh": "月亮留白，只涂周围的云。用软铅笔试试。"
+            }
+          }
         ]
       }
     },
@@ -977,6 +1302,44 @@
             },
             "speed": 1.22,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Shadow art",
+          "zh": "影子画"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Best time?",
+              "zh": "什么时候画？"
+            },
+            "keywords": [
+              "time",
+              "sunset",
+              "时候",
+              "时间"
+            ],
+            "say": {
+              "en": "Late afternoon. Even a little backpack casts a mountain by then.",
+              "zh": "傍晚吧。那时候一个小书包都能投出一座山。"
+            }
+          },
+          {
+            "label": {
+              "en": "Draw mine?",
+              "zh": "画我的影子？"
+            },
+            "keywords": [
+              "mine",
+              "pose",
+              "我的影子",
+              "姿势"
+            ],
+            "say": {
+              "en": "Hold up two fingers. There, a rabbit just hopped into my square.",
+              "zh": "伸出两根手指。看，我的广场上跳来了一只兔子。"
+            }
           }
         ]
       }
@@ -1085,6 +1448,41 @@
             "speed": 1.14,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Leaf journal",
+          "zh": "树叶日记"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "First leaf?",
+              "zh": "第一片叶子？"
+            },
+            "keywords": [
+              "first",
+              "第一"
+            ],
+            "say": {
+              "en": "A yellow fan of ginkgo. I still remember the wet shoes I wore that day.",
+              "zh": "一片金黄的银杏叶。我至今记得那天湿透的鞋子。"
+            }
+          },
+          {
+            "label": {
+              "en": "How to press it?",
+              "zh": "怎么压平？"
+            },
+            "keywords": [
+              "press",
+              "压",
+              "标本"
+            ],
+            "say": {
+              "en": "I tuck fallen leaves between scrap paper under a stack of old books.",
+              "zh": "把落叶夹在两张废纸间，再压上一摞旧书。"
+            }
+          }
         ]
       }
     },
@@ -1176,6 +1574,43 @@
             "speed": 1.1,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Bird walks",
+          "zh": "听鸟散步"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "What do you hear?",
+              "zh": "听见什么了？"
+            },
+            "keywords": [
+              "hear",
+              "sound",
+              "听",
+              "声音"
+            ],
+            "say": {
+              "en": "Three quick notes, then a pause. I keep waiting for a fourth.",
+              "zh": "短短三声，然后停一下。我总以为还会有第四声。"
+            }
+          },
+          {
+            "label": {
+              "en": "Walk with me?",
+              "zh": "一起走吗？"
+            },
+            "keywords": [
+              "walk",
+              "一起",
+              "散步"
+            ],
+            "say": {
+              "en": "Let’s try ten quiet steps. The birds usually get the last word.",
+              "zh": "一起安静地走十步吧。最后说话的通常是鸟儿。"
+            }
+          }
         ]
       }
     },
@@ -1266,6 +1701,42 @@
             },
             "speed": 1.4,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Noodle run",
+          "zh": "取面计时"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Your record?",
+              "zh": "最快纪录？"
+            },
+            "keywords": [
+              "record",
+              "纪录",
+              "记录"
+            ],
+            "say": {
+              "en": "One song from pickup to the first bite. I picked a very long song.",
+              "zh": "从取餐到第一口，刚好一首歌。当然，我挑了首很长的。"
+            }
+          },
+          {
+            "label": {
+              "en": "Soggy noodles?",
+              "zh": "面坨了？"
+            },
+            "keywords": [
+              "soggy",
+              "坨",
+              "汤"
+            ],
+            "say": {
+              "en": "I order the broth separately now. I can finally stop racing my lunch.",
+              "zh": "现在我点汤面都要汤面分装，终于不用跟午饭赛跑了。"
+            }
           }
         ]
       }
@@ -1374,6 +1845,41 @@
             "speed": 1.2,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Blue notebook",
+          "zh": "蓝色笔记本"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Latest question?",
+              "zh": "最近的问题？"
+            },
+            "keywords": [
+              "latest",
+              "question",
+              "问题"
+            ],
+            "say": {
+              "en": "Why do I remember exactly where I read a sentence but forget the sentence?",
+              "zh": "为什么我记得在哪儿读过一句话，却偏偏忘了那句话？"
+            }
+          },
+          {
+            "label": {
+              "en": "Any answers?",
+              "zh": "有答案吗？"
+            },
+            "keywords": [
+              "answer",
+              "答案"
+            ],
+            "say": {
+              "en": "A few. I write them in pencil because I change my mind so often.",
+              "zh": "有几个。我用铅笔写答案，毕竟我经常改变想法。"
+            }
+          }
         ]
       }
     },
@@ -1481,6 +1987,42 @@
             "speed": 1.5,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Morning walk",
+          "zh": "晨间散步"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "How early?",
+              "zh": "多早出门？"
+            },
+            "keywords": [
+              "early",
+              "多早",
+              "早起"
+            ],
+            "say": {
+              "en": "Just before my alarm. Beating it by one minute feels like a win.",
+              "zh": "比闹钟早一点点。哪怕只早一分钟也算赢。"
+            }
+          },
+          {
+            "label": {
+              "en": "Breakfast?",
+              "zh": "早餐吃什么？"
+            },
+            "keywords": [
+              "breakfast",
+              "早餐",
+              "早饭"
+            ],
+            "say": {
+              "en": "A warm bun in each hand. By winter they double as hand warmers.",
+              "zh": "一手一个热包子，冬天还能顺便暖手。"
+            }
+          }
         ]
       }
     },
@@ -1572,6 +2114,44 @@
             "speed": 1.6,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Bank shots",
+          "zh": "打板投篮"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Where to aim?",
+              "zh": "瞄哪里？"
+            },
+            "keywords": [
+              "aim",
+              "target",
+              "瞄",
+              "目标"
+            ],
+            "say": {
+              "en": "From the side, I aim for the near top corner of the little square.",
+              "zh": "从侧面投时，我瞄着小方框靠我这边的上角。"
+            }
+          },
+          {
+            "label": {
+              "en": "Play a round?",
+              "zh": "来一局？"
+            },
+            "keywords": [
+              "round",
+              "game",
+              "来一局",
+              "比赛"
+            ],
+            "say": {
+              "en": "First to five. If you make one with your weaker hand, it counts twice.",
+              "zh": "先到五分赢。非惯用手投进，算两分。"
+            }
+          }
         ]
       }
     },
@@ -1662,6 +2242,43 @@
             },
             "speed": 1.23,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Window garden",
+          "zh": "窗台花园"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Easiest herb?",
+              "zh": "哪种好养？"
+            },
+            "keywords": [
+              "easy",
+              "easiest",
+              "好养"
+            ],
+            "say": {
+              "en": "Mint. Mine grew right over the label and tried to move into the next pot.",
+              "zh": "薄荷。我的薄荷盖住了标签，还想搬到隔壁花盆里。"
+            }
+          },
+          {
+            "label": {
+              "en": "A cutting?",
+              "zh": "分我一枝？"
+            },
+            "keywords": [
+              "cutting",
+              "sprig",
+              "一枝",
+              "扦插"
+            ],
+            "say": {
+              "en": "Pick a stem with two pairs of leaves. I’ll find a little jar for it.",
+              "zh": "挑一枝有两对叶子的吧，我去找个小瓶子。"
+            }
           }
         ]
       }
@@ -1770,6 +2387,43 @@
             "speed": 1.18,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Old lamps",
+          "zh": "旧台灯"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Favorite lamp?",
+              "zh": "最喜欢哪盏？"
+            },
+            "keywords": [
+              "favorite",
+              "favourite",
+              "喜欢"
+            ],
+            "say": {
+              "en": "One with a green shade and a pull chain that sounds like a bicycle bell.",
+              "zh": "一盏绿灯罩的，拉绳响起来像自行车铃。"
+            }
+          },
+          {
+            "label": {
+              "en": "Why lamps?",
+              "zh": "为什么修灯？"
+            },
+            "keywords": [
+              "why",
+              "repair",
+              "为什么",
+              "修灯"
+            ],
+            "say": {
+              "en": "My first desk lamp saw me through four moves. I wanted to give it a fifth.",
+              "zh": "第一盏台灯陪我搬了四次家。我想让它陪我搬第五次。"
+            }
+          }
         ]
       }
     },
@@ -1860,6 +2514,44 @@
             },
             "speed": 1.65,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Passing drills",
+          "zh": "传球练习"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Three players?",
+              "zh": "三个人呢？"
+            },
+            "keywords": [
+              "three",
+              "triangle",
+              "三人",
+              "三个"
+            ],
+            "say": {
+              "en": "Make a triangle. Pass, then follow the ball to swap places.",
+              "zh": "站成三角形。传完球，跟着球跑去换位。"
+            }
+          },
+          {
+            "label": {
+              "en": "Just two?",
+              "zh": "只有两人？"
+            },
+            "keywords": [
+              "two",
+              "pair",
+              "两人",
+              "两个"
+            ],
+            "say": {
+              "en": "Put two bags down as a gate. See how many passes you can thread through it.",
+              "zh": "用两个包摆一道门，看你们能连续穿过几次。"
+            }
           }
         ]
       }
@@ -1968,6 +2660,43 @@
             "speed": 1.43,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Swim goals",
+          "zh": "游泳目标"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "This week?",
+              "zh": "这周的目标？"
+            },
+            "keywords": [
+              "week",
+              "goal",
+              "这周",
+              "目标"
+            ],
+            "say": {
+              "en": "One extra length, easy pace. I want enough breath left to chat afterward.",
+              "zh": "轻松地多游一个单程。上岸还想留点气聊天呢。"
+            }
+          },
+          {
+            "label": {
+              "en": "Lose count?",
+              "zh": "会数乱吗？"
+            },
+            "keywords": [
+              "count",
+              "数乱",
+              "忘记"
+            ],
+            "say": {
+              "en": "All the time. I give each length a letter and think of a fruit to match.",
+              "zh": "经常。每个单程配一个字母，再想个对应的水果。"
+            }
+          }
         ]
       }
     },
@@ -2059,6 +2788,44 @@
             "speed": 1.55,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Long rallies",
+          "zh": "多拍回合"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Your best?",
+              "zh": "最好纪录？"
+            },
+            "keywords": [
+              "best",
+              "record",
+              "纪录",
+              "记录"
+            ],
+            "say": {
+              "en": "Forty-two shots. We laughed so hard at forty that the last two were miracles.",
+              "zh": "四十二拍。到四十就笑场了，最后两拍简直是奇迹。"
+            }
+          },
+          {
+            "label": {
+              "en": "A tip?",
+              "zh": "有诀窍吗？"
+            },
+            "keywords": [
+              "tip",
+              "trick",
+              "诀窍",
+              "技巧"
+            ],
+            "say": {
+              "en": "Aim a step inside the lines. It buys your partner a little time.",
+              "zh": "往界线里瞄一步，给搭档留点反应时间。"
+            }
+          }
         ]
       }
     },
@@ -2149,6 +2916,44 @@
             },
             "speed": 1.36,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Card game",
+          "zh": "纸牌游戏"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Teach me",
+              "zh": "教教我"
+            },
+            "keywords": [
+              "teach",
+              "rules",
+              "教",
+              "规则"
+            ],
+            "say": {
+              "en": "Take turns flipping cards. When two colors match in a row, tap the table.",
+              "zh": "轮流翻牌，连续两张同色就敲桌子。"
+            }
+          },
+          {
+            "label": {
+              "en": "Who wins?",
+              "zh": "怎么赢？"
+            },
+            "keywords": [
+              "win",
+              "score",
+              "赢",
+              "分数"
+            ],
+            "say": {
+              "en": "First tap gets a point. Three points wins, and the winner shuffles.",
+              "zh": "先敲的人得一分。三分获胜，赢家负责洗牌。"
+            }
           }
         ]
       }
@@ -2257,6 +3062,44 @@
             "speed": 1.24,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Postcards",
+          "zh": "明信片"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Write one now",
+              "zh": "现在写一张"
+            },
+            "keywords": [
+              "write",
+              "now",
+              "写",
+              "现在"
+            ],
+            "say": {
+              "en": "“Got lost twice. Found a new favorite tree both times.” Just enough room for a stamp.",
+              "zh": "“迷路两次，每次都遇见一棵新宠大树。”刚好留个位置贴邮票。"
+            }
+          },
+          {
+            "label": {
+              "en": "Who gets them?",
+              "zh": "寄给谁？"
+            },
+            "keywords": [
+              "who",
+              "send",
+              "寄给",
+              "收件人"
+            ],
+            "say": {
+              "en": "Future me. They usually arrive just when I’ve unpacked.",
+              "zh": "寄给未来的我。通常刚收拾完行李，它们就到了。"
+            }
+          }
         ]
       }
     },
@@ -2348,6 +3191,44 @@
             "speed": 1.08,
             "destination": "home"
           }
+        ],
+        "topic": {
+          "en": "Watercolors",
+          "zh": "水彩画"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Which blue?",
+              "zh": "哪种蓝？"
+            },
+            "keywords": [
+              "blue",
+              "color",
+              "蓝",
+              "颜色"
+            ],
+            "say": {
+              "en": "Ultramarine with a dot of orange. The water here is rarely just blue.",
+              "zh": "群青里点一点橙。这里的水很少是纯蓝色。"
+            }
+          },
+          {
+            "label": {
+              "en": "How to paint light?",
+              "zh": "怎么画光？"
+            },
+            "keywords": [
+              "light",
+              "sparkle",
+              "光",
+              "留白"
+            ],
+            "say": {
+              "en": "Leave a few slivers of paper untouched. They turn into little sparks on the water.",
+              "zh": "留几道细细的白纸，水面就亮起来了。"
+            }
+          }
         ]
       }
     },
@@ -2438,6 +3319,42 @@
             },
             "speed": 1.31,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Sunset scores",
+          "zh": "晚霞评分"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "A perfect ten?",
+              "zh": "满分什么样？"
+            },
+            "keywords": [
+              "ten",
+              "perfect",
+              "满分"
+            ],
+            "say": {
+              "en": "A pink sky, a cool breeze and no reason to hurry home.",
+              "zh": "粉色天空，凉风，还有一个不用赶着回家的傍晚。"
+            }
+          },
+          {
+            "label": {
+              "en": "Worst score?",
+              "zh": "最低几分？"
+            },
+            "keywords": [
+              "worst",
+              "low",
+              "最低"
+            ],
+            "say": {
+              "en": "Two. I spent the whole walk looking east. My friend still brings it up.",
+              "zh": "两分。一路都在往东看，朋友到现在还拿这事笑我。"
+            }
           }
         ]
       }
@@ -2545,6 +3462,42 @@
             },
             "speed": 1.22,
             "destination": "home"
+          }
+        ],
+        "topic": {
+          "en": "Science sketches",
+          "zh": "科学简笔画"
+        },
+        "replies": [
+          {
+            "label": {
+              "en": "Draw sound",
+              "zh": "画声音"
+            },
+            "keywords": [
+              "sound",
+              "wave",
+              "声音",
+              "声波"
+            ],
+            "say": {
+              "en": "I draw a line of dots, bunched up here and spread out there, like air in a sound wave.",
+              "zh": "画一排点，一段密一段疏，就像声波里的空气。"
+            }
+          },
+          {
+            "label": {
+              "en": "Draw time",
+              "zh": "画时间"
+            },
+            "keywords": [
+              "time",
+              "时间"
+            ],
+            "say": {
+              "en": "Three drawings of the same ice cube. In the last one, only the puddle is left.",
+              "zh": "画三次同一块冰。最后一张只剩一摊水。"
+            }
           }
         ]
       }

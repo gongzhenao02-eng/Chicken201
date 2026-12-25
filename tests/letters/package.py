@@ -18,6 +18,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
         for f in base.infolist():
             if not f.filename.startswith('BOOT-INF/classes/'):
                 z.writestr(f,base.read(f))
+        tablet=False
         if os.environ.get('INCLUDE_GAME'):
             public = {
                 'walk.html', 'rooms.html', 'channels.js', 'channels.css', 'workspace.css',
@@ -29,12 +30,19 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
                 'forum/assets/hero.jpg', 'DKU-Resources-91.html',
             }
             with zipfile.ZipFile(os.environ['INCLUDE_GAME']) as game:
+                tablet='native/tablet/entry.mjs' in game.namelist()
                 for name in game.namelist():
                     if (name.startswith(('native/','assets/','vendor/','design/','hub/')) or name in public) and '..' not in name.split('/'):
                         z.writestr('BOOT-INF/classes/static/'+name,game.read(name))
         for folder in (out,Path('server/src/main/resources')):
             for f in folder.rglob('*'):
-                if f.is_file():z.write(f,'BOOT-INF/classes/'+f.relative_to(folder).as_posix())
+                if not f.is_file():continue
+                key=f.relative_to(folder).as_posix()
+                if tablet and key=='static/index.html':
+                    page=f.read_text(encoding='utf-8').replace('<head>','<head><script type="module" src="/native/tablet/entry.mjs"></script>')
+                    z.writestr('BOOT-INF/classes/'+key,page)
+                else:
+                    z.write(f,'BOOT-INF/classes/'+key)
         for f in Path('images').rglob('*'):
             if f.is_file() and (f.parent==Path('images') and f.suffix=='.png' or f.parent==Path('images/player-selection') and (f.suffix=='.png' or f.name=='south-gate.jpg')):
                 z.write(f,'BOOT-INF/classes/static/journal/img/'+f.relative_to('images').as_posix())

@@ -675,20 +675,5 @@
     "shaderProfile": "dku-bright-anime-v1",
     "visualSourceSha256": "8e597bda6a2710fc4a766892df9f05b39dea761560c124f3191d740111d16f0f",
     "packagedSha256": "62ba5eeee9e86f5f37de3fdeafe0bf8f349488148c44b9a7f985d3659afdbb16"
-  },
-  {
-    "id": "deepseek-chibi-whale",
-    "label": "DeepSeek - Chibi Whale",
-    "filename": "models/deepseek-chibi-whale.glb",
-    "skinned": false,
-    "source": "dku-character-upload/DeepSeek - Chibi Whale.glb",
-    "sha256": "d27993759bc530d791186530f00f6cd48262b854afcd03ec45eb3a393459679f",
-    "file": "models/deepseek-chibi-whale.glb",
-    "en": "DeepSeek - Chibi Whale",
-    "zh": "DeepSeek - Chibi Whale",
-    "facing": "x",
-    "shaderProfile": "dku-bright-anime-v1",
-    "visualSourceSha256": "d27993759bc530d791186530f00f6cd48262b854afcd03ec45eb3a393459679f",
-    "packagedSha256": "def9a029d853d994a2d9b2066274e07477580276a6e884e84fe3eaec330251db"
   }
 ]

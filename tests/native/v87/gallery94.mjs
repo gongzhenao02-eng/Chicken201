@@ -63,7 +63,7 @@ class Node {
 // Exercise the keydown function as shipped, with the same hall and assigned
 // interaction key. Exclude startup and rendering from this isolated test.
 const main=read('main.mjs').toString('utf8');
-const listener=main.match(/window\.addEventListener\('keydown',e=>\{\s*if\(arrival\.open\)return;[\s\S]*?\n  \}\);/)?.[0];
+const listener=main.match(/window\.addEventListener\('keydown',e=>\{\s*if\(arrival\.open\|\|album\.active\(\)\)return;[\s\S]*?\n  \}\);/)?.[0];
 assert(listener,'missing main key router');
 function session(){
  const data={...campus,scenes:{...campus.scenes}};
@@ -82,7 +82,7 @@ function session(){
  let dispatch,tours=0;
  const inactive={active:()=>false};
  runInNewContext(listener,{
-  window:{addEventListener:(_,fn)=>{dispatch=fn;}},s,j,hall,arrival:{},dialog:{open:false},canvas,
+  window:{addEventListener:(_,fn)=>{dispatch=fn;}},s,j,hall,arrival:{},album:inactive,tablet:{openNow:false},dialog:{open:false},canvas,
   scenes:inactive,studio:inactive,npcUi:null,keys:new Set(),heldDuringTalk:new Set(),pilot:{},perf94:null,
   shortcuts:{KeyM:'map',KeyN:'sky'},abUI:{tourKey:code=>{if(code!=='KeyJ')return false;tours++;return true;}},
   action(k){if(!hall.handle(k)&&k==='sky')hall.disable();}

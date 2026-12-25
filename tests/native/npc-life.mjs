@@ -23,7 +23,14 @@ console.log('PASS 43 submitted rigs, motion donor and gesture bank match built W
 import {strict as assert} from 'node:assert';
 import {gunzipSync} from 'node:zlib';
 import {terrain} from '../../dku-online/native/site.mjs';
-import {ask,characterContext,preference} from '../../dku-online/native/npc-director/src/chat.mjs';
+import {preference} from '../../dku-online/native/npc-director/src/memory.mjs';
+import {createConversation} from '../../dku-online/native/npc-director/src/director.mjs';
+import {chatTurn} from '../../dku-online/native/npc-director/src/chat.mjs';
+import portraitIds from '../../dku-online/native/npc-director/src/portrait-ids.mjs';
+assert.deepEqual(portraitIds,cast.map(c=>c.id));
+const portraits=readFileSync('dku-online/native/npc-director/portraits.webp');
+assert.equal(portraits.toString('ascii',8,12),'WEBP');
+assert(portraits.length<512*1024);
 const raw=gunzipSync(read('landmarks.bin'));
 const site=terrain(motion,JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12))).scenes[0].extras);
 motion.terrain=site;motion.grids.campus=site.bits;
@@ -71,24 +78,35 @@ for(const [time,who,scene] of [
   assert.equal(d.get(who).scene,scene);
   assert(d.get(who).route.done);
 }
-const card=characterContext(d,row,'en',()=> 'South Gate');
-const query={question:'What do you photograph?',row,card,memory:{},turns:[],online:true};
-for(const request of [async()=>{throw Error('offline')},async()=>({ok:false,status:429}),
-    async()=>({ok:true,json:async()=>({reply:null})}),async()=>({ok:true,json:async()=>({reply:{}})})]){
-  const reply=await ask({...query,request});
-  assert.equal(reply.source,'local');assert.match(reply.answer,/gateposts/);
+const localAnswer=(...args)=>chatTurn(...args).answer;
+const replies=new Set();
+for(const n of defaults){
+ const script=n.conversations[0],profile=n.profile;
+ const chat=createConversation(script,profile);
+ const hello=chat.current();
+ assert.deepEqual(hello.choices[2].label,profile.topic);
+ assert.deepEqual(chat.choose(2).say,profile.interests);
+ for(const [i,r] of profile.replies.filter(r=>r.label).entries()){
+  assert.deepEqual(chat.current().choices[i].label,r.label);
+  const branch=chat.choose(i);
+  for(const lang of ['en','zh']){
+   assert(r.say[lang]&&r.label[lang]);
+   assert.deepEqual(chatTurn(r.label[lang],{n},lang,'10:00'),{answer:r.say[lang]});
+   assert.equal(branch.say[lang],r.say[lang]);
+   replies.add(r.say[lang]);
+  }
+  assert.equal(chat.choose(0).id,'personal');
+ }
+ assert.equal(chat.choose(2).id,'hello');
+ assert.equal(chat.choose(0).id,'about');
+ assert.equal(chat.choose(2).id,'tip');
+ assert.equal(script.nodes[0].choices[2].next,'tip');
 }
-let calls=0;
-const request=async(url,opts)=>{
-  calls++;
-  assert.equal(url,'/api/npc/chat');assert.equal(opts.method,'POST');
-  assert(!opts.headers.Authorization);
-  return {ok:true,json:async()=>({reply:'Hi from the gate!'})};
-};
-await ask({...query,request,online:false});
-assert.equal(calls,0);
-assert.equal((await ask({...query,request})).source,'DeepSeek');
-assert.equal(calls,1);
+assert.equal(replies.size,104);
+assert.match(localAnswer('What do you photograph?',row,'en','08:00'),/gateposts/);
+assert.match(localAnswer('What are your plans?',row,'en','08:00'),/10:00/);
+assert.match(localAnswer('下雨怎么拍？',row,'zh','08:00'),/水洼/);
+console.log('PASS 26 personal topics, 52 bilingual branches, typed replies and tour links.');
 d.open(id);d.remember(preference('I prefer quiet places'));d.close();
 assert.equal(d.memory(row).visits,1);
 assert.equal(make().memory(row).preference,'quiet');
@@ -96,19 +114,40 @@ assert.equal(d.memory(d.get('guide-library')).preference,undefined);
 d.loadLife('second');assert.equal(d.memory(row).visits,undefined);d.loadLife('guest');
 assert.equal(d.memory(row).visits,1);
 const patch=profile=>({version:3,characters:[{id,profile}]});
-d.import(patch({ai:false,interests:{en:'Orchids'}}));
+d.import(patch({interests:{en:'Orchids'}}));
 assert.equal(d.get(id).n.profile.interests.en,'Orchids');
-assert.equal(d.export().npcs[0].profile.ai,false);
+assert.equal(localAnswer('Hobbies?',d.get(id),'en','08:00'),'Orchids');
 assert(!JSON.stringify(d.export()).includes('quiet places'));
-await ask({...query,request,row:d.get(id)});
-assert.equal(calls,1);
-for(const invalid of [{apiKey:'forbidden'},{schedule:[{at:'27:00',activity:'invalid'}]},
+for(const invalid of [false,[],null,{apiKey:'forbidden'},{schedule:[{at:'27:00',activity:'invalid'}]},
   {schedule:[{at:'10:00',speed:0,activity:'invalid',destination:'home'}]},
   {schedule:[{at:'09:30',activity:'study',destination:{scene:'library',x:-1,y:5}}]}]){
   assert.throws(()=>d.import(patch(invalid)));
   assert.equal(make().get(id).n.profile.interests.en,'Orchids');
 }
 console.log('PASS character profiles, guest memory isolation, two-way Library travel, local replies, failure recovery and JSON import.');
+
+// A profile edit while walking must not restore an earlier autosave or lose a route.
+const editing=make();
+editing.advanceTo('10:00');
+editing.saveLife();
+for(let i=0;i<60;i++)editing.tick(.1);
+const walker=editing.get(id),pos=walker.frame.position.slice(),beforeScene=walker.scene;
+assert(!walker.route.done);
+editing.import(patch({interests:'Clouds'}));
+const edited=editing.get(id);
+assert.equal(edited.scene,beforeScene);
+assert.deepEqual(edited.frame.position,pos);
+editing.tick(.1);
+assert.notDeepEqual(edited.frame.position,pos);
+assert(Math.hypot(edited.frame.position[0]-pos[0],edited.frame.position[2]-pos[2])<.13);
+editing.advanceTo('23:59');
+for(let i=0;i<52;i++)editing.tick(.1);
+assert.equal(editing.clock(),'00:00');
+assert.equal(edited.stop,edited.stops.at(-1));
+editing.advanceTo('08:00');
+editing.tick(.1);
+assert.equal(edited.stop,edited.stops[0]);
+console.log('PASS portrait coverage, mid-route edits and midnight reset.');
 
 // Run a continuous day in the built client, including offscreen actors and midnight.
 const day=createWorldDirector({motion,defaults,cast});
@@ -130,10 +169,15 @@ assert.equal(roster.length,26);
 assert.equal(new Set(roster.map(r=>r.n.cast)).size,26);
 const logs=roster.map(r=>({scene:r.scene,entered:0,exited:0,seen:new Set(),distance:0,last:r.frame.position}));
 const buildings=new Set();
+let closest=Infinity;
 for(let frame=0;frame<72000;frame++){
   day.tick(.1);
   for(const [index,r] of roster.entries()){
     const log=logs[index],p=r.frame.position;
+    for(let k=0;k<index;k++)if(roster[k].scene===r.scene){
+      const q=roster[k].frame.position;
+      closest=Math.min(closest,(q[0]-p[0])**2+(q[2]-p[2])**2);
+    }
     if(r.retry)assert.fail(r.n.id+' blocked at '+day.clock()+' in '+r.scene);
     if(log.scene!==r.scene){
       if(r.scene==='campus')log.exited++;
@@ -170,6 +214,8 @@ for(const [i,r] of roster.entries()){
   assert.equal(r.route.goal,r.home.map);
 }
 assert.deepEqual([motion.scene,motion.x,motion.y,motion.last],player);
+assert(Math.sqrt(closest)>=.6199);
+console.log('PASS full-day spacing',Math.sqrt(closest).toFixed(3),'m');
 console.log('PASS day cycle',roster.length,'guides',logs.reduce((n,l)=>n+l.seen.size,0),'stops',
   logs.reduce((n,l)=>n+l.entered,0),'visits',buildings.size,'indoor scenes');
 for(const r of roster){
@@ -186,3 +232,113 @@ for(const n of day.export().npcs){
   assert.deepEqual(n.profile.schedule,original.profile.schedule);
   assert.equal(n.cast,original.cast);
 }
+
+// Validate every leg with the real terrain and reject a day that cannot fit.
+const library=defaults.find(n=>n.id===id).profile.schedule[1].destination;
+const stopAt=(at,destination)=>({at,activity:'Walk',destination});
+const test=make(),original=test.export();
+const legs=test.validateNpc(test.get(id).n);
+assert(legs.some(l=>l.doors>0&&l.meters>1&&l.minutes>0));
+for(const schedule of [
+ [stopAt('10:00',library),stopAt('10:01','home')],
+ [stopAt('00:00','home'),stopAt('23:59',library)]
+]){
+ assert.throws(()=>test.import(patch({schedule})),/campus minutes/);
+ assert.deepEqual(test.export(),original);
+}
+const disconnected=make();
+disconnected.setPlanner({plan:()=>null});
+assert.throws(()=>disconnected.import(patch({schedule:[stopAt('09:00',library)]})),/No walkable route/);
+const invalidKey='dku-npc-authoring-v1',oldValue=files.get(invalidKey);
+const broken=structuredClone(defaults[1]);
+broken.profile.schedule=[stopAt('09:00',library),stopAt('09:01','home')];
+const partial=JSON.stringify({version:2,npcs:[original.npcs[0],broken]});
+files.set(invalidKey,partial);
+const rescued=make();rescued.restoreFromStorage();
+assert.equal(rescued.recovery().issues.length,1);
+assert.deepEqual(rescued.get(id).n.profile,original.npcs[0].profile);
+assert.equal(rescued.get(broken.id).n,defaults[1]);
+rescued.import(patch({memory:true}));
+assert.equal(files.get(invalidKey+'.recovery'),partial);
+files.set(invalidKey,oldValue);
+console.log('PASS route duration, midnight, inaccessible destinations and saved record recovery');
+
+import {factsFrom} from '../../dku-online/native/npc-director/src/memory.mjs';
+const friend=make();
+friend.loadLife('memory-check');
+friend.open(id);
+for(const statement of ['Call me Kai','I enjoy photography','我的专业是物理','My favorite place is the Library','I prefer quiet spaces'])
+ friend.remember(factsFrom(statement));
+friend.close();
+const later=make();later.loadLife('memory-check');
+const met=later.get(id),facts=later.memory(met);
+assert.equal(facts.visits,1);
+assert.equal(facts.nickname,'Kai');
+assert.equal(facts.subject,'物理');
+assert.equal(facts.hobby,'photography');
+assert.equal(facts.place,'the Library');
+assert.equal(later.memory(later.get('guide-library')).nickname,undefined);
+assert.match(localAnswer('What is my name?',met,'en','08:00',facts),/Kai/);
+assert.match(localAnswer('我叫什么？',met,'zh','08:00',facts),/Kai/);
+for(const [question,expected] of [['我叫什么','Kai'],['我的专业是什么？','物理'],['我的爱好是什么','photography']]){
+ const turn=chatTurn(question,met,'zh','08:00',facts);
+ assert.equal(turn.facts,null);
+ assert(turn.answer.includes(expected));
+}
+later.editMemory(id,'nickname');
+later.loadLife('memory-check');assert.equal(later.memory(met).nickname,undefined);
+assert.equal(later.memory(met).subject,'物理');
+later.loadLife('other');assert.deepEqual(later.memory(met),{});
+later.loadLife('memory-check');later.editMemory(id,'clear');later.loadLife('memory-check');
+assert.deepEqual(later.memory(met),{});
+assert.deepEqual(factsFrom('Call me sk-'+'x'.repeat(24)),{});
+assert(!JSON.stringify(later.export()).includes('Kai'));
+console.log('PASS long-term memory, offline recall, account isolation and deletion');
+
+const group=Array.from({length:10},(_,i)=>{
+ const n=structuredClone(defaults.find(n=>n.id===id));
+ n.id='person-'+i;
+ n.movement.home[0]+=(i%5-2)*.85;n.movement.home[2]+=Math.floor(i/5)*.9;
+ return n;
+});
+for(const dt of [.1,.06,.12]){
+ const guides=createWorldDirector({motion,defaults:group,cast});
+ guides.setPlanner(router(data,site.graph));
+ const agents=guides.all();
+ guides.advanceTo('10:00');
+ let minimum=Infinity,visits=0,returns=0;
+ for(let i=0;i<=Math.floor(1190/dt);i++){
+  const previous=agents.map(r=>r.scene);
+  guides.tick(dt);
+  for(const [j,r] of agents.entries()){
+   if(previous[j]!==r.scene){if(r.scene==='library')visits++;else returns++;}
+   const [x,,z]=r.frame.position;
+   assert(motion.clear(...guides.coordinate(r.frame.position,r.scene),r.scene));
+   for(let k=0;k<j;k++)if(agents[k].scene===r.scene){
+    const [u,,v]=agents[k].frame.position;
+    minimum=Math.min(minimum,(x-u)**2+(z-v)**2);
+   }
+  }
+  if(i===Math.floor(580/dt))assert(agents.every(r=>r.scene==='library'&&r.route?.done));
+ }
+ assert(agents.every(r=>r.scene==='campus'&&r.route?.done));
+ assert.equal(visits,10);assert.equal(returns,10);
+ assert(Math.sqrt(minimum)>=.6199);
+ console.log('PASS 10 simultaneous Library visits and returns, step',dt,'minimum spacing',Math.sqrt(minimum).toFixed(3));
+}
+
+// Cloning a character should not stack bodies or change the exported home.
+const clones=group.map(n=>({...n,movement:group[0].movement}));
+const sharedHome=createWorldDirector({motion,defaults:clones,cast});
+sharedHome.setPlanner(router(data,site.graph));
+sharedHome.tick(.1);
+const positions=sharedHome.all();
+for(const [i,r] of positions.entries()){
+ assert.deepEqual(r.n.movement.home,clones[0].movement.home);
+ assert(sharedHome.clear(r.frame.position,r.scene));
+ for(const other of positions.slice(0,i)){
+  const a=r.frame.position,b=other.frame.position;
+  assert(Math.hypot(a[0]-b[0],a[2]-b[2])>=.62);
+ }
+}
+console.log('PASS 10 overlapping authored home positions, distinct walkable spawns');

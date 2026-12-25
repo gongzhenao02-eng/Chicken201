@@ -1,7 +1,7 @@
-// Character cards contain public game data only. Imported files never set a provider or run code.
+// Character cards contain public game data only. Imported files never run code.
 import {checkedId} from './director.mjs';
 
-const fields = ['personality','interests','greeting','returning','fallback'];
+const fields = ['personality','interests','topic','greeting','returning','fallback'];
 function check(value, message) {
   if (!value) throw Error(message);
 }
@@ -25,17 +25,18 @@ export function normalizeProfile(p) {
   only(p,[...fields,'ai','memory','replies','schedule']);
   const result={};
   for(const k of fields) if(p[k]!=null) result[k]=words(p[k]);
-  for(const k of ['ai','memory']) if(p[k]!=null) {
-    check(typeof p[k]==='boolean',k+' must be true or false.');
-    result[k]=p[k];
+  // Discard the retired flag on older saved cards.
+  if(p.memory!=null) {
+    check(typeof p.memory==='boolean','memory must be true or false.');
+    result.memory=p.memory;
   }
   if(p.replies!=null) {
     check(Array.isArray(p.replies)&&p.replies.length<=40,'Provide up to 40 local replies.');
     result.replies=p.replies.map(r=>{
-      only(r,['keywords','say']);
+      only(r,['keywords','say','label']);
       check(Array.isArray(r.keywords)&&r.keywords.length>0&&r.keywords.length<=24 &&
         r.keywords.every(k=>typeof k==='string'&&k.trim()&&k.length<=50),'Each reply needs 1–24 short keywords.');
-      return {keywords:r.keywords.map(k=>k.trim().toLowerCase()),say:words(r.say)};
+      return {...(r.label!=null?{label:words(r.label)}:{}),keywords:r.keywords.map(k=>k.trim().toLowerCase()),say:words(r.say)};
     });
   }
   if(p.schedule!=null) {
@@ -75,6 +76,7 @@ export function expandCards(pack, defaults) {
     check(base||card.place&&card.cast&&card.name,'New characters need a place, cast and name.');
     const n={...base,...card};
     for(const k of ['name','role'])if(card[k]!=null)n[k]=words(card[k]);
+    if(Object.hasOwn(card,'profile'))check(object(card.profile),'Expected a profile object for '+id+'.');
     n.profile=normalizeProfile({...base?.profile,...card.profile});
     return n;
   });

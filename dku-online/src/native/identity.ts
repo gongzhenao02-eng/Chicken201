@@ -21,7 +21,7 @@ export function notebook(id){
     setItem(k,raw){localStorage.setItem(prefix+id+k,JSON.stringify({...JSON.parse(raw),owner:id}));}
   };
 }
-export function identity({body,s,j,save,activate,show,stop,toast,title,warning}){
+export function identity({body,s,j,save,activate,show,stop,toast,title,warning,journal=path=>window.open('/#'+path,'_blank','noopener,noreferrer')}){
   let player=null,me=null,epoch=0;
   const channel=window.BroadcastChannel?new BroadcastChannel('campus-account'):null;
   const lock=()=>{epoch++;me=null;if(player){save();player=null;activate('');}stop();};
@@ -79,13 +79,13 @@ export function identity({body,s,j,save,activate,show,stop,toast,title,warning})
       const state=await api('me');
       if(epoch!==generation||!grid.isConnected)return;
       me=state;
-      if(!me.id){button(p,'login',()=>window.open('/#settings','_blank','noopener,noreferrer'));return;}
+      if(!me.id){button(p,'login',()=>journal('settings'));return;}
       const data=await api('player');
       if(epoch!==generation||!grid.isConnected||data.account!==me.id)return;
       const uid=me.id;
       el(p,'strong',me.profile.nickname+' · #'+uid);
-      button(p,'public',()=>window.open('/#public/'+uid,'_blank','noopener,noreferrer'));
-      button(p,'open',()=>window.open('/#settings','_blank','noopener,noreferrer'));
+      button(p,'public',()=>journal('public/'+uid));
+      button(p,'open',()=>journal('settings'));
       button(p,'logout',async()=>{
         const csrf=me.csrf;lock();
         const r=await fetch('/logout',{method:'POST',headers:{'X-CSRF-TOKEN':csrf}});

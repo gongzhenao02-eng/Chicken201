@@ -331,6 +331,8 @@ if release87:
         for sheet in ['hud90.css','resource-hub91.css']:
             styles.write('\n'+Path('dku-online/src/native87',sheet).read_text(encoding='utf-8'))
             (web/sheet).unlink(missing_ok=True)
+with (web/'style.css').open('a',encoding='utf-8') as styles:
+    styles.write('\n'+(web/'npc-director/dialogue.css').read_text(encoding='utf-8'))
 shutil.copytree('dku-online/design',web/'design',dirs_exist_ok=True,ignore=shutil.ignore_patterns('watercourt.png','letters.png'))
 # Keep UI resources separate from the multiplayer simulation revision.
 fonts=Path('shared/typography')
@@ -405,7 +407,6 @@ print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rul
 inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','visibility82.mjs','surface.mjs']]
 # Tower Fold has one editable source and a separate, local-only data store.
 # Ship it under the native worker scope so offline map links stay in-app.
-preview=web/'community.html'
 template=Path('frontend-preview/index.html').read_bytes().decode('utf-8')
 marker='const originalPages=null;'
 require(template.count(marker)==1,'Missing community link placeholder')
@@ -413,8 +414,9 @@ for route in rules['links'].values():
     page=route.split('?',1)[0]
     require(Path(page).name==page and page.endswith('.html') and (web.parent/page).is_file(),route)
 routes=json.dumps(rules['links'],ensure_ascii=True).replace('<',r'\u003c')
-preview.write_text(template.replace(marker,'const originalPages='+routes+';'),encoding='utf-8',newline='')
-inputs.append(preview)
+from community import build_community
+inputs.extend(build_community(web,template.replace(marker,'const originalPages='+routes+';')))
+inputs.extend([web/'community/boot.js',web/'community/schedule.js'])
 inputs += [web/name for name in ('site.mjs','landmarks.mjs','pack/landmarks.bin')]
 # Keep the optional character rigs, gestures and editor in the Web release.
 # They are not part of the server movement revision or the Godot pack.
@@ -431,13 +433,15 @@ inputs += [web/'ab'/name for name in (
     'academic.glb','grounds.jpg','welcome.jpg','guide.css','LICENSE-flag-icons.txt',
     'appearance.mjs','building.mjs','floor.mjs','guide.mjs','paths.mjs','places.mjs','plan.mjs')]
 inputs += sorted((web/'gallery').glob('*.webp'))
-inputs += sorted(p for p in (web/'npc-director').rglob('*') if p.is_file() and p.suffix in ('.html','.css','.mjs','.glb','.json'))
+inputs += sorted(p for p in (web/'npc-director').rglob('*') if p.is_file() and p.suffix in ('.html','.css','.mjs','.glb','.json','.webp'))
 inputs += [web/'pack'/'npc-defaults.json']
 inputs += [web/'pack'/n for n in [*rules['assets'],'campus.json']]
 inputs += [web/'design'/p.name for p in Path('dku-online/design').iterdir() if p.suffix in ('.css','.svg','.js')]
 inputs += [web/'design'/name for name in ('CampusUI.otf','OFL.txt')]
 inputs += [geometry_model]+[Path('dku-online/vendor')/n for n in ['three.module.js','three.core.min.js','GLTFLoader.js','BufferGeometryUtils.js','meshopt_decoder.module.js']]
 if release87:
+    shutil.copyfile('images/water-pavilion.png',web/'tablet/water-pavilion.png')
+    inputs.extend(sorted(p for p in (web/'tablet').iterdir() if p.suffix in ('.mjs','.css','.png')))
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
     shutil.copytree('shared/gallery94',web/'gallery94',dirs_exist_ok=True)

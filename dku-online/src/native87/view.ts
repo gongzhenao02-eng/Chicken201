@@ -474,15 +474,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
-    const pause=dt===0&&document.querySelector('dialog')?.open&&!s.focus&&!s.peers?.size;
+    const pause=dt===0&&(document.querySelector('dialog[aria-labelledby=heading]')?.open||document.body.classList.contains('using-tablet'))&&!streaming&&!s.focus&&!s.peers?.size;
     if(frozen&&pause&&resolution===s.prefs.resolution&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
     frozen=pause;
     const [x,z]=s.world(displayX,displayY);
     if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
     const inAB=!!s.ab?.active(),inside=inAB&&!s.closeup,first=inside&&s.ab.first;
+    const eye=s.eyeCamera&&!s.sight;
     const room=s.dorm?.letter()||'';
     const inHall=!!(room||s.gallery?.active())&&!s.closeup;
-    orbit.inAB=inside||inHall;
+    orbit.inAB=inside||inHall||eye;
     const kitty=Object.hasOwn(s.data.cast.catClips,s.demo);
     const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(inside||inHall||j.view===4||!!sight);
     const swapped=third!==(cam===chase);
@@ -583,7 +584,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
     prior=scene;
-    const angle=inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
+    const angle=eye?T.MathUtils.clamp(orbit.tilt,-1.31,1.27):inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     let reach=inAB?2.15:500;
     nearEye=false;
@@ -607,7 +608,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       chase.aspect=w/h;chase.fov=sight.fov;
       if(!sight.overview)half=reach*Math.tan(chase.fov*Math.PI/360);
     }else if(third){
-      if(inside||inHall){
+      if(eye){
+        // Match the AB lens and keep the player's own mesh behind the near plane.
+        aim.set(x,cast.ground(x,z)+t.height+(sitting?1.12:1.62),z);
+        reach=.001;nearEye=true;
+        chase.near=.038;chase.aspect=w/h;
+        chase.fov=T.MathUtils.clamp(72-Math.log2(j.zoom)*13,39,98);
+        half=1.6;
+      }else if(inside||inHall){
         const desired=T.MathUtils.clamp(3.48/Math.pow(j.zoom,.74),1.044,5.31);
         const limit=inHall?(room?s.dorm:s.gallery).boom(aim,sin,cos,angle,desired):first?0:indoor?.boom(aim,sin,cos,angle,desired)??desired;
         distance=snap||first?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*9)));
@@ -690,7 +698,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
     perf94?.mark('npcMs');
     const floor=cast.ground(x,z);
-    if(cast.people.has(j.avatar)&&(sight||inAB||inHall))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
+    if(cast.people.has(j.avatar)&&(sight||inAB||inHall||eye))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));

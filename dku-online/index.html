@@ -9,7 +9,9 @@
 <meta name="theme-color" content="#e8f5ff">
 <link rel="preload" as="image" href="./assets/avenue-desktop.jpg">
 <script>
-if (new URLSearchParams(location.search).get('view') !== 'desktop' && matchMedia('(max-width: 740px) and (pointer: coarse)').matches) location.replace('./mobile.html'+location.hash);
+if (!new URLSearchParams(location.search).has('view') && !location.hash && location.protocol !== 'file:') {
+  location.replace('./native/'+location.search);
+} else if (new URLSearchParams(location.search).get('view') !== 'desktop' && matchMedia('(max-width: 740px) and (pointer: coarse)').matches) location.replace('./mobile.html'+location.hash);
 </script>
 <script src="./gestures.js" defer></script>
 <script defer src="./design/arrival.js"></script><script src="./runway.js" defer></script>

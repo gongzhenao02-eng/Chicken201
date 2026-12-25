@@ -7,7 +7,7 @@
     ['activities','社团与活动','社团','浏览社团活动话题，交流招新和线下见面的安排。','招新 兴趣 活动 Clubs & events','rooms.html?tab=events','users','13'],
     ['market','校园集市','生活','闲置教材、电子产品和生活用品，按分类浏览或发布转让。','二手 交易 书籍 闲置 生活 Market','forum/index.html','store','19'],
     ['study','学习互助','学习','在学习大厅找自习搭子，一起讨论课业和复习计划。','自习 组队 作业 学业 互助 Study Hall','rooms.html?server=study&room=study-lounge','book','10'],
-    ['space','兴趣星球','社团','在社团与项目之间漫游，进入感兴趣的讨论空间。','项目 社团 Space 星球','social.html?tab=space','planet','06'],
+    ['projects','项目合作','社团','参与项目讨论，查看成员、任务和文件。','项目 社团 Projects','native/community.html?app=projects','users','06'],
     ['rally','运动搭子','生活','走进 Rally Club 乒乓球频道，聊聊球技，找人约球。','社团 体育 运动 乒乓 Rally Club','rooms.html?server=sports&room=rally','ball','15'],
     ['studio','游戏工作室','学习','分享正在做的游戏原型，为同学的试玩作品提供反馈。','创作 社团 游戏 开发 Game Studio playtesting','rooms.html?server=studio&room=playtesting','pad','05'],
     ['map','校园地图计划','综合','查看校园地图项目的讨论，交流地标、路线和校园细节。','路线 项目 校园地图 Campus Atlas map','rooms.html?server=campus&room=campus-map','map-pin','07'],

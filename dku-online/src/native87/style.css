@@ -801,57 +801,120 @@ html[dir=rtl] :is(#fieldbook,.map-card canvas){direction:ltr}
 dialog[data-page=npc-dialogue]{--guide-ink:#133b5c}
 .director-card{display:grid;gap:4px;margin:10px 0 14px;padding:14px;background:#e2f4fc;color:#133b5c;border:1px solid #a8d5e8;border-radius:14px}
 .director-card strong{font-size:22px}.director-card small{color:#355c76}.director-reply{font-size:1.08rem;line-height:1.5}
-.director-choices,.director-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.director-choices button{background:#e4f4fc;color:#123f64}
-.director-import-status{min-height:1.5em}
-.director-timetable{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;color:#183f42}
-.director-timetable label{font-weight:700}
-.director-timetable #director-building,.director-timetable input{margin:0;border:1px solid #a7beb2;background:#fffdf7;color:#173c3c;border-radius:10px;padding:9px;font:inherit}
-.director-timetable ol{list-style:none;margin:4px 0;padding:0}
-.director-timetable li{display:grid;grid-template-columns:4em 1fr;gap:6px;align-items:baseline;padding:7px 10px;border-left:3px solid #c9dcd2}
-.director-timetable li[aria-current]{border-color:#ba812b;background:#e0f0e6;border-radius:0 10px 10px 0}
-.director-timetable time{font-weight:700;font-variant-numeric:tabular-nums}
-.director-timetable small{display:block;color:#48665e;line-height:1.5}
-.director-timetable details{font-size:.9em}.director-timetable summary{cursor:pointer}
-.director-timetable code{display:block;padding:8px;user-select:all;overflow-wrap:anywhere}
-.director-time{display:flex;flex-wrap:wrap;gap:8px}
-#director-import,#director-building{display:block;margin:8px 0 12px;max-width:100%}
-@media(max-width:570px){.director-choices button{flex:1 0 100%;text-align:start}.director-card strong{font-size:18px}}
-
-/* Dialogue belongs to the in-world control layer, not the campus modal. */
-#npcDialogueHud{position:fixed;inset:0;z-index:4;pointer-events:none}
-#npcDialogueHud[hidden]{display:none}
-.npc-talk-choices[hidden]{display:none}
-#npcDialogueHud .npc-chat-switch{border:1px solid #f4d69080;color:#ffe6ab;font-weight:650}
-#npcDialogueHud .npc-chat{box-sizing:border-box;max-height:85dvh;overflow:auto;pointer-events:auto;background:rgba(15,37,45,.97);padding:16px 20px 10px;border:1px solid #e8e8da33;box-shadow:0 15px 54px #00151c66}
-.npc-chat strong{display:flex;justify-content:center;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
-.npc-chat strong small{color:#beded7;font-weight:400;font-size:.76rem}
-.npc-chat .npc-prompt{color:#b7d3cd;font-size:.85rem;max-height:8vh;overflow:auto;overflow-wrap:anywhere}
-.npc-prompt:not(:empty){margin:10px auto 2px}
-#npcDialogueHud .npc-chat p{overflow-wrap:anywhere;margin:8px 0 14px}
-.npc-compose,.npc-chat-state{display:flex;align-items:center;gap:8px}
-.npc-compose input{font:inherit;font-size:16px;min-width:0;flex:1;padding:10px 12px;border-radius:10px;border:1px solid #83aaa4;background:#fffef8;color:#163337}
-.npc-compose button,.npc-chat-state button{border:0;cursor:pointer;border-radius:10px;padding:10px 15px;background:#f4d89c;color:#183536;font-weight:650;min-height:42px}
-.npc-chat-state{margin:8px 0;justify-content:center;color:#c4dbd6;text-align:left;font-size:.83rem}
-.npc-chat-state button{font-size:.75rem;padding:6px 9px;background:#264a4f;color:#ecfffa;white-space:nowrap;min-height:32px}
-.npc-compose button:disabled{opacity:.6}
-#npcDialogueHud .npc-chat :focus-visible{outline:2px solid #ffc95a;outline-offset:2px}
-.npc-talk-choices{position:absolute;right:max(28px,5vw,env(safe-area-inset-right));top:50%;transform:translateY(-45%);width:min(340px,34vw);max-height:44vh;overflow:auto;display:grid;gap:8px;padding:4px}
-.npc-talk-choice{pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left;min-height:42px;width:100%;padding:7px 14px;background:rgba(21,42,57,.91);color:#f9faf5;border:1px solid #a8c7cd80;border-radius:17px;box-shadow:0 2px 10px #001a2950;line-height:1.24;font:inherit;cursor:pointer}
-.npc-talk-choice kbd{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border-radius:8px;background:#fff2d523;color:#ffe4a3;font:600 .75rem system-ui}
-.npc-talk-choice:is(:hover,:focus-visible){border-color:#f3d996;background:#395361;outline:2px solid #f1d699;outline-offset:1px}
-.npc-talk-captions{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(690px,67vw);padding:13px 20px 8px;border-radius:16px;background:rgba(17,35,49,.91);color:#fffdf5;text-align:center;box-shadow:0 4px 20px #00151c46}
-.npc-talk-captions strong{color:#f6dfa5;font-size:1rem;letter-spacing:.035em}
-.npc-talk-captions p{margin:4px 0 6px;font-size:clamp(.9rem,1.5vw,1.13rem);line-height:1.42;max-height:24vh;overflow:auto;pointer-events:auto;color:inherit}
-.npc-talk-tools{display:flex;justify-content:center;gap:5px 16px;flex-wrap:wrap}
-.npc-talk-tools button{pointer-events:auto;font:inherit;font-size:.75rem;padding:4px 7px;color:#e2f3f4;background:transparent;border:1px solid transparent;cursor:pointer}
-.npc-talk-tools button:hover,.npc-talk-tools button:focus-visible{border-color:#e7cb84}
-@media(max-width:700px){.npc-talk-choices{top:auto;transform:none;right:max(10px,env(safe-area-inset-right));bottom:calc(max(13px,env(safe-area-inset-bottom)) + min(29vh,174px));width:min(calc(100vw - 24px),325px);max-height:45vh}.npc-talk-choice{min-height:44px;font-size:.87rem}.npc-talk-captions{width:calc(100vw - 26px);bottom:max(9px,env(safe-area-inset-bottom));padding:9px 12px 5px}.npc-talk-captions p{max-height:12vh}.npc-talk-choice kbd{display:none}}
-@media(prefers-reduced-motion:reduce){#npcDialogueHud *{transition:none!important}}
-@media(max-width:700px){
- #npcDialogueHud:not([hidden]){display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:7px;box-sizing:border-box;padding:0 max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
- .npc-talk-choices{position:static;grid-row:2;justify-self:end;width:min(100%,325px)}
- .npc-talk-captions{position:static;transform:none;grid-row:3;width:min(100%,690px);justify-self:center}
+/* Guide directory. The portrait and route share one continuous reading order. */
+#director-building{appearance:auto}
+.director-timetable{
+ --ink:#112f42;--sea:#155c67;--jade:#0d746c;--mist:#e4f3ef;
+ flex:1 0 100%;min-width:0;max-width:100%;width:100%;color:var(--ink);
+ font:15px/1.4 "Segoe UI",var(--wj-body);text-align:start;
+}
+.director-timetable [hidden]{display:none!important}
+.director-timetable .guide-cover{
+ display:flex;align-items:stretch;overflow:hidden;isolation:isolate;position:relative;
+ background:#163f50;border-radius:17px;color:white;
+}
+.guide-cover::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,#16435024,#0d364cef 43%,#113646ed),url("gallery/02.webp") 48% 49%/cover;opacity:.92
+}
+.guide-photo{display:grid;align-items:end;flex:0 0 124px}
+.guide-photo .guide-portrait{display:block;width:124px;aspect-ratio:1;filter:drop-shadow(0 3px 6px #0b34494a)}
+.guide-identity{flex:1;align-self:center;min-width:0;padding:14px 18px 14px 3px}
+.guide-picker{display:flex;align-items:center;gap:5px;min-width:0}
+.director-timetable #director-building{
+ display:block;flex:1;min-width:0;width:0;margin:0 10px 0 0;border:0;border-radius:6px;
+ font:650 clamp(17px,2.2vw,22px)/1.22 "Segoe UI",var(--wj-body);color:white;background:transparent;
+ color-scheme:dark;padding:6px 0;cursor:pointer;text-overflow:ellipsis;
+}
+#director-building option{background:white;color:#112f42;font:15px "Segoe UI",var(--wj-body)}
+.director-timetable .guide-location{color:#daf6ef;font-size:15px;padding:4px;overflow-wrap:anywhere}
+.director-timetable .guide-location::before{content:"";display:inline-block;width:8px;height:8px;border-radius:100%;background:#f7cd73;vertical-align:2px;margin-inline-end:8px}
+.director-timetable .guide-nav{display:flex;gap:19px;align-items:center;border-bottom:1px solid #c8d6db;margin:5px 0 0}
+.director-timetable .guide-nav span{font-size:13px;color:#435f70;margin-inline-start:auto}
+.director-timetable time{font-variant-numeric:tabular-nums;font-weight:650}
+.guide-nav time{font-size:16px;margin-inline-start:3px;color:var(--ink)}
+dialog[data-page=npc-settings] article .director-timetable button,.director-timetable .director-time input{
+ min-height:42px;flex:0 1 auto;width:auto;margin:0;border:0;background:#dde9ec;color:var(--ink);padding:8px 14px;
+ font:600 14px/1.25 "Segoe UI",var(--wj-body);border-radius:9px;cursor:pointer;text-align:center
+}
+dialog[data-page=npc-settings] article .director-timetable .guide-step{
+ display:grid;place-items:center;flex:none;width:40px;border-radius:50%;border:1px solid #ffffff50;
+ background:#ffffff12;color:white;font:25px/1 "Segoe UI";padding:0 0 4px
+}
+dialog[data-page=npc-settings] article .director-timetable .guide-nav button{border-radius:0;min-height:44px;padding:0 1px;background:transparent;color:#476275;border-bottom:3px solid transparent;margin-bottom:-1px}
+dialog[data-page=npc-settings] article .director-timetable .guide-nav button[aria-pressed=true]{color:var(--jade);border-color:var(--jade)}
+.director-timetable ol{list-style:none;padding:0;margin:9px 0 12px}
+.director-timetable li{
+ padding:10px 12px;display:grid;grid-template-columns:49px 22px minmax(0,1fr);align-items:baseline;
+ position:relative;font-size:14px;line-height:1.4
+}
+.director-timetable li time{grid-area:1/1;color:#476275}
+.director-timetable li>div{display:flex;gap:14px;justify-content:space-between;align-items:baseline;grid-area:1/3;overflow-wrap:anywhere}
+.director-timetable li::before{content:"";width:2px;position:absolute;inset:0 auto 0 65px;background:#b6cece}
+.director-timetable li:first-child::before{top:20px}
+.director-timetable li:last-child::before{bottom:calc(100% - 20px)}
+.director-timetable li::after{content:"";position:absolute;left:61px;top:15px;border-radius:50%;width:6px;height:6px;background:white;border:2px solid #709894}
+.director-timetable li[aria-current]{background:#daeee9;border-radius:10px;font-weight:650;color:#084c4d}
+.director-timetable li[aria-current] time{color:#07534e}
+.director-timetable li[aria-current]::after{background:#fff;border:4px solid var(--jade);left:59px;top:13px;box-shadow:0 0 0 3px #daeee9}
+.director-timetable li.guide-empty{display:block}
+.director-timetable .guide-empty::before,.director-timetable .guide-empty::after{display:none}
+.director-timetable small{color:#466170;font:400 13px/1.42 "Segoe UI",var(--wj-body)}
+.director-timetable li small{flex:none;max-width:38%;text-align:end}
+.director-timetable .director-time,.director-timetable .director-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.director-timetable .director-time input{background:white;border:1px solid #a6bcc4;border-radius:9px;flex:1;min-width:115px;padding-block:5px;font-size:16px}
+dialog[data-page=npc-settings] article .director-timetable :is(.director-time button:first-of-type,.guide-upload){background:var(--sea);color:white}
+dialog[data-page=npc-settings] article .director-timetable button:disabled{opacity:.55;cursor:default}
+dialog[data-page=npc-settings] article .director-timetable button:hover:not(:disabled){filter:brightness(.91)}
+dialog[data-page=npc-settings] article .director-timetable .guide-step:hover{background:#ffffff36}
+.director-timetable .guide-note{display:block;margin-top:7px}
+.director-timetable .guide-files{display:grid;gap:14px;margin:18px 0 8px}
+.guide-memory small,.guide-memory strong{display:block;overflow-wrap:anywhere}
+.guide-memory .guide-fact{display:flex;align-items:center;justify-content:space-between;gap:12px;border-block-end:1px solid #c8d6db;padding-bottom:10px}
+.guide-memory .guide-fact>div{min-width:0}
+.guide-memory .guide-fact button{flex:none}
+@media(max-width:420px){
+ .director-timetable .guide-nav{gap:8px}
+ dialog[data-page=npc-settings] article .director-timetable .guide-nav button{font-size:13px}
+}
+@media(max-width:365px){.director-timetable .guide-nav span{display:none}}
+.director-timetable .guide-files a{color:var(--sea);font-weight:650;width:fit-content;text-underline-offset:4px}
+.director-timetable .director-import-status:empty{display:none}
+.director-timetable .director-import-status{color:var(--sea);font-weight:600}
+.director-timetable summary{cursor:pointer}
+.director-timetable code{display:block;padding:6px;user-select:all;overflow-wrap:anywhere;font-size:13px}
+.director-timetable :focus-visible{outline:3px solid #1278b0;outline-offset:2px}
+.director-timetable .guide-cover :focus-visible{outline-color:#f7cd73}
+@media(max-width:850px){
+ .director-timetable li>div{display:grid;gap:1px}
+ .director-timetable li small{text-align:start;max-width:none}
+ .director-timetable .guide-photo{flex-basis:92px}
+ .guide-photo .guide-portrait{width:92px}
+ .guide-identity{padding-right:10px}
+ .director-timetable .guide-nav{gap:12px}
+}
+@media(max-width:600px){
+ .director-timetable .guide-photo{flex-basis:84px}
+ .guide-photo .guide-portrait{width:90px}
+ .guide-identity{padding:9px 9px 9px 0}
+ .guide-picker{display:grid;grid-template-columns:1fr 38px 38px;gap:4px}
+ .director-timetable #director-building{grid-column:1/-1;width:100%;margin:0;padding-block:4px}
+ .guide-picker .guide-step:first-of-type{grid-column:2}
+ .director-timetable .guide-location{margin-top:-37px;min-height:37px;display:block;width:calc(100% - 86px);font-size:13px}
+ .director-timetable .guide-location::before{display:none}
+ .director-timetable .guide-nav span{font-size:0}
+ .director-timetable .guide-nav time{font-size:14px}
+ .director-timetable li{padding-block:8px}
+ .director-timetable li::after{top:13px}
+ .director-timetable li[aria-current]::after{top:11px}
+ .director-timetable .director-time input{flex:1 0 100%}
+ dialog[data-page=npc-settings] article .director-timetable .director-time button{flex:1 0 auto}
+}
+@media(max-width:370px){
+ .director-timetable .guide-nav{gap:7px}
+ dialog[data-page=npc-settings] article .director-timetable .guide-nav button{font-size:13px}
+ .director-timetable .guide-photo{flex-basis:66px}
+ .guide-photo .guide-portrait{width:66px}
 }
 
 /* Optional performance readout, kept outside the gameplay bitmap. */

@@ -1,0 +1,64 @@
+/* In-world dialogue */
+#npcDialogueHud{
+ position:fixed;z-index:4;left:50%;transform:translateX(-50%);
+ bottom:max(22px,env(safe-area-inset-bottom));box-sizing:border-box;
+ width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 36px);
+ padding:14px 17px 16px;overflow:auto;overscroll-behavior:contain;
+ border:1px solid #b3ddd83b;border-radius:22px;
+ color:#fffdf6;background:linear-gradient(115deg,#173c43fa,#112933fa);
+ box-shadow:0 15px 54px #00151c61,0 2px 6px #12262d30;
+}
+#npcDialogueHud[hidden],.npc-talk-choices[hidden]{display:none}
+#npcDialogueHud button{font:inherit;color:inherit;cursor:pointer;line-height:1.25}
+#npcDialogueHud :focus-visible{outline:2px solid #ffda88!important;outline-offset:1px;box-shadow:none!important}
+.npc-talk-captions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
+.npc-talk-captions>*{grid-column:1/-1;min-width:0}
+.npc-talk-captions strong{grid-area:1/1;display:flex;align-items:center;gap:10px;color:#f9d896;font-size:1.06rem}
+.npc-talk-captions strong span:last-child{overflow-wrap:anywhere}
+.npc-talk-captions .guide-portrait{flex:none;width:46px;height:46px;border:1px solid #f9d89675;border-radius:50%;background-color:#427072}
+.npc-talk-tools{grid-area:1/2;display:flex;align-items:center;gap:3px}
+#npcDialogueHud .npc-talk-tools button,.npc-suggestions button{
+ font-size:.87rem;min-height:38px;padding:5px 10px;border:none;
+ border-radius:12px;color:#cbe3df;background:transparent
+}
+#npcDialogueHud .npc-talk-tools .npc-chat-switch{background:#b5f6eb1c;color:#d5fbf0}
+#npcDialogueHud .npc-talk-tools .npc-close{font-size:1.45rem;width:38px;padding:0}
+#npcDialogueHud .npc-talk-tools button:hover,.npc-suggestions button:hover{background:#e0fcf529;color:white}
+.npc-talk-captions p{margin:12px 2px 14px;font-size:1.04rem;line-height:1.45;max-height:25dvh;overflow:auto;color:inherit;overflow-wrap:anywhere}
+.npc-talk-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#npcDialogueHud .npc-talk-choice{
+ display:flex;align-items:center;gap:9px;min-height:44px;text-align:start;
+ border-radius:12px;border:1px solid #b8ddd729;background:#c5ece810;
+ padding:8px 10px;font-size:.94rem;overflow-wrap:anywhere
+}
+.npc-talk-choice:last-child:nth-child(odd){grid-column:1/-1}
+.npc-talk-choice kbd{display:grid;place-items:center;flex:0 0 22px;height:22px;border-radius:6px;color:#ffe1a2;background:#fff2d518;font:600 .76rem system-ui}
+#npcDialogueHud .npc-talk-choice:is(:hover,:focus-visible){background:#fadd9d1f;border-color:#fadd9d8c}
+.npc-log{margin:10px 0;max-height:min(32dvh,240px);overflow:auto;overscroll-behavior:contain;line-height:1.45;overflow-wrap:anywhere;padding-inline:2px 5px}
+.npc-history{font-size:.93rem;color:#c9e1dd}
+.npc-log p{margin:4px 0;max-height:none;overflow:visible}
+.npc-prompt:not(:empty){width:fit-content;max-width:85%;margin:10px 0 8px auto;padding:7px 12px;color:#15383d;background:#d4efe6;border-radius:15px 15px 3px 15px;font-size:.94rem}
+.npc-suggestions:not(:empty){display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+#npcDialogueHud .npc-suggestions button{border:1px solid #b5e2d746;border-radius:18px;font-size:.89rem;overflow-wrap:anywhere}
+.npc-compose{display:flex;align-items:center;background:#fffef7;padding:4px;border-radius:15px}
+.npc-compose input{font:inherit;font-size:16px;min-width:0;flex:1;border:0;background:transparent;padding:8px 11px;color:#183537}
+#npcDialogueHud .npc-compose input:focus-visible{outline:none!important}
+.npc-compose:focus-within{box-shadow:0 0 0 2px #f4d89c}
+#npcDialogueHud .npc-compose button{border:none;border-radius:12px;background:#f4d89c;color:#15383d;width:40px;height:40px;font:700 1.45rem system-ui}
+#npcDialogueHud .npc-compose button:hover{background:#ffd173}
+@media(max-width:560px){
+ #npcDialogueHud{padding:10px 12px 13px;bottom:max(10px,env(safe-area-inset-bottom));border-radius:18px}
+ .npc-talk-captions strong{gap:7px;font-size:1rem}
+ .npc-talk-captions .guide-portrait{width:37px;height:37px}
+ .npc-talk-captions p{font-size:.96rem;margin-block:10px 12px}
+ .npc-talk-tools{gap:0}
+ #npcDialogueHud .npc-talk-tools button{padding-inline:7px;font-size:.82rem}
+ #npcDialogueHud .npc-talk-choice{justify-content:center;text-align:center;font-size:.9rem;padding-inline:6px}
+ .npc-talk-choice kbd{display:none}
+ .npc-log{max-height:min(24dvh,180px);font-size:.94rem}
+}
+@media(max-height:490px){
+ #npcDialogueHud{bottom:8px;padding-block:8px;max-height:calc(100dvh - 16px)}
+ .npc-log{max-height:25dvh;margin:4px 0}
+ .npc-talk-captions p{margin-block:6px}
+}

@@ -1,0 +1,280 @@
+#tablet {
+  position:fixed;inset:0;z-index:900;display:grid;place-items:center;
+  font:500 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  color:white;isolation:isolate;visibility:hidden;transition:visibility 0s var(--duration);
+  pointer-events:none;
+}
+#tablet.raised {visibility:visible;transition-delay:0s;pointer-events:auto}
+#tablet::before {content:"";position:absolute;inset:0;background:rgb(4 10 24 / var(--dim));backdrop-filter:blur(var(--blur));opacity:0;transition:opacity var(--duration)}
+#tablet.raised::before {opacity:1}
+/* The housing, glass surround and active pixels share one corner center.
+   Nothing overlays the app surface, even when it contains a modal or iframe. */
+#tablet .device {
+  width:var(--width);height:var(--height);box-sizing:border-box;padding:var(--bezel);position:relative;
+  isolation:isolate;border-radius:var(--radius);
+  background:linear-gradient(116deg,#555b65,#b7bac0 3%,#6d747d 11%,#8b9199 42%,#50565f 74%,#959ba2 94%,#484c55);
+  box-shadow:inset 0 1px 1px #f0f5ffad,inset 0 -1px 1px #24272d,
+    0 0 0 .75px #15191e,0 var(--relief) 0 #353a41,
+    0 calc(var(--relief) + 1px) 0 #14181d,0 5px 10px #03071359,0 17px 38px #03071366;
+  transform:translate(var(--offsetX),115vh) rotate(1.5deg) scale(.96);
+  transition:transform var(--duration) cubic-bezier(.55,0,.86,.43)
+}
+#tablet.raised .device {transform:translate(var(--offsetX),var(--offsetY)) rotate(var(--rotation)) rotateX(var(--tilt));transition-timing-function:cubic-bezier(.18,.82,.2,1)}
+#tablet .device::before {
+  content:"";position:absolute;inset:var(--rim);border-radius:calc(var(--radius) - var(--rim));
+  background:linear-gradient(125deg,#18191d 0%,#0b0c0e 21%,#08090b 70%,#101114 100%);
+  box-shadow:0 0 0 1px #17181b,inset 0 1px 1px #ffffff16,inset 0 -1px 1px #000;
+  pointer-events:none;
+}
+/* Thin relief above the long edge and along the right edge. */
+#tablet .case-keys {
+  position:absolute;top:calc(-1 * var(--relief));right:8%;width:3.2%;height:var(--relief);
+  pointer-events:none;border-radius:3px 3px 0 0;
+  background:linear-gradient(90deg,#282c31,#91969c 7%,#636972 87%,#34383e);
+  box-shadow:inset 0 1px 0 #ffffff61,0 -1px 0 #15171a;
+}
+#tablet .case-keys::before {
+  content:"";position:absolute;inset:0;transform:translateX(-116%);
+  background:inherit;box-shadow:inherit;border-radius:inherit;
+}
+#tablet .device::after {
+  content:"";position:absolute;right:calc(-1 * var(--relief));top:9%;
+  width:var(--relief);height:6.6%;border-radius:0 3px 3px 0;pointer-events:none;
+  background:linear-gradient(#33383e,#8a8e94 8%,#63666b 76%,#373b40);
+  box-shadow:inset -1px 0 0 #ffffff47,1px 0 0 #161719;
+}
+#tablet .front-lens {
+  position:absolute;left:50%;top:calc((var(--bezel) + var(--rim)) / 2);
+  width:calc((var(--bezel) - var(--rim)) * .47);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 62% 31%,#8ca5d2 0%,#506381 7%,transparent 19%),
+    radial-gradient(circle,#040612 18%,#1b2740 32%,#131822 44%,#020305 52%,#0c0c0e 70%);
+  box-shadow:0 0 0 1px #212327,inset 0 0 1px #353941;
+}
+#tablet .front-lens::before {
+  content:"";position:absolute;inset:24%;border-radius:50%;transform:translateX(-390%);
+  background:#050507;box-shadow:0 0 0 1px #141518;
+}
+@supports (corner-shape:superellipse(1.35)){
+  #tablet .device,#tablet .device::before,#tablet .glass {corner-shape:superellipse(1.35)}
+}
+#tablet .glass {
+  height:100%;position:relative;overflow:clip;border-radius:max(0px,var(--radius) - var(--bezel));isolation:isolate;
+  background:#12396b;container-type:size;box-shadow:0 0 0 1px #000;
+  --status:clamp(32px,5cqh,46px);--foot:clamp(18px,2.8cqh,28px);
+}
+#tablet .os-button,#os-wake {display:flex;align-items:center;justify-content:center;gap:7px;min-height:0;min-width:0;background:transparent;margin:0;padding:0;border:0;box-shadow:none;font:inherit;color:inherit;outline-offset:3px;-webkit-tap-highlight-color:transparent}
+#tablet .os-button:focus-visible {outline:2px solid #79b9ff!important;box-shadow:none!important}
+#tablet:not(.keyboard) :focus-visible {outline:none!important;box-shadow:none!important}
+#tablet [hidden],#os-wake[hidden] {display:none!important}
+#tablet .status-bar {display:flex;align-items:center;gap:12px;height:var(--status);padding:0 2.2cqw;position:relative;z-index:3;font-weight:600;font-size:clamp(12px,1.7cqh,15px);font-variant-numeric:tabular-nums}
+#tablet .os-brand {margin-left:auto;letter-spacing:.02em}
+#tablet .os-network {display:flex;align-items:center}
+#tablet .os-network.offline svg {display:none}
+#tablet .os-network.offline:after {content:"Offline"}
+#tablet .put-away {padding:5px 10px;border-radius:20px;background:#ffffff26}
+#tablet .put-away:hover {background:#ffffff45}
+#tablet.in-app .status-bar,#tablet.in-app .home-indicator {color:#162238;background:#fff}
+#tablet.in-app .put-away {background:#edf2f9;color:#215abc}
+#tablet .os-home {position:absolute;inset:0;background:radial-gradient(ellipse 95% 50% at 82% 5%,#4276ae88,transparent),linear-gradient(180deg,#132f58 0%,#194171 25%,#18376000 63%,#06173080 95%),url(water-pavilion.png) center 24cqh / 100% 90% no-repeat,#1a416d;transition:transform var(--expand),opacity var(--expand)}
+#tablet.in-app .os-home {transform:scale(1.07);opacity:0}
+#tablet .launcher {
+  position:absolute;inset:11% 6.5% auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  justify-items:center;row-gap:clamp(18px,5.5cqh,68px);--size:clamp(44px,min(6.4cqw,10cqh),105px)
+}
+#tablet .shortcut {flex-direction:column;position:relative;gap:clamp(5px,1cqh,10px);border-radius:19%;font-size:clamp(12px,min(1.3cqw,1.93cqh),19px);font-weight:550;text-shadow:0 1px 4px #001332bf;white-space:nowrap}
+#tablet .os-icon {display:block;width:var(--size);aspect-ratio:1;background:linear-gradient(var(--top),var(--bottom));border-radius:23%;overflow:hidden;box-shadow:0 3px 7px #0d132835,0 1px 1px #14172720,inset 0 1px 1px #ffffff61;transition:transform .16s,filter .16s}
+#tablet .os-icon svg {width:100%;height:100%;display:block;text-shadow:none}
+#tablet .shortcut:hover .os-icon {transform:translateY(-3px) scale(1.05);filter:brightness(1.05)}
+#tablet .shortcut:active .os-icon {transform:scale(.9)}
+#tablet .shortcut[data-unread]::after {content:attr(data-unread);position:absolute;right:-7px;top:-7px;background:#f6383f;padding:3px 6px;min-width:1.6em;box-sizing:border-box;border-radius:2em;color:white;text-shadow:none}
+#tablet .os-dock {position:absolute;bottom:4.8%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--size)*.36);padding:calc(var(--size)*.2) calc(var(--size)*.3);border-radius:calc(var(--size)*.48);--size:clamp(38px,min(6cqw,8.7cqh),92px);background:#ecf3ff47;backdrop-filter:blur(28px) saturate(145%);box-shadow:inset 0 0 0 1px #ffffff52,0 6px 28px #020b1c22}
+#tablet .os-dock [data-launch=settings] {margin-left:calc(var(--size)*.34)}
+#tablet .os-dock [data-launch=settings]::before {content:"";width:1px;position:absolute;inset:6% auto 6% -35%;background:#fff6}
+#tablet .home-indicator {position:absolute;bottom:0;left:0;width:100%;height:var(--foot);border-radius:0}
+#tablet .home-indicator::after {content:"";width:clamp(100px,20cqw,340px);height:clamp(4px,.63cqh,7px);border-radius:10px;background:currentColor;transition:transform .2s}
+#tablet .home-indicator:hover::after {transform:scale(1.1)}
+#tablet .os-window {position:absolute;inset:var(--status) 0 var(--foot);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:clip;background:white;color:#162238}
+#tablet .os-toolbar {display:flex;align-items:center;gap:14px;padding:7px 2cqw 10px;border-bottom:1px solid #dde3ed;min-height:52px}
+#tablet .os-back {color:#1765ce;width:34px;height:34px;border-radius:10px;background:#edf4ff}
+#tablet .os-title {font-size:clamp(16px,2.35cqh,22px);letter-spacing:-.025em}
+#tablet .os-mode {margin-left:auto;font-size:12px;color:#61718a;white-space:nowrap}
+#tablet .os-tabs {display:flex;background:#eef1f6;border-radius:11px;padding:3px;overflow:auto;scrollbar-width:none}
+#tablet .os-tabs:empty {display:none}
+#tablet .os-tabs button {padding:6px 14px;border-radius:8px;white-space:nowrap;font-size:13px}
+#tablet .os-tabs button:is(:hover,[aria-pressed=true]) {background:white;color:#1555b0;box-shadow:0 1px 4px #18294c26}
+#tablet .os-content {position:relative;min-height:0;min-width:0;overflow:clip;background:#f5f6f9}
+#tablet .os-content>iframe,#tablet .os-content>dialog[open] {position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;margin:0}
+#tablet dialog[open]:not(.wc-native) {--bar:0px;--pad:max(3cqw,(100cqw - 1050px)/2);background:#f5f6fa;font-family:inherit}
+#tablet dialog:not(.wc-native)>header {min-height:50px;padding-block:8px}
+#tablet dialog:not(.wc-native)>header h1 {font-family:inherit;font-size:17px}
+#tablet dialog[data-page=mine] .myCampus {grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr))}
+#tablet dialog[data-page] #close:not(:has(svg)) {display:none}
+#tablet dialog[open] .nav-toggle,#tablet .campus-nav {display:none}
+body.using-tablet > :is(#head,#fieldbook,#sceneMeta,#wayfinder,#npcWorldBubble,#shoreDial,#pad) {visibility:hidden!important}
+body.using-tablet>output {z-index:901}
+#os-wake {position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:14px;background:#0d213be6;color:white;border-radius:30px;padding:9px 16px;font:600 13px system-ui;border:1px solid #ffffff60;box-shadow:0 4px 18px #0003}
+body:has(#npcDialogueHud:not([hidden]),dialog:modal) #os-wake {display:none}
+@container (max-aspect-ratio: 11/10) {
+  #tablet .os-home {background-size:auto,auto,auto 80%,auto;background-position:center,center,center bottom,center}
+  #tablet .launcher {grid-template-columns:repeat(4,1fr);--size:min(12cqw,8cqh);inset:10% 3% auto;row-gap:3cqh}
+  #tablet .os-dock {--size:min(10cqw,8cqh)}
+  #tablet .os-toolbar {gap:6px;flex-wrap:wrap}
+  #tablet .os-tabs:not(:empty) {order:4;max-width:100%}
+  #tablet .status-bar {gap:7px}
+}
+@container (max-width:440px){
+  #tablet .os-brand {font-size:0}
+  #tablet .shortcut {font-size:11px}
+  #tablet .put-away {padding-inline:6px}
+}
+@container (max-height:480px){
+  #tablet .launcher {top:11%;row-gap:3.5cqh;--size:min(7cqw,11cqh)}
+  #tablet .os-dock {bottom:6%}
+  #tablet .os-toolbar {padding-block:4px;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #tablet,#tablet * {transition:none!important;animation:none!important}
+}
+
+/* App switcher and Settings share the same registry and icon artwork. */
+#tablet .os-toolbar {gap:12px;padding-inline:1.5cqw;background:#fcfcfe}
+#tablet .os-title {--size:26px;font-size:clamp(15px,2.2cqh,19px);font-weight:650;white-space:nowrap;letter-spacing:-.025em;gap:9px}
+#tablet .os-title>svg {opacity:.62}
+#tablet .os-title .os-icon,#tablet .preferences .os-icon,#tablet .os-switcher .os-icon {box-shadow:0 1px 2px #0714351a;flex-shrink:0}
+#tablet .os-mode:not(:empty) {background:#edf3fc;border-radius:8px;color:#3f5670;padding:5px 9px}
+#tablet .os-switcher {position:absolute;top:50px;left:2cqw;z-index:10;width:min(420px,95%);max-height:calc(100% - 60px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:9px;border:1px solid #d7dde7;border-radius:19px;background:white;box-shadow:0 14px 54px #0c1c4045;--size:32px}
+#tablet .os-switcher button,#tablet .preferences button {justify-content:flex-start;gap:11px;width:100%;min-height:43px;line-height:1.25;padding:7px 10px;border-radius:10px;text-align:left;font-size:15px;font-weight:500}
+#tablet .os-switcher button:hover,#tablet .preferences button:hover,#tablet .section-list button:hover {background:#e7ecf6}
+#tablet .os-window[data-app=projects] :is(.os-toolbar,.os-back,.os-mode),#tablet:has(.os-window[data-app=projects]:not([hidden])) :is(.status-bar,.home-indicator) {background:#202128;color:#f3f4fb;border-color:#ffffff15}
+#tablet .os-window[data-app=projects] :is(.os-back,.os-mode),#tablet:has(.os-window[data-app=projects]:not([hidden])) .put-away {background:#393b45;color:#edeef9}
+#tablet .split-settings {grid-template-columns:clamp(210px,24cqw,328px) minmax(0,1fr)}
+#tablet .split-settings .os-toolbar {grid-column:1/-1}
+#tablet .preferences {--size:27px;min-height:0;overflow:auto;background:#eff1f7;border-right:1px solid #dce0e9;padding:16px 12px}
+#tablet .preferences label {display:flex;gap:6px;align-items:center;background:#dfe3eb;color:#596679;border-radius:10px;padding:0 11px}
+#tablet .preferences input {font:inherit;background:none;color:#1a2231;padding:10px 0;min-width:0;border:0;width:100%;height:38px;box-shadow:none}
+#tablet .preferences .os-tabs,#tablet .preferences .app-list {display:block;background:transparent;margin:16px 0 0;border-radius:0;padding:0}
+#tablet .preferences .app-list {margin-top:4px}
+#tablet .preferences .os-button[aria-pressed=true],#tablet .preferences .os-button[aria-current] {background:#116de1;color:white;box-shadow:none}
+#tablet .split-settings:has(.app-preferences:not([hidden])) .os-tabs .os-button[aria-pressed] {background:transparent;color:inherit}
+#tablet .preferences h3,#tablet .app-preferences h3 {font:600 13px/1.4 system-ui;color:#667285;letter-spacing:0;text-transform:none;margin:22px 10px 8px}
+#tablet .split-settings dialog[data-page] {--pad:clamp(14px,3.5cqw,54px)}
+#tablet .split-settings dialog[data-page] .pref-group {border-radius:14px;overflow:hidden}
+#tablet .split-settings dialog[data-page] .pref-group button {min-height:45px;font-size:15px}
+#tablet .split-settings dialog[data-page] .pref-group button.pref-switch[aria-pressed=true]:after {background:radial-gradient(circle at 70% 50%,white 8px,transparent 9px),#32bf63}
+#tablet .app-preferences {background:#f5f6fa;overflow:auto;padding:22px 4cqw}
+#tablet .app-preferences .detail-back {font-size:16px;color:#126ad9}
+#tablet .app-heading {--size:64px;display:flex;gap:16px;align-items:center;padding-block:24px}
+#tablet .app-heading h2 {font-weight:650;letter-spacing:-.02em;color:inherit;font-size:22px;margin:0}
+#tablet .app-heading button {background:#116de1;color:white;border-radius:18px;padding:8px 22px;margin-left:auto}
+#tablet .pin-control,#tablet .section-list {background:white;border-radius:13px;overflow:hidden}
+#tablet .pin-control,#tablet .section-list button {display:flex;justify-content:space-between;width:100%;padding:14px 16px;font-size:15px;border-radius:0}
+#tablet .section-list button+button {border-top:1px solid #edf0f5}
+#tablet .section-list span {color:#8894a9;font-size:19px}
+#tablet .pin-control {border-radius:13px}
+#tablet .pin-control span {border-radius:12px;background:radial-gradient(circle at 30% 50%,white 8px,transparent 9px),#b6bfcd;width:36px;height:22px}
+#tablet .pin-control[aria-checked=true] span {background:radial-gradient(circle at 70% 50%,white 8px,transparent 9px),#32bf63}
+#tablet .app-preferences p {font-size:13px;color:#657285;margin:6px 14px}
+@container(max-width:760px){
+ #tablet .preferences {padding:6px;--size:21px}
+ #tablet .preferences button {font-size:13px;gap:5px;padding:5px}
+ #tablet .split-settings {grid-template-columns:30cqw minmax(0,1fr)}
+ #tablet .app-heading {flex-wrap:wrap;--size:38px}
+ #tablet .os-mode {display:none}
+ #tablet .os-toolbar {flex-wrap:wrap}
+ #tablet .os-dock {--size:8cqw}
+}
+
+/* World tools keep their own controls and share a common reading width. */
+#tablet .os-window:not(.split-settings) dialog[data-page]:not(.wc-native) {--pad:max(3cqw,(100cqw - 1150px)/2)}
+#tablet dialog[data-page]:not(.wc-native)>header {min-height:58px}
+#tablet dialog[data-page]:not(.wc-native)>header h1 {font-size:20px;letter-spacing:-.025em}
+#tablet dialog[data-page]:not(.wc-native) .pref-group {border-radius:14px;overflow:hidden}
+#tablet dialog[data-page]:not(.wc-native) .pref-group>button {min-height:45px;font-size:15px}
+#tablet dialog[data-page]:not(.wc-native) article>h3 {font-size:14px;font-weight:600;color:#5b6980;margin:12px 6px 0}
+#tablet dialog[data-page=resources] article input.finder {min-height:42px;border:none;border-radius:12px;background:#e6eaf1}
+#tablet dialog[data-page=npc-settings] .director-timetable {border-radius:16px}
+#tablet dialog[data-page=npc-settings] .guide-nav {padding-block:5px}
+@container(min-width:950px){
+ #tablet dialog[data-page=journal] article {display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;align-content:start}
+ #tablet dialog[data-page=journal] article>* {grid-column:1/-1}
+ #tablet dialog[data-page=journal] article>h3:first-of-type {grid-area:2/1/3/2}
+ #tablet dialog[data-page=journal] article>.pref-group:first-of-type {grid-area:3/1/4/2;align-self:start}
+ #tablet dialog[data-page=journal] article>h3:last-of-type {grid-area:2/2/3/3}
+ #tablet dialog[data-page=journal] article>.pref-group:last-of-type {grid-area:3/2/4/3;align-self:start}
+}
+
+
+/* Keep tablet chrome quiet and let each workspace carry its own accent. */
+#tablet .os-window:not([data-app=projects]) .os-toolbar {background:white;min-height:54px;border-color:#162f5017}
+#tablet .os-window:not(.split-settings) .os-tabs {border-radius:14px;padding:4px;gap:2px;background:#f0f2f6}
+#tablet .os-window:not(.split-settings) .os-tabs button {border-radius:10px;font-size:14px;padding-inline:16px;color:#535e71;transition:background .12s}
+#tablet .os-window:not(.split-settings) .os-tabs button[aria-pressed=true] {color:#101b2e;box-shadow:0 1px 4px #172c4821}
+#tablet .os-window:not([data-app=projects]) .os-mode:not(:empty) {background:none;color:#60718b;display:flex;align-items:center;gap:6px}
+#tablet .os-mode:not(:empty):before {content:"";background:#879db8;width:6px;height:6px;border-radius:50%;display:inline-block}
+#tablet dialog[data-page]:not(.wc-native) .pref-group {box-shadow:0 1px 4px #1f35550a;border-radius:16px}
+#tablet dialog[data-page]:not(.wc-native) .pref-group button {min-height:48px}
+#tablet dialog[data-page]:not(.wc-native) .pref-group button:hover {background-color:#f0f5ff}
+#tablet dialog[data-page=journal] article>button.row {
+  min-height:clamp(125px,25cqh,250px);display:flex;align-items:end;padding:24px;
+  background:linear-gradient(0deg,#091a34c9,transparent 80%),url(../community/g08.jpg) center 56%/cover;
+  border:0;border-radius:20px;color:white;font-size:clamp(16px,2cqw,23px);letter-spacing:-.02em;font-weight:620
+}
+#tablet dialog[data-page=journal] article>button.row:after {margin-inline-start:auto;color:white}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:none;box-shadow:none;border-radius:0}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button {
+  display:flex;align-items:end;min-height:clamp(116px,20cqh,190px);padding:16px;border-radius:16px;border:none;color:white;
+  background:linear-gradient(0deg,#06152dda,transparent 95%),var(--scene) center/cover;font-size:16px;font-weight:600;text-shadow:0 1px 3px #0c1937aa
+}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button:hover {filter:brightness(1.1);background:linear-gradient(0deg,#06152dda,transparent 95%),var(--scene) center/cover;color:white}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button:after {display:none}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button:nth-child(1) {--scene:url(../community/g11.jpg)}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button:nth-child(2) {--scene:url(../community/g17.jpg)}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button:nth-child(3) {--scene:url(../community/g01.jpg)}
+#tablet dialog[data-page=studio] article>.pref-group:first-of-type button:nth-child(4) {--scene:url(../community/g04.jpg)}
+#tablet dialog[data-page=resources] .rh-frequent {border-radius:17px;gap:8px;padding:14px}
+#tablet dialog[data-page=resources] .rh-quick {border-radius:14px;gap:8px;font-size:14px}
+#tablet dialog[data-page=resources] .rh-quick:hover {background:#edf3ff}
+#tablet dialog[data-page=resources] .rh-quick .rh-symbol {width:42px;height:42px;border-radius:13px}
+#tablet dialog[data-page=resources] .rh-tabs {padding:4px;border-radius:13px}
+#tablet dialog[data-page=resources] .rh-tab {border-radius:10px;min-height:35px;font-size:14px}
+#tablet dialog[data-page=npc-settings] .guide-cover {min-height:clamp(116px,19cqh,180px);padding-inline:24px}
+#tablet .guide-picker select {font-size:20px;letter-spacing:-.02em}
+#tablet .director-timetable {box-shadow:0 2px 12px #19324c0d}
+#tablet .guide-nav button {font-size:14px;padding-inline:16px}
+#tablet .preferences {background:#f0f2f7;padding:18px 14px}
+#tablet .preferences label {background:#e2e6ef}
+#tablet .preferences .app-list button,#tablet .preferences .os-tabs button {border-radius:12px;gap:12px;min-height:45px}
+#tablet .split-settings .preferences h3 {font-size:14px;margin-top:24px}
+#tablet .split-settings .resolution-options {padding:4px;background:#e8ebf2;border-radius:13px}
+#tablet .split-settings .resolution-options button {font-size:14px;min-height:37px;border-radius:10px}
+#tablet .preferences input:focus-visible {outline-offset:-2px}
+@container(max-width:900px){
+ #tablet .os-window:not(.split-settings) .os-tabs button {padding-inline:10px;font-size:13px}
+ #tablet .preferences {padding:10px}
+ #tablet dialog[data-page=studio] article>.pref-group:first-of-type {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tablet .os-window:not([data-app=projects]) .os-mode:not(:empty) {display:none}
+}
+
+
+
+#tablet .os-share {color:#1766d7;width:35px;height:35px;flex:none;border-radius:10px}
+#tablet .os-share:hover,#tablet .os-share[aria-expanded=true] {background:#e7effc}
+#tablet [data-app=projects] .os-share {color:#b2c2ff}
+#tablet [data-app=projects] .os-share:hover {background:#424855}
+#tablet .os-sheet {position:absolute;top:48px;right:1.5cqw;z-index:11;width:min(400px,95%);max-height:calc(100% - 56px);overflow:auto;padding:18px;border-radius:21px;border:1px solid #dce0e9;background:white;color:#142034;box-shadow:0 16px 55px #07163138}
+#tablet .os-sheet h2 {font:640 17px system-ui;letter-spacing:-.02em;margin:0 0 12px}
+#tablet .os-sheet textarea {display:block;resize:vertical;min-height:66px;width:100%;padding:12px;box-sizing:border-box;border:0;background:#f0f2f6;color:#152235;border-radius:11px;font:400 15px/1.4 system-ui}
+#tablet .os-receivers {display:flex;gap:4px;justify-content:space-evenly;margin:12px 0;--size:46px}
+#tablet .os-receivers button {padding:8px 4px;flex-direction:column;font:540 13px system-ui;flex:1;border-radius:12px}
+#tablet .os-receivers button:hover {background:#f0f4fa}
+#tablet .os-sheet p {margin:0;font:400 13px/1.4 system-ui;color:#677284;text-align:center}
+@container(max-width:900px){#tablet .os-toolbar .os-share {margin-left:auto}}
+
+
+
+#tablet .os-sheet {width:min(438px,95%)}
+#tablet .os-receivers {flex-wrap:wrap}
+#tablet .os-receivers button {min-width:63px;white-space:nowrap}
+#tablet .os-sheet .os-copy {color:#1766d7;font-size:14px;width:100%;background:#eef3fb;border-radius:11px;padding:9px;margin-bottom:12px}
+#tablet .os-sheet .os-copy:hover {background:#dfeafb}

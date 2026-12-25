@@ -50,13 +50,19 @@ class Security {
                 // Only the matching bundled page may run its pinned inline script.
                 if(page.startsWith("/native/") || page.equals("/DKU-Resources-91.html")) {
                     String script=switch(page) {
-                        case "/native/community.html" -> "'sha256-PoI1SvvpVP6U6Hyh43FhZh6wc9iFc2weEiGG6UenHC4='";
+                        case "/native/community.html" -> "";
                         case "/native/npc-director/editor.html" -> "'wasm-unsafe-eval' 'sha256-bJLFtnsNsFXaLlhzahSX+vOx+KMfDCcnRZTQ+QBpXA8='";
                         case "/DKU-Resources-91.html" -> "'sha256-BRQ18TZJnMzhUqWA6ZFWMoDMkCEoxwn7d68I1c3jdHY='";
                         default -> "'wasm-unsafe-eval' 'sha256-himuDWmHJj9k7NqZPO91aLforE+939ndLhAWdZKgCrc='";
                     };
+                    boolean tabletApp=page.equals("/native/community.html");
+                    if(tabletApp)r.setHeader("X-Frame-Options","SAMEORIGIN");
                     String base=page.equals("/native/lab/")||page.equals("/native/lab/index.html")?"'self'":"'none'";
-                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' "+script+"; object-src 'none'; base-uri "+base+"; frame-ancestors 'none'");
+                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' "+script+"; object-src 'none'; base-uri "+base+"; frame-ancestors "+(tabletApp?"'self'":"'none'"));
+                }
+                if(page.equals("/index.html") && "journal".equals(q.getParameter("app"))){
+                    r.setHeader("X-Frame-Options","SAMEORIGIN");
+                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
                 }
                 if(page.equals("/api/pond/ws")){
                     String origin=q.getHeader("Origin");
@@ -64,9 +70,9 @@ class Security {
                     if(host==null||!((q.isSecure()?"https://":"http://")+host).equals(origin)||(!q.isSecure()&&!q.getRemoteAddr().equals("127.0.0.1")&&!q.getRemoteAddr().equals("0:0:0:0:0:0:0:1"))){r.sendError(403);return;}
                 }
                 if(page.startsWith("/hub/")||page.equals("/social.html")||page.equals("/rooms.html")||page.equals("/world.html")||page.equals("/profile.html")||page.equals("/forum/index.html")||page.equals("/forum/")){
-                    boolean embedded=page.equals("/rooms.html");
-                    if(embedded) r.setHeader("X-Frame-Options","SAMEORIGIN");
-                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors "+(embedded?"'self'":"'none'"));
+                    // Only the same-origin campus can host these local applications.
+                    r.setHeader("X-Frame-Options","SAMEORIGIN");
+                    r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
                 }
                 chain.doFilter(q,r);
             }

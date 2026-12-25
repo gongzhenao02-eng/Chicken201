@@ -32,7 +32,7 @@ def stage(destination):
     for name in ('campus-motion.glb','gestures.json'):
         shutil.copyfile(checked('animations/'+name),destination/name)
 
-    # Preserve the old roster order and the three optional, unrigged mascots
+    # Preserve the old roster order and the optional, unrigged mascots
     # so existing editor files still resolve. Every human comes from the pack.
     by_id = {row['id']:row for row in rigs}
     roster = json.loads((ORIGINAL/'cast.json').read_bytes())

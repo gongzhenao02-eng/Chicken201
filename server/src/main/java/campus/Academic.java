@@ -45,6 +45,11 @@ final class Academic {
     }
     JsonNode gate(double dx){return g.get("portal").get(dx<0?"west":"east");}
     private static int bin(double x){return (int)floor(x*.5);}
+    // Math.clamp was introduced after the project's Java 17 target.
+    private static double clamp(double x,double lo,double hi){
+        if(lo>hi)throw new IllegalArgumentException("reversed bounds");
+        return min(hi,max(lo,x));
+    }
     private static double sq(double x){return x*x;}
     private boolean blocked(double x,double y,int k){
         for(var b:index.get(k).getOrDefault(bin(x)+256*bin(y),EMPTY)){

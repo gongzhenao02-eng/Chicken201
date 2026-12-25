@@ -1,16 +1,17 @@
 import {npcWords} from './world-runtime.mjs';
 import {speakLine,stopSpeech} from './src/speech.mjs';
-import {ask,characterContext,preference} from './src/chat.mjs';
-import {routineAt} from './src/routines.mjs';
+import {chatTurn,characterContext,ask} from './src/chat.mjs';
+import {createTimetable} from './src/timetable.mjs';
+import {portrait} from './src/portrait.mjs';
 
 export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mark,title,toast,voice,findGuide,canGuide=()=>true}) {
  const text=(en,zh)=>language()==='zh'?zh:en;
- let epoch=0,options=[],pending=null,turns=[],chatting=false,returning=false;
- function cancel(){pending?.abort();pending=null;}
- function quiet(){epoch++;voice(false);stopSpeech();}
+ let epoch=0,options=[],turns=[],chatting=false,draft='',returning=false;
+ let pending=null;
+ function quiet(){pending?.abort();pending=null;epoch++;voice(false);stopSpeech();}
  function isOpen(){return Boolean(director.active());}
  function close(){
-  const had=isOpen();cancel();turns=[];chatting=false;quiet();director.close();options=[];hud.hidden=true;hud.replaceChildren();
+  const had=isOpen();turns=[];chatting=false;draft='';quiet();director.close();options=[];hud.hidden=true;hud.replaceChildren();
   if(had)resume();
  }
  function multiple(){
@@ -24,17 +25,18 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
   render(true);
  }
  function render(focusChoice=false){
-  cancel();
   const row=director.active();if(!row){close();return;}
   const n=row.n,node=director.current(),lang=language();
   hud.replaceChildren();hud.hidden=false;
   hud.setAttribute('aria-label',text('Campus conversation','校园对话'));
   const captions=document.createElement('div');captions.className='npc-talk-captions';
-  const name=document.createElement('strong');name.textContent=npcWords(n.name,lang);
+  const name=document.createElement('strong');const identity=document.createElement('span');
+  identity.textContent=npcWords(n.name,lang);name.append(portrait(n.cast),identity);
   const reply=document.createElement('p');reply.setAttribute('aria-live','polite');
-  reply.textContent=node?npcWords(node.say,lang):text('What would you like to ask?','想问点什么？');
-  const profile=n.profile??{};
+  reply.textContent=node?npcWords(node.say,lang):text('Ask away.','想聊什么？');
+  const profile=n.profile??{},memory=director.memory(row);
   if(node?.id==='hello')reply.textContent=npcWords(returning?profile.returning:profile.greeting,lang)||reply.textContent;
+  if(node?.id==='hello'&&memory.nickname)reply.textContent=memory.nickname+(lang==='zh'?'，':', ')+reply.textContent;
   captions.append(name,reply);
   const choices=document.createElement('div');choices.className='npc-talk-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label',text('Replies','回复选项'));
   const button=(target,label,fn,kind='')=>{
@@ -55,7 +57,7 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    });
    if(!node.choices?.length){
     if(director.canBack()||multiple())option(text('Ask another question','继续提问'),previous);
-    else option(text('Finish','结束对话'),close);
+    option(text('Continue','继续'),close);
    }
   }else{
    const {branches,simple}=director.topics();
@@ -67,30 +69,54 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    quiet();const token=epoch,loc=chatting||node.say[lang]?lang:(lang==='en'?'zh':'en');
    const ok=await speakLine(reply.textContent,loc,{onStart(){if(token===epoch)voice(true);}});
    if(token!==epoch)return;voice(false);
-   if(!ok)toast(text('No matching voice installed on this device.','当前设备未安装对应语言的语音。'));
+   if(!ok)toast(text('Voice unavailable','暂无语音'));
   });
-  if(!chatting&&node?.gesture==='guide')button(tools,text('Mark on map','在地图上标记'),()=>{close();mark(n.place);});
+  if(!chatting&&node?.gesture==='guide')button(tools,text('Map','地图'),()=>{close();mark(n.place);});
   if(!chatting&&node&&node.choices?.length&&(director.canBack()||multiple()))
    button(tools,director.canBack()?text('Previous reply','返回上句'):text('All topics','所有话题'),previous);
-  button(tools,chatting?text('Back to choices','返回选项'):text('Chat','自由聊天'),()=>{
+  button(tools,chatting?text('Topics','话题'):text('Chat','聊天'),()=>{
    quiet();chatting=!chatting;director.chatGesture(chatting?'listen':null);render(true);
   },'npc-chat-switch');
-  button(tools,text('End conversation','结束对话'),close);
+  button(tools,'×',close,'npc-close').setAttribute('aria-label',text('Close','关闭'));
   let input;
   if(chatting){
    choices.hidden=true;options=[];
    captions.className+=' npc-chat';
-   const card=characterContext(director,row,lang,title);
-   const routine=document.createElement('small');routine.textContent=card.activity;name.append(routine);
    const prompt=document.createElement('div');prompt.className='npc-prompt';
-   if(turns.length){prompt.textContent=turns.at(-1).question;reply.textContent=turns.at(-1).answer;}
-   captions.insertBefore(prompt,reply);
+   const history=document.createElement('div');history.className='npc-history';
+   const greeting=reply.textContent;
+   function transcript(){
+    history.replaceChildren();
+    for(const exchange of turns.slice(0,-1)){
+     const q=document.createElement('div'),a=document.createElement('div');
+     q.className='npc-prompt';q.textContent=exchange.question;a.textContent=exchange.answer;
+     history.append(q,a);
+    }
+    prompt.textContent=turns.at(-1)?.question??'';
+    reply.textContent=turns.at(-1)?.answer??greeting;
+    reply.scrollTop=0;
+   }
+   transcript();
+
+   const log=document.createElement('div');log.className='npc-log';
+   captions.insertBefore(log,reply);log.append(history,prompt,reply);
+   function latest(){log.scrollTop=log.scrollHeight;}
    const form=document.createElement('form');form.className='npc-compose';
    input=document.createElement('input');input.type='text';input.maxLength=320;input.autocomplete='off';
-   input.placeholder=text('Ask about hobbies, plans, or this place…','问问爱好、日程，或者这里的故事…');
-   input.setAttribute('aria-label',text('Message to ','发消息给')+card.name);
-   const send=document.createElement('button');send.type='submit';send.textContent=text('Send','发送');
-   const mode=document.createElement('button');mode.type='button';mode.className='npc-mode';
+   input.value=draft;input.oninput=()=>{draft=input.value;};
+   input.placeholder=text('Say something…','聊点什么…');
+   input.setAttribute('aria-label',text('Message to ','发消息给')+identity.textContent);
+   const send=document.createElement('button');send.type='submit';send.textContent='↑';
+   send.setAttribute('aria-label',text('Send','发送'));
+   form.append(input,send);
+   const suggestions=document.createElement('div');suggestions.className='npc-suggestions';
+   if(!turns.length)for(const r of profile.replies?.filter(r=>r.label).slice(0,2)??[]){
+    const label=npcWords(r.label,lang);
+    button(suggestions,label,()=>submit(label));
+   }
+   captions.append(suggestions,form);
+   const mode=document.createElement('button');
+   mode.type='button';mode.className='npc-mode';
    const status=document.createElement('small');status.setAttribute('role','status');
    // Only the opt-in local Python service implements this endpoint. The
    // offline bundle, static host and Spring edition never probe a provider.
@@ -114,48 +140,56 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
    }
    mode.onclick=()=>{
     if(!supported)return;
-    cancel();quiet();input.disabled=send.disabled=false;turns=[];
+    quiet();input.disabled=send.disabled=false;turns=[];
     director.setChatOnline(!available());
     prompt.textContent='';reply.textContent=text('What would you like to ask?','想问点什么？');
-    describe();input.focus();
+    transcript();describe();input.focus();
    };
-   form.append(input,send);
-   const footer=document.createElement('div');footer.className='npc-chat-state';footer.append(mode,status);
-   captions.insertBefore(form,tools);captions.insertBefore(footer,tools);
-   form.onsubmit=async event=>{
-    event.preventDefault();
-    if(!chatting||director.active()!==row)return;
-    const question=input.value.trim();
-    if(!question||pending)return;
-    if(/sk-[a-zA-Z0-9_-]{16,}/.test(question)){
+   const footer=document.createElement('div');footer.className='npc-chat-state';
+   footer.append(mode,status);
+   if(profile.ai!==false&&globalThis.location?.origin==='http://127.0.0.1:8092')captions.append(footer);
+   async function submit(question){
+    if(!question||pending||director.active()!==row)return;
+    if(available()&&/sk-[a-zA-Z0-9_-]{16,}/.test(question)){
      status.textContent=text('Remove the API key before sending.','请先移除 API 密钥。');return;
     }
     quiet();
-    const token=pending=new AbortController();
-    director.chatGesture('listen');
-    const card=characterContext(director,row,lang,title);
-    input.disabled=send.disabled=true;
-    prompt.textContent=question;
-    status.textContent=text('Thinking…','正在思考…');
-    const result=await ask({question,row,card,memory:director.memory(row),turns:turns.filter(t=>t.source==='DeepSeek').map(({question,answer})=>({question,answer})),online:available(),signal:token.signal});
-    if(token!==pending||director.active()!==row)return;
-    pending=null;
-    director.remember(preference(question));
+    const time=director.clock(),memory=director.memory(row);
+    let {answer,facts}=chatTurn(question,row,lang,time,memory),source='local';
+    if(available()){
+     const token=pending=new AbortController();
+     director.chatGesture('listen');
+     const card=characterContext(director,row,lang,title);
+     input.disabled=send.disabled=true;
+     prompt.textContent=question;
+     status.textContent=text('Thinking…','正在思考…');
+     const result=await ask({question,row,card,memory,time,turns:turns.filter(t=>t.source==='DeepSeek').map(({question,answer})=>({question,answer})),online:true,signal:token.signal});
+     if(token!==pending||director.active()!==row)return;
+     pending=null;input.disabled=send.disabled=false;
+     ({answer,source}=result);
+     status.textContent=source==='DeepSeek'?text('DeepSeek · AI reply','DeepSeek · AI 回复'):text('Online service unavailable · local reply','在线服务暂不可用 · 本地回复');
+    }
+    const saved=director.remember(facts);
+    if(!saved&&profile.memory!==false&&facts&&Object.keys(facts).length)
+     toast(text('Saved for this session only','仅本次有效'));
     director.chatGesture(/where|direction|怎么走|在哪/i.test(question)?'guide':/remember|记得/i.test(question)?'reminder':'info');
-    turns=[...turns.slice(-1),{question,...result}];
-    reply.textContent=result.answer;reply.scrollTop=0;
-    status.textContent=result.source==='DeepSeek'?text('DeepSeek · AI reply','DeepSeek · AI 回复'):available()?text('Online service unavailable · local reply','在线服务暂不可用 · 本地回复'):text('Local reply · no API needed','本地回复 · 无需 API');
-    input.disabled=send.disabled=false;input.value='';input.focus({preventScroll:true});
+    turns=[...turns.slice(-11),{question,answer,source}];
+    suggestions.replaceChildren();transcript();latest();input.focus({preventScroll:true});
+   }
+   form.onsubmit=event=>{
+    event.preventDefault();
+    const question=input.value.trim();
+    input.value=draft='';submit(question);
    };
+   requestAnimationFrame(()=>{if(log.isConnected)latest();});
   }
-  // Choice list first in the keyboard sequence; captions remain visible underneath.
-  hud.append(choices,captions);
+  hud.append(captions,choices);
   if(focusChoice)(input??options[0]??tools.firstElementChild)?.focus({preventScroll:true});
  }
  function open(id){
   if(!director.open(id))return false;
-  cancel();turns=[];chatting=false;returning=Boolean(director.memory(director.active()).visits);
-  quiet();begin();
+  returning=!!director.memory(director.active()).visits;
+  turns=[];chatting=false;draft='';quiet();begin();
   const {branches,simple}=director.topics();
   if(branches.length===1&&!simple.length)director.selectTopic(branches[0].id);
   else if(!branches.length&&simple.length===1)director.selectLine(simple[0].id);
@@ -164,99 +198,19 @@ export function worldNpcUi({director,language,hud,begin=()=>{},resume=()=>{},mar
  function key(e){
   if(!isOpen()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return false;
   if(e.code==='Escape'){if(!e.repeat)close();return true;}
-  if(chatting&&e.target?.tagName==='INPUT')return false;
-  if(e.repeat&&(e.code==='Enter'||e.code==='Space'))return true;
   if(chatting)return false;
+  if(e.repeat&&(e.code==='Enter'||e.code==='Space'))return true;
   if(e.code==='Backspace'){if(!e.repeat)previous();return true;}
   const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);
   if(n){if(!e.repeat)options[Number(n[1])-1]?.click();return true;}
   if(['ArrowUp','ArrowDown'].includes(e.code)&&options.length){
    const i=options.indexOf(document.activeElement),step=e.code==='ArrowUp'?-1:1;
-   options[(i<0?(step<0?options.length-1:0):(i+step+options.length)%options.length)].focus({preventScroll:true});
+   const target=options[(i<0?(step<0?options.length-1:0):(i+step+options.length)%options.length)];
+   target.focus({preventScroll:true});target.scrollIntoView?.({block:'nearest'});
    return true;
   }
   return false;
  }
- function download(value,name){
-  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
-  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
- }
- function settings(parent){
-  const el=(tag,content='')=>{const node=document.createElement(tag);node.textContent=content;return node;};
-  const board=el('section');board.className='director-timetable';parent.append(board);
-  const template=el('select');template.id='director-building';
-  const pl=el('label',text('Daily schedule','每日行程'));pl.htmlFor=template.id;
-  const current=el('small'),list=el('ol'),clock=el('div');clock.className='director-time';
-  const route=el('button');route.type='button';route.setAttribute('data-guide-route','');
-  const routeHint=el('small',text('This route uses the current location. The guide may continue walking.','路线按当前地点规划，向导可能继续移动。'));
-  route.onclick=()=>{
-   const row=director.get(template.value);
-   if(row&&canGuide())findGuide?.(row);
-  };
-  board.append(pl,template,current,route,routeHint,list,clock);
-  const sceneName=scene=>{
-   if(scene==='campus')return text('Outdoors','室外');
-   const place=director.scenePlace(scene);
-   return place?title(place):scene;
-  };
-  const draw=()=>{
-   const r=director.get(template.value);list.replaceChildren();current.textContent='';
-   route.hidden=routeHint.hidden=!r||!findGuide||!canGuide();
-   if(!r)return;
-   route.textContent=r.scene==='campus'?text('Walk to current position','步行至当前位置'):text('Walk to building entrance','步行至所在楼的入口');
-   route.setAttribute('data-guide-route',r.n.id);
-   const schedule=r.n.profile?.schedule??[];
-   const {now}=routineAt(r.n,director.clock());
-   const [x,y]=director.coordinate(r.frame.position,r.scene);
-   current.textContent=[director.clock(),sceneName(r.scene),Math.round(x)+', '+Math.round(y),r.n.cast].join(' · ');
-   for(const stop of schedule){
-    const entry=el('li'),info=el('div'),dest=stop.destination;
-    if(stop===now)entry.setAttribute('aria-current','time');
-    const point=dest==='home'?r.home.map:dest;
-    const detail=point?[dest==='home'?title(r.n.place):sceneName(point.scene),
-     Math.round(point.x)+', '+Math.round(point.y),(stop.speed??r.n.movement?.speed??1.15)+' m/s'].join(' · '):'';
-    info.append(el('span',npcWords(stop.activity,language())),el('small',detail));
-    entry.append(el('time',stop.at),info);list.append(entry);
-   }
-   if(!schedule.length)list.append(el('li',text('No scheduled stops','暂无行程')));
-  };
-  const populate=()=>{
-   const old=template.value;template.replaceChildren();
-   for(const r of director.all())template.add(new Option(npcWords(r.n.name,language())+' · '+title(r.n.place),r.n.id));
-   if(director.get(old))template.value=old;
-   draw();
-  };
-  template.onchange=draw;populate();
-  const time=document.createElement('input');time.type='time';time.value=director.clock();
-  time.setAttribute('aria-label',text('Campus time','校园时间'));
-  const wait=document.createElement('button');wait.type='button';wait.textContent=text('Advance campus clock','推进校园时间');
-  wait.onclick=()=>{director.advanceTo(time.value);director.saveLife();time.value=director.clock();draw();};
-  clock.append(time,wait);
-  board.append(el('small',text('Times are departures. Close this menu to resume walking.','以上为出发时间。关闭菜单后继续行走。')));
-  const point=director.playerPoint();
-  if(director.supportsScene(point.scene)){
-   const marker=el('details');marker.append(el('summary',text('Use my position as a destination','把当前位置用作目的地')),el('code',JSON.stringify(point)));
-   board.append(marker);
-  }
-  const top=document.createElement('p');top.textContent=text('Add NPCs or update a conversation with a Director JSON file. Changes stay on this device.','导入 Director JSON 可添加 NPC 或更新对话。改动仅保存在本机。');
-  parent.append(top);
-  const load=document.createElement('input');load.id='director-import';load.type='file';load.accept='.json,application/json';
-  const label=document.createElement('label');label.htmlFor=load.id;label.textContent=text('Import NPC JSON','导入 NPC JSON');parent.append(label,load);
-  const status=document.createElement('p');status.className='director-import-status';status.setAttribute('role','status');parent.append(status);
-  load.onchange=async e=>{
-   const f=e.target.files?.[0];if(!f)return;
-   try{if(f.size>16_000_000)throw Error('File must be smaller than 16 MB.');
-    const result=director.import(JSON.parse(await f.text()));
-    populate();
-    status.textContent=result.saved?text(result.conversationCount?'Conversation imported.':'NPC roster imported.',result.conversationCount?'对话已导入。':'NPC 名单已导入。'):text('Imported for this session only.','仅导入到当前会话。');
-   }catch(e){status.textContent=e.message;}finally{load.value='';}
-  };
-  const tools=document.createElement('div');tools.className='director-tools';parent.append(tools);
-  const b=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);};
-  b(text('Download guide JSON','下载向导 JSON'),()=>{const n=director.exportDefault(template.value);if(n)download({version:2,npc:n},n.id+'.json');});
-  b(text('Export my NPCs','导出我的 NPC'),()=>download(director.export(),'dku-custom-npcs.json'));
-  b(text('Download all characters','下载全部角色'),()=>download({version:2,npcs:director.all().map(r=>r.n)},'campus-characters.json'));
-  const editor=document.createElement('a');editor.href='npc-director/editor.html';editor.target='_blank';editor.rel='noopener';editor.textContent=text('Open NPC Studio editor ↗','打开 NPC 编辑器 ↗');parent.append(editor);
- }
+ const settings=createTimetable({director,text,language,title,findGuide,canGuide});
  return {settings,open,close,isOpen,key,refresh:()=>{if(isOpen())render(true);}};
 }

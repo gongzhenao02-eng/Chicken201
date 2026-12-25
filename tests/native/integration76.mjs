@@ -7,13 +7,28 @@ const here=new URL('../../dku-online/native/',import.meta.url);
 const bytes=name=>readFileSync(new URL(name,here));
 const text=name=>bytes(name).toString('utf8');
 const read=name=>JSON.parse(text(name));
-const data=read('pack/campus.json'),page=text('community.html');
+const data=read('pack/campus.json'),page=text('community/app.js');
 const {files}=read('../../build/native/static.json');
 const source=text('../../frontend-preview/index.html');
 const config=page.match(/const originalPages=(\{[^\n]+\});/);
 assert(config);
 const injected=JSON.parse(config[1]);
-assert.equal(page,source.replace('const originalPages=null;',config[0]));
+const [markup,body]=source.split('<script>');
+const [script,footer]=body.split('</script>');
+assert.equal(text('community.html'),markup+'<script src="./community/boot.js"></script>'+footer);
+const restored=page.replace(/^const CAMPUS_IMAGES = (.+);$/m,(_,raw)=>{
+  const images=JSON.parse(raw);
+  for(const [key,path] of Object.entries(images)){
+    assert.equal(files[path],createHash('sha256').update(bytes(path)).digest('hex'));
+    images[key]='data:image/jpeg;base64,'+bytes(path).toString('base64');
+  }
+  return 'const CAMPUS_IMAGES = '+JSON.stringify(images)+';';
+}).replace(/^const (campusMesh|facultySeed)=window\.\1;$/gm,(_,key)=>
+  text('community/'+key+'.js').replace('window.','const '));
+assert.equal(restored,script.replace('const originalPages=null;',config[0]));
+for(const path of ['boot','app','schedule','campusMesh','facultySeed'].map(n=>'community/'+n+'.js')){
+  assert.equal(files[path],createHash('sha256').update(bytes(path)).digest('hex'));
+}
 assert.deepEqual(injected,data.links);
 for(const [name,path] of Object.entries(injected)){
   assert.match(path,/^[\w-]+\.html(?:\?[\w=-]+)?$/);

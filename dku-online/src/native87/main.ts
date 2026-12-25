@@ -3,6 +3,7 @@ import {installResidences} from './residences101.mjs';
 import {installGallery} from './gallery94.mjs';
 import {profiler94} from './profile94.mjs';
 import {meetings} from './meet100.mjs';
+import {TabletOS} from './tablet/os.mjs';
 import {resolutions} from './resolution.mjs';
 import {resourceHub} from './resource-hub91.mjs';
 import {campusHud} from './hud90.mjs';
@@ -156,6 +157,8 @@ async function start(){
   s.fair=displayFair;
   s.pendingSites=true;
   s.stroll=true;
+  s.eyeLevel=true;
+  try{s.eyeLevel=localStorage.getItem('dku.eye-level')!=='off';}catch{}
   let npcDirector=null,npcUi=null,npcNear=null,npcVoice=false,npcCast=[];
   if(new URLSearchParams(location.search).get('album')!=='1'){
     try{
@@ -212,7 +215,8 @@ async function start(){
   const keys=new Set<string>(),stack:string[]=[];
   const heldDuringTalk=new Set<string>();
   const pilot=new Passage(s);
-  let steering;
+  let steering,tablet;
+  const panelHistory=new Map<string,{path:string[],scroll:number}>();
   function clear(keepTour=false){
     if(s.ab)s.ab.pendingExit=null;
     if(keepTour!==true||!abUI?.pauseTour())abUI?.cancel();
@@ -224,13 +228,14 @@ async function start(){
   function activate(id){
     writeFailed=false;
     npcUi?.close();npcNear=null;
+    panelHistory.clear();
     npcDirector?.saveLife();npcDirector?.loadLife(id);
     autosave.cancel();
     link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
     recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();
     warning=recovered.blocked?'error':'';
   }
-  const account=identity({body,s,j,save,activate,show,stop,toast,title,warning:()=>recovered.blocked||writeFailed});
+  const account=identity({body,s,j,save,activate,show,stop,toast,title,journal:path=>tablet.journal(path),warning:()=>recovered.blocked||writeFailed});
   const link=pond(s,j,{button,line,show,stop,toast,body,title,arrive:()=>{progress(data,j,'enter:'+s.scene);save();sound();}});
   function save(){
     npcDirector?.saveLife();
@@ -245,8 +250,10 @@ async function start(){
       writeFailed=true;return false;
     }
   }
-  function stop(){
-    npcUi?.close();account.hide();s.focus='';snapshot.delete("import");stack.length=0;dialog.close();hosts();clear();
+  function stop(resume=false){
+    tablet?.hide();
+    npcUi?.close();account.hide();s.focus='';snapshot.delete("import");stack.length=0;dialog.close();hosts();
+    if(resume!==true)clear();
     if(!lite&&(!camera||paused))arrival.show();
     else canvas.focus();
     save();
@@ -372,12 +379,16 @@ async function start(){
   function external(url:string){if(/^https:\/\//.test(url))window.open(url,'_blank','noopener,noreferrer');}
   function openServices(page='home'){
     save();
-    window.open('../hub/index.html#'+page,'_blank','noopener,noreferrer');
+    tablet.services(page);
   }
   function openLink(id:string){
     save();
     const journal=feed&&({channels:'channels',profile:'profile',world:'map'})[id];
-    window.open(journal?'/#'+journal:'../'+data.links[id],'_blank','noopener,noreferrer');
+    if(journal)return tablet.journal(journal);
+    const destinations={forum:['explore',0],channels:['messages',1],profile:['profile',3],world:['map',2]};
+    const destination=destinations[id];
+    if(destination)tablet.open(...destination);
+    else window.open('../'+data.links[id],'_blank','noopener,noreferrer');
   }
   // Only index the temporary graph if a route is requested during loading.
   // The final campus graph is prepared once the terrain is ready.
@@ -794,6 +805,7 @@ async function start(){
   }
   let feed=null,feedTime=0,waiting=false,localFeed=false;
   function hosts(){
+    tablet?.syncConnection();
     const wanted=new Map();
     if(feed)for(const h of feed.hosts){
       const door=s.doors[h.gate],place=door?.slots[h.slot];
@@ -835,10 +847,10 @@ async function start(){
     if(!feed)line(L.t('talk.offline'));
     for(const node of t.dialogue){
       const a=node.actionRef;
-      button(data.targets[a]?title(a):a==='group'||a==='today'||a==='map'?L.t('talk.'+(a==='map'?'space':a)):tr(a),()=>{
+      button(a==='space'?tr('forum'):data.targets[a]?title(a):a==='group'||a==='today'||a==='map'?L.t('talk.'+(a==='map'?'space':a)):tr(a),()=>{
         if(a==='today'||a==='events'){show(a==='today'?'daily':'events');refreshEvents();}
         else if(a==='group')show('group');
-        else if(a==='space')action(a);
+        else if(a==='space')openLink('forum');
         else show(a);
       },true).dataset.semantic=node.nodeId;
     }
@@ -895,15 +907,7 @@ async function start(){
       for(const id of task.ids)links.append(cardButton(links,title(id),()=>show(id)));
     }
   }
-  function previewCommunity(){
-    save();
-    const url=new URL('./community.html',location.href);
-    const params=new URLSearchParams(location.search);
-    if(params.get('safe')==='1')url.searchParams.set('safe','1');
-    if(params.get('cast')==='classic')url.searchParams.set('cast','classic');
-    if(link.active()||lap.active)window.open(url.href,'_blank','noopener,noreferrer');
-    else location.assign(url.href);
-  }
+  function previewCommunity(){save();tablet.open('map');}
   function communityBoard(){
     const hero=card('community-card',feed?(j.lang==='zh'?'在线社区':'Online community'):(j.lang==='zh'?'离线社区':'Offline community'),feed?(j.lang==='zh'?'正在同步活动、社团和同行信息':'Events, club desks and co-presence are syncing'):(j.lang==='zh'?'查看社团资料、保存问题或浏览本地帖子':'Browse clubs, save questions and open local posts'));
     cardButton(hero,say('校园服务','Campus services'),()=>openServices(),true);
@@ -911,10 +915,10 @@ async function start(){
     cardButton(hero,say('校园公告','Notices'),()=>openServices('notices'));
     const preview=cardButton(hero,say('社区预览 · 本机示例','Community preview · local demo'),previewCommunity);
     preview.dataset.semantic='preview';
-    if(feed)cardButton(hero,L.text('Open live campus'),()=>window.open('/#channels','_blank','noopener,noreferrer'),true);
+    if(feed)cardButton(hero,L.text('Open live campus'),()=>tablet.journal('channels'),true);
     const grid=document.createElement('section');grid.className='campus-grid community-grid';body.append(grid);
     for(const [key,tone,note] of [['events','sun',j.lang==='zh'?'今日活动':'Today’s events'],['clubs','water',j.lang==='zh'?'找到组织与负责人':'Find groups and organizers'],['channels','violet',j.lang==='zh'?'进入话题频道':'Enter topic channels'],['profile','coral',j.lang==='zh'?'编辑个人资料':'Edit your profile']])grid.append(feature(tr(key),note,()=>action(key),tone));
-    const tools=document.createElement('div');tools.className='dashboard-tools';body.append(tools);for(const key of ['space','forum','ask'])tools.append(button(tr(key),()=>action(key)));
+    const tools=document.createElement('div');tools.className='dashboard-tools';body.append(tools);for(const key of ['forum','ask'])tools.append(button(tr(key),()=>action(key)));
   }
   function detail(t,repaint){
     const repeat=j.seen.includes(t.id);
@@ -943,9 +947,9 @@ async function start(){
     hub.at(t);
     if(t.guide){
       hub.detail(t,bookmark,mark);
-      if(feed)button(L.t('life.visit'),()=>window.open('/#services/'+t.id,'_blank','noopener,noreferrer'));
+      if(feed)button(L.t('life.visit'),()=>tablet.journal('services/'+t.id));
     }
-    if(t.directory&&feed)button(L.t('life.link'),()=>window.open('/#place/'+t.id,'_blank','noopener,noreferrer'));
+    if(t.directory&&feed)button(L.t('life.link'),()=>tablet.journal('place/'+t.id));
     if(t.id==='facility:library-booking'||t.id==='resource:room-booking'||t.id.startsWith('study:'))
       button(say('教室预约与计划','Book a room'),()=>openServices('rooms'+(t.id.startsWith('study:')?'?id='+encodeURIComponent(t.id.slice(6)):'')));
     if(t.id.startsWith('club:'))button(say('查看社团主页','Club profile'),()=>openServices('clubs?id='+encodeURIComponent(t.id.slice(5))));
@@ -1006,7 +1010,7 @@ async function start(){
     if(t.resource?.email)line(t.resource.email);
     if('x'in t&&!t.retired)button(tr('set'),()=>mark(t.id));
     if(!t.guide)button(tr(j.saved.includes(t.id)?'unstar':'star'),bookmark);
-    if(t.id==='point:south-gate-space')menu('space','forum');
+    if(t.id==='point:south-gate-space')menu('forum');
     if(t.kind==='CLUB')menu('clubs');
     if(t.id==='place:soccer-field')menu('track');
     if(t.kind==='CAT'&&near===t.id)button(tr('pet'),()=>{s.gesture='pet';stop();toast(title(t.id)+' ♡');});
@@ -1030,6 +1034,8 @@ async function start(){
     const board=P.link('wc-clear','../hub/index.html#notices',say('查看与发布公告','Read and post notices'));
     board.target='_blank';board.rel='noopener noreferrer';
     controls.append(board,document.createElement('br'));
+    if(feed)online.onclick=e=>{e.preventDefault();tablet.journal('notices');};
+    board.onclick=e=>{e.preventDefault();openServices('notices');};
     controls.append(online);
     P.guide(reading,selected||data.letters.guides[0],a=>{
       const b=document.createElement('button');
@@ -1038,7 +1044,7 @@ async function start(){
           j.marker=a.id;progress(data,j,'mark:'+a.id);save();show('map');
         }else if(a.id==='events'){
           show('clubs');body.prepend(P.word('p','','letters.localClubs'));
-        }else if(a.id==='space')openLink('space');
+        }else if(a.id==='space')openLink('forum');
         else show(a.id);
       };
       return b;
@@ -1249,6 +1255,15 @@ async function start(){
     item(user,'climate','',()=>show('climate'));
     item(user,'language',L.name(),()=>L.toggle());
     const controls=group(say('漫游','Exploration'));
+    const eye=button(say('校园第一人称视角','First-person campus view'),()=>{
+      s.eyeLevel=!s.eyeLevel;
+      if(s.eyeLevel)j.view=4;
+      try{localStorage.setItem('dku.eye-level',s.eyeLevel?'on':'off');}catch{}
+      eye.setAttribute('aria-pressed',String(s.eyeLevel));
+      steering.orbit.tilt=steering.orbit.pitch=0;
+      camera?.center();save();
+    });
+    eye.className='pref-switch';eye.setAttribute('aria-pressed',String(s.eyeLevel));controls.append(eye);
     for(const id of ['sky','scene','music','quiet','reset']){
       const actions={sky:'Change lighting',scene:'Switch camera view',reset:'Return to starting point'};
       const label=actions[id]?L.text(actions[id]):id==='music'?say('背景音乐','Background music'):tr(id);
@@ -1307,65 +1322,8 @@ async function start(){
     dialog.querySelector('.campus-nav')?.remove();header.querySelector('.nav-toggle')?.remove();
     dialog.classList.remove('drawer');
     if(dialog.classList.contains('wc-native'))return;
-    const nav=document.createElement('nav');nav.className='campus-nav';
-    nav.ariaLabel=say('校园导航','Campus navigation');
-    const toggle=document.createElement('button');toggle.className='nav-toggle';toggle.append(glyph('sidebar'));
-    toggle.ariaLabel=nav.ariaLabel;toggle.setAttribute('aria-expanded','false');
-    toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(dialog.classList.toggle('drawer')));
-    header.prepend(toggle);
     const close=header.querySelector<HTMLButtonElement>('#close')!;
     if(stack.length>1){close.replaceChildren(glyph('back'));close.ariaLabel=tr('back');}
-    const sections=[['boot','today','map','resources','community'],['journal','tasks','studio'],['settings','climate']];
-    const labels=[say('校园','Campus'),say('个人','Personal'),say('设置','Settings')];
-    const active=k==='me'?'settings':k;
-
-    function navigate(id:string){
-      if(id==='boot'){stack.length=0;}
-      else if(stack[0]==='boot')stack.length=1;
-      else stack.length=0;
-      show(id);
-    }
-    const search=document.createElement('input');search.type='search';
-    search.placeholder=say('搜索功能或地点','Search tools or places');search.ariaLabel=search.placeholder;
-    const field=document.createElement('label');field.append(glyph('search'),search);
-    const profile=document.createElement('button');profile.className='campus-user';
-    const avatar=new Image();avatar.src='pack/'+j.avatar+'.png';avatar.alt='';
-    const text=document.createElement('span');text.textContent=labelFor('mine');
-    const detail=document.createElement('small');detail.textContent=L.t('ui.avatar.'+j.avatar);
-    text.append(detail);profile.append(avatar,text);profile.onclick=()=>navigate('mine');
-    nav.append(field,profile);
-    for(const [index,ids] of sections.entries()){
-      const section=document.createElement('section');
-      const h=document.createElement('h3');h.textContent=labels[index];section.append(h);
-      for(const id of ids){
-        const entry=document.createElement('button');entry.append(glyph(id),labelFor(id));
-        entry.dataset.dest=id;entry.onclick=()=>navigate(id);
-        if(id===active||(!sections.flat().includes(active)&&id===stack.at(-2)))entry.setAttribute('aria-current','page');
-        section.append(entry);
-      }
-      nav.append(section);
-    }
-    const lookup=document.createElement('button');lookup.hidden=true;lookup.className='lookup';
-    lookup.onclick=()=>{
-      const value=search.value.trim();navigate('resources');
-      const finder=body.querySelector<HTMLInputElement>('.finder')!;
-      finder.value=value;finder.dispatchEvent(new Event('input'));finder.focus();
-    };
-    nav.append(lookup);
-    search.oninput=()=>{
-      const query=search.value.trim().toLocaleLowerCase();
-      for(const section of nav.querySelectorAll('section')){
-        for(const b of section.querySelectorAll('button'))b.hidden=!b.textContent.toLocaleLowerCase().includes(query);
-        section.hidden=!section.querySelector('button:not([hidden])');
-      }
-      profile.hidden=!!query;lookup.hidden=!query;
-      lookup.textContent=say('搜索校园：','Search campus: ')+search.value;
-    };
-    search.onkeydown=e=>{
-      if(e.key==='Enter'){e.preventDefault();(nav.querySelector<HTMLButtonElement>('button[data-dest]:not([hidden])')||lookup).click();}
-    };
-    dialog.prepend(nav);
-    if(k==='mine')profile.setAttribute('aria-current','page');
     if(k==='resources'||k==='map'){
       const choices=Array.from(body.querySelectorAll(':scope > button:not(.row)')).filter(b=>b.compareDocumentPosition(body.querySelector('.finder')!)&Node.DOCUMENT_POSITION_FOLLOWING);
       if(choices.length){
@@ -1389,7 +1347,9 @@ async function start(){
     if(npcUi?.isOpen())npcUi.close();
     if(dialog.open&&!replace&&page!==k)returns.set(page,[...body.querySelectorAll('button,input,a')].indexOf(document.activeElement));
     if(page==='mine')account.hide();
-    if(!replace&&page!==k)capture();clear();page=k;if(!replace)stack.push(k);
+    if(!replace&&page!==k)capture();
+    if(!tablet.openNow)clear();
+    page=k;if(!replace)stack.push(k);
     document.documentElement.lang=L.locale(L.state.lang);
     const target=data.targets[k];
     const moment=data.moments?.[k];
@@ -1400,7 +1360,8 @@ async function start(){
     body.lang=L.locale(language);body.dir=language==='ar'?'rtl':'ltr';
     L.withEdition(language,()=>renderPanel(k,target,moment,mail,repaint));
     windowLayout(k);
-    if(!dialog.open)dialog.showModal();
+    if(!dialog.open)dialog.show();
+    if(!repaint)tablet.native(k);
     dialog.scrollTop=0;
     if(k!=='climate')recover();
     if(!repaint&&!body.contains(document.activeElement)){
@@ -1466,7 +1427,7 @@ async function start(){
           button(say('步行至 15F 西门','Walk to 15F west door'),()=>{stop();walk(hall.door);});
           if(feed)button(say('在 AB 见 · 活动','Meet at AB'),()=>window.open('/meet/','_blank','noopener,noreferrer'));
         }
-        menu('lookouts','moments','track','space');list(t=>'x'in t);
+        menu('lookouts','moments','track','forum');list(t=>'x'in t);
         perf94?.map(started94);break;
       }
       case 'west94':
@@ -1481,7 +1442,8 @@ async function start(){
       case 'journal':{
         story.offer();
         const history=group(say('我的记录','My records'));
-        if(feed)history.append(button(L.t('life.clock'),()=>window.open('/#agenda','_blank','noopener,noreferrer')));
+        history.append(button(say('日历','Calendar'),()=>tablet.open('calendar')));
+        if(feed)history.append(button(L.t('life.clock'),()=>tablet.journal('agenda')));
         for(const key of ['saved','diary','passport'])history.append(button(tr(key),()=>action(key)));
         const routes=group(say('校园探索','Explore campus'));
         for(const key of ['moments','tasks','choose'])item(routes,key);
@@ -1490,7 +1452,7 @@ async function start(){
       case 'moments':walks();break;
       case 'saved':list(t=>j.saved.includes(t.id),true);break;
       case 'resources':
-        if(feed)button(L.t('life.visit'),()=>window.open('/#services','_blank','noopener,noreferrer'));
+        if(feed)button(L.t('life.visit'),()=>tablet.journal('services'));
         list(t=>['RESOURCE','PLACE'].includes(t.kind));break;
       case 'study':
         button(say('教室预约与计划','Book a room'),()=>openServices('rooms'));
@@ -1659,8 +1621,8 @@ async function start(){
     if(npcUi?.isOpen())return;
     if(link.detailed()&&['reset','lookouts','pond'].includes(k))return toast(say('请先离开集合','Leave the meeting first'));
     if(k==='events'){show(k);refreshEvents();return;}
-    if(Object.hasOwn(data.services,k)){save();window.open(feed?'/#'+k:data.services[k],'_blank','noopener,noreferrer');return;}
-    if(Object.hasOwn(data.links,k)){openLink(k);return;}
+    if(Object.hasOwn(data.services,k)){save();if(feed)tablet.journal(k);else window.open(data.services[k],'_blank','noopener,noreferrer');return;}
+    if(Object.hasOwn(data.links,k)){openLink(k==='space'?'forum':k);return;}
     switch(k){
       case 'lookouts':if(paused)album.open();else scenes.enter();break;
       case 'language':L.toggle();break;
@@ -1688,7 +1650,11 @@ async function start(){
   document.querySelector('#close')!.onclick=back;
   const shortcuts={KeyO:'lookouts',F7:'studio',KeyM:'map',KeyI:'moments',KeyZ:'track',KeyB:'music',KeyN:'sky',Tab:'map',KeyR:'resources',F8:'scene',F2:'picture'};
   window.addEventListener('keydown',e=>{
-    if(arrival.open)return;
+    if(arrival.open||album.active())return;
+    if(tablet.openNow){
+      if(e.key==='Escape'&&!e.isComposing&&!e.repeat){e.preventDefault();tablet.escape();}
+      return;
+    }
     if(hall.key(e)){e.preventDefault();return;}
     if(e.code==='KeyX'&&(s.prefs.bind==='X'?e.shiftKey:!e.shiftKey)&&!e.isComposing&&e.keyCode!==229&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&
         !studio.active()&&!s.closeup&&!dialog.open&&!npcUi?.isOpen()&&!heldDuringTalk.has(e.code)&&
@@ -1738,7 +1704,7 @@ async function start(){
     if(e.code in shortcuts){e.preventDefault();if(!e.repeat)action(shortcuts[e.code]);return;}
     if(e.code==='F6'){e.preventDefault();hud.focus();}
     if(e.code==='KeyH'&&!e.repeat)hidden=!hidden;
-    if(e.code==='Escape')show('today');
+    if(e.code==='Escape'&&!e.repeat){tablet.home();return;}
     if(!e.repeat)perf94?.input(e.code);
     keys.add(e.code);
   });
@@ -1746,7 +1712,7 @@ async function start(){
   window.addEventListener('blur',()=>{heldDuringTalk.clear();clear(true);});
   document.addEventListener('visibilitychange',()=>{clear(true);prev=performance.now();if(document.hidden)save();});
   window.addEventListener('pagehide',e=>{save();if(!e.persisted)camera?.dispose();});
-  steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!hall.modal&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
+  steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!tablet.openNow&&!hall.modal&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
     (k,x,y)=>camera.zoom(k,x,y),()=>camera?.center());
   hall.bind({s,j,canvas,steering,save,toast,clear});steeringReady=true;
   meet=meetings({s,j,link,steering,toast,save,canvas,pilot,stop,show});
@@ -1772,7 +1738,7 @@ async function start(){
     }
   }
   window.addEventListener('resize',()=>clear(true));
-  arrival.menu(()=>{wantAB=false;abUI?.readyRoom();stack.length=0;show('boot');});
+  arrival.menu(()=>{wantAB=false;abUI?.readyRoom();stack.length=0;tablet.home();});
   function unavailable(kind){
     paused=true;loading=false;wantAB=false;abUI?.readyRoom();clear();arrival.fail(kind);
   }
@@ -1799,15 +1765,17 @@ async function start(){
       if(!document.hidden){scenes.update(dt);season.tick();camera?.draw(dt,false,sitting);}
       requestAnimationFrame(frame);return;
     }
-    dorm.frame(!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
-    hall.frame(dt,!dorm.active()&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
+    const coveredByTablet=tablet.openNow;
+    s.eyeCamera=s.eyeLevel&&!studio.active()&&!s.closeup&&s.scene==='campus'&&j.view===4;
+    dorm.frame(!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
+    hall.frame(dt,!dorm.active()&&!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
     const talking=Boolean(npcUi?.isOpen()||hall.modal);
-    studio.tick(dt,hidden||dialog.open||talking);
-    const stick=steering.update(dt,!studio.active()&&!hidden&&!dialog.open&&!talking);
+    studio.tick(dt,hidden||coveredByTablet||dialog.open||talking);
+    const stick=steering.update(dt,!coveredByTablet&&!studio.active()&&!hidden&&!dialog.open&&!talking);
     const keyX=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),keyY=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
     let [x,y]=keyX||keyY?steering.orbit.intent(keyX,keyY):steering.orbit.intent(stick.x,stick.y);
     const running=!!held('ShiftLeft','ShiftRight')||(!keyX&&!keyY&&stick.run);
-    const active=!studio.active()&&!dialog.open&&!arrival.open&&!talking&&!paused&&!document.hidden&&!!camera;
+    const active=!coveredByTablet&&!studio.active()&&!dialog.open&&!arrival.open&&!talking&&!paused&&!document.hidden&&!!camera;
     if(guideAfterLoad&&active&&!camera.streaming){
       const row=npcDirector?.get(guideAfterLoad);guideAfterLoad='';
       findGuide(row);
@@ -1815,7 +1783,7 @@ async function start(){
       const target=walkAfterLoad;walkAfterLoad='';
       if(s.scene==='campus')walk(target);
     }
-    if(!active||x||y||s.travel.queued||lap.active||link.active()){
+    if(!coveredByTablet&&(!active||x||y||s.travel.queued||lap.active||link.active())){
       if(abUI?.going()&&!(document.hidden&&abUI.pauseTour()))abUI.cancel();
       pilot.cancel();
     }
@@ -1883,11 +1851,8 @@ async function start(){
     season.tick();
     if(!hidden)overlay.sync(feed,feedTime);
     insignia();
-    // Lay out the real controls under the opaque home screen. showModal()
-    // keeps them inert. Input, camera and simulation still require active.
-    const covered=dialog.open&&page==='boot'&&!paused&&!studio.active();
-    const showOverlay=!hidden&&!talking&&(!dialog.open||covered);
-    deck((active||covered)&&!hidden&&!s.closeup);
+    const showOverlay=!coveredByTablet&&!hidden&&!talking&&!dialog.open;
+    deck(active&&!hidden&&!s.closeup);
     hud.update((showOverlay&&!studio.active()?1:0)|(s.starry93||j.sky===2?2:0)|(near||npcNear||shownDoor?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
     abUI?.frame(active?dt:0,active&&!hidden&&!s.closeup);updateTrip();guide();context(showOverlay&&!studio.active());
     camera?.regions?.route?.(pilot.route?.points||s.path,pilot.route?pilot.cursor:0,world94);
@@ -1903,13 +1868,13 @@ async function start(){
     s.focus=dialog.open&&page===near?page:'';
     s.npcContext={show:!disabled,near:npcNear,active:talking?npcDirector?.active():null,language:j.lang,voice:npcVoice};
     perf94?.mark('hudMs');
-    if(camera&&!paused&&!document.hidden){
+    if(camera&&!paused&&!document.hidden&&tablet.draw(now,!coveredByTablet||camera.streaming||arrival.open||!camera.regions)){
       if(active&&!camera.streaming)meet?.start();
       // The orbit follows every display frame, even between 60 Hz movement ticks.
       // Never interpolate a teleport, a doorway or a network correction.
       const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
         ?1-acc*60:0;
-      const freeze=dialog.open&&!s.focus&&!s.npcContext.active;
+      const freeze=coveredByTablet||dialog.open&&!s.focus&&!s.npcContext.active;
       camera.draw(freeze?0:dt,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);
       if(camera.streaming&&shownDoor)showDoor(null);
       if(meter.enabled&&!camera.streaming)meter.sample(now,camera.stats85,active&&!hidden&&!talking);
@@ -1937,7 +1902,38 @@ async function start(){
   });
   const id=L.target(location.search,data.targets,data.aliases);
   contextMission.onclick=()=>show('tasks');
-  show(id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'boot'));requestAnimationFrame(frame);
+  function rememberPanel(){
+    if(!dialog.open||!stack.length)return;
+    capture();
+    panelHistory.set(stack[0],{path:[...stack],scroll:body.scrollTop});
+  }
+  function openPanel(root){
+    if(dialog.open&&stack[0]===root)return;
+    rememberPanel();
+    const previous=panelHistory.get(root);
+    stack.length=0;
+    if(previous)stack.push(...previous.path.slice(0,-1));
+    const next=previous?.path.at(-1)||root;
+    if(page===next)page='';
+    show(next);
+    if(previous)body.scrollTop=previous.scroll;
+    if(next==='events')refreshEvents();
+  }
+  tablet=TabletOS({
+    dialog,back,live:()=>!!feed,canBack:()=>stack.length>1,openPanel,
+    pause(){keys.clear();heldDuringTalk.clear();steering?.clear();},
+    close(){rememberPanel();stop(true);sound();},
+    target(target){
+      if(!Object.hasOwn(data.targets,target))return;
+      openPanel('map');
+      show(target);
+    },
+    tour(){openPanel('map');enterAB();}
+  });
+  const initial=id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'');
+  if(initial||wantAB||lite)show(initial||'boot');
+  else tablet.home();
+  requestAnimationFrame(frame);
   if(new URL(location.href).searchParams.has('meet')&&!lite)stop();
   if(wantAB&&s.ab&&abUI)abUI.waitingRoom(dialog);
   if(lite){loading=false;paused=true;album.open();refreshEvents();return;}
