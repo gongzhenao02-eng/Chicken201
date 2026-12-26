@@ -3,6 +3,7 @@ import {waterCuts,boundary} from './waterways.mjs';
 import {poolCut,sluiceDrop} from './ib-pools.mjs';
 import {shadows92} from './daylight.mjs';
 import {entryShader} from './compile86.mjs';
+import {depthSurface} from './depth105.mjs';
 import {reflectBindings} from './warm105.mjs';
 import {palettePrograms,pavingPrograms} from './palette105.mjs';
 import {art} from './public-assets.mjs';
@@ -1605,6 +1606,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   const query=new URLSearchParams(location.search);
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile');
   const safe=query.get('safe')==='1';
+  const coverage=safe||outdoor.walk118?.value?null:depthSurface(world,renderer,vertexShader,firstShader,eye,boundary);
   let ready=false,enhanced=false,pin=null,calibratedByKind=null;
   const lightweight=()=>safe||!parallel||mobile()||outdoor.starry93?.value>.5;
   // Low and Mobile share the settled paving / night shader. On a cold
@@ -1778,7 +1780,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
-  return {update,reflection,furnishing,primeMaps,enrich,get enhanced(){return enhanced||ready;},get legacyReady(){return ready;},refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:(n,variant=0,planted=false)=>{
+  return {update,reflection,furnishing,primeMaps,enrich,get enhanced(){return enhanced||ready;},get legacyReady(){return ready;},refine,dispose,eye,light,entryLanes,coverage,relief57:{value:relief},relief:(n,variant=0,planted=false)=>{
     const finish=material(["Relief",n,0,0,variant,1,1,1]);
     finish.uniforms.border94.value=planted;
     return finish;

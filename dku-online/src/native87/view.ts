@@ -1051,9 +1051,17 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     perf94?.pass('floorReflection');
     if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
     perf94?.pass(null);
-    if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
-    perf94?.pass('main');
-    try{r.render(world,cam);}finally{occlude.restore();perf94?.pass(null);}
+    try{
+      if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
+      if(finishes.coverage)finishes.coverage.visible=model.visible&&third&&!portraitSession&&!inAB&&
+        !walk118.value&&!software&&canvas.width*canvas.height>=1400000&&s.prefs.quality!=='mobile';
+      if(finishes.coverage?.visible&&!streaming)finishes.coverage.userData.sample(dt);
+      perf94?.pass('main');
+      r.render(world,cam);
+    }finally{
+      if(finishes.coverage)finishes.coverage.visible=false;
+      occlude.restore();perf94?.pass(null);
+    }
     queue118.mark(performance.now(),guard&&!s.closeup&&!s.sight);
     perf94?.submitted(displayX,displayY,yaw);
     if(!pumpPending){
