@@ -742,7 +742,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   stage(3);
   const projectTag=new T.Vector3();
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
-  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y,covered=false,capture=false){
+  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y,covered=false,capture=false,displayHeight=s.travel.height,displayVelocity=s.travel.vertical){
     const now=performance.now();
     const guard=software||pressure.severe;
     const changed=capture||!guard||!pumpPending||streaming||scene!==s.scene||wasInAB!==!!s.ab?.active()||
@@ -778,7 +778,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const growth=lookSize?.height??1,legs=(lookSize?.legs??1)-1;
     const portraitFit=growth*(1+legs*.48);
     const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
-    follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
+    follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:displayHeight+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:displayHeight*.33),z);
     if(swapped||inAB&&s.ab.snap||s.loopJump){focus.copy(follow);offset.setScalar(0);s.loopJump=false;}
     if(scene!==s.scene||wasInAB!==inAB||s.scene==='sports-complex'&&currentLayout!==(s.field111?.layout||s.data.scenes[s.scene].boxes)){
       wasInAB=inAB;
@@ -929,7 +929,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }else if(third){
       if(eye){
         // Match the AB lens and keep the player's own mesh behind the near plane.
-        aim.set(x,cast.ground(x,z)+t.height+(sitting?1.12:1.62),z);
+        aim.set(x,cast.ground(x,z)+displayHeight+(sitting?1.12:1.62),z);
         reach=.001;nearEye=true;
         chase.near=.038;chase.aspect=w/h;
         chase.fov=T.MathUtils.clamp(72-Math.log2(j.zoom)*13,39,98);
@@ -973,7 +973,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         // Sweep the boom across the same stand grid as the player. Contract
         // immediately, then ease out after a corner to avoid camera pumping.
         chase.near=.09;chase.far=1500;
-        const boom=orbit.boom(s,wanted,angle);
+        const boom=orbit.boom(s,wanted,angle,displayX,displayY);
         const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
         distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
         reach=distance;
@@ -1035,14 +1035,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     perf94?.mark('visibilityMs');
     loadingArea(false);
-    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum);
+    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum,displayHeight,displayVelocity);
     if(s.ab?.snap)s.ab.snap=false;
     perf94?.mark('castMs');
     guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
     perf94?.mark('npcMs');
     const floor=cast.ground(x,z);
     if(cast.people.has(j.avatar)&&(sight||inAB||inHall||eye||shell107))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
-    finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
+    finishes.update(x,floor+(s.closeup?0:displayHeight),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
     const land=dynamic&&t.land?Math.sin(Math.PI*t.land/t.config.landTicks):0;
@@ -1059,7 +1059,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         if(push&&i<14){
           const trail=push*(.08+.084*i),norm=Math.max(.01,speed);
           m.makeRotationY(Math.atan2(t.vx,t.vz)).scale(streak.set(.22,.22,2.3*push+.24));
-          m.setPosition(x+Math.sin(i*2.4)*.5-t.vx/norm*trail,floor+t.height+.3+((i*7)%13)*.08,z+Math.cos(i*2.4)*.5-t.vz/norm*trail);
+          m.setPosition(x+Math.sin(i*2.4)*.5-t.vx/norm*trail,floor+displayHeight+.3+((i*7)%13)*.08,z+Math.cos(i*2.4)*.5-t.vz/norm*trail);
         }else m.makeScale(sz,sz,sz).setPosition(x+Math.sin(u*.73)*rad,floor+.45+(i*1.73%3.8)+.25*Math.sin(u*1.7),z+Math.cos(u*.59)*rad);
         motes.setMatrixAt(i,m);
       }

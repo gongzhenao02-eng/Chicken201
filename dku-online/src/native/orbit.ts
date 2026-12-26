@@ -6,25 +6,67 @@ const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(x,hi));
 export class Orbit {
   inAB=false;
   yaw=0;goal=0;tilt=0;pitch=0;
+  private following=false;
+  private yawRate=0;private tiltRate=0;
   drag(dx:number,dy:number,width:number,height:number,view:number){
+    this.following=true;
     this.goal=wrap(this.goal-Math.PI*dx/Math.max(1,Math.min(width,height*1.65)));
     if(this.inAB){this.pitch=clamp(this.pitch-dy*2.32/Math.max(1,height),-1.369,1.235);return;}
     const base=presets[view];
     this.pitch=clamp(this.pitch-dy*1.25/Math.max(1,height),(view===4?.075:.24)-base,(view===4?1.26:1.53)-base);
   }
-  reset(){this.goal=this.pitch=0;}
+  reset(){this.goal=this.pitch=0;this.following=false;this.yawRate=this.tiltRate=0;}
+  // Exact critically damped response over one variable display step. A
+  // single fast exponential amplifies quantized mouse events. Two coupled
+  // stages keep their high-frequency noise out of the camera while closing
+  // a deliberate turn faster. Never coast past a reversal or the tilt limit.
+  private residual(delta:number,axis:'yawRate'|'tiltRate',dt:number,w:number,decay:number){
+    if(Math.abs(delta)<.0002){this[axis]=0;return 0;}
+    const speed=delta*clamp(this[axis]/delta,0,w);
+    const ramp=(w*delta-speed)*dt;
+    const left=(delta+ramp)*decay;
+    if(Math.abs(left)<.0002){this[axis]=0;return 0;}
+    this[axis]=(speed+w*ramp)*decay;
+    return left;
+  }
   advance(dt:number,quiet:boolean){
+    if(this.following&&!quiet){
+      // A step applies the newest sample for the whole display interval.
+      // Account for sample age without making a slow frame feel sticky.
+      // A bounded 40% of the display step keeps drag response comparable
+      // from 30 to 240 Hz, including uneven frame and pointer cadences.
+      const w=2/(.0195+Math.min(.015,dt*.4)),decay=Math.exp(-w*dt);
+      const x=this.residual(wrap(this.goal-this.yaw),'yawRate',dt,w,decay);
+      const y=this.residual(this.pitch-this.tilt,'tiltRate',dt,w,decay);
+      this.yaw=x?wrap(this.goal-x):this.goal;
+      this.tilt=this.pitch-y;
+      this.following=!!(x||y);
+      return;
+    }
+    if(quiet){this.following=false;this.yawRate=this.tiltRate=0;}
     const weight=quiet?1:1-Math.exp(-32*dt);
     const d=wrap(this.goal-this.yaw);
     this.yaw=Math.abs(d)<.0002||quiet?this.goal:wrap(this.yaw+d*weight);
     this.tilt=Math.abs(this.pitch-this.tilt)<.0002||quiet?this.pitch:this.tilt+(this.pitch-this.tilt)*weight;
   }
   elevation(view:number){return clamp(presets[view]+this.tilt,view===4?.075:.24,view===4?1.26:1.53);}
-  boom(s,wanted:number,angle:number){
+  boom(s,wanted:number,angle:number,x=s.x,y=s.y){
     const step=s.data.meterScale*Math.cos(angle);
     const dx=step*Math.sin(this.yaw),dy=step*Math.cos(this.yaw);
-    for(let d=.35;d<wanted;d+=.2){
-      if(!s.clear(s.x+dx*d,s.y+dy*d))return Math.max(3.48,d-.25);
+    // A first hit used to snap by the 20 cm probe spacing plus the whole
+    // 25 cm wall clearance. Sweep one interval past that clearance and
+    // refine only the first hit. Keep instant contraction and the lens floor.
+    const spacing=.2,clearance=.25,minimum=3.48;
+    for(let d=.35;d<wanted+clearance+spacing;d+=spacing){
+      if(s.clear(x+dx*d,y+dy*d))continue;
+      if(d<=minimum+clearance)return minimum;
+      let lo=d-spacing,hi=d;
+      for(let i=0;i<7;i++){
+        const mid=(lo+hi)*.5;
+        if(s.clear(x+dx*mid,y+dy*mid))lo=mid;
+        else hi=mid;
+      }
+      return Math.min(wanted,Math.max(minimum,hi-clearance));
     }
     return wanted;
   }
@@ -32,6 +74,57 @@ export class Orbit {
     // Normalise before rotation: even a diagonal must fit the server's [-1,1] axes.
     const k=1/Math.max(1,Math.hypot(x,y)),c=Math.cos(this.yaw),s=Math.sin(this.yaw);
     return [clamp((c*x+s*y)*k,-1,1),clamp((c*y-s*x)*k,-1,1)];
+  }
+}
+
+// Presentation only. A valid pair always came from one completed local
+// simulation step. Never interpolate across a correction, teleport, loading
+// gate or a change of floor. No prediction is fed back into Motion or saves.
+export class LocalPose {
+  x=0;y=0;height=0;vertical=0;
+  private scene='';
+  private ax=0;private ay=0;private ah=0;private floor=0;private av=0;
+  private bx=0;private by=0;private bh=0;
+  reset(){this.scene='';}
+  begin(s){
+    const t=s.travel;
+    this.scene=s.scene;this.ax=s.x;this.ay=s.y;
+    this.ah=t.height;this.av=t.vertical;this.floor=t.floor;
+  }
+  finish(s){this.bx=s.x;this.by=s.y;this.bh=s.travel.height;}
+  sample(s,seconds:number){
+    const t=s.travel,m=s.data.motion;
+    this.x=s.x;this.y=s.y;this.height=t.height;this.vertical=t.vertical;
+    if(this.scene!==s.scene||s.loopJump||s.ab?.snap||s.seatTarget||s.closeup||
+       this.bx!==s.x||this.by!==s.y||this.bh!==t.height){
+      this.reset();return;
+    }
+    const dx=this.ax-s.x,dy=this.ay-s.y,d2=dx*dx+dy*dy;
+    // A sprinting board advances 135/60 map units per tick (>1 metre).
+    // Derive its bound from the game's speed, with a rounding allowance.
+    const limit=s.stroll?s.data.meterScale:Math.max(s.data.meterScale,m.run/m.hz+.00001);
+    if(d2>limit*limit){this.reset();return;}
+    const blend=clamp(1-seconds*m.hz,0,1);
+    if(d2){
+      const x=s.x+dx*blend,y=s.y+dy*blend;
+      // A fast turn can span several collision substeps. A straight chord
+      // must not put the visible actor in a blocked grid cell at a corner.
+      if(!s.clear(x,y))return;
+      this.x=x;this.y=y;
+    }
+    // In-place jumping has no horizontal velocity. Use the same phase for
+    // the avatar, follow camera, streaks, cutaway and contact shadow.
+    if((this.av||t.vertical)&&this.floor===t.floor){
+      const floor=d2?t.platform(this.x,this.y,s.scene):t.floor;
+      // Travel integrates constant gravity exactly. Evaluate that same arc
+      // inside the completed step, including two equal heights at the apex.
+      const g=t.config.gravity,dt=(1-blend)/m.hz,v=this.av||t.config.launch;
+      if(Math.abs(v-g/m.hz-t.vertical)<1e-6||(this.av<0&&!t.vertical)){
+        this.height=Math.max(floor,this.ah+(v-.5*g*dt)*dt);
+        // Animation uses zero to mean grounded, even at the exact summit.
+        this.vertical=this.height>floor?(v-g*dt)||Number.EPSILON:0;
+      }
+    }
   }
 }
 

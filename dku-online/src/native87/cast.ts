@@ -283,8 +283,9 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     }else if(o.travel)overlay(keys,s.data.travelClips,o.travel,s.data.travel,sample,o.board);
     if(o.bank&&keys.Spine)keys.Spine[2]+=o.bank;
     if(o.parts&&!s.closeup&&s.stroll){
-      if(o.vaulting)keys=sample(clips.vault,(1-s.travel.vertical/s.travel.config.launch)*.5);
-      else if(!s.travel.vertical&&['walk','diagonal','run','slope','stairs','idle'].includes(name)){
+      const vertical=o.travel?.vertical??s.travel.vertical;
+      if(o.vaulting)keys=sample(clips.vault,(1-vertical/s.travel.config.launch)*.5);
+      else if(!vertical&&['walk','diagonal','run','slope','stairs','idle'].includes(name)){
         const f=(stride.clock-o.liftOff)/.12;
         if(f<1&&name!=='idle'){
           const start=sample(clips.start,f);
@@ -371,7 +372,9 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     }
   }
   const peers=remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,stride,student});
-  function update(x,z,dt,moving,sitting,pixels,weather=null,props=null,cam=null,frustum=null){
+  const localLayer={vertical:0,dash:0,land:0};
+  function update(x,z,dt,moving,sitting,pixels,weather=null,props=null,cam=null,frustum=null,
+                  displayHeight=s.travel.height,displayVelocity=s.travel.vertical){
     const changed=scene!==s.scene||id!==j.avatar;
     if(changed){
       clearParked();
@@ -433,8 +436,8 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     obj.pivot.rotation.x=s.closeup||obj.enhanced?0:T.MathUtils.clamp(-s.grade/.95,-.09,.09);
     if(!stride.wasMoving&&moving)obj.liftOff=stride.clock;
     const travel=s.travel,step=.12*s.data.meterScale;
-    if(!travel.vertical||s.closeup||!s.stroll)obj.vaulting=false;
-    else if(travel.vertical>0&&travel.platform(s.x+travel.vx*step,s.y+travel.vz*step,s.scene)>.28)obj.vaulting=true;
+    if(!displayVelocity||s.closeup||!s.stroll)obj.vaulting=false;
+    else if(displayVelocity>0&&travel.platform(s.x+travel.vx*step,s.y+travel.vz*step,s.scene)>.28)obj.vaulting=true;
     const oldYaw=stride.yaw;
     obj.speed=dt>0?Math.hypot(x-px,z-pz)/dt:0;
     stride.profile=obj.profile;
@@ -444,10 +447,11 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     if(s.shutter29&&s.demo){p=.5;dt=1;}
     px=x;pz=z;
     const jumpLift=s.closeup&&s.demo==='jump'?2*s.data.travel.launch**2/s.data.travel.gravity*p*(1-p):0;
-    const flight=s.closeup?(s.ab?.active()?s.travel.floor:0)+jumpLift:s.travel.height;
+    const flight=s.closeup?(s.ab?.active()?s.travel.floor:0)+jumpLift:displayHeight;
     const lean=j.quiet||s.closeup||!moving?0:T.MathUtils.clamp(-wrap(stride.yaw-oldYaw)/Math.max(.001,dt)*.022,-.21,.21);
     obj.bank=(obj.bank||0)+(lean-(obj.bank||0))*(1-Math.exp(-dt*14));
-    obj.travel=s.closeup?null:s.travel;obj.board=!s.stroll;
+    localLayer.vertical=displayVelocity;localLayer.dash=travel.dash;localLayer.land=travel.land;
+    obj.travel=s.closeup?null:localLayer;obj.board=!s.stroll;
     obj.spot.position.y=.032+(s.closeup?-jumpLift:s.travel.floor-flight)/obj.pivot.scale.y;
     obj.pivot.position.set(x,ground(x,z)+flight,z);obj.pivot.rotation.y=stride.yaw+(s.closeup?s.portraitYaw:0);
     if(obj.enhanced)alignSeat(obj,s,stride,sitting,name,p,dt);

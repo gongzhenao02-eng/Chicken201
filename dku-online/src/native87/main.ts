@@ -25,7 +25,7 @@ import {gallery} from './lookouts.mjs';
 import {atelier,postcard} from './atelier.mjs';
 import {travelDeck} from './deck.mjs';
 import {JUMP,DASH} from './travel.mjs';
-import {controls} from './orbit.mjs';
+import {controls,LocalPose} from './orbit.mjs';
 import {climate,lightMode} from './climate.mjs';
 import {pond} from './pond.mjs';
 import {router,guideDestination} from './route.mjs';
@@ -124,6 +124,7 @@ async function start(){
     return [id,new Uint8Array(bytes)];
   })));
   const s=new Motion(data,grids);
+  const pose=new LocalPose();
   const hall=installGallery(s);
   const dorm=installResidences(s);
   const arena=installField(s);
@@ -596,7 +597,7 @@ async function start(){
     camera.regions.nearby(...q.p);
     s.travel.reset();steering.reset();sitting=false;
     Object.assign(s,{x:q.x,y:q.y,loopJump:true,lock:'',last:'',portal:false,seatTarget:null,returnVia:null,gesture:'',demo:'',sight:null});
-    fromScene='';near='';s.facing=[-Math.sin(q.yaw),-Math.cos(q.yaw)];
+    pose.reset();near='';s.facing=[-Math.sin(q.yaw),-Math.cos(q.yaw)];
     j.view=4;j.zoom=1;j.marker='';s.path=[];tag='';
     steering.orbit.goal=steering.orbit.yaw=q.yaw;camera.center();
     stop();toast(say(q.cn,q.en));
@@ -1700,7 +1701,7 @@ async function start(){
   function settleDoor(event,inAB){
     acc=0;
     if(!event.startsWith('point:')){
-      clear();fromScene='';near='';npcNear=null;s.seatTarget=null;sitting=false;
+      clear();pose.reset();near='';npcNear=null;s.seatTarget=null;sitting=false;
       doorReady=performance.now()+320;showDoor(null);
       if(inAB&&s.scene==='campus'&&s.doors[event]){
         const d=s.doors[event];s.facing=[d.dx,d.dy];
@@ -1829,7 +1830,7 @@ async function start(){
   s.inMeeting=()=>link.detailed();
   const story=platform94({s,j,relay,button,line,say,save,toast,body,show,stop,walk,walkDorm:a=>dorm.route(a)});
   arena.bind({j,say,changeLanguage,show,save,toast,clear,steering,stop,
-    arrive:()=>{near='';npcNear=null;fromScene='';sitting=false;progress(data,j,'enter:'+s.scene);},
+    arrive:()=>{near='';npcNear=null;pose.reset();sitting=false;progress(data,j,'enter:'+s.scene);},
     allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!s.ab?.active()&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB});
   dorm.bind({s,j,story,say,changeLanguage,show,save,toast,clear,steering,canvas,stop,allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!s.ab?.active()&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB,
     walkTo(id){
@@ -1867,7 +1868,6 @@ async function start(){
     window.addEventListener(name,coverage.invalidate,{capture:true,passive:true});
   let prev=performance.now(),acc=0,lastSave=0;
   // Keep only the last two collision-resolved positions for local rendering.
-  let fromX=s.x,fromY=s.y,fromScene='';
   function frame(now:number){
     const covered=(dialog.open||tablet.openNow)&&!arrival.open&&!link.active()&&!meetingEntry113&&!lap.active&&!s.focus&&!camera?.streaming&&
       !scenes.active()&&!studio.active()&&!s.closeup&&!hall.modal&&!npcUi?.isOpen();
@@ -1881,10 +1881,10 @@ async function start(){
   }
   function advanceFrame(now){
     const dt=Math.max(0,Math.min(.12,(now-prev)/1000));prev=now;
-    if(album.active()){if(meter.enabled)meter.reset();acc=0;requestAnimationFrame(frame);return;}
+    if(album.active()){if(meter.enabled)meter.reset();acc=0;pose.reset();requestAnimationFrame(frame);return;}
     if(scenes.active()){
       if(meter.enabled)meter.reset();
-      acc=0;moving=false;
+      acc=0;pose.reset();moving=false;
       if(!document.hidden){scenes.update(dt);season.tick();camera?.draw(dt,false,sitting);}
       requestAnimationFrame(frame);return;
     }
@@ -1930,14 +1930,15 @@ async function start(){
     }
     const online=link.update(dt,active?x:0,active?y:0,running,!active||dialog.open);
     s.fair=displayFair||online||link.active();
-    if(online){acc=0;fromScene='';}
+    if(online){acc=0;pose.reset();}
     // Hold local simulation during an unfinished arrival. Keep the route
     // queued and service network/UI events, without walking on a stale view.
     else if(active&&!camera.streaming){
       acc+=dt;
+      const advanced=acc>=1/60;
       while(acc>=1/60){
         acc-=1/60;perf94?.step();
-        fromX=s.x;fromY=s.y;fromScene=s.scene;
+        pose.begin(s);
         if(pilot.route){
           const seat=pilot.route.seat;
           const result=pilot.tick();
@@ -1947,9 +1948,10 @@ async function start(){
         }
         const inAB=s.ab?.active();
         const event=(inAB&&s.ab.finishExit(x,y))||s.travel.step(s,x,y,running,s.travel.take(),s.stroll);
-        if(event){settleDoor(event,inAB);break;}
+        if(event){pose.reset();settleDoor(event,inAB);break;}
       }
-    }else{acc=0;fromScene='';}
+      if(advanced)pose.finish(s);
+    }else{acc=0;pose.reset();}
     perf94?.moved();
     moving=active&&!!(x||y||s.travel.moving);
     if(now-lastSave>5000){if(!recovered.blocked)autosave.queue();lastSave=now;}
@@ -2003,14 +2005,13 @@ async function start(){
       if(active&&!camera.streaming)meet?.start();
       // The orbit follows every display frame, even between 60 Hz movement ticks.
       // Never interpolate a teleport, a doorway or a network correction.
-      const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
-        ?1-acc*60:0;
+      pose.sample(s,acc);
       const freeze=coveredByTablet||dialog.open&&!s.focus&&!s.npcContext.active;
       const backdrop=(freeze||talking)&&!arrival.open&&!studio.active()&&!camera.streaming;
-      camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend,backdrop);
+      camera.draw(freeze?0:elapsed,moving,sitting,pose.x,pose.y,backdrop,false,pose.height,pose.vertical);
       if(camera.streaming&&shownDoor)showDoor(null);
       if(meter.enabled&&!camera.streaming)meter.sample(now,camera.stats85,active&&!hidden&&!talking);
-      if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;}
+      if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;pose.reset();}
     }
     requestAnimationFrame(frame);
   }
