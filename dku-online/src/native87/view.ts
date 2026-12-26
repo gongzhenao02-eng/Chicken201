@@ -1,5 +1,5 @@
 import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
-import {warmShared,reflectBindings} from './warm105.mjs';
+import {warmShared,stageMap,reflectBindings} from './warm105.mjs';
 import {fieldHouse,fieldProgram} from './arena111.mjs';
 import {publicInterior,publicBoom} from './hallways107.mjs';
 import {rooms101} from './rooms101.mjs';
@@ -211,7 +211,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     console.warn('Retaining original exterior',e);return ()=>{};
   });
   const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),surfaces(world,asset,s.data,r,outdoor.fields,compact)]);
-  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,walking:()=>walk118.value}):null;
+  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,walking:()=>walk118.value,
+    stageTexture:safe||software?null:(map,next,valid)=>stageMap(r,map,next,()=>valid()&&!gl.isContextLost())}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
   cover84.value=finishes.relief57.value;

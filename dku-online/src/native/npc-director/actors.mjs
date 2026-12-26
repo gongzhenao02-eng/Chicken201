@@ -112,7 +112,7 @@ function bindWalkingMaps118(root,template,walking){
  });
 }
 
-export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false}) {
+export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false,stageTexture}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
  const bubble=document.getElementById('npcWorldBubble');
  const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
@@ -123,13 +123,18 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
   .then(g=>({animations:g.animations,actor:normalizedActor(g.scene,'x')})).catch(()=>null));
  const fetchGestures=()=>gestures??=(fetch(new URL('gestures.json',root)).then(r=>r.ok?r.json():null).catch(()=>null));
  const disposeModel=o=>{
-  const found=new Set();
+  const found=new Set(),pixels=new Set();
   o.traverse(n=>{
    for(const v of [n.geometry,n.skeleton?.boneTexture,...[].concat(n.material??[])])if(v&&!found.has(v)){
-    found.add(v);if(v.isMaterial)for(const q of Object.values(v))if(q?.isTexture&&!found.has(q)){found.add(q);q.dispose();}
+    found.add(v);if(v.isMaterial)for(const q of Object.values(v))if(q?.isTexture&&!found.has(q)){
+      found.add(q);q.dispose();if(q.image?.close)pixels.add(q.image);
+    }
     v.dispose?.();
    }
   });
+  // Embedded GLB bitmaps are owned by the template, not by each clone.
+  // Final release / eviction only. Never close a process-cached source.
+  if(!T.Cache.enabled)for(const image of pixels)image.close();
  };
  // Keep an LRU only for unused templates. A scene change or outfit switch can
  // invalidate requests between any two preparation stages.
@@ -188,6 +193,20 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
     return {actor,fit,scene:g.scene,bank,gaits:{},clips:[]};
    });
    if(!base)return null;
+   if(stageTexture&&!walking()){
+    // Only the diffuse map survives conversion to the in-world toon preset.
+    // Use the existing cancellable stage queue, including for predictive loads.
+    const maps=new Set();
+    base.fit.traverse(o=>{
+     if(o.isMesh)for(const m of [].concat(o.material||[]))if(m.map)maps.add(m.map);
+    });
+    for(const map of maps){
+     if(disposed||!valid())return null;
+     try{await stageTexture(map,()=>stage(valid,()=>true),()=>!disposed&&valid());}
+     catch(error){if(!disposed&&valid())console.warn('Using regular guide texture upload',error);}
+    }
+    if(disposed||!valid())return null;
+   }
    if(source){
     // World guides only use these locomotion actions. The editor and player
     // continue to use the complete authored set (including seated actions).
@@ -226,6 +245,22 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
   if(!entry||--entry.refs)return;
   if(!entry.model&&cache.get(entry.key)===entry)cache.delete(entry.key);
   trim();
+ }
+ // Start the nearest default guide during the independent campus compile.
+ // The director still selects the actual actor, pose and schedule at runtime.
+ // Only an idle template is retained, within the same device cache budget.
+ if(stageTexture&&!walking()&&s.scene==='campus'&&!globalThis.navigator?.connection?.saveData){
+  const [x,z]=s.world(s.x,s.y);
+  let best=34*34,choice;
+  for(const rec of director.all()){
+   if(rec.scene!==s.scene)continue;
+   const [a,,b]=rec.frame.position,d=(a-x)**2+(b-z)**2;
+   if(d<best){best=d;choice=rows.get(rec.n.cast);}
+  }
+  if(choice){
+   const lease=preload=acquire(choice);
+   lease.task.catch(()=>{}).finally(()=>{if(preload===lease){preload=null;release(lease);}});
+  }
  }
  function destroy(e){
   if(e.dead)return;
