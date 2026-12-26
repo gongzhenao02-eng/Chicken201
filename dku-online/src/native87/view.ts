@@ -579,13 +579,34 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       material.onBeforeCompile=road.material.onBeforeCompile;
       mirrorProxies.add(new T.Mesh(road.geometry,material));
     }
-    for(const name of ['horizon0','ridge0','ridgebare3','farbare3']){
+    // Evergreen leaf cards, bare crowns and pavilion glass are separate
+    // program keys. Pick the exact per-instance layouts, including trees
+    // only visible in the reflection. The proxies own no live uniforms.
+    const layout=new Set();
+    for(const name of ['horizon0','ridge0','ridgebare3','farbare3','ridgebare','farbare',
+                       'ridgebareOak','farbareOak','skyblossom','farblossom']){
       const tree=flowers.courtBatches[name];
       if(!tree?.geometry.attributes.position||!tree.material.isShaderMaterial)continue;
       const {defines,side,vertexColors,toneMapped,vertexShader,fragmentShader}=tree.material;
+      const id=[defines.DKU_LEAF_CARDS,side,vertexColors,toneMapped,tree.geometry.attributes.color?.itemSize].join('/');
+      if(layout.has(id))continue;
+      layout.add(id);
       const material=new T.ShaderMaterial({defines,side,vertexColors,toneMapped,vertexShader,fragmentShader});
       mirrorProxies.add(new T.InstancedMesh(tree.geometry,material,1));
     }
+    const seen=new Set();
+    world.getObjectByName('Waterfront')?.traverse(o=>{
+      if(!o.isMesh||!o.layers.isEnabled(lakeLayer)&&!o.layers.isEnabled(visitorLayer))return;
+      const src=o.material;
+      if(src.isRawShaderMaterial||seen.has(src))return;
+      seen.add(src);
+      const {defines,side,vertexColors,toneMapped,vertexShader,fragmentShader,transparent,forceSinglePass}=src;
+      const material=src.isShaderMaterial?
+        new T.ShaderMaterial({defines,side,vertexColors,toneMapped,vertexShader,fragmentShader,transparent,forceSinglePass}):
+        src.clone();
+      material.onBeforeCompile=src.onBeforeCompile;
+      mirrorProxies.add(new T.Mesh(o.geometry,material));
+    });
     const previous=r.getRenderTarget();
     mirror47.layers.set(canalLayer);
     try{
