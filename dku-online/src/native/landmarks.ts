@@ -11,21 +11,51 @@ varying vec2 role;
 `;
 const vertexShader=vary+`
 uniform vec4 era28;
+// Offsets from the ring. The hoist stays attached at both ends.
+// Propagate waves away from each pole, with a short diagonal crease
+// across the weave and a freer response at the trailing corner.
+vec3 silkOffset92(float u,float t,float mast,float seconds){
+  float phase=9.4*u+.871*mast-4.28*seconds;
+  float fold=15.86*u-4.186*t-5.27*seconds+.72*mast;
+  float gust=sin(phase-1.53*t);
+  float corner=sin(1.61*phase+2.984*t);
+  float weave=sin(fold+1.21*gust);
+  float diagonal=sin(26.6*u-6.35*t-8.36*seconds+1.65*mast);
+  float loose=u*(.42+.58*u);
+  float roll=.192*gust+.118*corner+.067*weave+.032*diagonal;
+  float z=loose*roll-.525*u+.103*u*(1.-u)*weave;
+  float lift=.149*sin(phase*.76+.48*t)+.102*sin(phase*1.28-1.26*t)
+             +.063*weave+.037*diagonal;
+  float y=-1.107*t+u*(lift-.902+.263*t)-.124*u*u;
+  float x=u*(1.565-.071*sin(phase*.57)+.103*t-.043*corner);
+  return vec3(x,y,z);
+}
 void main(){
   vec3 pos=position;
+  vec3 shadeNormal=normal;
   if(uv.x>24.99&&uv.x<25.9){
     float u=2.*(uv.x-25.), t=uv.y;
     float seconds=era28.x*min(1.4,era28.w);
-    float phase=7.8*u+pos.x*.23-3.61*seconds;
-    pos.z+=u*(.091*sin(phase-1.31*t)+.063*sin(phase*1.72+2.76*t));
-    pos.y+=u*(.055*sin(phase*.71+.48*t)+.041*sin(phase*1.25-1.36*t));
-    pos.x-=u*u*(.067+.045*sin(phase*.51));
+    float mast=pos.x-1.792*u;
+    // Remove the static drape supplied to clients without wind.
+    float id=(mast-.089)/1.93;
+    float r=4.9*u+1.8*id;
+    vec3 rest=vec3(1.792*u,-1.107*t-.095*u*u+.028*sin(r+t)*u,
+      (.113*sin(1.32*r-.95*t)+.033*sin(12.5*u+t*2.4+id))*u);
+    vec3 sheet=silkOffset92(u,t,mast,seconds);
+    pos+=sheet-rest;
+    // Compute tangents on the continuously moving surface. Flat face
+    // normals on adjacent cloth triangles produced diamond-shaped flashes.
+    vec3 a=silkOffset92(u+.001,t,mast,seconds)-sheet;
+    vec3 b=silkOffset92(u,t+.001,mast,seconds)-sheet;
+    vec3 up=cross(b,a);
+    if(dot(up,up)>1.e-15)shadeNormal=normalize(up);
   }
   vec4 world=modelMatrix*vec4(pos,1.);
   localPos=pos;
   worldPos=world.xyz;
   // Also correct for the non-rigid shear on the map's vertical edges.
-  face=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;
+  face=(vec4(normalMatrix*shadeNormal,0.)*viewMatrix).xyz;
   tint=pow(color.rgb,vec3(1./2.2));
   role=uv;
   gl_Position=projectionMatrix*viewMatrix*world;
@@ -71,15 +101,20 @@ function flagMask(){
   const c=document.createElement('canvas');c.width=512;c.height=336;
   const ctx=c.getContext('2d');
   ctx.fillStyle='black';ctx.fillRect(0,0,c.width,c.height);
+  ctx.save();ctx.translate(48,17);ctx.scale(.86,.926);
   ctx.fillStyle='white';ctx.beginPath();
   ctx.moveTo(59,209);ctx.lineTo(120,108);ctx.lineTo(181,209);ctx.closePath();ctx.fill();
   ctx.fillStyle='black';ctx.beginPath();ctx.moveTo(87,163);
   ctx.quadraticCurveTo(117,170,120,210);ctx.quadraticCurveTo(122,170,153,163);
   ctx.lineTo(155,166);ctx.quadraticCurveTo(127,176,121,211);ctx.lineTo(118,211);
   ctx.quadraticCurveTo(114,175,85,165);ctx.fill();
-  ctx.fillStyle='white';ctx.font='bold 38px "STKaiti","Microsoft YaHei",serif';
-  ctx.fillText('昆 山 杜 克 大 学',204,162,258);
-  ctx.font='bold 19px "Times New Roman",serif';ctx.fillText('DUKE KUNSHAN UNIVERSITY',204,195,258);
+  ctx.fillStyle='white';ctx.font='32px "STKaiti","Microsoft YaHei",serif';
+  ctx.fillText('昆 山 杜 克 大 学',194,147,226);
+  ctx.font='bold 26px "Times New Roman",serif';
+  ctx.fillText('DUKE KUNSHAN',194,177,224);
+  ctx.font='bold 21px "Times New Roman",serif';
+  ctx.fillText('U N I V E R S I T Y',194,202,212);
+  ctx.restore();
   const tex=new T.CanvasTexture(c);tex.flipY=false;tex.anisotropy=4;
   return tex;
 }
@@ -179,6 +214,22 @@ function incline(model,grade,material){
   }
 }
 
+function markMaterial(uniforms,steel,skySource=''){
+  return new T.ShaderMaterial({
+    name:steel?'Gate steel':'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
+    defines:{DKU_GATE_STEEL:steel?1:0},uniforms,vertexShader,fragmentShader:landmarkShader(skySource)
+  });
+}
+// Submit the two programs with the initial sky, while geometry is still
+// being decoded. The exported relief uses four-component vertex colours.
+export function primeLandmarks(renderer,camera,world,skySource=''){
+  const g=new T.BufferGeometry();
+  g.setAttribute('color',new T.BufferAttribute(new Float32Array(4),4));
+  const markers=[false,true].map(steel=>new T.Mesh(g,markMaterial({},steel,skySource)));
+  const queue=Promise.allSettled(markers.map(o=>renderer.compileAsync(o,camera,world)));
+  return ()=>queue.then(()=>{g.dispose();for(const o of markers)o.material.dispose();});
+}
+
 export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,renderer,skySource=''){
   if(!pack||!shore.legacyDome)return null;
   const {scene}=pack,sites=scene.userData;
@@ -191,12 +242,9 @@ export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,rend
   const {left,top,w,h,cells}=sites.entry.relief;
   const coast=new T.DataTexture(platform.heights,w,h,T.RedFormat);
   coast.magFilter=coast.minFilter=T.LinearFilter;coast.needsUpdate=true;
-  const material=new T.ShaderMaterial({
-    name:'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
-    uniforms:{...outdoor,coast:{value:coast},reliefBounds:{value:new T.Vector4(left,top,cells/w,cells/h)},silk:{value:silk},engraving:{value:engraving},
-      relief57:finishes.relief57,campus_eye26:finishes.eye,campus_light26:finishes.light},
-    vertexShader,fragmentShader:landmarkShader(skySource)
-  });
+  const uniforms={...outdoor,coast:{value:coast},reliefBounds:{value:new T.Vector4(left,top,cells/w,cells/h)},
+      silk:{value:silk},engraving:{value:engraving},relief57:finishes.relief57,campus_eye26:finishes.eye,campus_light26:finishes.light};
+  const material=markMaterial(uniforms,false,skySource),steel=markMaterial({...uniforms},true,skySource);
   const pickables=[],zone=[];
   const sources=new Set();
   scene.traverse(o=>{
@@ -205,7 +253,8 @@ export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,rend
     const data=sites[site];
     if(!data||!['detail','body','sign'].includes(level))throw Error('Unexpected site metadata');
     sources.add(o.material);
-    o.material=material;o.geometry.computeBoundingSphere();o.geometry.computeBoundingBox();
+    o.material=name==='Gate.Pleats'?steel:material;
+    o.geometry.computeBoundingSphere();o.geometry.computeBoundingBox();
     o.updateMatrix();o.matrixAutoUpdate=false;
     const long=site==='tower';
     const detail=level==='detail';

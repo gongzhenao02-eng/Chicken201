@@ -71,16 +71,30 @@ SOUTH_SLOTS=(
     (-20.1,-16.24,6.61,7.62),(-15.6,-11.6,7.83,8.48),(-10,-3.9,6.81,7.42),
     (-2.9,1.6,7.52,8.23),(2.5,6.7,6.75,8.04),(8.3,12.7,7.51,8.12),
     (13.4,19.8,6.71,7.36),(15.8,19.2,8.17,8.72),
-    (-19.2,-13.6,11.4,12.15),(-11.2,-6.9,12.21,12.8),(-5.7,-1.1,11.78,13.23),
-    (0,6.4,12.27,12.85),(3.2,8.9,10.86,11.53),(10.4,14.8,11.41,12.95),(16.8,19.54,11.45,12.99))
+    # F1088, F1095 and F1106. Window jambs move independently of
+    # the foreground lamp. A narrow stone pier splits the left pair.
+    (-16.48,-12.43,13.019,13.39),(-11.82,-7.76,13.019,13.39),
+    (-10.62,-7.88,11.425,12.813),(-7.16,-4.68,11.425,12.813),
+    (-3.624,-2.287,11.425,12.813),(-.719,1.027,11.425,12.813),
+    (2.238,4.384,12.875,13.458),(5.124,7.715,12.875,13.458),
+    (6.302,10.485,11.833,12.233),(11.349,15.391,11.451,13.051),
+    (17.374,20.112,11.451,13.051),(-18.412,-12.61,10.624,11.173),
+    (3.232,6.192,10.788,11.274))
+
+
+from exterior87.flight import IB_WEST,IB_EAST
 
 
 def lecture(S,put):
-    for tag,z,sign,slots in [('North',111.65,-1,NORTH_SLOTS),('South',154.78,1,SOUTH_SLOTS)]:
+    for tag,z,sign,slots in [('North',111.65,-1,NORTH_SLOTS),('South',154.78+IB_WEST,1,SOUTH_SLOTS)]:
         s=S()
         a=Plane(s,-178.65,z,0,sign)
         masonry(a,-21.36,21.36,4.83,16.28,slots,.30)
         for opening in slots:ribbon(a,*opening)
+        if sign==1:
+            for l,r,y in ((-16.71,-5.993,13.381),(-.914,4.384,13.496),
+                          (4.398,7.715,13.814),(17.323,20.117,13.483)):
+                a((l+r)*.5,y,.348,r-l,.087,.231,'706d69')
         a(0,16.304,.177,42.81,.085,.341,SILL)
         a(0,4.761,.154,42.76,.087,.298,REVEAL)
         # Return the piers to the recessed atrium. Do not run the courses
@@ -92,11 +106,15 @@ def lecture(S,put):
         masonry(side,-span/2,span/2,4.82,16.28)
         put('fw66Lecture'+tag,s,-178,z,38)
     s=S()
-    # Western return over the covered walk. Only the solid stone edge
-    # above the soffit is legible in the oblique approach shot.
-    a=Plane(s,-199.99,133.215,-1,0)
-    masonry(a,-21.88,21.88,4.996,16.29)
-    put('fw66WestEnd',s,-200,133,28)
+    # F093, looking down over the western forecourt.
+    from exterior87.returns import lecture as west_end
+    west_end(Plane(s,-199.99,133.215,-1,0))
+    # Extend the short stone return to the new front. The glazing bands
+    # still terminate at the existing outer pier.
+    side=Plane(s,-199.99,155.083+IB_WEST*.5,-1,0)
+    masonry(side,-IB_WEST*.5,IB_WEST*.5,4.82,16.28,depth=.695)
+    side(0,16.294,.356,IB_WEST,.117,.842,SILL)
+    put('fw66WestEnd',s,-200,133,38)
 
 
 def atrium(S,put):
@@ -113,23 +131,47 @@ def atrium(S,put):
             a(q*5.81,grade+1.77,.456,.088,3.55,.224,REVEAL)
         from daylight78 import lightwell
         glass=S()
-        levels=(head,5.31,8.62,9.61,12.53,13.49,15.79)
+        levels=((head,5.31,9.064,10.314,13.327,14.804,15.79) if sign==1
+                else (head,5.31,8.62,9.61,12.53,13.49,15.79))
         width=15.956
         lightwell(a,mid,head,width)
         # Dark rubber shoulder behind each anodised cap. Keep a single
         # uninterrupted sheet so reflections do not reset at each bay.
-        for j in range(11):
-            a(mid+(j-5)*width/10,(head+15.79)/2,.414,.093,15.79-head,.042,'263233')
-        for j in range(11):
-            a(mid+(j-5)*width/10,(head+15.79)/2,.506,.046,15.79-head,.149,'b1b8b6')
+        # F1107, F1126 and F1140. Twelve equal panes at the south
+        # entrance, alternating silver caps and darker intermediate posts.
+        bays=12 if sign==1 else 10
+        for j in range(bays+1):
+            centre=mid+(j-bays*.5)*width/bays
+            a(centre,(head+15.79)/2,.414,.087,15.79-head,.042,'263233')
+            dim=sign==1 and j%2
+            a(centre,(head+15.79)/2,.506,.041 if dim else .056,
+              15.79-head,.149,'424e53' if dim else 'd1d6d8')
         for h in levels:
             a(mid,h,.417,width,.089,.038,'202c2e')
-            a(mid,h,.484,width,.049,.127,'aab3b2')
+            a(mid,h,.484,width,.049,.127,'626a6d' if h>14 else 'bac1c3')
+        if sign==1:
+            # Short, dark folded soffit behind the timber reveal. Slope the
+            # closure into the transom, leaving the centre of the glass clear.
+            for i in range(bays):
+                p=mid+width*(i/bays-.5)
+                q=p+width/bays-.017
+                quad(s,'424447' if i%3 else '49494a',
+                     [a.p(x,y,d) for x,y,d in ((p,15.848,.521),(q,15.848,.521),
+                                      (q,16.109,1.77),(p,16.109,1.77))],both=True)
+                a(q+.007,15.991,1.146,.026,.266,1.25,'353634')
+            a(mid,15.805,.534,width,.141,.144,'283238')
+            # A recessed, light grey return abuts the eastern glass, with
+            # the outer blades attached to the laboratory bay beyond it.
+            a(mid+7.964,10.323,1.101,.46,11.405,1.38,'b8b9b7')
+            a(mid+8.067,10.313,2.489,.135,11.447,1.507,'344853')
+            for h in (7.763,11.845,15.416):
+                a(mid+7.978,h,2.567,.127,.057,1.524,'858a8b')
         quad(glass,'9badb6',[a.p(mid+u*width/2,h,.451)
              for u,h in ((-1,head),(1,head),(1,15.79),(-1,15.79))])
         put('fw67GuardAtrium'+tag,glass,a.x,a.z,38)
         for j in range(6):
-            a(mid,15.875,1.1+j*.66,15.86,.036,.054,'474844')
+            # F1126. Seat the support channels above the visible cedar.
+            a(mid,16.218 if sign==1 else 15.875,1.1+j*.66,15.86,.036,.054,'474844')
         a(mid,16.495,1.97,16.32,.563,5.6,'d9d8cf')
         a(mid,16.83,4.716,16.35,1.12,.233,IVORY)
         # 4982: single small round camera at the right corner of the
@@ -143,7 +185,8 @@ def atrium(S,put):
         s=S()
         a=Plane(s,-149.547,z,0,sign)
         for j in range(32):
-            a(mid,16.17,.26+.142*j,16.1,.102,.14,('674332','694130','714333')[j%3])
+            a(mid,16.17,.26+.142*j,16.1,.102,.142 if sign==1 else .14,
+              ('674332','694130','714333')[j%3])
         put('fw66Cedar'+tag,s,-149,z,26)
     # 313 / 319: narrow continuous plant-storey head behind the two
     # screens, with the recessed glazed band between pale margins.
@@ -158,7 +201,7 @@ def atrium(S,put):
 def lab(S,put):
     # 4980 / 4989 / 5011. Recessed warm soffit, a narrow dark floor
     # band, full-height glass and paired, projecting silver sun blades.
-    for sign,z in ((1,150.76),(-1,112.23)):
+    for sign,z in ((1,150.76+IB_EAST),(-1,112.23)):
         tag='S' if sign>0 else 'N'
         for j in range(4):
             x=-130.97+19.979*j
@@ -173,10 +216,20 @@ def lab(S,put):
                         a(u,h,.218,1.58,.028,.06,'868e90')
                 for h in (8.51,12.226):
                     a(u,h,.218,1.55,.53,.07,'657780')
+                if sign==1:
+                    # F1095 + F1126: paired dark vertical blades stand
+                    # proud of the alternating light and vision panels.
+                    for yh in (5.096,9.154,12.953):
+                        a(u,yh,.266,1.577,.074,.103,'48535a')
+                    if i%3!=1:
+                        a(u,15.717,.263,1.578,.524,.037,'b6c5cc')
+                        if i%3==0:
+                            for yh in (7.725,11.517,15.013):
+                                a(u-.006,yh,.268,1.537,.463,.046,'a1adb1')
                 if i%2:continue
                 for delta in (-.093,.093):
-                    a(u+delta,10.358,.391,.028,11.132,.449,'b6babc')
-                    a(u+delta,10.358,.621,.044,11.132,.018,'c2c4c4')
+                    a(u+delta,10.358,.391,.028,11.132,.449,'647580' if sign==1 else 'b6babc')
+                    a(u+delta,10.358,.621,.044,11.132,.018,'485766' if sign==1 else 'c2c4c4')
                 for y in (5.08,8.42,12.13,15.66):
                     a(u,y,.421,.267,.094,.448,'5a6064')
             a(0,4.722,.042,19.984,.135,.535,REVEAL)

@@ -249,21 +249,9 @@ def grow():
   f=basis(t,-6.272+rng.random()*.197,'F')
   fringe(f,.29*i,.944,.064,.947,rng.choice(['799043','879351','73974b']))
   if i%5==0:heads(f,'c3b37d',.082)
- # Apron planting in short sweeps behind the south benches. The sightline
- # from the campus-name wall to the monument and its approach stays open.
- for x,z,rad in [(136.6,144.1,1.895),(144.58,144.239,2.029),(150.32,144.185,2.12),
-                 (190.78,144.212,1.404),(195.61,143.876,1.935),
-                 (135.73,136.4,2.717),(182.18,138.44,2.565)]:
-  f=Frame((x,z),layer='M')
-  if not all(green(f.xy(dx,dz)) for dx in (-rad,0,rad) for dz in (-.684,.684)):continue
-  island(f,rad,.714,.111)
-  for i in range(11):
-   u=(i-5)*rad/6.
-   b=rng.uniform(.466,.768)*(1-.67*(u/rad)**2)
-   place=f.sub(u,b)
-   add('v41Meadow57Liriope',place.xy(),.047,rng.uniform(.88,1.27),rng.uniform(0,6.27))
-   if i%2:heads(place,'e6d39e',.018)
-  counts['plazaBorders']+=1
+ # F206, 353 and 1431. These final seven groundcover reservations
+ # occupied the open lawn in front of the tower and the former seats.
+ # No remaining placements depend on the generator state after them.
  counts['rootPlants']=counts['rootSkirts']*6
 
 def clear_walk():

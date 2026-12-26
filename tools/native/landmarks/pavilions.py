@@ -78,7 +78,21 @@ def cabin(b,sg):
     block(-.385,3.296,0,w-.166,.103,d-.17,ALLOY,COAL,())
     block(-.385,(3.336+height)/2,0,w,height-3.336,d,TRAVERTINE,(211,211,207),(),.018)
     block(-.385,height+.02,0,w+.018,.044,d+.018,ALLOY,GRAY,('bottom',),.009)
-    block(-.385,height+.043,0,w-.39,.014,d-.39,SLATE,(131,130,125),('bottom',))
+    # F325, F353 and F383. Recessed dark membrane, pale upstands,
+    # and two dark circular marks on the west roof. The diagonal
+    # line over the other booth is the lamp in front of the building.
+    block(-.385,height+.043,0,w-.39,.014,d-.39,SLATE,(85,84,81),('bottom',))
+    for side in (-1,1):
+        block(-.385,height+.098,side*(d-.17)/2,w,.147,.165,TRAVERTINE,(202,198,180),bevel=.014)
+        block(-.385+side*(w-.17)/2,height+.098,0,.165,.147,d-.329,TRAVERTINE,(200,195,179),bevel=.013)
+        block(-.385,height+.067,side*(d-.486)/2,w-.33,.045,.146,ALLOY,(132,125,111))
+    for i in range(8):
+        block(-.385+(i-3.5)*.889,height+.055,0,.021,.009,d-.58,ALLOY,(105,100,93))
+    if sg<0:
+        for x0,z0 in ((1.229,-.361),(-1.517,.488)):
+            b.lathe((sg*(x+x0),height+.06,z+z0),UP,
+                    [(.225,0,None,None),(.21,.041,ALLOY,GRAY),(.165,.04,ALLOY,STONE_WHITE),
+                     (.152,.017,ALLOY,SEAM),(0,.017,SLATE,COAL)],12)
     for side in [-1,1]:
         X=sg*(x-.385)
         for i in range(1,7):
@@ -104,8 +118,8 @@ def cabin(b,sg):
 # flower beds and the existing pedestrian approach clear of the tarmac.
 DRIVE=dict(axis=22.33,turn=24.11,inner=6.5,outer=15.5,centre=10.34,
            kerb=.22,start=-10.89,apron=21.87,crossing=2.86)
-ASPHALT=(113,114,116)
-PAVING=(179,178,169)
+ASPHALT=(112,107,99)
+PAVING=(147,137,128)
 KERB=(194,189,177)
 PAINT=(224,222,208)
 STRIPE=.0445  # 1.5 mm above the asphalt. The renderer biases distant paint.
@@ -253,11 +267,11 @@ def crossing(b,sg):
     # surface with a second triangle, even towards the horizon.
     for a,c in [(DRIVE['start'],19.121),(19.393,t)]:
         slab(28.83,37.83,a,c,.043,BITUMEN,ASPHALT)
-    slab(37.83,38.09,DRIVE['start'],t,.053,SLATE,(182,180,170))
+    slab(37.83,38.09,-3.111,t,.053,SLATE,(182,180,170))
     for xx,y in [(37.83,.043),(38.09,0.)]:
-        b.face([(sg*xx,.053,DRIVE['start']),(sg*xx,.053,t),(sg*xx,y,t),(sg*xx,y,DRIVE['start'])],
+        b.face([(sg*xx,.053,-3.111),(sg*xx,.053,t),(sg*xx,y,t),(sg*xx,y,-3.111)],
                SLATE,SEAM,(-sg if xx<38. else sg,0,0))
-    slab(38.09,47.46,-3.78,10.78,.052,PLAZA,(151,153,149))
+    slab(38.09,47.46,-3.111,10.78,.052,PLAZA,(151,153,149))
     slab(38.09,40.76,10.78,DRIVE['apron'],.052,PLAZA,(151,153,149))
     for a,c in [(.143,11.11),(11.32,19.121),(19.393,t),(DRIVE['start']+.22,-.835)]:
         slab(32.58,32.76,a,c,STRIPE,MARK,PAINT)
@@ -269,10 +283,72 @@ def crossing(b,sg):
         b.face([q(-.105,-1.384),q(.105,-1.384),q(.105,.677),q(-.105,.677)],MARK,(218,217,206),UP)
         b.face([q(-.57,.677),q(0,1.51),q(.57,.677)],MARK,(218,217,206),UP)
 
+def approach(b,sg):
+    # The south return in frames 236, 353 and 1431. The central pedestrian
+    # island stays between the two entry lanes. Its shoulders taper around
+    # the existing wall rather than cutting across the original through road.
+    b.part("North turnout and dropped granite edge")
+    start=-9.841
+    radius=9.571
+    outer=28.83
+    centre=outer-radius
+    back=-.254
+    edge=.203
+    def p(x,y,z):return (sg*x,y,z)
+    def bar(x0,x1,y,z0,z1,kind,dye):
+        b.face([p(x0,y,z0),p(x1,y,z0),p(x1,y,z1),p(x0,y,z1)],kind,dye,UP)
+    def road(u):
+        a=u*pi*.5
+        return centre+radius*sin(a),back-radius*cos(a)
+    def slice_at(u):
+        x,z=road(u)
+        return p(x,.043,start),p(x,.043,z),p(x,.083,z),p(x,.083,z+edge),p(x,.072,z+edge),p(x,.072,back+edge)
+    def tie(a,c):
+        for j,(m,rgb,normal) in enumerate(((BITUMEN,ASPHALT,UP),(REVEAL,SEAM,(0,0,-1)),(SLATE,KERB,UP),
+                                          (REVEAL,SEAM,(0,0,1)),(PLAZA,PAVING,UP))):
+            pts=[a[j],a[j+1],c[j+1],c[j]]
+            # The island pinches to a point at the wall.
+            if mag(sub(pts[2],pts[3]))<1.e-7:pts=pts[:3]
+            b.face(pts,m,rgb,normal)
+    first=slice_at(0.)
+    tie([(0.,y,z) for _,y,z in first],first)
+    prev=first
+    for j in range(1,25):
+        now=slice_at(j/24)
+        tie(prev,now)
+        prev=now
+    # Reflective edge in the turn, ending short of the stone screen.
+    bar(28.74,28.825,.048,-8.59,-.39,MARK,(205,203,191))
+    # Rounded corner on each outside shoulder. Previously the curb
+    # ended at the kiosk while the lane opened onto a strip of turf.
+    radius=4.646
+    cx=37.83+radius
+    cz=-3.111
+    def curve(i):
+        a=pi*.5*(i/16)
+        def at(r,y):
+            return p(cx-r*cos(a),y,cz-r*sin(a))
+        outer=at(radius,.043)
+        return (p(37.83,.043,outer[2]),outer,at(radius,.106),
+                at(radius-.205,.106),at(radius-.205,.052))
+    bar(37.83,cx,.043,-9.232,cz-radius,BITUMEN,ASPHALT)
+    prev=curve(0)
+    for i in range(1,17):
+        now=curve(i)
+        for j,(kind,dye) in enumerate([(BITUMEN,ASPHALT),(REVEAL,SEAM),
+                                        (SLATE,KERB),(REVEAL,SEAM)]):
+            q=[prev[j],prev[j+1],now[j+1],now[j]]
+            if i==1 and j==0:q=q[1:]
+            normal=UP if j%2==0 else (-sg*cos(pi*(i-.5)/32),0,-sin(pi*(i-.5)/32))
+            b.face(q,kind,dye,normal)
+        prev=now
+
+
 def lay_out(origin):
     for side,key in [(-1,'West'),(1,'East')]:
         b=Batch("Entrance."+key,'entry','body',origin)
         cabin(b,side)
         crossing(b,side)
+        approach(b,side)
         forecourt(b,side)
     return [HOUSE,ISLAND,POST,*READERS,HOOD]

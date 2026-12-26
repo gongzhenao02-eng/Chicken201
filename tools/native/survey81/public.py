@@ -82,14 +82,14 @@ def build(site):
         a((j-2)*.825,.822,0,.812,.022,.084,'96998e')
         a((j-2)*.825,.823,.092,.81,.019,.051,'e4e3dc')
     a=m('O23','南门塔 · 银色折板中缝双侧明边',166.1108,15.035,145.991,S,9.791,'原塔中心切缝保留，仅增强下窄上收的折板内缘',rise=-.516)
-    # Use the curved depth exactly as in landmarks/gate.py. Do not span
-    # the open slot with an opaque strip.
-    for q in [-1,1]:
-        def point(y):
-            u=1-(y-.815)/27.425
-            return 166.1108+q*(.093+.021*u**1.75),y,144.992+.398+(2.59875-.398)*(u**2.24*.84+.16*u)+.008
-        for j in range(40):
-            a.s.reed('c8cfd2' if q==1 else '838c97',point(4.153+j*.59),point(4.153+(j+1)*.59),.021,5)
+    # Return the narrow seam to the actual curved sheet, including
+    # the fold above the vault. A chord between surface samples cannot
+    # float in front of the receding shoulder when seen from below.
+    from landmarks.gate_profile import south_edge
+    for q in (-1,1):
+        edge=list(south_edge(q))
+        for u,v in zip(edge,edge[1:]):
+            a.s.reed('8c9396' if q==1 else '545f6a',u,v,.011,6)
     a=m('O17','体育馆喷水池 · 下沉分隔构件与内侧反光线',371.594,.199,6.119,S,6.848,'重建连续水面，内侧窄边按官网画面估算',rise=.716,side=.619)
     for q in [-1,1]:
         a(0,.211,4.544*q,8.784,.038,.071,'495955')

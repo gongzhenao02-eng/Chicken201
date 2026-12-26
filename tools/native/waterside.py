@@ -154,17 +154,23 @@ def pavilion(S):
             s.facet([pts[j] for j in face],[pigment(c)*shade]*4,[(0,1,2),(0,2,3),(2,1,0),(3,2,0)])
     brass='494646'
     ink='252e2f'
-    beam('423c33',0,.556,0,20.962,.055,11.796)
-    for i in range(40):
-        beam(('484239','52483c','453e36')[i%3],(i-19.5)*.519,.59,0,.512,.013,11.67)
+    # F1048–1086. Bring the eastern lights and table inside the four
+    # lights of glazing. Preserve furniture sizes and the western door.
+    from pavilion69 import EAST_GLASS,END,roof
+    mid=(EAST_GLASS-END)/2
+    width=END+EAST_GLASS-.092
+    beam('423c33',mid,.556,0,width,.055,11.796)
+    step=(width-.11)/36
+    for i in range(36):
+        beam(('484239','52483c','453e36')[i%3],mid+(i-17.5)*step,.59,0,step-.007,.013,11.67)
     for bay in range(4):
-        x=(bay-1.5)*5.255
+        x=-7.8825+bay*(7.8825+EAST_GLASS-2.174)/3
         for side in (-1,1):
             for t in (-1,0,1):
                 z=side*(3.97+.04*sin(bay))
                 a=x+t*1.05
                 b=3.32+.16*cos(7*bay+t)
-                s.reed(ink,(a,b,z),(a,4.84,z),.013,5)
+                s.reed(ink,(a,b,z),(a,roof(a)-.013,z),.013,5)
                 s.disk(brass,a,b+.117,z,.071,.17,n=9)
                 s.blob('514e47',(a,b-.05,z),(.094,.108,.094),10,6)
                 s.torus('574e42',a,b-.052,z,.186,.012,16)

@@ -8,6 +8,10 @@ from collections import defaultdict
 from math import ceil, cos, pi, sin
 import numpy as np
 
+from exterior87 import sports_west
+from exterior87.flight import (hall_height,SC_JOINT,SC_RETURN,SC_RECESS,
+    SC_BAY,SC_VISION,SC_CREST,SC_TURN)
+
 SOUTH=281.514
 WEST=-21.064
 EAST=-20.064
@@ -77,6 +81,8 @@ class Skin:
     """Quads grouped by finish and storey. The glass has disjoint vertices
     so facades46 can address its true edge lengths, including the returns."""
     def __init__(self):
+        self.low_wing=False
+        self.north_side=False
         self.areas=defaultdict(lambda:defaultdict(list))
 
     def face(self,finish,points,tier=None):
@@ -86,6 +92,10 @@ class Skin:
                 'Concourse | ceiling lights behind glass' if finish==LIGHT else
                 'West hall | continuous shadow louvers' if finish==VENT else
                 'Concourse | visible structure')
+        if self.low_wing:
+            points=[(x,hall_height(y),z) for x,y,z in points]
+        if not self.north_side:
+            points=[(x+sports_west.offset(x) if x<247.08 else x,y,z) for x,y,z in points]
         self.areas[tier][finish].append(points)
 
     def column(self,x,z,r,lo,hi,n=16,finish=CONCRETE):
@@ -125,7 +135,7 @@ class Skin:
             assert set(order)==set(groups),(label,order,list(groups))
             parts=[]
             for tag in order:
-                faces=np.array(groups[tag])
+                faces=np.array(groups[tag],dtype=np.float64)
                 assert len(faces)*4<65536,(label,tag,len(faces))
                 s=faces[:,1]-faces[:,0]
                 t=faces[:,3]-faces[:,0]
@@ -215,6 +225,7 @@ def head(w,a,b,d):
 
 
 def east(g):
+    g.low_wing=True
     # North is to the right when one faces the east end. The ribs
     # terminate a full bay short of the corner glass in 3578.
     w=Wall(g,RIGHT,0.,1,0)
@@ -249,9 +260,11 @@ def east(g):
     w.block(43.791,46.313,12.934,LEDGE,-.081,1.322,PIER)
     for z in (13.61,18.011,24.625,32.092,39.559,44.299):
         g.column(RIGHT-1.572,-z,.259,.04,13.027)
+    g.low_wing=False
 
 
 def ramp_front(g):
+    g.low_wing=True
     # From the corner towards the dark garage mouth, the widths
     # alternate: broad glass, a full storey-height pier, then two openings.
     w=Wall(g,0.,BACK,0,-1)
@@ -270,9 +283,11 @@ def ramp_front(g):
         for t in (p+.764,last-.764):g.column(t,BACK+1.433,.263,.02,13.069)
         last=q
     # 3726–28. The glass between the two framed elevations is full height.
-    w.strip(-326.856,-324.118,LEDGE,CROWN,1.025,2,(18.217,))
+    w.strip(-326.856,-324.118,12.966,CROWN,1.025,2,(18.217,))
+    g.low_wing=False
     w.strip(-324.118,-264.983,SHORT,LEDGE,1.019,39,(11.451,))
-    w.strip(-324.118,-264.983,LEDGE,CROWN,1.019,39,(17.061,21.11,))
+    w.strip(-324.118,-SC_JOINT,LEDGE,hall_height(CROWN),1.019,1)
+    w.strip(-SC_JOINT,-264.983,LEDGE,CROWN,1.019,39,(17.061,21.11,))
     w.block(-324.118,-264.983,SHORT-.21,SHORT,-.068,1.599,PIER)
     w.block(-323.926,-264.983,SHORT-.264,SHORT-.21,-.068,1.554,DARK)
     last=324.118
@@ -290,14 +305,25 @@ def ramp_front(g):
                 w.block(x-.064,x+.064,3.757,4.214,.121,4.416,COOL)
         w.stone(-p,-q,.018,SHORT-.205,-.305,1.58,12)
         last=q
-    # The roof above the north gallery is taller than the east wing.
-    w.stone(-322.898,-321.096,LEDGE,24.928,1.032,2.492,15)
-    w.stone(-274.319,-270.222,LEDGE,24.928,1.032,2.492,15)
-    w.block(-321.096,-274.319,LEDGE,13.888,1.022,2.483,IVORY)
-    w.block(-321.096,-274.319,23.024,24.928,1.022,2.483,PIER)
-    w.block(-321.096,-274.319,17.238,18.956,1.03,2.065,JOINT)
-    w.block(-322.898,-270.222,23.061,23.316,-.562,1.272,SOFFIT)
-    w.block(-322.898,-270.222,24.791,24.928,-.565,1.036,IVORY)
+    # F1233/1255 at the north bend, F1274/1294 along the straight.
+    # Three broad limestone piers interrupt the dark clerestory. The
+    # lower stone divisions and the ramp below remain on their axes.
+    for left,right in ((322.924,320.871),(307.447,303.115),
+                       (282.768,279.11),(259.174,255.443),(232.49,230.12)):
+        w.stone(-left,-right,LEDGE,25.446,1.032,2.492,16,round((left-right)/1.43))
+    w.block(-322.924,-224.62,LEDGE,13.879,1.022,2.483,IVORY)
+    w.block(-322.924,-224.62,24.204,25.506,1.022,2.483,PIER)
+    w.block(-322.924,-224.62,23.031,24.205,1.022,2.174,JOINT)
+    w.seam(-322.924,-224.62,25.504,1.037,1.569,.093,IVORY)
+    # Return of the high volume, visible over the low wing. The metal
+    # fins terminate at the corner of the roof plant behind it.
+    end=Wall(g,SC_JOINT,0.,1,0)
+    end.block(-SC_RECESS,47.55,hall_height(CROWN),24.166,-.437,.016,DARK)
+    end.block(32.824,47.55,24.159,25.493,-.178,.071,SOFFIT)
+    for j in range(39):
+        u=32.965+.377*j
+        end.block(u,u+.116,17.13,25.349,.029,.296,CAP if j%3 else JOINT)
+    end.stone(47.39,48.798,13.43,25.469,-.853,.11,15,1)
 
 
 def northwest(g):
@@ -312,15 +338,18 @@ def northwest(g):
     w.strip(-259.131,-247.095,4.361,SHORT,0.,8)
     w.block(-265.343,-257.761,.018,.215,-.23,.104,JOINT)
     w.strip(-247.095,-232.26,4.516,SHORT,.016,10)
-    w.strip(-232.26,-LEFT,.218,SHORT,0.,5,panels=((3.898,5.422),(8.102,SHORT)))
-    w.block(-232.26,-LEFT,.005,.219,-.328,.068,JOINT)
-    w.block(-265.34,-223.58,8.982,SHORT,-.023,1.065,PIER)
-    w.strip(-264.983,-223.55,SHORT,LEDGE,1.018,28,(10.058,12.803))
-    w.block(-264.983,-223.45,LEDGE-.233,LEDGE,1.022,1.09,IVORY)
-    w.strip(-264.983,-223.55,LEDGE,CROWN,1.021,28,(16.519,20.278),((16.681,18.094),(21.071,CROWN)))
+    w.strip(-232.26,-sports_west.SILL,.218,SHORT,0.,2,panels=((3.898,5.422),(8.102,SHORT)))
+    w.block(-232.26,-sports_west.SILL,.005,.219,-.328,.068,JOINT)
+    # F1294/1344. Three standard lights come out of each head band.
+    # Seat the shortened end on the original side of the north stair.
+    take=sports_west.TAKE
+    w.block(-265.34,-223.58-take,8.982,SHORT,-.023,1.065,PIER)
+    w.strip(-264.983,-223.55-take,SHORT,LEDGE,1.018,25,(10.058,12.803))
+    w.block(-264.983,-223.45-take,LEDGE-.233,LEDGE,1.022,1.09,IVORY)
+    w.strip(-264.983,-223.55-take,LEDGE,CROWN,1.021,25,(16.519,20.278),((16.681,18.094),(21.071,CROWN)))
     # Narrow fixed window slab over the side entrance and its two risers.
     w.block(-232.615,-232.139,.016,4.522,-.27,.498,IVORY)
-    for x in (226.178,232.65,243.262,251.886,261.074):
+    for x in (226.178+take,232.65,243.262,251.886,261.074):
         g.column(x,BACK+1.989,.251,0.,LEDGE)
 
 
@@ -341,15 +370,21 @@ def blades(w,a,b,lo,hi,d,r,count):
 
 
 def sunroom(g):
+    g.low_wing=True
     # 3657–3674. The grey insert belongs to the folded stone corner
     # and does not continue across the bank of low windows.
     w=Wall(g,0.,WALL,0,1)
-    w.strip(338.278,381.354,LEDGE,CROWN,1.054,29,(19.56,))
-    w.block(338.278,381.741,13.02,LEDGE,-.08,1.925,IVORY)
-    w.block(338.348,381.698,12.936,13.021,-.032,1.738,DARK)
+    # F1178, F1189, F1203, F1216, F1227. A full-height length
+    # of curtain precedes the recessed louver box. Its left jamb is
+    # well to the east of the step in the roof, not directly below it.
+    w.strip(SC_RETURN,381.354,LEDGE,CROWN,1.054,31)
+    w.strip(SC_RETURN,SC_BAY,.258,LEDGE,1.054,7,(6.411,))
+    w.block(SC_RETURN,SC_BAY,.013,.261,-.16,1.079,DARK)
+    w.block(SC_BAY,381.741,13.02,LEDGE,-.08,1.925,IVORY)
+    w.block(SC_BAY+.024,381.698,12.936,13.021,-.032,1.738,DARK)
     w.stone(379.388,381.737,.028,13.025,-.061,1.902,17,2)
     w.stone(370.29,375.914,.028,13.025,-.252,1.902,17,4)
-    w.stone(338.281,342.711,.024,13.025,-.29,1.905,17,3)
+    w.stone(SC_BAY,SC_VISION-.276,.024,13.025,-.29,1.905,17,2)
     w.block(375.913,379.391,.011,.416,-.108,1.692,COOL)
     w.block(375.913,379.391,.393,12.966,-.163,1.388,DARK)
     for i in range(2):
@@ -358,9 +393,9 @@ def sunroom(g):
             y=.414+j*2.088
             w.panel(u+.011,u+1.728,y+.014,y+2.073,1.396,JOINT,HIGH+' | '+SKIN)
     w.panel(377.709,378.184,.152,.314,1.697,DARK)
-    for a,b in ((342.711,342.987),(370.04,370.29)):
+    for a,b in ((SC_VISION-.276,SC_VISION),(370.04,370.29)):
         w.block(a,b,.064,12.939,-.175,.263,DARK)
-    a,b=342.987,370.04
+    a,b=SC_VISION,370.04
     w.block(a,b,.02,.71,-.094,.401,PIER)
     w.block(a,b,.684,.799,.178,.414,DARK)
     w.strip(a,b,.799,4.229,.15,18,(2.036,3.057),pitch=.059)
@@ -375,10 +410,11 @@ def sunroom(g):
         u=a+(b-a)*j/24
         w.g.face(JOINT,[w.p(x,12.933,d) for x,d in
                          ((u,.219),(u+.013,.219),(u+.013,1.71),(u,1.71))])
-    for u,v in ((342.752,370.229),(375.946,379.292)):
+    for u,v in ((SC_VISION-.235,370.229),(375.946,379.292)):
         w.block(u,v,12.913,13.027,1.717,1.826,LIGHT)
-    for x in (344.111,352.993,361.812,368.605):
+    for x in (350.313,357.069,363.767,368.946):
         g.column(x,WALL-1.787,.228,.047,12.986)
+    g.low_wing=False
 
 
 def loft(w,a,b,lo,hi,split):
@@ -434,15 +470,21 @@ def south_frames(g):
     w.strip(end,276.916,lo,CROWN,1.048,3,(15.085,19.043))
     # End cap on the extra head height of the western hall.
     w.block(end-.189,end,23.051,24.794,-.601,1.045,PIER)
-    w.strip(276.916,318.929,20.561,CROWN,1.05,28)
-    w.strip(318.929,338.278,SHORT,CROWN,1.047,13,(13.45,19.561))
-    a,b,base,top=276.916,318.929,SHORT,20.561
+    # The two frames either side of the south door belong to
+    # different floor levels. The lower, eastern frame is recessed
+    # behind the leading edge of the western one. It reaches just
+    # past the top of the sloping arcade.
+    split=306.859
+    w.strip(276.916,split,20.561,CROWN,1.05,20)
+    w.strip(split,SC_JOINT,18.178,CROWN,1.047,11)
+    w.strip(SC_JOINT,SC_TURN,18.178,SC_CREST,1.047,3)
+    w.strip(SC_TURN,SC_RETURN,SHORT,SC_CREST,1.047,6)
+    a,b,base,top=276.916,split,SHORT,20.561
     frame(w,a,b,base,top,3.377)
     w.stone(a,277.472,base+.414,top-.389,1.013,3.363,13,1)
-    w.stone(314.932,317.109,base+.414,top-.389,1.012,3.353,13,2)
-    w.stone(318.558,b,base+.414,top-.389,1.026,3.352,13,1)
-    w.block(317.109,318.558,base+.411,top-.391,1.03,2.998,JOINT)
-    for j in range(1,6):w.seam(317.109,318.558,base+.415+j*1.751,2.99,.021,.02,DARK)
+    w.stone(b-1.021,b,base+.414,top-.389,1.012,3.353,13,1)
+    w.block(b-.019,b+.131,base+.411,top-.391,1.029,3.351,JOINT)
+    for j in range(1,6):w.seam(b-.014,b+.137,base+.415+j*1.751,2.99,.021,.02,DARK)
     # Above the door a wide porcelain-clad panel interrupts the blades.
     w.block(282.185,288.029,base+.393,top-.392,1.029,3.034,STONE)
     for i in range(3):
@@ -450,8 +492,23 @@ def south_frames(g):
             u=282.185+i*1.948
             v=base+.422+j*2.636
             w.panel(u+.009,u+1.938,v+.009,v+2.62,3.046,IVORY)
-    for a,b in ((277.472,282.185),(288.029,314.932)):
+    for a,b in ((277.472,282.185),(288.029,split-1.021)):
         loft(w,a,b,base+.42,top-.396,14.768)
+    a,b=split,SC_TURN
+    front,head=2.028,18.178
+    w.block(a,b,head-.381,head,.907,front,IVORY)
+    w.block(a,b,base,base+.357,.915,front,IVORY)
+    w.block(a,a+.388,base+.356,head-.38,1.015,front,IVORY)
+    w.stone(a+.388,a+3.854,base+.356,head-.38,1.026,front-.073,10,3)
+    w.stone(b-4.097,b-1.983,base+.356,head-.38,1.018,front-.019,10,2)
+    w.block(b-1.983,b-.423,base+.356,head-.38,1.014,1.768,JOINT)
+    w.block(b-.423,b,base+.356,head-.38,1.018,front,IVORY)
+    for j in range(1,6):w.seam(b-1.982,b-.424,base+.358+j*1.352,1.761,.023,.018,DARK)
+    loft(w,a+3.854,b-4.097,base+.361,head-.389,13.594)
+    # The side of the raised clerestory is a narrow glazed return.
+    side=Wall(g,SC_RETURN,0.,1,0)
+    side.strip(8.948,-SC_RECESS,hall_height(CROWN),SC_CREST,.014,4)
+    side.seam(8.931,-SC_RECESS,SC_CREST-.027,.006,.073)
     w.strip(276.916-3.74,276.916,SHORT,lo,1.048,3)
 
 
@@ -567,11 +624,11 @@ def lobby(g):
     # End of the horizontal curb, followed by its long sloping return.
     w.stone(294.549,SLOPE[0],.049,3.843,.489,1.973,7,11)
     rake(w,*SLOPE,BELT,.485,SHORT,11,1.99,2.443,.31,True)
-    w.strip(SLOPE[1],338.281,.482,SHORT,1.991,8,(4.781,))
-    w.block(SLOPE[1],338.281,.023,.489,.36,2.257,PIER)
-    w.block(SLOPE[1],338.281,.066,.163,.025,2.269,JOINT)
-    w.block(SLOPE[0],338.281,SHORT-.306,SHORT,.588,2.432,IVORY)
-    w.block(338.188,338.282,.026,SHORT,-.126,2.419,COOL)
+    w.strip(SLOPE[1],SC_RETURN,.482,SHORT,1.991,6,(4.781,))
+    w.block(SLOPE[1],SC_RETURN,.023,.489,.36,2.257,PIER)
+    w.block(SLOPE[1],SC_RETURN,.066,.163,.025,2.269,JOINT)
+    w.block(SLOPE[0],SC_RETURN,SHORT-.306,SHORT,.588,2.432,IVORY)
+    w.block(SC_RETURN-.093,SC_RETURN+.001,.026,SHORT,-.126,2.419,COOL)
     for x in (312.636,319.772,327.202,335.103):
         g.column(x,-11.42,.257,.033,8.99)
 
@@ -641,23 +698,56 @@ def core(g):
     # A shadowed shell and continuous underside stop sight lines through
     # two walls. Only structure visible from the exterior is represented.
     w=Wall(g,0.,WALL,0,1)
-    w.block(223.34,381.56,22.983,23.078,-37.556,1.262,SOFFIT)
     w.block(224.615,380.289,-.152,.012,-36.28,-.006,JOINT)
-    w.block(230.47,374.925,.004,22.982,-31.054,-7.272,DARK)
-    for j in range(4):
-        y=(4.471,9.843,14.013,19.724)[j]
-        w.block(228.473,379.374,y-.228,y,-35.352,-8.22 if j==0 else -3.316,JOINT)
+    # Intersect the roof, soffit, floor slabs, and non-walkable backing
+    # with the same two roof outlines. A half-height strip at the south
+    # return would be visible from both the fountain and the track.
+    for x0,x1,z0,z1,low in (
+            (223.34,SC_JOINT,-47.55,-8.732,False),
+            (SC_JOINT,SC_RETURN,-47.55,SC_RECESS,True),
+            (SC_RETURN,381.56,-47.55,-8.732,True)):
+        g.low_wing=low
+        a,b=z0-WALL,z1-WALL
+        w.block(x0,x1,22.983,23.078,a,b,SOFFIT)
+        if x0>=SC_JOINT:
+            # The original western fascia is retained in the base mesh.
+            w.block(x0,x1,23.078,24.05,a,b,COOL)
+            w.block(x0,x1,24.05,24.084,a,b,JOINT)
+            for z in (a,b):
+                w.block(x0,x1,24.036,24.12,z-.06,z+.06,CAP)
+                w.block(x0,x1,23.304,23.332,z-.031,z+.031,DARK)
+        if a<-7.272:
+            w.block(max(x0,230.47),min(x1,374.925),.004,22.982,max(-31.054,a),min(b,-7.272),DARK)
+        for j,y in enumerate((4.471,9.843,14.013,19.724)):
+            end=min(b,-8.22 if j==0 else -3.316)
+            if a<end:w.block(max(x0,228.473),min(x1,379.374),y-.228,y,max(a,-35.352),end,JOINT)
+    g.low_wing=False
+    # The south gallery is lower than the screened volume behind.
+    # Keep the latter independent from the flat roof to the east.
+    recess=SC_RECESS-WALL
+    w.block(SC_JOINT,SC_RETURN,hall_height(CROWN)-.06,SC_CREST,recess,recess+.291,DARK)
+    w.block(SC_JOINT,SC_RETURN,SC_CREST-.092,SC_CREST+.061,recess,1.082,DARK)
+    w.seam(SC_JOINT,SC_RETURN,SC_CREST+.063,1.005,.141,.057,CAP)
+    w.block(SC_JOINT+.18,SC_RETURN-.113,SC_CREST+.061,SC_CREST+1.526,recess+.033,-1.348,JOINT)
+    w.block(SC_JOINT+.15,SC_RETURN-.084,SC_CREST+1.526,SC_CREST+1.571,recess+.032,-1.318,CAP)
+    w.block(SC_JOINT-.389,SC_JOINT,SC_CREST,24.053,recess,1.262,JOINT)
+    # Dark closure above the lower wing and below the ledge of the high return.
+    w.block(SC_RETURN-.023,SC_RETURN+.013,hall_height(CROWN),hall_height(24.08),recess,1.059,DARK)
+    w.block(SC_JOINT,SC_RETURN,14.84,15.015,recess,1.003,SOFFIT)
+    w.block(SC_JOINT,SC_RETURN,9.01,9.15,recess,.462,JOINT)
     w.block(225.134,379.349,7.335,7.521,-35.362,-29.793,SOFFIT)
     for z in (-43.171,-39.611,-35.291,-30.981,-26.669,-23.134):
         g.column(226.944,z,.25,.014,22.9)
     for x in range(273,372,8):
-        g.column(x,BACK+2.993,.26,.014,22.812)
+        g.column(x,BACK+2.993,.26,.014,hall_height(22.812) if x>SC_JOINT else 22.812)
     w.block(226.025,227.39,.002,7.061,-5.33,-5.027,COOL)
 
 
 def install(doc,extra):
     g=Skin()
-    for part in (core,east,ramp_front,northwest,south_frames,sunroom,lobby,west):part(g)
+    for part in (core,east,ramp_front,northwest,south_frames,sunroom,lobby,west):
+        g.north_side=part is northwest
+        part(g)
     g.apply(doc,extra)
     from gymcourt69 import pool_plan
     pool_plan(doc)

@@ -142,6 +142,10 @@ def openings(doc,raw,offset,extra):
             parts={key:read(j) for key,j in attrs.items()}
             world=parts['POSITION']*scale+origin
             if np.ptp(world[:,1])<.01:continue
+            # Recess the common room only after the end opening has
+            # clipped both corners of each continuous ribbon. Adjusting
+            # a single end in the original strip would skew the glazing.
+            court=tag=='D' and np.any((world[:,0]>248.84)&(world[:,2]<-198.08))
             faces=read(p['indices']).reshape(-1,6)
             # Map the original winding back onto each of the new pieces.
             corners=[]; order=[]
@@ -174,7 +178,7 @@ def openings(doc,raw,offset,extra):
                         if end>right+.022:retained.append((right,end))
                     pieces=retained
                 for start,end in pieces:sections.append((j,axis,start,end))
-            if len(sections)==len(faces) and all(a==lo[j,i] and b==hi[j,i] for j,i,a,b in sections):continue
+            if not court and len(sections)==len(faces) and all(a==lo[j,i] and b==hi[j,i] for j,i,a,b in sections):continue
             assert sections,name
             rows=[s[0] for s in sections]
             ids=corners[rows]
@@ -183,6 +187,11 @@ def openings(doc,raw,offset,extra):
                 if left==lo[j,i] and right==hi[j,i]:continue
                 t=(new[k,:,i]-lo[j,i])/max(.00001,hi[j,i]-lo[j,i])
                 new[k,:,i]=left+(right-left)*t
+            if court:
+                x=new[:,:,0]
+                z=new[:,:,2]
+                edge=(z<-198.08)&(z>-224.843)&(x>248.84)
+                x[edge]=np.interp(x[edge],[248.84,250.255,250.6],[248.84,249.282,249.627])
             assert len(new)*4<65536
             for key,values in parts.items():
                 if key=='POSITION':
@@ -300,6 +309,17 @@ def undercroft(S,put):
             return_wall(s,56.89,-72.277,-1,0,15.373)
             return_wall(s,50.181,-79.956,0,1,14.239,((-3.748,1.614,2),))
         elif tag=='A':
+            # F623, 640 and 657. The uninterrupted glazed stair bay lies
+            # east of the red lounge. Its outer jambs land in the stone
+            # piers between the former four-storey window stacks.
+            glass=Plane(s,219.964,-71.536,0,1)
+            curtain(glass,0,.217,6.866,4,[.166,4.307,8.991,13.681,18.367,23.016],'afb7b1')
+            for side in (-1,1):
+                glass(side*3.445,11.569,.105,.086,22.992,.403,'a5a598')
+                glass(side*3.402,11.561,.328,.029,22.986,.036,'e4e4da')
+            glass(0,23.061,.12,7.019,.104,.482,'deded7')
+            for y in (4.307,8.991,13.681,18.367):
+                glass(0,y-.043,.27,6.837,.167,.042,'343b39')
             # North end of A seen first across the paving in 3838 and
             # then from the west in 3922. The two white service leaves
             # sit at the back of the overhang, not on the lawn edge.
@@ -363,7 +383,11 @@ def end_panes(doc,raw,offset,extra):
             xyz=parts['POSITION']*scale+origin
             x,y,z=xyz.T
             if tag=='A':
-                cut=(x>159.06)&(x<160.36)&(z>-77.53)&(z<-71.73)
+                from trackside69 import JOINT
+                cut=(x>JOINT['A'])|((x>159.06)&(x<160.36)&(z>-77.53)&(z<-71.73))
+                # Whole units only. Test the original, unwelded triangle
+                # stream below so no partial sash or reveal is orphaned.
+                cut|=(x>216.45)&(x<223.46)&(z>-72.91)&(z<-70.21)
                 # 3838. The short north return is solid except for
                 # the vertical shadow slot over the service entrance.
                 cut|=(x>158.87)&(x<173.526)&(z<-99.8)
@@ -388,6 +412,7 @@ def end_reveals(flat):
     for key,v in flat.items():
         if not key.startswith('fwFineReveal'):continue
         v[:]=[row for row in v if not (
+            216.45<row[0]<223.46 and -72.91<row[2]<-70.21 or
             159.06<row[0]<160.36 and -77.53<row[2]<-71.73 or
             134.69<row[0]<135.95 and -74.158<row[2]<-64.873 or
             158.87<row[0]<173.526 and -101.5<row[2]<-99.8)]

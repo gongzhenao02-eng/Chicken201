@@ -24,5 +24,17 @@ vec4 atriumPane78(vec3 pos,vec3 eye,vec4 sky,vec4 haze,bool community){
         base+=.084*centre;
     }
     float reflectance=mix(base*(1.-.65*under),.81,angle);
+    if(!community && pos.z>149.){
+        // F1107/1126/1140. Low-iron outer lite, with the dark interior of
+        // the soffit reflected on the upper panels. Keep the lantern clear.
+        float shade92=smoothstep(7.3,14.9,pos.y);
+        float opening92=1.-smoothstep(3.44,4.82,abs(pos.x+149.177));
+        float clear92=opening92*(1.-smoothstep(12.8,13.38,pos.y));
+        vec3 tint92=mix(vec3(.055,.122,.147),vec3(.027,.046,.082),shade92);
+        tint92+=outside*vec3(.159,.214,.255);
+        tint92=mix(tint92,vec3(.061,.065,.047),under*.66);
+        outside=mix(outside,tint92,1.-night);
+        reflectance=mix(reflectance,.454+.094*shade92-.129*clear92+.159*angle,1.-night);
+    }
     return vec4(outside*vec3(.885,.954,.975),reflectance*(1.-.51*night));
 }

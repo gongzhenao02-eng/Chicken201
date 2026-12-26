@@ -290,7 +290,7 @@ def soil(S,put):
                 vs=[(u,slope(u,v),v) for u,v in ((x,z),(x,z1),(x1,z1),(x1,z))]
                 def color(u,h,v):
                     sun=.94+.072*sin(3.4*u+2.514*v)+.057*cos(u*8.333-v*5.723)
-                    return tone('786142' if not k and v>-127 else '6e6345',1.)*sun
+                    return tone('515330' if not k and v>-127 else '54552f',1.)*sun
                 s.facet(vs,[color(*v) for v in vs],[(0,1,2),(2,3,0)])
         put('fw69TrackSoil'+str(k),s,(left+EDGE)/2,(start+end)/2,51)
 
@@ -299,6 +299,7 @@ def sprig(s,rng,x,y,z,h,r,c,low,buds=None):
     # A little light through the bare lower branches is important on
     # this slope. Vary the twig angles, not just the colour of a blob.
     root=x,y-.012,z
+    centres={}
     for j in range(3 if low else 6):
         angle=2.3985*j+rng.uniform(-.389,.391)
         length=r*rng.uniform(.61,1.24)
@@ -309,11 +310,20 @@ def sprig(s,rng,x,y,z,h,r,c,low,buds=None):
         s.reed('685135',root,elbow,.014*h,4)
         s.reed('614d3b',elbow,tip,.009*h,4)
         if j==1 or (not low and j==4):
-            s.bough((x+dx*.69,y+.838*high,z+dz*.69),r*.736,h*.334,c[0],c[1],c[2],angle,low)
+            centres[j]=(x+dx*.69,y+.808*high,z+dz*.69)
+            s.bough(centres[j],r*.64,h*.287,c[0],c[1],c[2],angle,low)
         for k in range(3 if low else 10):
             t=.513+.488*k/(3 if low else 10)
             a=angle+2.39967*k
             p=x+t*dx,y+t*high,z+t*dz
+            if j in centres or (not low and j in (2,5)):
+                # Turn existing leaves out around the small rounded tips
+                # instead of burying them inside the solid twig cluster.
+                u,v,w=centres[1 if j<=2 else 4]
+                a+=.683*j
+                turn=sin(4.17*k)
+                radius=r*(.481-.161*turn)
+                p=(u+radius*cos(a),v+h*(.116+.127*turn),w+radius*sin(a))
             s.leaf(rng.choice(c[1:]),p,a,.117*rng.uniform(.68,1.32),.034+.051*sin(k),.039,.018)
         if buds and j%3==1:
             for i in range(5):

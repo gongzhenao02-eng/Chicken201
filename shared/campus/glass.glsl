@@ -32,6 +32,13 @@ vec4 pavilion33(vec3 p, vec3 normal33){
     // Across the pavilion the front and far panes both contribute. Keep
     // the straight-through view clear while retaining glints at a low angle.
     float alpha=.21+.049*sky+.052*cloud28.y+.478*grazing+.241*sun+.085*eave;
+    // F1048 to F1086. The outdoor coating suppresses the far shore
+    // through both leaves of glass. Keep the inside and doors readable.
+    float outside92=smoothstep(12.,19.,length(eye28.xz+vec2(200.09,15.78)));
+    float coat92=outside92*(1.-night);
+    alpha+=(.293+.062*shadow)*coat92*(1.-.47*grazing);
+    vec3 tint92=mix(vec3(.036,.074,.067),vec3(.082,.136,.153),sky);
+    film=mix(film,tint92,.558*coat92*(1.-sun));
     // Bounce from the three arches and rails, without the former glowing
     // vertical stripes across the tables or a second rail on the end lights.
     if(night>.001){

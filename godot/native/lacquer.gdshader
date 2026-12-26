@@ -86,7 +86,16 @@ void fragment(){
         ALBEDO=mix(ALBEDO,OUTPUT_IS_SRGB?paint:paint*paint,.85);
     }
     if(botanical){
-        if(UV.x>.004){
+        if(UV.x>63.){
+            // Same crossed branch geometry, cheaper analytic silhouette
+            // on compatibility renderers without a texture array.
+            vec2 q=2.*(vec2(fract(UV.x),UV.y)-.5);
+            float seed=floor(UV.x);
+            float a=noise56(q*6.7+seed);
+            float b=noise56(q*17.4-seed);
+            if(dot(q,q)>.382+.478*a+.472*b||b<.077)discard;
+            ALBEDO*=.637+.372*a+.352*b;
+        }else if(UV.x>.004){
             float shape=spray57(UV,family41);
             if(shape<.0)discard;
             ALBEDO*=OUTPUT_IS_SRGB?sqrt(shape):shape;

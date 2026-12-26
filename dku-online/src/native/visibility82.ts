@@ -54,13 +54,13 @@ export function sectorIndex(sets){
     c.x=(c.maxX+c.minX)*.5;c.y=(c.maxY+c.minY)*.5;c.z=(c.maxZ+c.minZ)*.5;
     c.r+=Math.hypot(c.maxX-c.x,c.maxY-c.y,c.maxZ-c.z)+.01;
   }
-  function select(x,y,z,sin,cos,sa,ca,rx,ry,reach,margin,slope){
+  function select(x,y,z,sin,cos,sa,ca,rx,ry,reach,margin,slope,far=210){
     bits.fill(0);
     for(let j=0;j<cells.length;j++){
       const c=cells[j],u=c.x-x,v=c.z-z,t=c.y-y,along=u*sin+v*cos;
       const depth=reach-t*sa-along*ca;
       const extent=c.r+margin+slope*(Math.abs(depth)+c.r);
-      if(reach&&(depth< -extent||depth>210+c.r))continue;
+      if(reach&&(depth< -extent||depth>far+c.r))continue;
       const span=reach?(depth+extent)/reach:1;
       if(Math.abs(u*cos-v*sin)>rx*span+extent||Math.abs(t*ca-along*sa)>ry*span+extent)continue;
       const ids=c.indices;

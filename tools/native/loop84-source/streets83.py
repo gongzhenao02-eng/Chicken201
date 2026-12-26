@@ -82,11 +82,44 @@ def rails(f,l=9,wood=False):
   f.box(x,.061,0,.16,.075,.168,'817766')
  for y in (.39,.72,1.05):f.box(0,y,0,1.65*l+.12,.047,.08,c,base=True)
  counts['rails']+=l
+def court_lamp(f):
+ # Joint F266/294/320. The image ray passes inside the existing lane.
+ # Keep its longitudinal station and snap across to the paved verge.
+ f.post(0,0,.066,.19,.113,'c7cec9',8,.108)
+ f.post(0,0,.256,6.348,.076,'f2f3eb',8,.044)
+ f.beam((0,6.394,.0),(0,6.431,1.337),.061,'efefe9')
+ for j in range(10):
+  def rim(j,y):
+   a=pi*j/5
+   return f.p(.176*sin(a),y,1.419+.284*cos(a))
+  face([rim(j,6.362),rim(j+1,6.362),rim(j+1,6.456),rim(j,6.456)],'f3efe6',f.layer)
+  for y,c in ((6.456,'efeee5'),(6.362,'fff6df')):
+   face([rim(j,y),rim(j+1,y),f.p(0,y,1.419),f.p(0,y,1.419)],c,f.layer)
+ # Only the colour blocks of the sign can be read.
+ for y in (2.994,4.11):f.box(0,y,.388,.048,.035,.896,metal,base=True)
+ f.box(.0,3.012,.436,.061,1.104,.551,'e7e7e3',base=True)
+ for side in (-1,1):
+  f.box(.037*side,3.022,.436,.016,.262,.537,'24426a')
+  f.box(.037*side,3.884,.436,.016,.206,.537,'394653')
+ counts['lamps']+=1
+
 def streetside():
  fixed=np.array(s['iris']['campus']['fwWhiteLamp'])[:,[0,2]]
  for i,t in enumerate(np.linspace(8,L-17,86)):
   if gap(t,2)or any(abs(p-t)<9 for p in [155,880,1101,1405,1698,1766,1800]):continue
   for signum in [-1,1]:
+   # The former two road lights sat in the open island throat.
+   # F325, 353 and 383 have a single pole beside each tree return.
+   if 31.<t<36.:
+    court_lamp(basis(21.17,-3.56,'L'))
+    break
+   if 57.<t<62.:
+    # Avoid stacking a second mast beside fw69TrackLamp.
+    lamp(basis(73.71,4.48,'L').sub(turn=pi))
+    break
+   if 1709<t<1747:
+    lamp(Frame((212.46,164.33) if t<1724 else (111.37,162.27),(1,0)).sub(turn=pi))
+    break
    d=-3.98 if signum<0 else garden(t)+.33
    f=basis(t,d)
    if signum>0:f=f.sub(turn=pi)
@@ -94,7 +127,7 @@ def streetside():
    if grid[z,x] and min(np.linalg.norm(fixed-[f.x,f.z],axis=1))>9:
     lamp(f,i%3==0 or 180<t<238);break
  for t in [77,153,234,386,552,621,689,777,880,999.4,1219,1290,1359,1410,1440,1595,1690,1767,1916,2040]:
-  if t not in [150,153,880,1410]:sign(basis(t-2.2,-3.9).sub(turn=pi/2),'walk')
+  if t not in [150,153,880,1410,1690,1767,2040]:sign(basis(t-2.2,-3.9).sub(turn=pi/2),'walk')
  for t in (689,777,880,1359,1440,1916):
   for x in (-1.98,1.98):bollard(basis(t,float(garden(t)+.35)),x,0)
  for t in (30,46,63,84,105,126,214,247,271,314,332,362,549,575,697,732,956,975,1018,1142,1161,1180,1201,1238,1260,1472,1514,1550,1832,1869,2112,2180,2210):

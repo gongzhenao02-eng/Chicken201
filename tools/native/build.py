@@ -43,7 +43,7 @@ rules['modelHash'] = source_model_hash
 with open(root/'model.json','w') as report:
     subprocess.run(['node','tools/native/convert.mjs',str(app/'campus.bin'),str(root/'lib.json')],stdout=report,check=True)
 from fronts51 import realign
-realign(app/'campus.bin')
+realign(app/'campus.bin',flight=release87)
 from facades46 import register
 rules['facades46']=register(app/'campus.bin',root/'facades46.csv',pack/'panes46.bin')
 data=read(geo/'index.json')
@@ -226,7 +226,7 @@ del buf67,roads67
 from ground import runs
 rules['cast']['ground']=runs(app/'campus.bin',rules,layer)
 import survey37
-survey37.adjust_shore(pack,rules)
+survey37.adjust_shore(pack,rules,flight=release87)
 rules["cast"]["ground"]=survey37.heights(rules["cast"]["ground"])
 import finish
 finish.build(app,pack,rules)
@@ -245,7 +245,7 @@ rules['vegetation38']['finishPass']={
     'speciesGroundCues':len(flora['ginkgo'])+len(flora['petals']),
 }
 from landscape57 import compile_site
-compile_site(pack,rules)
+compile_site(pack,rules,flight=release87)
 from waterside import destinations
 destinations(pack,rules)
 from fieldwork import destinations as field_destinations
@@ -269,7 +269,8 @@ for p in Path('shared/cast/portraits').glob('*.png'):
 # Remove image chunks only after all survey compilers have read the authored
 # source. The resulting GLB is shared byte-for-byte by Web and Godot.
 stripped=root/'campus-geometry.glb'
-subprocess.run([sys.executable,'tools/native/strip_glb.py',str(app/'campus.bin'),str(stripped)],check=True)
+subprocess.run([sys.executable,'tools/native/strip_glb.py',str(app/'campus.bin'),str(stripped),
+                *(['--flight'] if release87 else [])],check=True)
 shutil.copyfile(stripped,app/'campus.bin')
 geometry_model=Path('dku-online/assets/dku-campus-geometry.glb')
 shutil.copyfile(stripped,geometry_model)
@@ -352,7 +353,8 @@ for path in scripts.values():
         path,web/(path.stem+'.mjs')],check=True)
 finish.shaders(app,web,release87)
 # The additional web geometry must not change the shared world revision.
-subprocess.run([sys.executable,'tools/native/landmarks/build.py'],check=True)
+subprocess.run([sys.executable,'tools/native/landmarks/build.py',
+                *(['--relief',str(stripped)] if release87 else [])],check=True)
 landmarks=web/'landmarks.mjs'
 source=landmarks.read_text()
 require(source.count('__LANDMARKS_SHA256__')==1,'landmark digest')
@@ -398,8 +400,28 @@ if release87:
     from paths import compile_navigation
     local_pack=web/'pack'
     local_rules=read(local_pack/'campus.json')
+    from landscape57 import bank_surface
+    bank_surface(local_pack,local_rules)
+    from exterior87.daylight import bake as bake_light, FILE as light_file
+    bake_light(local_pack,geometry_model,local_rules,root/'iris84.bin')
+    from exterior87.surround import bake as bake_surround, FILE as surround_file
+    bake_surround(local_pack,geometry_model,local_rules,root/'iris84.bin')
     compile_navigation(local_rules,local_pack)
     write(local_pack/'campus.json',local_rules)
+    # The CC and visitor guides must follow the new forecourts. AB uses
+    # its unchanged west entrance. Preserve all other dialogue and patrols.
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        proposed=Path(tmp)/'guides.json'
+        subprocess.run(['node','tools/native/npc-defaults.mjs',str(local_pack),str(proposed)],check=True)
+        npc_path=local_pack/'npc-defaults.json'
+        guides=read(npc_path)
+        proposed_by_id={g['id']:g for g in read(proposed)['npcs']}
+        for guide in guides['npcs']:
+            key=guide['id']
+            if key in {'guide-community-center-e','guide-visitor-center'}:
+                guide['movement']=proposed_by_id[key]['movement']
+        write(npc_path,guides)
 subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
 print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rules['scenes']),'scenes')
 # Only declared public inputs are part of the installation. Offline never
@@ -454,7 +476,7 @@ if release87:
     inputs.append(web/'pack/night94.bin')
     regions=read(web/'pack/iris86.json')
     inputs.extend(web/'pack'/entry['file'] for entry in regions['chunks'])
-    inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin'])
+    inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin',web/'pack'/light_file,web/'pack'/surround_file,web/'daylight.mjs'])
     inputs.extend(web/(name+'.mjs') for name in (
         'water-lines','waterways','ib-pools','approaches','blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
         'regions86','region-codec88','resolution','stats85','trim85'))

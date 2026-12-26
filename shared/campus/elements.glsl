@@ -10,8 +10,10 @@ vec3 mist28(vec3 c,float d){
     float air32=mix(.54,1.,smoothstep(.39,.85,humidity));
     float veil=1.-exp(-max(0.,d-3.)*(.0003+.0037*humidity+.020*highFog)*air32);
     vec3 haze=mix(rim28.xyz,vec3(.83,.882,.896),.51*humidity*(1.-cap28.w));
-    veil=max(veil,.18*smoothstep(38.,170.,d));
+    veil=max(veil,.075*smoothstep(70.,254.,d));
     haze=mix(haze,vec3(.571,.724,.853),.57*(1.-cap28.w)*(1.-rim28.w));
+    float dawn=(1.-smoothstep(.24,.58,sun28.y))*(1.-cap28.w)*(1.-humidity);
+    haze=mix(haze,vec3(.861,.752,.601),dawn*.53);
     return mix(c,haze,veil);
 }
 float segment28(vec2 p,vec2 a,vec2 b,float w){
@@ -40,6 +42,11 @@ float runner28(vec3 pos,vec3 sun){
     }
     return h/(1.+.62*walk28.w);
 }
+// DKU_SURROUND_BEGIN
+vec3 localReflection92(vec3 p,vec3 r,int index,float rough,vec3 sky){
+    return sky;
+}
+// DKU_SURROUND_END
 // End of weather and stride helpers
 float shade28(vec3 pos,vec3 light){
     // Sample a widening cone along the sun vector. No shadow render pass.
@@ -879,7 +886,7 @@ vec3 hallReturn69(vec3 p,vec3 ray,vec3 scene,float quality,float px){
         float y=p.y+ray.y*d;
         float edge=across?min(x-159.95,251.24-x):min(x-267.2,375.72-x);
         if(avenue)edge=min(edge,max(355.09-x,x-360.01));
-        float roof=across?23.07:17.58;
+        float roof=across?23.07:((x>280.4&&x<355.09)?15.202:17.58);
         float blur=clamp(.033+.00314*d+px*2.11,.084,1.72);
         float silhouette=smoothstep(-blur,blur,min(min(roof-y,y),edge));
         vec2 pitch=across?vec2(3.637,4.687):vec2(3.409,4.073);
@@ -1560,7 +1567,7 @@ vec3 paneField72(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,flo
     bool foyer69=abs(p.x+149.547)<7.99;
     bool west69=abs(p.x+110.5)<2.7 && p.z>14. && p.z<70.2 && abs(n.x)>.82;
     bool east69=p.x> -76.15 && p.x< -67.9 && p.z> -55.3 && p.z<71.04 && abs(n.x)>.85;
-    bool main69=east69 && abs(p.z+20.90)<11.47;
+    bool main69=east69 && abs(p.z+12.49)<12.67;
     if((ib66 || ab66 || west69 || east69) && abs(n.y)<.18){
         bool lab69=ib66 && p.x> -141.55;
         float head=ib66?(foyer69?4.23:4.64):(west69?(p.z>34.83?6.48:4.31):(main69?4.11:4.81));
@@ -1699,8 +1706,8 @@ vec3 paneField72(vec3 dye,vec3 p,vec3 n,vec2 address,vec2 metres,float baked,flo
     // 4959/4962. Use one background across all the lights, including
     // the baked panels, with an independently moving inner column line.
     if(east69){
-        bool porch=abs(p.x+72.05)<.16 && abs(p.z+20.90)<11.47 && p.y<4.13;
-        bool door=abs(p.z-34.90)<1.56 && p.y<3.62;
+        bool porch=abs(p.x+72.05)<.16 && abs(p.z+12.49)<12.67 && p.y<4.13;
+        bool door=abs(p.z-39.018)<1.56 && p.y<3.62;
         vec2 behind=p.zy+view46.zy*(1.42/max(.22,abs(view46.x)));
         float colDist=abs(mod(behind.x-32.19+4.155,8.31)-4.155);
         float column=1.-smoothstep(.123,.141+px,colDist);

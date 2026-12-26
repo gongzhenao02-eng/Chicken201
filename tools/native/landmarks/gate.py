@@ -4,16 +4,9 @@ original campus datum at the very tip, while retaining the original anchor.
 """
 from geometry import *
 
-CENTER=(166.1108,0,144.992)
-PITCH=.825
-NX,NZ=15,14
-RISE=.156
-FLOOR=.035
-DECK=FLOOR+5*RISE
-HEIGHT=28.24-DECK
-W,D=4.66*PITCH,3.15*PITCH
-A,B=2.56,1.585
-CROWN=3.425
+from gate_profile import (CENTER,PITCH,NX,NZ,RISE,FLOOR,DECK,HEIGHT,W,D,
+                          A,B,CROWN,dims,recess,height,ROWS)
+
 SILVER=(229,230,229)
 PEARL=(241,241,238)
 GRANITE=(214,213,207)
@@ -24,58 +17,71 @@ TOWER=dict(center=CENTER,tiles=[NX,NZ],pitch=PITCH,rise=RISE,floor=FLOOR,
 
 def shell():
     body=Batch("Gate.Pleats","tower","body",CENTER)
-    def dims(h):
-        t=clamp(h/HEIGHT)
-        # Compound, more pronounced draw-in at the spring of the two side arches.
-        return (.55+(W-.55)*((1-t)**1.80*.90+.10*(1-t)),
-                .398+(D-.398)*((1-t)**2.24*.84+.16*(1-t)),
-                .078+.021*(1-t)**1.75)
     def contour(along,u,h,fold):
         w,d,slot=dims(h)
+        # F236, F384–443, F451–464, F1431. Keep the ribbed base nearly
+        # planar, then roll its returns into a pair of narrow tapered
+        # crowns. Adjacent faces use the same radius at u=1. The slit
+        # and both arch spring lines remain on the registered axes.
+        roll=.295*smooth((h-9.935)/4.13)+.681*smooth((h-13.295)/4.66)
+        radial=lerp(1.,1./sqrt(1.+u*u),roll)
         if along==0:
-            return (slot+(w-slot)*u,DECK+h,d-fold*.116*(d/D)**.77)
-        return (w-fold*.103*(w/W)**.79,DECK+h,d*u)
+            return (slot+(w-slot)*u*radial,DECK+h,
+                    d*(radial-recess(h)*max(0.,1.-u)**1.308)-fold*.096*(d/D)**.77)
+        # At the oblique sight lines the tips of deep folds would hide
+        # all but the last strip. The side flutes turn shallow above
+        # the spring as the side contracts faster than the front.
+        furrow=.103*(w/W)**.79*(1.-.842*smooth((h-3.08)/7.12))
+        return (slot+(w-slot)*radial-fold*furrow,DECK+h,d*u*radial)
     def mirror(p):return (sx*p[0],p[1],sz*p[2])
     def vertex(along,u,h,fold):return mirror(contour(along,u,h,fold))
     def baseHeight(t):
         # Intrados at the cut edge. The apex rises a little towards the centre.
         return 3.063*sqrt(max(0,(1-t)*(1+.235*t)))
+    # In frames 451–464 the fluting meets a plain rolled sheet partway up.
+    # Register every crease and both sides of the deep slot on the same
+    # course. Keep the arch, spring line, plinth and original tip datums.
+    def fluting(t):return 1.-smooth((t-.498)/.026)
     # Split both returns on the same set of crease parameters. Extra
     # samples close to the foot keep the curve vertical at the spring.
-    params=sorted({i/(2*n) for n in (7,10) for i in range(2*n+1)}|{.992,.9994})
+    # Far shoulders in F444–467 and F493–522 give 16.1–17.1 cycles
+    # per extrapolated width. Keep the smooth arris outside the 15 ribs.
+    params=sorted({i/(2*n) for n in (7,11) for i in range(2*n+1)}|{.992,.9994})
     def tooth(r,n):return round(1-abs((r*2*n)%2-1),10)
     for sx,sz,quarter in [(-1,-1,'NW'),(1,-1,'NE'),(-1,1,'SW'),(1,1,'SE')]:
         body.part('Folded stainless shell '+quarter)
         def coated(along):
             front=(0,0,sz) if not along else (sx,0,0)
             # Ends of both arch cuts share the same parameter along the spring.
-            count,foot=(10,4) if along==0 else (7,3)
+            count,foot=(11,4) if along==0 else (7,3)
             q=(A-.099)/(W-.099) if not along else B/D
             edge=.931 if not along else .901
             sample=[(q*r,tooth(r,count)) for r in params[:-1]]
             sample.extend([(lerp(q,edge,i/(foot*2)),i%2) for i in range(2*foot+1)])
             sample.append((1.,0))
-            v=(0,.018,.05,.105,.184,.28,.388,.504,.625,.733,.827,.904,.961,.99,1)
+            v=ROWS
             def end(u):
                 # A narrow pair of crowns rises above the outer shoulders.
                 return HEIGHT-(.085+.245*u**4 if not along else .33+.245*(1-u*u))
-            # Folded ribs flatten into the last short welded return.
+            # Flatten both the geometry and its normal field above the belt.
             def at(u,f,t):
-                h=lerp(baseHeight(u/q),end(u),t)
-                return vertex(along,u,h,f*(1-smooth((t-.99)*100)))
+                h=height(baseHeight(u/q),end(u),t)
+                return vertex(along,u,h,f*fluting(t))
             def normal(t,side):
                 a=lerp(u0,u1,side)
-                width=1-smooth((t-.99)*100)
+                width=fluting(t)
                 fold=lerp(f0,f1,side)*width
                 # Surface derivative at constant height retains a straight bright arris.
-                h=lerp(baseHeight(a/q),end(a),t)
+                h=height(baseHeight(a/q),end(a),t)
                 dh=sub(vertex(along,a,min(HEIGHT,h+.001),fold),vertex(along,a,max(0,h-.001),fold))
                 dx=sub(vertex(along,u1,h,f1*width),vertex(along,u0,h,f0*width))
+                if t>=.524:
+                    dx=sub(vertex(along,a+.0004,h,0),vertex(along,a-.0004,h,0))
                 n=unit(cross(dh,dx))
                 if dot(n,front)<0:n=scale(n,-1)
                 # Subtle panel camber in the sheet. No noisy normal maps on the silhouette.
                 tangent=unit(sub(dx,scale(n,dot(n,dx))))
-                return unit(vadd(n,scale(tangent,(side-.5)*(.029 if not margin else .013))))
+                return unit(vadd(n,scale(tangent,(side-.5)*(.031*width if not margin else .013*width))))
             ceiling=[]
             for i,((u0,f0),(u1,f1)) in enumerate(zip(sample,sample[1:])):
                 margin=i==len(sample)-2
@@ -83,11 +89,16 @@ def shell():
                 for j,t in enumerate(v):
                     a,b=at(u0,f0,t),at(u1,f1,t)
                     na,nb=normal(t,0),normal(t,1)
-                    sa,sb=1-.17*f0,1-.17*f1
+                    sa,sb=1-.17*f0*fluting(t),1-.17*f1*fluting(t)
                     if j:
                         rgb=PEARL if margin else tint(SILVER,(1.02 if f0>f1 else .99)*(.945 if sx<0 else 1.))
                         if not along and i==0:rgb=tint(rgb,.66)
-                        body.face([p0,p1,b,a],SATIN if margin else STEEL,rgb,front,
+                        # Integer family unchanged. Within it, identify
+                        # the broad faces (.10/.20), side faces (.30/.40)
+                        # and outer arrises. These remain continuous
+                        # across the valley and the rolled upper sheet.
+                        band=.1+.2*along+(.1 if f0>f1 else 0.)
+                        body.face([p0,p1,b,a],(SATIN if margin else STEEL)+band,rgb,front,
                                   [n0,n1,nb,na],[sa,sb,sb,sa])
                     p0,p1,n0,n1=a,b,na,nb
                 ceiling.append((a,b))
@@ -132,18 +143,23 @@ def shell():
         lip=vault(0)
         vault(1)
         body.part('Central reveal '+quarter)
-        topEdge=[vertex(0,0,lerp(baseHeight(0),HEIGHT-.085,t),0) for t in rows]
-        ridge=[mirror((dims(h)[2],DECK+h,0)) for h in (lerp(CROWN,HEIGHT-.085,t) for t in rows)]
+        topEdge=[vertex(0,0,height(baseHeight(0),HEIGHT-.085,t),0) for t in rows]
+        ridge=[mirror((dims(h)[2],DECK+h,0)) for h in (height(CROWN,HEIGHT-.085,t) for t in rows)]
         for j in range(len(rows)-1):
             if j==0:
                 start=mix(topEdge[1],ridge[1],.5)
                 for a,b in zip(lip,lip[1:]):body.face([a,b,start],SATIN,SILVER,(-sx,0,0),ao=.7)
                 body.face([lip[0],topEdge[1],start],SATIN,SILVER,(-sx,0,0),ao=.7)
                 body.face([start,ridge[1],lip[-1]],SATIN,SILVER,(-sx,0,0),ao=.7)
+            elif j==1:
+                # The lower fan meets both halves of this seam. Share the
+                # midpoint so the oblique metal strip has no T-junction.
+                for a,b in ((topEdge[2],topEdge[1]),(ridge[1],ridge[2]),(ridge[2],topEdge[2])):
+                    body.face([start,a,b],SATIN,TRIM,(-sx,0,0),ao=.54)
             else:
                 body.face([topEdge[j],ridge[j],ridge[j+1],topEdge[j+1]],SATIN,TRIM,(-sx,0,0),ao=.54)
         # Curved closures at the tip.
-        center=mirror((.294,DECK+HEIGHT-.21,.20))
+        center=mirror((.397,DECK+HEIGHT-.21,.287))
         for a,b in capX+capZ+[(ridge[-1],topEdge[-1]),(capZ[0][0],ridge[-1])]:
             body.face([a,b,center],SATIN,SILVER,UP)
 

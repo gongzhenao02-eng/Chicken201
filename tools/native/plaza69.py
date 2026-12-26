@@ -9,13 +9,15 @@ from survey_parts52 import box,Plane,tile,tone,hedge
 from trackgarden69 import SHRUB,LIMES,sprig
 from study69 import add_tree
 
+from exterior87.flight import SCULPT_X, SCULPT_Z, SCULPT_ANGLE as ANGLE
+
 # From west to east. One tree before the return onto the service court.
 TREE_LINE=((280.097,19.287),(286.544,19.358),(293.221,19.426),(300.783,19.451),
            (307.206,19.218),(314.421,19.443),(322.876,19.104),(329.213,19.355),
            (335.974,19.028),(342.962,18.793),(351.255,19.103),(358.117,19.459))
 BEDS=((275.246,317.883),(322.293,362.632))
 LIP=15.982
-FRAME=(361.763,6.091)
+FRAME=(SCULPT_X,SCULPT_Z)
 BOX_X=386.246
 BOXES=(-.014,3.336,6.592,9.937,16.712,20.031,23.339)
 POSTS=(12.313,14.662)
@@ -36,7 +38,8 @@ def blocks(mask,x,z):
         mask[(x>a-.03)&(x<b+.03)&(z>LIP-.019)&(z<24.41)]=0
     mask[(x>317.995)&(x<322.178)&(z>15.373)&(z<24.692)]=1
     mask[(x>363.331)&(x<375.327)&(z>33.783)&(z<39.722)]=0
-    mask[(abs(x-FRAME[0])<.726)&(abs(z-FRAME[1])<1.976)]=0
+    dx,dz=x-FRAME[0],z-FRAME[1]
+    mask[(abs(dx*cos(ANGLE)-dz*sin(ANGLE))<.455)&(abs(dx*sin(ANGLE)+dz*cos(ANGLE))<1.981)]=0
     for v in BOXES:mask[(abs(x-BOX_X)<.445)&(abs(z-v)<.898)]=0
     for v in POSTS:mask[(abs(x-BOX_X)<.206)&(abs(z-v)<.206)]=0
 
@@ -91,22 +94,41 @@ def roadside(S,put):
 def sculpture(S,put):
     # 3655, 3663. Open black frame in the turf. The pale profiles are
     # solid and stand along the top beam, leaving the opening clear.
-    a=Plane(S(),*FRAME,1.,0.)
-    a(0.,.101,0.,3.867,.21,1.146,'1f2021')
+    # F1178, F1189, F1203, F1216, F1227. The frame is not square to
+    # the path. Its narrow base visibly retreats towards the sports hall.
+    a=Plane(S(),*FRAME,cos(ANGLE),-sin(ANGLE))
+    a(0.,.101,0.,3.679,.21,.639,'1c1e1f')
     for sign in (-1,1):
-        a(sign*1.523,2.357,.0,.213,4.341,.349,'19181c')
-    a(0.,4.573,.0,3.265,.214,.361,'1d1c1e')
-    for i,h in enumerate((1.54,1.32,1.727,1.613,1.704,1.588)):
-        u=-1.418+.556*i
-        lean=.039*cos(i*2.67)
-        y=4.679
+        a(sign*1.523,2.306,.0,.179,4.222,.286,'17191b')
+        a(sign*1.523,2.306,.144,.12,4.22,.011,'282c2c')
+        a(sign*1.523,.473,-.113,.14,.621,.095,'252729')
+    a(0.,4.473,.0,3.226,.177,.293,'191c1e')
+    a(0.,4.567,.0,3.194,.023,.306,'515450')
+    # Retain the six distinct abstract white profiles including the
+    # short second one. Gentle weight shifts carry through the ankles.
+    for i,(u,h) in enumerate(zip((-1.346,-.747,-.399,.214,.689,1.298),
+                                 (1.719,1.31,1.754,1.518,1.69,1.459))):
+        lean=(-.082,-.032,.053,-.026,.038,.077)[i]
+        y=4.573
+        def cast(col,offset,rings):
+            shape=[]
+            for t,b,r in rings:
+                delta=offset(t) if callable(offset) else offset
+                x,v,z=a.p(u+delta+lean*t,y+h*t,.019+.024*sin(t*6.1+i))
+                shape.append((v,b,r,x,z))
+            a.s.skin('a',col,shape,9)
         for q in (-1,1):
-            hip=u+q*.048
-            a.line('e6e5de',(u+q*.061,y,.0),(hip,y+h*.451,.014),.054,6)
-            a.line('edeade',(u+.115*q,y+h*.756,.0),
-                   (u+q*.148+lean,y+h*.461,.049),.044,6)
-        a.s.blob('e3e3df',a.p(u+lean*.38,y+h*.612,.012),(.116,h*.221,.145),8,5)
-        a.s.blob('efede5',a.p(u+lean,y+h*.885,.029),(.117,h*.111,.112),9,6)
+            cast('f5f4ef',q*.052,[(0.,.053,.066),(.047,.037,.042),(.154,.046,.057),
+                 (.263,.042,.053),(.389,.059,.068),(.479,.06,.069)])
+            # A continuous taper, with the upper part merging into the
+            # shoulder. No small features beyond the resolved silhouette.
+            cast('f7f6ed',lambda t:q*(.132-.29*(t-.578)**2),
+                 [(.426,.006,.009),(.454,.024,.029),(.513,.023,.025),
+                  (.567,.034,.039),(.623,.028,.033),(.717,.041,.046),
+                  (.754,.038,.041),(.78,.011,.012)])
+        cast('f7f7ed',0.,[(.382,.055,.053),(.461,.116,.081),(.524,.106,.092),
+             (.665,.119,.092),(.748,.13,.092),(.784,.119,.089),(.822,.049,.049),
+             (.851,.053,.052),(.863,.076,.071),(.924,.091,.091),(.979,.064,.07),(1.,.008,.008)])
     put('fw69CourtFrame',a.s,*FRAME,28)
 
 

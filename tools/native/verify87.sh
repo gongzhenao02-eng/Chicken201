@@ -12,8 +12,10 @@ for check in integration76 ab-tour save characters npc-director npc-life passage
   node "tests/native/$check.mjs"
 done
 node tests/doors/probes.mjs
+node tests/native/v87/aerial92.cjs
+node tests/native/v87/host92.cjs
 node tests/doors/entrances103.mjs
-for check in budget86 resolution program86 ab-appearance approaches ib-pools waterways verifyregions stream88 stream93 starry93 gallery94 platform94 story101 residences101 profile94 npc94 regions94 walls86 walk89 proof84; do
+for check in budget86 resolution program86 ab-appearance approaches ib-pools waterways verifyregions stream88 stream93 starry93 gallery94 platform94 story101 residences101 profile94 npc94 regions94 walls86 walk89 flight92 panes92 metal92 proof84; do
   node "tests/native/v87/$check.mjs"
 done
 python3 - <<'PY'

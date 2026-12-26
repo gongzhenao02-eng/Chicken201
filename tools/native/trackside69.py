@@ -7,14 +7,23 @@ to the west. Coordinates use the survey grid, positive Z to the south.
 from math import pi,cos,sin
 import numpy as np
 from survey_parts52 import Plane,box,joints,quad,curtain
+from exterior87.flight import WING_TOP as HEAD, WING_PITCH as BAY
 
 # Cut through the solid infill between complete window modules.
-JOINT={"B":248.132,"C":246.838}
+JOINT={"A":241.024,"B":248.132,"C":246.838}
 DECK=4.307
 TENNIS=266.127
 COURT_NORTH=-94.655
 COURT_SOUTH=-64.197
-HEAD=15.837
+# Projected limits from the short-end elevations in F1294 / 1344 and
+# F1354 / 1370 / 1383 / 1410. The parapet setback and daylight opening
+# pitch are independent of the structural floor spacing at the stair.
+STEP=HEAD-3.623
+CASES={'Cast':(2.932,2.878,.684),'Reveal':(1.831,2.636,.083),'Slim':(1.451,2.482,.045)}
+def centres(height):
+    if height>21.:return [6.638+4.686*j for j in range(4)]
+    return [6.827+3.931*j for j in range(3 if height>16. else 2)]
+
 
 
 def trim(doc,raw,offset,extra):
@@ -34,14 +43,18 @@ def trim(doc,raw,offset,extra):
             node.pop('mesh')
             continue
         tag,role=None,None
-        if label.startswith(('15B | ','15C | ')):
+        if label.startswith(('15A | ','15B | ','15C | ')):
             tag,suffix=label[2],label[6:]
             if suffix in ('projecting limestone window cases','satin frames and glazing'):role='window'
+            # A's glazing is already clipped at both ends by end_panes.
+            if tag=='A' and role=='window':continue
             if suffix in ('articulated limestone panels','roof plant louver slats'):role='cut'
             if tag=='B' and suffix in ('red bay panel seams','red panelized courtyard lounge'):role='old'
-        elif label.startswith(('FD2 | 15B | Folded rooftop laps','FD2 | 15C | Folded rooftop laps')):
+        elif label.startswith(('FD2 | 15A | Folded rooftop laps','FD2 | 15B | Folded rooftop laps','FD2 | 15C | Folded rooftop laps')):
             tag=label[8]
             role='cut'
+        elif label in ('Residential floors','Screened roof plant 3'):
+            tag,role='A','cut'
         elif label in ('Residential floors.001','Residential floors.002',
                        'Screened roof plant 3.001','Screened roof plant 3.002'):
             tag='ABC'[int(label[-1])]
@@ -110,20 +123,24 @@ def room(a,i):
 def frame(S,put,flat):
     # Frames face +Z in local space. Hinge the small vent under the
     # short fixed pane only. No bar across the neighbouring tall light.
-    specs=(('Cast',2.64,2.43,.608),('Reveal',1.795,2.382,.052),
-           ('Slim',1.451,2.369,.045))
-    for label,w,h,lip in specs:
+    for label,(w,h,lip) in CASES.items():
         for low in (False,True):
             s=S()
             a=Plane(s,0,0,0,1)
-            head=lip-.153 if lip>.1 else -.146
-            edge=.174 if lip>.1 else .104
+            head=.145 if lip>.1 else -.164
+            edge=.192 if lip>.1 else .119
             for q in (-1,1):
                 jamb=q*(w/2-edge/2)
                 top=q*(h/2-edge/2)
                 a(jamb,0,(lip-.291)/2,edge,h-2*edge,lip+.291,'c2c2bd')
                 a(0,top,(lip-.291)/2,w,edge,lip+.291,'d8d7cf' if q>0 else 'c0c0b9')
-                a(jamb,0,lip,edge,h-2*edge,.009,'deded7')
+                a(jamb,0,lip,edge,h-2*edge,.009,'b6ac9d' if lip>.1 else 'cbc6bb')
+                if lip>.1:
+                    # A projecting folded head and two shadowed returns.
+                    a(0,top,lip,w,edge,.026,'c6bca8' if q>0 else '9c9487')
+                    a(jamb-q*(edge*.5-.012),0,(lip+head)*.5,.027,h-2*edge,lip-head,
+                      '8b8377' if q>0 else 'b7ac99')
+                    a(jamb+q*(edge*.5-.016),0,lip+.013,.027,h-.035,.027,'a19887')
                 a(q*(w/2-edge-.035),0,head,.072,h-2*edge,.099,'303537')
                 a(0,q*(h/2-edge-.044),head,w-2*edge,.09,.101,'33393a')
             a(0,h/2-edge-.129,head+.023,w-2*edge,.084,.066,'383d3e')
@@ -166,25 +183,27 @@ def elevation(s,flat,x,z,nx,nz,width,lights=(),height=HEAD,slit=None,top=0):
     if top>0:
         joints(a,width/2,top,0,width,height-top,.288,'d8d7cf',5,count)
     else:
-        rows=round((height-DECK-.327)/3.716)
+        levels=centres(height)
+        rows=len(levels)
         bands=[]
         for u,k in lights:
-            half={'Cast':1.321,'Reveal':.898,'Slim':.726}[k]
+            half=CASES[k][0]*.5+.001
             bands.append((u-half,u+half,k))
         if slit:bands.append((slit[0]-slit[1]*.5,slit[0]+slit[1]*.5,None))
         def fill(u,v,b,f):
             if v-u<=.009 or f-b<=.009:return
             a((u+v)*.5,(b+f)*.5,-.168,v-u-.005,f-b-.005,.336,'d8d7d0')
-        for j in range(rows):
-            b=DECK+3.716*j
-            centre=b+1.975
-            f=b+3.716 if j+1<rows else height
+        intervals=[]
+        for j,centre in enumerate(levels):
+            b=(levels[j-1]+centre)*.5 if j else DECK
+            f=(levels[j+1]+centre)*.5 if j+1<rows else height
+            intervals.append((b,centre,f))
             start=0.
             for left,right,kind in sorted(bands):
                 assert start<=left<right<=width,(x,z,start,left,right,width)
                 fill(start,left,b,f)
                 if kind:
-                    half={'Cast':1.214,'Reveal':1.19,'Slim':1.184}[kind]
+                    half=CASES[kind][1]*.5-.001
                     fill(left,right,b,centre-half)
                     fill(left,right,centre+half,f)
                     u=.5*(left+right)
@@ -195,27 +214,26 @@ def elevation(s,flat,x,z,nx,nz,width,lights=(),height=HEAD,slit=None,top=0):
             fill(start,width,b,f)
         if slit:
             pos,w=slit
-            curtain(a,pos,-.083,w,1,[DECK+.034]+[DECK+3.716*j for j in range(1,rows)]+[height-.112],'586466')
-            for j in range(1,rows):a(pos,DECK+3.716*j-.177,-.028,w-.045,.333,.024,'546771')
+            curtain(a,pos,-.083,w,1,[DECK+.034]+[DECK+BAY*j for j in range(1,rows)]+[height-.112],'586466')
+            for j in range(1,rows):a(pos,DECK+BAY*j-.177,-.028,w-.045,.333,.024,'546771')
         # Real horizontal stone courses fold across all the returns.
         # Clip them at the edges of every opening, even the narrow slot.
-        for row in range(1,rows*5+1):
-            y=DECK+row*3.716/5.
+        courses=round((height-DECK)/.871)
+        for row in range(1,courses):
+            y=DECK+row*(height-DECK)/courses
             start=0.
             for l,r,kind in sorted(bands):
-                if kind and (y-DECK)%3.716<.757:continue
-                if kind and (y-DECK)%3.716>3.196:continue
+                if kind and all(abs(y-h)>CASES[kind][1]*.5+.008 for h in levels):continue
                 if l>start+.035:a((start+l)/2,y,.002,l-start,.012,.014,'949490')
                 start=r
             if width>start+.01:a((start+width)/2,y,.002,width-start,.012,.014,'949490')
         for i in range(1,count):
             u=i*width/count
-            for j in range(rows):
-                b=DECK+3.716*j
-                f=b+3.716 if j+1<rows else height
+            for b,centre,f in intervals:
                 t=next((item for item in bands if item[0]<u<item[1]),None)
                 if t is not None and not t[2]:continue
-                for lo,hi in ((b,b+.74),(b+3.21,f)) if t is not None else ((b,f),):
+                gap=CASES[t[2]][1]*.5+.011 if t else 0.
+                for lo,hi in ((b,centre-gap),(centre+gap,f)) if t else ((b,f),):
                     a(u,(lo+hi)/2,.003,.013,hi-lo,.014,'a3a49e')
     for y,h,colour in ((height-.025,.065,'aeb1af'),(DECK+.04,.081,'b4b4ac')):
         a(width*.5,y,-.144,width+.023,h,.366,colour)
@@ -226,21 +244,32 @@ def stair(s):
     # north, three to the east. The two leaves of the folded frame meet
     # at the glass corner. There is no extra red post at the junction.
     x,z=263.,-136.23
-    toe,top=5.024,15.935
+    toe,top=4.521,HEAD-1.244
     centre=(toe+top)/2
     a=Plane(s,x,z,0,-1)
     b=Plane(s,x,z,1,0)
-    for plane,q,w,n in ((a,1,6.561,4),(b,-1,3.919,3)):
+    for plane,q,w,n in ((a,1,6.561,4),(b,-1,4.384,3)):
         distance=w-.408
         plane(q*w*.5,(toe+DECK)/2,-.139,w,toe-DECK,.279,'d9d9d1')
         plane(q*w*.5,toe+.043,.204,w,.083,.718,'6b2729')
         u=q*(distance-.075)/2
-        curtain(plane,u,.081,distance+.116,n,[5.343,7.222,8.158,10.686,11.785,14.047,15.573],'606c70')
+        # F1354/1383/1410. The thin silver noses are opaque even where
+        # a reflected window crosses the actual edge of the stair glass.
+        # Blue finishes in this batch are interpreted as glazing.
+        lights=distance+.116
+        sill,head=toe+.33,top-.31
+        curtain(plane,u,.081,lights,n,[sill,7.864,DECK+BAY,11.327,
+                DECK+2*BAY,15.212,head],'999e98')
+        for i in range(1,n):
+            station=u+lights*(i/n-.5)
+            plane(station,(sill+head)*.5,.195,.102,head-sill,.055,'c7c9bc')
+            plane(station+.042,(sill+head)*.5,.226,.019,head-sill,.018,'7f837e')
         # A dark strip behind each slab, with two narrow edges.
+        plane(q*w*.5,(top+HEAD)/2,-.147,w,HEAD-top,.286,'d0cfc4')
         for j in (1,2):
-            y=DECK+j*3.716
+            y=DECK+j*BAY
             plane(u,y-.172,.128,distance+.051,.345,.027,'576b76')
-            plane(u,y,.16,distance+.085,.041,.033,'636d74')
+            plane(u,y,.168,distance+.085,.065,.064,'94998f')
         for h in (toe+.196,top-.191):
             plane(q*(w-.56)/2,h,.231,w+.56,.395,.71,'92232a')
             plane(q*(w-.56)/2,h,.594,w+.566,.399,.029,'be2d39')
@@ -251,7 +280,7 @@ def stair(s):
         plane(d,centre,.601,.41,top-toe-.022,.041,'bb2935')
         plane(d-q*.196,centre,.397,.024,top-toe-.772,.409,'741f28')
         for j in range(1,11):plane(d,toe+(top-toe)*j/11,.627,.397,.012,.014,'6d272c')
-    box(s,'7e878b',x+.123,centre,z-.123,.079,top-toe-.746,.072)
+    box(s,'b9bcb5',x+.128,centre,z-.128,.109,top-toe-.68,.108)
 
 
 def cap(s,x0,x1,z0,z1,h=HEAD):
@@ -267,8 +296,27 @@ def cap(s,x0,x1,z0,z1,h=HEAD):
 def wings(S,put,flat):
     frame(S,put,flat)
     def cast(*sites):return tuple((u,'Cast') for u in sites)
+    # F1354/1410: the east end of A repeats the slit on C. The last
+    # two window columns terminate one course below the first two. Cut
+    # above the unchanged game entrance only. Keep three side bays.
+    s=S()
+    xa=JOINT['A']
+    def a(*args,**kwargs):elevation(s,flat,*args,**kwargs)
+    cap(s,xa,251.096,-79.242,-71.536,23.05)
+    cap(s,xa,251.954,-86.636,-79.242,23.05)
+    cap(s,xa,251.954,-94.032,-86.636,HEAD)
+    a(251.096,-71.536,1,0,7.706,(),23.05,slit=(6.816,1.132))
+    a(251.096,-79.242,0,1,.858,(),23.05)
+    a(251.954,-79.242,1,0,7.394,cast(1.848,5.546),23.05)
+    a(251.954,-86.636,1,0,7.396,cast(1.85,5.547))
+    a(251.954,-86.636,0,-1,251.954-xa,(),23.05,top=HEAD-.099)
+    a(251.954,-94.032,0,-1,251.954-xa)
+    a(xa,-71.536,0,1,251.096-xa,cast(1.647,4.972,8.374),23.05)
+    a(xa,-94.032,-1,0,7.396,(),23.05,top=HEAD-.099)
+    put('fw69ShortWingA',s,246.,-82.78,38)
+
     # One lower end projects beyond the third row on both blocks.
-    lower=HEAD-3.716
+    lower=STEP
     for label in ('B','C'):
         s=S()
         start=JOINT[label]
@@ -279,14 +327,16 @@ def wings(S,put,flat):
             cap(s,250.354,261.596,-109.984,-102.57,lower)
             # Below the third storey two tall lights wrap the return.
             wall(250.354,-102.57,0,1,11.242,cast(1.865,5.621,9.377),lower)
-            wall(261.596,-102.57,1,0,7.414,(),lower,(4.889,1.118))
+            # The oblique F1354 view separates the straight stone return
+            # from the glazed vertical slot on A behind it.
+            wall(261.596,-102.57,1,0,7.414,(),lower)
             wall(250.354,-109.984,-1,0,7.414,cast(1.856,5.561),lower)
             wall(248.538,-120.43,-1,0,10.446,cast(1.727,5.223,8.719))
             wall(248.538,-109.984,0,1,1.816)
             wall(261.596,-109.984,0,1,1.404)
             wall(250.354,-109.984,0,1,11.242,(),HEAD,top=lower-.087)
-            wall(263.,-109.984,1,0,22.327,
-                 cast(1.837,5.547,9.258)+tuple((u,'Reveal') for u in (12.971,16.704,20.496)))
+            wall(263.,-109.984,1,0,21.862,
+                 cast(1.837,5.547,9.258)+tuple((u,'Reveal') for u in (13.188,16.329,19.879)))
             wall(256.439,-136.23,0,-1,256.439-start,
                  ((1.218,'Slim'),(3.596,'Slim'),(6.392,'Cast')))
             stair(s)
@@ -299,7 +349,7 @@ def wings(S,put,flat):
             cap(s,250.5,257.145,-176.992,-168.922)
             cap(s,257.145,264.578,-177.497,-168.922,lower)
             wall(start,-153.744,0,1,263.726-start,cast(1.656,5.041,8.444,11.846,15.228))
-            wall(263.726,-153.744,1,0,7.942,cast(5.997),slit=(3.428,1.148))
+            wall(263.726,-153.744,1,0,7.942,(),slit=(6.347,1.135))
             wall(263.726,-161.686,0,1,.852)
             wall(264.578,-161.686,1,0,7.236,cast(1.792,5.409))
             wall(264.578,-168.922,1,0,8.575,cast(2.151,6.154),lower)

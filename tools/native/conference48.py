@@ -96,6 +96,8 @@ def south_return(S,put):
         a(u,2.232,.389,.203,4.448,.503,STONE)
         a(u,2.236,.646,.074,4.43,.048,IVORY)
     a(10.15,4.446,.377,14.931,.32,.89,IVORY)
+    from exterior87.returns import gallery
+    gallery(s)
     put('fw48East',s,x,z,38)
 
 

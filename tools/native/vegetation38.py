@@ -102,11 +102,11 @@ def azalea(S, low=False):
         x=-1.12+2.24*(i%8)/7
         z=.24*sin(a)
         h=.25+.14*(.5+.5*cos(i*1.73))
-        s.bough((x,h,z),.385,h+.02,colors[0],colors[1+i%3],colors[2+i%4],a,True)
+        s.bough((x,h,z),.323,h-.011,colors[0],colors[1+i%3],colors[2+i%4],a,True)
         if not low:
             for j in range(7):
                 u=a+j*.898
-                s.leaf(colors[(i+j)%6],(x+.223*cos(u),h+.11,z+.201*sin(u)),u,.167,.117+.062*sin(2*u),.056)
+                s.leaf(colors[(i+j)%6],(x+.279*cos(u),h+.13+.079*sin(u*2.17),z+.266*sin(u)),u,.137,.167+.079*sin(2*u),.043)
         if not low and i%4==0:
             s.spray((x,h+.19,z),('e8b58e','d98c78','f1d0a4')[i%3],.055,a)
     return s

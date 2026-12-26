@@ -112,6 +112,14 @@ def sculpture(S,key,parts,origin,low):
             # Keep the four side goals anchored to the original posts.
             # The corners and roof stay fixed while the bag sags behind them.
             x,y,z=pos.T
+            # Full-size goals. The legacy mesh floated 1.09 m behind
+            # the real bar at the north end and .61 m behind at the south
+            # end. Pin the tape to the existing base model (node 782).
+            for old,new in ((-191.095,-189.99),(-86.895,-87.53)):
+                q=(abs(x-315.86)<4.)&(abs(z-old)<2.)
+                z[q]=new+.69*(z[q]-old)
+                x[q]=315.915+.993*(x[q]-315.863)
+                y[q]*=.974
             for side,cx,cz in [(1,349.002,-167.141),(1,349.254,-112.803),
                                (-1,282.472,-112.411),(-1,282.724,-167.018)]:
                 subset=(abs(x-cx)<1.71)&(abs(z-cz)<2.85)
@@ -119,7 +127,10 @@ def sculpture(S,key,parts,origin,low):
                 r=np.clip(y/1.914,0,1)
                 k=np.maximum(0,1-((z-cz)/2.804)**2)
                 x[subset]+=side*(f*k*(.341*np.sin(r*np.pi)+.05*np.sin(5*r*np.pi)))[subset]
-                y[subset]-=(k*f*r*.126)[subset]
+                # F1294. At the rear tape the loose top chord drops
+                # about one seventh of the upright height at mid-span.
+                # Keep the sewn sides, foot and crossbar under tension.
+                y[subset]-=(k*f*r*(.195+.063*r))[subset]
         # Preserve the deck footprint, upright fencing and four corner
         # lamps. 5127 shows movable low nets instead of basketball goals.
         if key=='sport' and (1<=part<=11 or part in (17,18)):continue
@@ -130,7 +141,9 @@ def sculpture(S,key,parts,origin,low):
         # Broad spatial changes continue across neighbouring pieces. Do
         # not randomize individual vertices of the white paint or railings.
         light=np.ones_like(y)
-        if key=='shore' or (key=='shrubs' and part>=3):
+        if key=='nets':
+            light=.652+.072*np.clip(y/2.12,0.,1.)
+        elif key=='shore' or (key=='shrubs' and part>=3):
             light=.73+.15*np.sin(x*2+z)+.17*np.cos(z*1.7-x*2.9)+.93*y
         elif key in ('north','south','entry','arrival','jet','basin'):
             light=.98+.023*np.sin(x*.47+z)+.032*np.cos(z*1.7-x*.33)+.022*np.sin(x*1.7+z*1.51)
@@ -240,7 +253,7 @@ def tennis(S,objects,add,data):
                     blue=abs(x)<5.53 and abs(z)<11.93
                     line=((x1-x0<.1 and (abs(x)>.1 or abs(z)<6.4))
                           or (z1-z0<.1 and (abs(z)>11 or abs(x)<4.12)))
-                    color=('f2f3ea' if line else '316a98') if blue else '4c8053'
+                    color=('e9ebe7' if line else ('385e79' if not i else '215778')) if blue else '42704b'
                     tile(s,color,x+dx,.047,z+dz,x1-x0,z1-z0)
             if i==1:
                 for j in range(10):

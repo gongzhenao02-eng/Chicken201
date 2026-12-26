@@ -328,6 +328,7 @@ def parking(S,put,flat):
     import parking80
     vehicles=S()
     parking80.install(vehicles)
+    parking80.west(S,put,flat)
     put('fw80Vehicles',vehicles,-260.55,-173.306,28)
     s=S()
     t=r.at(-276,-153)

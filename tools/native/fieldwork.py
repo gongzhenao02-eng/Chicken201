@@ -18,13 +18,7 @@ from oval69 import WEST_MAST,EAST_MAST
 MASTS=((278,-205),(351,-211),WEST_MAST,EAST_MAST)
 COURTS=((101,-176.8),(195,-192.4),(96,-97.8),(199.5,-105))
 WOOD=('946044','b67a4d','c18b5e','a56e4d')
-PAINT=('0c3281','1e5e48','659e56','659e56','1e5e48','0c3281')
-# High-contrast white seats on the six coloured blocks. Top row first.
-MONO={
-    'D':('11110','10001','10001','10001','10001','10001','11110'),
-    'K':('10001','10010','10100','11000','10100','10010','10001'),
-    'U':('10001','10001','10001','10001','10001','10001','01110')
-}
+PAINT=('143574','23513e','447036','447036','23513e','143574')
 
 def walkgrid(rules):
     q=rules['scenes']['campus']
@@ -192,7 +186,6 @@ def grandstand(S,i,far):
     box(s,'b1aa9d',6.02,2.91,0,1.1,5.82,16.99)
     from arena80 import side_aisles
     if not far:side_aisles(s,i)
-    glyph=MONO['DKUDKU'[i]]
     for j in range(10):
         x=-3.63+j*.94
         y=2.38+j*.373
@@ -218,13 +211,21 @@ def grandstand(S,i,far):
                         box(s,'9a938a',mid-.244,top-.071,v,.006,.143,.146+h*.068)
         row=[]
         for q in range(24):
-            white=(1<=j<=9 and 5<=q<19 and glyph[round((9-j)*.75)][(q-5)*5//14]=='1')
             # A19, 0086–0093. Resolve the U once per seat for both LODs.
             if i==5:
                 white=(j<=1 and 6<=q<=17 or
                        j==2 and (5<=q<=8 or 15<=q<=18) or
                        3<=j<=8 and (4<=q<=6 or 17<=q<=19))
-            row.append('e9e5da' if white else PAINT[i])
+            # F151, F201. Both Ds have a square left edge and step back
+            # two seats before the right arc. Match the weight of the U.
+            elif i in (0,3):
+                white=(1<=j<=8 and 5<=q<=8 or j in (1,2,7,8) and 8<=q<=15 or
+                       j in (2,7) and 14<=q<=17 or 3<=j<=6 and 16<=q<=18)
+            elif i in (1,4):
+                white=(1<=j<=8 and (5<=q<=7 or abs(q-9-abs(4.55-j)*2.14)<=1.78))
+            else:
+                white=(1<=j<=2 and 6<=q<=17 or 2<=j<=8 and (5<=q<=7 or 16<=q<=18))
+            row.append('e9e6dc' if white else PAINT[i])
         if far:
             start=0
             for end in range(1,25):
@@ -268,15 +269,24 @@ def mast(S,far):
     floodlight(s,far)
     for j in range(3):
         box(s,'465557',0,21+j*.69,0,4.18,.074,.094)
-        if not far:
+        if far:
+            # In F1294–1351 each tower still has three solid rows
+            # of lamp housings against the sky. No bare lattice LOD.
+            for i in range(6):
+                x=(i-2.5)*.675
+                y=21+j*.69
+                box(s,'40484a',x,y,.126,.594,.533,.389)
+                quad(s,'6a706f',[(x+u,y+v,.325-v*.181)
+                     for u,v in ((-.236,-.204),(.236,-.204),(.236,.204),(-.236,.204))],both=True)
+        else:
             for i in range(6):
                 x=(i-2.5)*.675
                 level=21+j*.69
                 for side in (-1,1):
                     s.reed('4b5357',(x+side*.164,level,-.093),(x+side*.164,level-.182,.164),.023,5)
                 box(s,'596266',x,level,-.065,.467,.32,.125)
-                box(s,'b1b6b0',x,level,.18,.59,.51,.34)
-                box(s,'e9e7d5',x,21+j*.69,.37,.45,.39,.04)
+                box(s,'535e62',x,level,.18,.59,.51,.34)
+                box(s,'96a19f',x,21+j*.69,.37,.45,.39,.04)
     if not far:
         for side in (-1,1):box(s,'818e8e',side*.22,11.75,-.32,.042,17.5,.042)
         for i in range(41):box(s,'869190',0,3+i*.42,-.32,.45,.04,.04)

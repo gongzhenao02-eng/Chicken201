@@ -576,7 +576,8 @@ async function start(){
     const task=currentTask(),done=task?taskDone(task):0;
     const meters=trip?Math.ceil(trip.cost/data.meterScale):0;
     const modes={neutral:['花庭日光','Garden daylight'],mist:['雾色清晨','Misty morning'],gold:['金色傍晚','Golden hour'],night:['星灯夜游','Lantern night'],noon:['晴朗正午','Bright noon']};
-    const mode=s.starry93?say('星月夜','Starry Night'):(modes[lightMode(s,j)]||modes.neutral)[j.lang==='zh'?0:1];
+    const selected=lightMode(s,j);
+    const mode=s.starry93?say('星月夜','Starry Night'):(data.flightSurvey?.sunField?.variants?.[selected]?.label||modes[selected]||modes.neutral)[j.lang==='zh'?0:1];
     const place=dorm.active()?dorm.title(dorm.letter()):hall.active()?say('画框之外 · 15F','Beyond the Frame · 15F'):s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?(onLoop(s.x,s.y)?say('校园环路','Campus Loop'):say('花庭中轴','Garden axis')):(data.targets[s.last]?title(s.last):tr('indoor'));
     const next=task?.steps.find(([key])=>!j.progress.includes(task.id+'/'+key));
     const note=dorm.active()?say('M 宿舍  ·  '+s.prefs.bind+' 交互','M Halls  ·  '+s.prefs.bind+' Interact'):hall.active()?say('M 展册  ·  '+s.prefs.bind+' 交互','M Album  ·  '+s.prefs.bind+' Interact'):s.ab?.active()&&!near&&!trip?say('M 楼层图  ·  V 视角  ·  H 隐藏界面','M Map · V Camera · H Hide UI'):trip?title(j.marker)+' · '+meters+' m':near?s.prefs.bind+' · '+title(near):next?.[j.lang==='zh'?1:2]||tr('done');
@@ -1283,7 +1284,7 @@ async function start(){
     resolutionMenu();
     const sections=[
       [say('环境','Environment'),['weather','season','crowds']],
-      [say('时段','Time of day'),['auto',...Object.keys(data.pond.modes)]],
+      [say('时段','Time of day'),['auto',...Object.keys(data.pond.modes),...Object.keys(data.flightSurvey?.sunField?.variants??{})]],
       [say('声音','Sound'),['mute','captions','track']],
       [say('辅助功能与控制','Accessibility & controls'),['left','contrast','large','quiet','bind']],
       [say('画质','Graphics'),['dynamic','high','low','mobile']]
