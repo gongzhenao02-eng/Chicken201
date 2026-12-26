@@ -217,7 +217,10 @@ function incline(model,grade,material){
         // Preserve authored positions, indices and mesh compression. Both
         // submeshes use the same input layout as the new stone and metal.
         const g=o.geometry,count=g.attributes.position.count;
-        const role=new Uint8Array(count*2),kind=29+layer++;
+        // Match the Float32 role channel of the other entrance meshes.
+        // Raw U8 (29/30, 1) made ANGLE compile another vertex layout
+        // synchronously on the first raised letter. Values stay exact.
+        const role=new Float32Array(count*2),kind=29+layer++;
         for(let i=0;i<count;i++){role[i*2]=kind;role[i*2+1]=1;}
         g.setAttribute('uv',new T.BufferAttribute(role,2));
         g.setAttribute('color',new T.BufferAttribute(new Uint8Array(4*count).fill(255),4,true));

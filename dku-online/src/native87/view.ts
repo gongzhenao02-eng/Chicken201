@@ -661,12 +661,12 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Lazy link on CPU rasterizers. Compiling every material up front
   // also visits hidden districts, while the player is waiting at the gate.
   if(softWalk()&&!initialAB?.active())queuedCampus=false;
-  else if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
+  else if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps(windows&&!safe&&!software?drawLoop.lettering:null)]);
   else{
     initialAB.warming=true;
     if(!queuedCampus){
       const visit=new Promise<void>(resolve=>{initialAB.beginVisit=resolve;});
-      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).then(()=>{
+      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps(windows&&!safe&&!software?drawLoop.lettering:null)]).then(()=>{
         // Query reflected uniforms only after KHR completion. This moves the
         // unavoidable driver readbacks out of the player's first rapid turn.
         if(!disposed&&!safe&&windows&&!initialAB.active()&&!gl.isContextLost())
@@ -1148,7 +1148,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       warmTimer=setTimeout(()=>{
         if(disposed)return;
         if(accessory&&!accessory.parent)world.add(accessory);
-        Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).catch(err=>console.warn('Campus shader preparation deferred',err))
+        Promise.all([r.compileAsync(world,chase),finishes.primeMaps(windows&&!safe&&!software?drawLoop.lettering:null)]).catch(err=>console.warn('Campus shader preparation deferred',err))
           .finally(()=>{initialAB.warming=false;});
         accessory?.removeFromParent();
       },720);

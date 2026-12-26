@@ -697,7 +697,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
   }
   const trim=staticTrimmer(list.map(item=>item.o));
   let lastX=Infinity,lastZ=Infinity,prior,sky,high;
-  return (eye,active,low,perspective,frustum)=>{
+  const draw=(eye,active,low,perspective,frustum)=>{
     scene.visible=active;
     if(!active)return;
     const elevated=perspective&&!low&&eye.y>38;
@@ -715,4 +715,8 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     }
     if(frustum)trim(frustum);
   };
+  // This single shared PNG is already decoded. Let the renderer overlap
+  // its first upload with the same campus warm-up as the site maps.
+  draw.lettering=[...materials.values()].find(m=>m.name==='LoopLettering')?.map;
+  return draw;
 }
