@@ -121,6 +121,28 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  return {menu,tick,apply};
 }
 
+// A promotion can look safe on a 60 Hz display while actually having only a
+// fraction of a millisecond to spare. If the *same* step fails twice soon
+// after promotion, retry less often. Count only active time. A successful
+// promotion, a different tier or an explicit preset clears the history.
+function promotionWatch(){
+ let target=-1,probe=0,misses=0;
+ function reset(){target=-1;probe=misses=0;}
+ return {
+   reset,
+   tick(ms){if(probe>0&&(probe-=ms)<=0)reset();},
+   promote(level){
+     if(level!==target)misses=0;
+     target=level;probe=1900;
+   },
+   retreat(normal){
+     if(probe<=0){reset();return normal;}
+     probe=0;misses=Math.min(4,misses+1);
+     return Math.min(30000,normal*2**(misses-1));
+   }
+ };
+}
+
 // Budget elapsed time, not refreshes. One slow upload or a background tab
 // cannot repeatedly resize the framebuffer. Leave explicit presets untouched.
 export function frameBudget(software=false){
@@ -131,10 +153,10 @@ export function frameBudget(software=false){
  let slow=0,fast=0,hold=0,level=software?2:5,blocked=false,ceiling=0;
  // Only enter the two emergency tiers under sustained load. A long
  // blocking frame does not by itself trade detail for speed.
- const scales=[.53,.61,.70,.79,.92,1,1.18];
+ const scales=[.53,.61,.70,.79,.92,1,1.18],watch=promotionWatch();
  return (dt,quality,active=true)=>{
    if(quality==='mobile'){
-     slow=fast=hold=ceiling=0;blocked=false;
+     slow=fast=hold=ceiling=0;blocked=false;watch.reset();
      if(!active||dt<=0||dt>2500)busy=free=settle=0;
      else if(settle>0)settle-=Math.min(100,dt);
      else{
@@ -150,24 +172,26 @@ export function frameBudget(software=false){
    // Sustained software rendering stalls can exceed 2.5 s on every
    // frame. Count consecutive stalls, never a long hidden-tab interval.
    if(quality!=='dynamic'||!active||dt<=0||dt>12000){
-     slow=fast=hold=ceiling=0;blocked=false;
+     slow=fast=hold=0;blocked=false;
+     if(quality!=='dynamic'){ceiling=0;watch.reset();}
      return quality==='high'?1.5:quality==='low'?.68:scales[level];
    }
    const elapsed=Math.min(dt,100);
+   watch.tick(elapsed);
    ceiling=Math.max(0,ceiling-elapsed);
    if(hold>0){hold-=elapsed;return scales[level];}
    // One shader upload, map open or GC pause is not sustained GPU load.
    // Wait for a second long frame before reallocating the framebuffer and
    // switching detail bands. Sustained overload still skips two steps.
    if(dt>88&&blocked&&level>0){
-     level=Math.max(0,level-2);slow=fast=0;hold=650;ceiling=6500;blocked=false;
+     level=Math.max(0,level-2);slow=fast=0;hold=650;ceiling=watch.retreat(6500);blocked=false;
      return scales[level];
    }
    blocked=dt>88;
    slow=dt>(level<=2?33:24)?slow+elapsed:Math.max(0,slow-elapsed*1.4);
    fast=dt<19?fast+elapsed:Math.max(0,fast-elapsed*6);
-   if(level>0&&slow>=(level<=2?480:240)){level--;slow=fast=0;hold=520;ceiling=5400;blocked=false;}
-   else if(level<scales.length-1&&fast>=3500&&!ceiling){level++;slow=fast=0;hold=450;}
+   if(level>0&&slow>=(level<=2?480:240)){level--;slow=fast=0;hold=520;ceiling=watch.retreat(5400);blocked=false;}
+   else if(level<scales.length-1&&fast>=3500&&!ceiling){level++;watch.promote(level);slow=fast=0;hold=450;}
    return scales[level];
  };
 }
@@ -189,22 +213,25 @@ export function renderRatio(w:number,h:number,dpr:number,scale:number,quality:st
 // Offer one extra step only after the automatic budget has already
 // recovered. Long cooldown avoids repeatedly reallocating on borderline GPUs.
 export function detailBudget93(){
+ const watch=promotionWatch();
  let on=false,fast=0,busy=0,cooldown=0;
  return (dt,quality,scale,active)=>{
    if(quality!=='dynamic'||scale<1.18){
      if(on)cooldown=12000;
+     watch.reset();
      fast=busy=0;on=false;
    }
    if(!active||dt<=0||dt>2500)return on;
    const ms=Math.min(dt,90);
+   watch.tick(ms);
    cooldown=Math.max(0,cooldown-ms);
    if(quality!=='dynamic'||scale<1.18)return false;
    if(on){
      busy=dt>21?busy+ms:Math.max(0,busy-ms*2);
-     if(busy>=158){on=false;fast=busy=0;cooldown=12000;}
+     if(busy>=158){on=false;fast=busy=0;cooldown=watch.retreat(12000);}
    }else if(!cooldown){
      fast=dt<18.4?fast+ms:Math.max(0,fast-ms*6);
-     if(fast>=3800){on=true;busy=0;}
+     if(fast>=3800){on=true;busy=0;watch.promote(1);}
    }
    return on;
  };
