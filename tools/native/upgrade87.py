@@ -120,7 +120,7 @@ def upgrade(compress=True):
         (stage/'loop84-source/signs84.png').replace(build/'signs84.png')
         for name in ('loop84-source/stats84.json', 'exterior87/metrics.json'):
             (stage/name).replace(build/Path(name).name)
-        print('Web V104' if '--v104' in sys.argv else 'Web V93' if '--v93' in sys.argv else 'Web V92' if '--v92' in sys.argv else 'Web V91', len(pages), 'regions', campus['exterior87']['triangles'], 'outdoor triangles')
+        print('Web V105' if '--v105' in sys.argv else 'Web V104' if '--v104' in sys.argv else 'Web V93' if '--v93' in sys.argv else 'Web V92' if '--v92' in sys.argv else 'Web V91', len(pages), 'regions', campus['exterior87']['triangles'], 'outdoor triangles')
 
 
 if __name__ == '__main__':

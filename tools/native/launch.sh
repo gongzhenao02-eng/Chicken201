@@ -3,36 +3,36 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-app}" in
   web)
-    python3 tools/native/build.py --v104
+    python3 tools/native/build.py --v105
     echo "http://127.0.0.1:8092/native/"
     exec python3 tools/native/npc_server.py ;;
   app)
-    python3 tools/native/build.py --v104
+    python3 tools/native/build.py --v105
     python3 tools/native/native87.py
     exec godot --path build/native/app87 ;;
   export)
-    python3 tools/native/build.py --v104
+    python3 tools/native/build.py --v105
     python3 tools/native/native87.py
-    python3 tools/native/package.py --v104
+    python3 tools/native/package.py --v105
     godot --headless --path build/native/app87 --import
     for preset in 'Linux' 'macOS' 'Windows Desktop'; do
       godot --headless --path build/native/app87 --export-release "$preset"
     done ;;
   combined)
     if [[ "${2:-}" != --built ]]; then
-      python3 tools/native/build.py --v104
+      python3 tools/native/build.py --v105
     fi
-    python3 tools/native/package.py --v104 --web-only
+    python3 tools/native/package.py --v105 --web-only
     mvn -B -f server/pom.xml package
-    INCLUDE_GAME=build/native/release/DKU-Web-104.zip JOURNAL_OUTPUT=build/native/release \
-      JOURNAL_NAME=DKU-Campus-104.jar python3 tests/letters/package.py ;;
+    INCLUDE_GAME=build/native/release/DKU-Web-105.zip JOURNAL_OUTPUT=build/native/release \
+      JOURNAL_NAME=DKU-Campus-105.jar python3 tests/letters/package.py ;;
   packages|portable)
-    python3 tools/native/build.py --v104
+    python3 tools/native/build.py --v105
     if [[ "$1" == packages ]]; then
       python3 tools/native/native87.py
-      python3 tools/native/package.py --v104
+      python3 tools/native/package.py --v105
     else
-      python3 tools/native/package.py --v104 --web-only
+      python3 tools/native/package.py --v105 --web-only
       python3 tools/native/portable87/build.py
     fi ;;
   rollback)

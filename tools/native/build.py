@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104))
+release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105))
 if release87:
     from services92 import catalog
     catalog()

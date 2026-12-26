@@ -1,4 +1,4 @@
-// Run with Playwright, against the built V104 Web campus. All writes use a disposable profile.
+// Run with Playwright, against the built V105 Web campus. All writes use a disposable profile.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -253,7 +253,7 @@ fs.mkdirSync(folder,{recursive:true});
     await launch('clubs');
     assert.equal(await favorite.getAttribute('aria-pressed'),'true');
     await home();
-    console.log('PASS V104 club favorites, room planning and overlap rejection');
+    console.log('PASS V105 club favorites, room planning and overlap rejection');
     await launch('market');
     await app().locator('#query').fill('nonexistent-test-item');
     await app().locator('#empty-title').waitFor();

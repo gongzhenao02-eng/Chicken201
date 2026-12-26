@@ -1,4 +1,4 @@
-# DKU OS for the Chicken201 V104 Web campus
+# DKU OS for the Chicken201 V105 Web campus
 
 ## Inventory before migration
 
@@ -50,13 +50,13 @@ The community, posts, channels, market, hub and journal documents are created on
 
 The packaged server uses the JDK that runs the packaging script. This build used Java 25. The Java source also compiles against Maven's declared Java 17 target. Start-DKU-OS.cmd launches the combined server on loopback port 8105. Its default file database lives in var/campus in this working directory. A different working directory or browser origin has separate data.
 
-Build with Python and Node using the repository's V104 prerequisites.
+Build with Python and Node using the repository's V105 prerequisites.
 
-    python tools/native/build.py --v104
-    python tools/native/package.py --v104 --web-only
+    python tools/native/build.py --v105
+    python tools/native/package.py --v105 --web-only
     node dku-online/server.mjs
 
-The Playwright test tests/native/tablet.cjs accepts TABLET_URL, CAPTURES and CHROME. Use a clean browser context when testing reservations and edits. For combined builds, package server/pom.xml, then run tests/letters/package.py with INCLUDE_GAME set to build/native/release/DKU-Web-104.zip, JOURNAL_OUTPUT set to build/native/release and JOURNAL_NAME set to DKU-Campus-104.jar. Run tests/native/v87/combined91.py to verify the JAR on an isolated H2 database.
+The Playwright test tests/native/tablet.cjs accepts TABLET_URL, CAPTURES and CHROME. Use a clean browser context when testing reservations and edits. For combined builds, package server/pom.xml, then run tests/letters/package.py with INCLUDE_GAME set to build/native/release/DKU-Web-105.zip, JOURNAL_OUTPUT set to build/native/release and JOURNAL_NAME set to DKU-Campus-105.jar. Run tests/native/v87/combined91.py to verify the JAR on an isolated H2 database.
 
 ## App navigation and loading
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 if [[ "${1:-}" != --built ]]; then
-  python3 tools/native/build.py --v104
+  python3 tools/native/build.py --v105
 fi
 python3 tools/native/regions86.py verify
 python3 -B tests/native/v87/resource_catalog88.py

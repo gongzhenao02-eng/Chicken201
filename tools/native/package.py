@@ -30,7 +30,8 @@ for path in resources:
     if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
-if any(v in sys.argv for v in ('--v91','--v92','--v93','--v104')):
+requested=next((v for v in (105,104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
+if requested and requested>=91:
     from services92 import FILES, catalog
     catalog()
     for name in FILES:
@@ -52,18 +53,18 @@ manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest
 for launcher in ('Start-DKU.cjs','Start-DKU.txt','Open-Campus.cjs','启动DKU校园.cmd'):
     webpaths[Path(launcher)]=Path('tools/native')/launcher
-if '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' in sys.argv or '--v91' in sys.argv or '--v92' in sys.argv or '--v93' in sys.argv or '--v104' in sys.argv:
+if requested:
     if 'pack/iris86.json' not in files or 'pack/loop83.bin' not in files:
-        raise SystemExit('Run python3 tools/native/build.py --v93 before packaging')
+        raise SystemExit(f'Run python3 tools/native/build.py --v{requested} before packaging')
     from service_cards91 import export_guide
     guide=release/'DKU-Resources-91.html'
     export_guide(web/'native/pack/campus.json',guide)
     webpaths[Path(guide.name)]=guide
     notes=Path('tools/native/release87')
-    version=104 if '--v104' in sys.argv else 93 if '--v93' in sys.argv else 92 if '--v92' in sys.argv else 91
+    version=max(91,requested)
     play=f'PLAY{version}.md'
     webpaths[Path(play)]=notes/play
-    if version==104:
+    if version>=104:
         webpaths[Path('npc_server.py')]=Path('tools/native/npc_server.py')
     for guide_dir in ('performance85','performance86'):
         key=Path(guide_dir)/'README.md'
@@ -81,7 +82,7 @@ if '--v87' in sys.argv or '--v88' in sys.argv or '--v89' in sys.argv or '--v90' 
         entries.update({p.relative_to(app):p for p in (app/'pack').rglob('*') if p.is_file() and p.suffix in ('.bytes','.scn','.json','.res','.txt','.stand')})
         for guide in ('PLAY91.md','EXTERIOR87.md','PERFORMANCE86.md'):
             entries[Path(guide)]=notes/guide
-        archive('DKU-Godot-V104.zip' if version==104 else 'DKU-Godot-91-project.zip',entries)
+        archive(f'DKU-Godot-V{version}.zip' if version>=104 else 'DKU-Godot-91-project.zip',entries)
     print(f'Web V{version} packages in',release)
     raise SystemExit(0)
 archive('DKU-Web-26.zip',webpaths)
