@@ -4,12 +4,23 @@ import {weatherAndStride} from './surface.mjs';
 import {terrain} from './site.mjs';
 
 // A static local frame for each anchor keeps granite speckle stable on the move.
-// All colour calculations use the same display-referred space as the campus.
-const vary=`
-varying vec3 localPos,worldPos,face,tint;
-varying vec2 role;
+// The fragment returns display-referred colour in both the campus and the
+// planar mirror. Declare the same GLSL3 interface explicitly so a target
+// switch cannot link a second, otherwise identical landmark program.
+const vary=(io:'in'|'out')=>`
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform mat4 viewMatrix;
+${io} vec3 localPos,worldPos,face,tint;
+${io} vec2 role;
 `;
-const vertexShader=vary+`
+const vertexShader=vary('out')+`
+uniform mat4 modelMatrix,projectionMatrix;
+uniform mat3 normalMatrix;
+in vec3 position,normal;
+in vec4 color;
+in vec2 uv;
 uniform vec4 era28;
 // Offsets from the ring. The hoist stays attached at both ends.
 // Propagate waves away from each pole, with a short diagonal crease
@@ -64,7 +75,11 @@ void main(){
   if(uv.x==35.&&pos.y<.1)gl_Position.z-=4.8e-7*gl_Position.w;
 }
 `;
-const landmarkShader=(skySource='')=>skySource+vary+`
+const landmarkShader=(skySource='')=>vary('in')+`
+uniform vec3 cameraPosition;
+uniform bool isOrthographic;
+layout(location=0) out vec4 landmarkColor;
+`+skySource+`
 uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28,campus_eye26,campus_light26;
 uniform vec4 reliefBounds;
 ${skySource?'uniform sampler2D pools93;':''}
@@ -92,7 +107,7 @@ void main(){
     }
   }
   `:''}
-  gl_FragColor=vec4(c,1.);
+  landmarkColor=vec4(c,1.);
 }`;
 
 // The small sign is geometry on the upper riser. Rasterise once, using local
@@ -216,7 +231,9 @@ function incline(model,grade,material){
 
 // Software walking uses the same stitched mesh, animated silk, campus
 // lettering and camera clearance without the multioctave granite pass.
-const marker118=vary+`
+const marker118=vary('in')+`
+uniform vec3 cameraPosition;
+layout(location=0) out vec4 landmarkColor;
 uniform vec4 sun28,cloud28,cap28,rim28,campus_eye26,campus_light26;
 uniform sampler2D silk,engraving;
 uniform float starry93;
@@ -239,9 +256,9 @@ void main(){
   if(k==25.||k==36.){
     vec2 at=vec2((role.x-k)*2.,role.y);
     if(k==36.)at.y=(at.y-.5)*1.85+.5;
-    c=mix(k==25.?c*vec3(.346,.553,.926):c,vec3(.88,.905,.98),texture2D(silk,at).r);
+    c=mix(k==25.?c*vec3(.346,.553,.926):c,vec3(.88,.905,.98),texture(silk,at).r);
   }else if(k==18.&&worldPos.x>0.&&worldPos.z<156.){
-    c*=mix(.19,1.,texture2D(engraving,vec2(2.*(role.x-18.),role.y)).r);
+    c*=mix(.19,1.,texture(engraving,vec2(2.*(role.x-18.),role.y)).r);
   }else if(k==27.){
     c=mix(vec3(.18,.273,.30),sky,.16+.29*(1.-abs(dot(n,v))));
   }else if(k==24.||k<1.5||k==31.){
@@ -256,13 +273,13 @@ void main(){
     c=k==21.||k==6.||k==7.?vec3(1.,.695,.204):vec3(.012,.063,.193)+c*vec3(.45,1.32,1.72);
   }
   float depth=-(viewMatrix*vec4(worldPos,1.)).z;
-  gl_FragColor=vec4(mix(c,fog,smoothstep(41.,71.8,depth)),1.);
+  landmarkColor=vec4(mix(c,fog,smoothstep(41.,71.8,depth)),1.);
 }`;
 
 function markMaterial(uniforms,steel,skySource=''){
   const full=landmarkShader(skySource);
-  const material=new T.ShaderMaterial({
-    name:steel?'Gate steel':'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
+  const material=new T.RawShaderMaterial({
+    glslVersion:T.GLSL3,name:steel?'Gate steel':'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
     defines:{DKU_GATE_STEEL:steel?1:0},uniforms,vertexShader,fragmentShader:uniforms.walk118?.value?marker118:full
   });
   if(uniforms.walk118)material.onBeforeRender=function(){
