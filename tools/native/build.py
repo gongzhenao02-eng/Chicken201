@@ -329,6 +329,7 @@ if release87:
     shutil.copytree('godot/native87',app,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts','west108'))
     if '--v119' in sys.argv:
+        subprocess.run(['node','tools/native/floor-index105.mjs',str(web/'ab'/'paths.mjs')],check=True)
         subprocess.run(['node','tools/native/npc-assets/guide-motion105.mjs',str(npc_assets),str(web),str(root/'guide-motion105.json')],check=True)
     with (web/'style.css').open('a',encoding='utf-8') as styles:
         for sheet in ['hud90.css','resource-hub91.css','relay105.css']:

@@ -141,7 +141,11 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
  }
  function frame(dt,visible){
   const now=s.ab===ab&&ab.active();
-  if(now!==inside){inside=now;document.body.classList.toggle('ab-inside-game',now);}
+  if(now!==inside){
+   inside=now;
+   if(!now)backgrounds.length=0;
+   document.body.classList.toggle('ab-inside-game',now);
+  }
   if(!now){panel.hidden=true;return;}
   if(visible===panel.hidden)panel.hidden=!visible;
   if(hold>0&&dt&&!inspecting){
@@ -202,6 +206,10 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
   if(ab.pendingExit)indicator.textContent=say('室外加载中，准备好会自动出门。后退可取消。','Loading campus. You will exit automatically. Step back to cancel.');
   indicator.hidden=!indicator.textContent;
  }
+ // One opaque map per immutable floor layout, including both states of the
+ // holiday tree on 1F. Drop all four on exit. Keep the player marker, focus,
+ // language, dimmed controls and hit tests live.
+ const backgrounds=[];
  function map(body){
   const here=ab.here();if(!here)return;
   let layer=floorOf(here.k);
@@ -244,8 +252,8 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
    if(idx===hovered&&origin!=='map')return;
    if(idx===hovered&&idx<0)return;
    if(hovered>=0)list.children[hovered]?.classList.remove('ab-highlight');
+   if(hovered!==-2)ctx.drawImage(clean,0,0);
    hovered=idx;
-   ctx.drawImage(clean,0,0);
    const row=list.children[idx],p=places[layer][idx];
    hint.textContent=p?(idx+1)+'　'+p[lang()]:say((layer+1)+'F · '+places[layer].length+' 个地点',(layer+1)+'F · '+places[layer].length+' stops');
    if(!p)return;
@@ -273,27 +281,38 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
    option.setAttribute('aria-pressed',String(direct));
    speed.textContent=fast?say('快速','Fast'):say('常速','Normal');
    intro.textContent=direct?say('点选位置直接到达，保留当前视角模式。','Pick a destination to go there immediately.'):say('点选位置自动步行。可切换为直接到达，或按方向键接管。','Select a place to walk. Change to instant mode to jump, or move to take control.');
-   const {graph}=ab,plane=graph.publicPlane(layer);
-   ctx.fillStyle='#e9f0f3';ctx.fillRect(0,0,map.width,map.height);
-   ctx.fillStyle='#b6d3d5';
-   for(let n=0;n<plane.length;n++)if(Number.isFinite(plane[n])){
-    const [x,y]=graph.pos(n);ctx.fillRect(xx(x)-1.05,yy(y)-1.05,2.36,2.36);
-   }
-   for(const b of g.blocks[layer]){
-    ctx.fillStyle='#85a6ad';
-    if(b.length===3){ctx.beginPath();ctx.arc(xx(b[0]),yy(b[1]),b[2]*9,0,7);ctx.fill()}
-    else ctx.fillRect(xx(b[0]),yy(b[3]),Math.max(1,(b[2]-b[0])*9),Math.max(1,(b[3]-b[1])*9));
-   }
-   for(let i=0;i<2;i++)if(layer===i||layer===i+1){
-    ctx.fillStyle='#b58448';ctx.fillRect(xx(g.start),yy(i?g.Y2:g.Y1)-7,(g.A-g.start)*9,14);
-    ctx.fillStyle='#fff2d9';for(let k=0;k<29;k++)ctx.fillRect(xx(g.start)+k*3.5,yy(i?g.Y2:g.Y1)-6,1,12);
-   }
+   const {graph}=ab,index=layer===0&&!ab.field.eventOn?3:layer;
    function dot(x,y,r,c,edge='#fff'){
     ctx.fillStyle=c;ctx.strokeStyle=edge;ctx.lineWidth=2.3;ctx.beginPath();ctx.arc(xx(x),yy(y),r,0,7);ctx.fill();ctx.stroke();
    }
-   ctx.font='700 16px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';list.replaceChildren();
+   let base=backgrounds[index];
+   if(base&&!base.getContext('2d').isContextLost?.())ctx.drawImage(base,0,0);
+   else{
+    const plane=graph.publicPlane(layer);
+    ctx.fillStyle='#e9f0f3';ctx.fillRect(0,0,map.width,map.height);
+    ctx.fillStyle='#b6d3d5';
+    for(let n=0;n<plane.length;n++)if(Number.isFinite(plane[n])){
+     const [x,y]=graph.pos(n);ctx.fillRect(xx(x)-1.05,yy(y)-1.05,2.36,2.36);
+    }
+    for(const b of g.blocks[layer]){
+     ctx.fillStyle='#85a6ad';
+     if(b.length===3){ctx.beginPath();ctx.arc(xx(b[0]),yy(b[1]),b[2]*9,0,7);ctx.fill()}
+     else ctx.fillRect(xx(b[0]),yy(b[3]),Math.max(1,(b[2]-b[0])*9),Math.max(1,(b[3]-b[1])*9));
+    }
+    for(let i=0;i<2;i++)if(layer===i||layer===i+1){
+     ctx.fillStyle='#b58448';ctx.fillRect(xx(g.start),yy(i?g.Y2:g.Y1)-7,(g.A-g.start)*9,14);
+     ctx.fillStyle='#fff2d9';for(let k=0;k<29;k++)ctx.fillRect(xx(g.start)+k*3.5,yy(i?g.Y2:g.Y1)-6,1,12);
+    }
+    ctx.font='700 16px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    places[layer].forEach((p,i)=>{
+     dot(p.x,p.y,11,'#16485e');ctx.fillStyle='#fff';ctx.fillText(i+1,xx(p.x),yy(p.y));
+    });
+    base=make('canvas','');base.width=map.width;base.height=map.height;
+    base.getContext('2d').drawImage(map,0,0);
+    backgrounds[index]=base;
+   }
+   ctx.textBaseline='middle';list.replaceChildren();
    places[layer].forEach((p,i)=>{
-    dot(p.x,p.y,11,'#16485e');ctx.fillStyle='#fff';ctx.fillText(i+1,xx(p.x),yy(p.y));
     const b=btn('',()=>select(p),'ab-row');b.dataset.ab=p.id;
     b.onpointerenter=e=>{if(e.pointerType!=='touch')highlight(i)};
     b.onfocus=()=>highlight(i);

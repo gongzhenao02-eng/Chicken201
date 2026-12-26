@@ -3,13 +3,35 @@
 import g from './plan.mjs';
 const D=.2,W=242,H=431,N=W*H;
 const vec=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export function navigatorFor(field){
+// Only installAB opts into the index made from this release's makeFloor.
+// Unit tests, custom fields and unbuilt sources keep the live calculation.
+const floorIndex=null;
+function restorePlane(row){
+ const [values,encoded]=row,bytes=atob(encoded);
+ const cells=new Float32Array(N),visible=new Float32Array(N);
+ let n=0;
+ for(let i=0;i<bytes.length;i+=2){
+  const run=bytes.charCodeAt(i)|(bytes.charCodeAt(i+1)<<8);
+  const [height,publicCell]=values[run&15],end=n+(run>>>4);
+  cells.fill(height??NaN,n,end);
+  visible.fill(publicCell?height:NaN,n,end);
+  n=end;
+ }
+ if(n!==N)throw Error('Invalid AB floor index');
+ return {cells,visible};
+}
+export function navigatorFor(field,standard=false){
  const pos=id=>[id%W*D-19,Math.floor(id/W)*D-35];
  const cache=[null,null,null],cost=new Float32Array(N),prev=new Int32Array(N),heap=[],seen=new Uint8Array(N);
  let tree=field.eventOn;
  function plane(k){
   if(tree!==field.eventOn){cache[0]=null;tree=field.eventOn;}
   let a=cache[k];if(a)return a;
+  if(standard&&floorIndex&&k>=0&&k<3){
+   const state=restorePlane(floorIndex[k===0&&!tree?3:k]);
+   accessible[k]=state;
+   return cache[k]=state.cells;
+  }
   a=cache[k]=new Float32Array(N);
   for(let i=0;i<N;i++)a[i]=field.layer(i%W*D-19,Math.floor(i/W)*D-35,k);
   return a;

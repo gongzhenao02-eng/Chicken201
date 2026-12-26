@@ -5,7 +5,7 @@ import g from './plan.mjs';
 export const AB='academic-building';
 const ORIGIN=512, spacing=512;
 export function installAB(s){
- const field=makeFloor(),graph=navigatorFor(field);
+ const field=makeFloor(),graph=navigatorFor(field,true);
  const scale=s.data.meterScale, entries={},roster=[],doors=[];
  const world=(x,y)=>[(x-ORIGIN)/scale,(y-ORIGIN)/scale];
  const screen=(x,y)=>[ORIGIN+scale*x,ORIGIN-scale*y];
