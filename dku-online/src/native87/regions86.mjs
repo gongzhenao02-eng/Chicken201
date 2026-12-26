@@ -2,7 +2,7 @@
 // node order and local bounds up front so all scene and placement IDs survive
 // streaming, including the objects with off-centre pivots.
 import * as T from 'three';
-import {decodeRegion88,yieldRegion88} from './region-codec88.mjs';
+import {decodeRegion88,yieldRegion88,decodeField105} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 
 // The portable packer embeds the self-contained worker module here.
@@ -31,7 +31,7 @@ async function timedRead(file,read){
     })]);
   }finally{clearTimeout(timer);}
 }
-function decoder(){
+function decoder(field=false,closed=null){
   let worker=null,sequence=0,localURL=null;
   const pending=new Map();
   function revoke(){
@@ -48,7 +48,7 @@ function decoder(){
   if(typeof Worker==='function'&&(bundledRegionCodec||globalThis.location?.protocol!=='file:')){
     try{
       if(bundledRegionCodec)localURL=URL.createObjectURL(new Blob([bundledRegionCodec],{type:'text/javascript'}));
-      worker=new Worker(localURL||new URL('./region-codec88.mjs',import.meta.url),{type:localURL?'classic':'module',name:'Campus regions'});
+      worker=new Worker(localURL||new URL('./region-codec88.mjs',import.meta.url),{type:localURL?'classic':'module',name:field?'Campus lighting':'Campus regions'});
       worker.onerror=event=>{event.preventDefault();stop();};
       worker.onmessageerror=stop;
       worker.onmessage=({data:{id,result,error,times}})=>{
@@ -71,26 +71,47 @@ function decoder(){
       if(!response.ok)throw Error(c.file+' unavailable');
       return response.arrayBuffer();
     });
+    if(closed?.())throw Error('Field load cancelled');
     times.readMs+=performance.now()-start;
     times.inputBytes=Array.isArray(wire)?wire.reduce((n,[,part])=>n+part.length,0):wire.byteLength;
     times.worker=!!worker;
-    if(!worker)return decodeRegion88(wire,c,runs,times,true);
+    if(!worker)return field?decodeField105(wire,c,true):decodeRegion88(wire,c,runs,times,true);
     const {file,bytes,encoding,wireBytes,sha256}=c;
     return new Promise((resolve,reject)=>{
       const id=++sequence;
       pending.set(id,{resolve,reject,times,timer:setTimeout(stop,30000)});
-      try{worker.postMessage({id,wire,meta:{file,bytes,encoding,wireBytes,sha256},runs},Array.isArray(wire)?[]:[wire]);}
+      try{worker.postMessage({id,wire,field,meta:{file,bytes,encoding,wireBytes,sha256},runs},Array.isArray(wire)?[]:[wire]);}
       catch(error){
         // A synchronous failure normally leaves the transfer attached.
         // Reuse it instead of stalling for another fetch of the same page.
         clearTimeout(pending.get(id)?.timer);pending.delete(id);stop();
         if(!Array.isArray(wire)&&!wire.byteLength){reject(error);return;}
         times.worker=false;
-        resolve(decodeRegion88(wire,c,runs,times,true));
+        resolve(field?decodeField105(wire,c,true):decodeRegion88(wire,c,runs,times,true));
       }
     });
   }
-  return {get,stop};
+  return {get,stop,get active(){return !!worker;}};
+}
+// Keep the 6 shadow maps and 18 reflection probes off the region queue.
+// One short-lived worker services both via transferable buffers. If module
+// workers are blocked the same decoder runs cooperatively on the main thread.
+export function fieldReader105(){
+  let closed=false;
+  const codec=decoder(true,()=>closed);
+  return {
+    async read(entry,size){
+      const c={file:entry.file,wireBytes:entry.bytes,sha256:entry.sha256,bytes:size,
+        encoding:'gzip',times:{attempts:0,readMs:0}};
+      try{return new Uint8Array((await codec.get(c)).buffer);}
+      catch(error){
+        if(closed||!c.times.worker||codec.active)throw error;
+        codec.stop(); // A transfer may have detached the original buffer.
+        return new Uint8Array((await codec.get(c)).buffer);
+      }
+    },
+    close(){closed=true;codec.stop();}
+  };
 }
 export async function campusLibrary(data,point){
   const m=await timedRead('iris86.json',async()=>{

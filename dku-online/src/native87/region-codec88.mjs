@@ -153,12 +153,27 @@ export async function decodeRegion88(wire,meta,runs,times=null,cooperative=false
   return {buffer,indices};
 }
 
+// Daylight hashes cover the compressed file, unlike geometry page hashes.
+// Verify that exact representation before allocating the fixed-size output.
+export async function decodeField105(wire,meta,cooperative=false){
+  const {file,wireBytes,sha256,bytes}=meta;
+  if(wire.byteLength!==wireBytes)throw Error('Incomplete outdoor field '+file);
+  if(globalThis.crypto?.subtle){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',wire));
+    const hash=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+    if(hash!==sha256)throw Error('Outdoor field revision mismatch '+file);
+  }
+  const dest=new Uint8Array(bytes);
+  await inflate(new Uint8Array(wire),dest,file,cooperative?{deadline:performance.now()+1.25}:null);
+  return {buffer:dest.buffer,indices:[]};
+}
+
 // No nested workers, network fetches or separate caches. The owner transfers
 // each page once in each direction and shuts down this worker on completion.
 if(typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope){
-  globalThis.onmessage=async({data:{id,wire,meta,runs}})=>{
+  globalThis.onmessage=async({data:{id,wire,meta,runs,field}})=>{
     try{
-      const times={},result=await decodeRegion88(wire,meta,runs,times);
+      const times={},result=field?await decodeField105(wire,meta):await decodeRegion88(wire,meta,runs,times);
       const transfer=[result.buffer];
       for(const [,ix,boxes] of result.indices){
         if(ix)transfer.push(ix.buffer);
