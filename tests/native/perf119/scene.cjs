@@ -27,7 +27,10 @@ async function calibrated(p,timeout=300000){
     const {world,r}=inspect104;
     const materials=r.renderLists.get(world,0).opaque.filter(x=>x.material.uniforms?.pigment26&&!x.material.defines?.SPORTS_WINDOW);
     const u=materials[0]?.material.uniforms;
-    return u?.casters92?.value.image.depth>1&&u.surrounding92?.value.image.depth===18&&
+    // Since V119 only the selected full-resolution sun slice is resident,
+    // including on the six-light bake. A 1×1 placeholder is not ready.
+    const field=u?.casters92?.value.image,expected=game104.s.data.flightSurvey.sunField;
+    return field?.width===expected.width&&field?.height===expected.height&&field.depth===1&&u.surrounding92?.value.image.depth===18&&
       materials.some(x=>x.material.fragmentShader.includes('c=facade92(dye,p,n,span)'));
   },null,{timeout,polling:250});
   return p.evaluate(()=>{
@@ -35,6 +38,7 @@ async function calibrated(p,timeout=300000){
     const rows=r.renderLists.get(world,0).opaque.map(x=>x.material).filter(m=>m.uniforms?.pigment26&&!m.defines?.SPORTS_WINDOW);
     const u=rows[0].uniforms;
     const ext=[...new Set(rows.map(m=>m.fragmentShader.length))];
+    if(window.stillClock119)stillClock119.hold=true;
     return {t:performance.now(),sky:u.casters92.value.image.depth,probes:u.surrounding92.value.image.depth,ext};
   });
 }
