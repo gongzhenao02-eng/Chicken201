@@ -717,6 +717,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
   };
   // This single shared PNG is already decoded. Let the renderer overlap
   // its first upload with the same campus warm-up as the site maps.
+  draw.root=scene;
   draw.lettering=[...materials.values()].find(m=>m.name==='LoopLettering')?.map;
   return draw;
 }

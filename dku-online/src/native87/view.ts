@@ -1,5 +1,6 @@
 import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
 import {guideMotion} from './guideMotion105.mjs';
+import {prepareBuffers} from './stream105.mjs';
 import {warmShared,stageMap,reflectBindings,skinLayout105} from './warm105.mjs';
 import {fieldHouse,fieldProgram} from './arena111.mjs';
 import {publicInterior,publicBoom} from './hallways107.mjs';
@@ -534,6 +535,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const garden=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({toneMapped:false}));
   garden.layers.set(1);garden.visible=false;world.add(garden);
   let imageRatio=0,disposed=false;
+  let buffers=null;
+  const bufferHints=windows&&!safe&&!software&&!matchMedia('(pointer: coarse)').matches&&
+    !(navigator as any).connection?.saveData&&((navigator as any).deviceMemory??0)>=8;
+  if(bufferHints)regions.complete.then(ok=>{
+    if(ok&&!disposed&&!gl.isContextLost())
+      buffers=prepareBuffers(world,model,drawLoop.root,shore.finish41,flowers.courtBatches,s.data);
+  });
   let painting=null,artRequested=false;
   const preparePortrait=()=>mapTexture(new T.TextureLoader(),'pack/magnolia.png').then(texture=>{
     painting=texture;
@@ -1087,9 +1095,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       if(finishes.coverage)finishes.coverage.visible=model.visible&&third&&!portraitSession&&!inAB&&
         !walk118.value&&!software&&canvas.width*canvas.height>=1400000&&s.prefs.quality!=='mobile';
       if(finishes.coverage?.visible&&!streaming)finishes.coverage.userData.sample(dt);
+      if(buffers&&time>1.5&&dt>0&&dt<.045&&model.visible&&third&&!inAB&&!s.closeup&&!streaming&&
+         !document.hidden&&quality!=='mobile'&&quality!=='low'&&!buffers.begin()){
+        buffers.dispose();buffers=null;
+      }
       perf94?.pass('main');
       r.render(world,cam);
     }finally{
+      buffers?.end();
       if(finishes.coverage)finishes.coverage.visible=false;
       indoor?.finish();occlude.restore();perf94?.pass(null);
     }
@@ -1193,7 +1206,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function dispose(){
     perf94?.detach();
     queue118.clear();
-    regions.dispose();clearTimeout(notice);message.remove();
+    buffers?.dispose();regions.dispose();clearTimeout(notice);message.remove();
     disposed=true;clearTimeout(initialTimer);clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
     for(const o of mirrorProxies.children){
       o.material.dispose();

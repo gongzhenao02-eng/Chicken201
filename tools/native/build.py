@@ -475,7 +475,7 @@ if release87:
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
     if '--v119' in sys.argv:
         inputs.extend(web/'pack'/name for name in read(root/'guide-motion105.json'))
-    inputs.extend(web/name for name in ('warm105.mjs','guideMotion105.mjs','palette105.mjs','depth105.mjs','pacing113.mjs','ninth113.mjs','finder113.html','finder113.js','finder113.css'))
+    inputs.extend(web/name for name in ('warm105.mjs','guideMotion105.mjs','stream105.mjs','palette105.mjs','depth105.mjs','pacing113.mjs','ninth113.mjs','finder113.html','finder113.js','finder113.css'))
     # Ship the same casebook in the file bundle and the native export.
     # Plain JS also works on browsers without JSON module support.
     relay = read(Path('shared/gallery94/relay105.json'))
