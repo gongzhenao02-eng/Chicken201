@@ -1,4 +1,4 @@
-// DKU Online V118 portable asset adapter. No server, account or local file access switches.
+// DKU Online V119 portable asset adapter. No server, account or local file access switches.
 (() => {
   'use strict';
   const base = new URL('.',document.baseURI);

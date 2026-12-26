@@ -273,36 +273,47 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
  }
  const bounds3=new T.Sphere(new T.Vector3(),2.45);
  const q=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const visible=[],keep=new Set();
+ const visible=[],priority=[];
+ function hideBubble(){if(!bubble.hidden)bubble.hidden=true;}
+ let bubbleLeft,bubbleTop;
  function update(cam,dt,{frustum,show=true,near,language,active,voice=false}={}){
   if(disposed)return;
-  layer.visible=show;if(!show){bubble.hidden=true;return;}
+  layer.visible=show;if(!show){hideBubble();return;}
   const [px,pz]=s.world(s.x,s.y);
-  const roster=director.all();
-  visible.length=0;keep.clear();
+  const roster=director.roster?.()??director.all();
+  // Keep just the nearest seven in stable roster order, with speakers
+  // first. Reuse the slots instead of copying and sorting the crowd.
+  let count=0;
   for(const r of roster){
    if(r.scene!==s.scene)continue;
    const d=(r.frame.position[0]-px)**2+(r.frame.position[2]-pz)**2;
-   if(d<34*34||r===active)visible.push({r,d:r===active?-2:r===near?-1:d});
+   if(!(d<34*34||r===active))continue;
+   const rank=r===active?-2:r===near?-1:d;
+   if(count===7&&rank>=priority[6])continue;
+   let i=Math.min(count,6);
+   while(i>0&&priority[i-1]>rank){
+    priority[i]=priority[i-1];visible[i]=visible[i-1];i--;
+   }
+   visible[i]=r;priority[i]=rank;
+   if(count<7)count++;
   }
-  visible.sort((a,b)=>a.d-b.d);
-  if(visible.length>7)visible.length=7;
-  for(const {r} of visible)keep.add(r.n.id);
+  visible.length=count;
   // Leave a small buffer at the load boundary to avoid decoding the same
   // mesh repeatedly when a walker straddles the 34 m radius.
-  let retained=0;
+  let retained=0,allLoaded=true;
   for(const [id,x] of entries){
    if(x.rec!==director.get(id)||x.rec.n.cast!==x.lease.key){destroy(x);entries.delete(id);continue;}
-   if(keep.has(id))continue;
+   if(visible.includes(x.rec))continue;
    const [u,,v]=x.rec.frame.position;
    if(x.rec.scene===s.scene&&retained<2&&Math.hypot(u-px,v-pz)<39){
-    x.holder.visible=false;retained++;
+    x.holder.visible=false;retained++;if(!x.loaded)allLoaded=false;
    }else{destroy(x);entries.delete(id);}
   }
-  for(const {r} of visible){
+  for(const r of visible){
    const id=r.n.id,[px3,,pz3]=r.frame.position;
    if(!entries.has(id))load(r);
-   const a=entries.get(id);if(!a||!a.loaded)continue;
+   const a=entries.get(id);if(!a)continue;
+   if(!a.loaded){allLoaded=false;continue;}
    a.holder.position.set(px3,s.scene==='campus'?ground(px3,pz3):0,pz3);
    bounds3.center.copy(a.holder.position);bounds3.center.y+=.9;
    const speaking=id===active?.n.id||id===near?.n.id;
@@ -339,7 +350,7 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
   // waiting for preparation. Save-data clients keep the 34 m demand path.
   if(!preload&&!queue.length&&!globalThis.navigator?.connection?.saveData){
    const vx=s.travel?.vx||0,vz=s.travel?.vz||0,speed=Math.hypot(vx,vz);
-   if(speed>1&&Array.from(entries.values()).every(x=>x.loaded)){
+   if(speed>1&&allLoaded){
     for(const r of roster){
      if(r.scene!==s.scene||cache.has(r.n.cast))continue;
      const dx=r.frame.position[0]-px,dz=r.frame.position[2]-pz,d=Math.hypot(dx,dz);
@@ -352,16 +363,18 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
    }
   }
   const picked=active??near,b=picked&&entries.get(picked.n.id);
-  if(!b?.loaded){bubble.hidden=true;return;}
-  const [x,y,z]=b.holder.position.toArray();
+  if(!b?.loaded){hideBubble();return;}
+  const {x,y,z}=b.holder.position;
   const v=q.set(x,y+(rows.get(picked.n.cast)?.skinned?1.97:1.04),z).project(cam);
   const text=active?npcWords(director.performance()?.hint,language):(language==='zh'?'聊一聊':'Talk');
-  if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){bubble.hidden=true;return;}
+  if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){hideBubble();return;}
   const bounds=canvas.getBoundingClientRect();
   if(bubble.textContent!==text)bubble.textContent=text;
   bubble.classList.toggle('conversation',Boolean(active));
-  bubble.style.left=(bounds.left+(v.x*.5+.5)*bounds.width)+'px';
-  bubble.style.top=(bounds.top+(.5-v.y*.5)*bounds.height)+'px';bubble.hidden=false;
+  const left=bounds.left+(v.x*.5+.5)*bounds.width,top=bounds.top+(.5-v.y*.5)*bounds.height;
+  if(left!==bubbleLeft){bubbleLeft=left;bubble.style.left=left+'px';}
+  if(top!==bubbleTop){bubbleTop=top;bubble.style.top=top+'px';}
+  if(bubble.hidden)bubble.hidden=false;
  }
  return {update,
   diagnostics(){

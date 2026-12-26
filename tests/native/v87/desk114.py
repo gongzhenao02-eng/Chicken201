@@ -3,7 +3,7 @@ from pathlib import Path
 import json,os,subprocess,sys,tempfile,socket,time,secrets,http.cookiejar
 from urllib import request,parse,error
 from concurrent.futures import ThreadPoolExecutor
-jar=Path(sys.argv[1] if len(sys.argv)>1 else 'build/native/release/DKU-Campus-118.jar').resolve()
+jar=Path(sys.argv[1] if len(sys.argv)>1 else 'build/native/release/DKU-Campus-119.jar').resolve()
 class Client:
     def __init__(self):
         self.http=request.build_opener(request.ProxyHandler({}),request.HTTPCookieProcessor(http.cookiejar.CookieJar()))

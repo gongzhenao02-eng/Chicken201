@@ -109,3 +109,25 @@ assert.equal(api.diagnostics().queued,0);
 assert.equal(releases,1);
 if(walking){assert(previews>0);assert.equal(closed,previews);console.log('Shared preview textures restored and released',closed);}
 console.log('Guide sharing, independent poses, hysteresis, appearance switch, eviction and late disposal passed.',stats);
+
+// The two speakers win, ties at the seventh slot retain roster order, and
+// an off-screen bubble should not invalidate layout every animation frame.
+{
+ const roster=[9,5,2,1,-2,4,-5,3,33,45].map((x,i)=>make('guide'+i,0,x));
+ const director={roster:()=>roster,get:id=>roster.find(r=>r.n.id===id),performance:()=>null};
+ let hidden=false,writes=0;
+ const bubble={get hidden(){return hidden;},set hidden(v){writes++;hidden=v;}};
+ globalThis.document.getElementById=()=>bubble;
+ const check=npcActors({world,s,director,ground:()=>0,cast,canvas:{},walking:()=>walking});
+ const camera=new T.PerspectiveCamera(),context={active:roster[9],near:roster[8]};
+ const render=()=>check.update(camera,.016,context);
+ render();await until(()=>check.diagnostics().loaded===7);render();
+ const shown=()=>world.children[0].children.filter(g=>g.visible).map(g=>g.position.x);
+ assert.deepEqual(shown(),[45,33,1,2,-2,3,4]);
+ render();assert.equal(writes,1);
+ context.near=null;
+ render();await until(()=>check.diagnostics().loaded===8);render();
+ assert.deepEqual(shown(),[45,1,2,-2,3,4,5]);
+ check.dispose();
+ console.log('Guide speaker priority, roster order at cutoff and single bubble hide passed.');
+}

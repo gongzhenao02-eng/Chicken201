@@ -13,7 +13,7 @@ import {sunlight92,aperture92} from './daylight.mjs';
 import {campusLibrary} from './regions86.mjs';
 import {campusOcclusion} from './occlusion86.mjs';
 import {surveyTrimmer} from './trim85.mjs';
-import {skipRetiredGroves} from './geometry85.mjs';
+import {skipRetiredGroves,parseCampus119} from './geometry85.mjs';
 import {campusBatches} from './blocks85.mjs';
 import {npcActors} from './npc-director/actors.mjs';
 import {districts} from './distance36.mjs';
@@ -170,7 +170,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const bytes=await res.arrayBuffer();
     if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
     loader.register(skipRetiredGroves);
-    try{asset=await loader.parseAsync(bytes,'');}
+    try{asset=await parseCampus119(loader,bytes);}
     finally{loader.unregister(skipRetiredGroves);}
   }catch(error){
     throw Object.assign(Error('Campus model unavailable: '+error.message,{cause:error}),{code:'CAMPUS_MODEL'});
@@ -470,7 +470,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const updatePools=installPools(model,finishes);
   installWaterways(model,finishes);
   installApproaches(T,model,finishes);
-  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true);
+  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true,true);
   parkTransforms113(model);
   // Register reflection layers after batching. Keep the ground, people,
   // optional interiors and all sampler-bearing water sheets out of the pass.

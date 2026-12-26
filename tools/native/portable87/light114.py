@@ -1,4 +1,4 @@
-"""Build the bilingual, local Campus Lite edition from V118 Portable.
+"""Build the bilingual, local Campus Lite edition from V119 Portable.
 
 Run python tools/native/portable87/light114.py after build.py. Only the
 offline hub, map, quiz and supporting community pages are copied. The
@@ -13,8 +13,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
 RELEASE = HERE.parents[2] / 'build/native/release'
-PORTABLE = RELEASE / 'DKU-V118-Portable.zip'
-OUTPUT = 'DKU-V118-Campus.zip'
+PORTABLE = RELEASE / 'DKU-V119-Portable.zip'
+OUTPUT = 'DKU-V119-Campus.zip'
 
 # These pages are used by the local discussion boards, including their embedded
 # channels. Keep the directory edition available alongside the in-hub navigator.
@@ -56,7 +56,7 @@ location.replace(dest);
 </script></body></html>
 """
 
-GUIDE = """DKU Online V118 · 校园轻量版 / Campus Lite
+GUIDE = """DKU Online V119 · 校园轻量版 / Campus Lite
 
 完整解压 ZIP 后，用新版浏览器打开最外层的 index.html，选择中文或 English。
 请保留各个子文件夹。手机若只能预览压缩包，请在电脑上解压后打开。
@@ -178,7 +178,7 @@ def build(source, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=PORTABLE)
-    parser.add_argument('--output', type=Path, help='Default is DKU-V118-Campus.zip beside --source')
+    parser.add_argument('--output', type=Path, help='Default is DKU-V119-Campus.zip beside --source')
     args = parser.parse_args()
     build(args.source, args.output or args.source.with_name(OUTPUT))
 

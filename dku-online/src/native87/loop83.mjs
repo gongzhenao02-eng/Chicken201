@@ -1,3 +1,4 @@
+import {parseCampus119} from './geometry85.mjs';
 import {parkTransforms113} from './pacing113.mjs';
 import {shadows92} from './daylight.mjs';
 import {staticTrimmer} from './trim85.mjs';
@@ -621,7 +622,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
     if(hash!==expected.sha256)throw Error('Campus loop revision mismatch');
   }
-  const {scene}=await loader.parseAsync(bytes,'');
+  const {scene}=await parseCampus119(loader,bytes);
   const list=[],materials=new Map();
   scene.name='CampusLoop84';
   scene.traverse(o=>{

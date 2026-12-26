@@ -1970,7 +1970,8 @@ async function start(){
     const disabled=!!(arena.active()&&arena.level!==1||privateSpace()||s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
     perf94?.mark('stateMs');
     npcDirector?.tick(dt,{paused:!active,disabled});
-    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby():null;
+    // Reuse the host target above when the guide checks interaction priority.
+    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby(undefined,near):null;
     if(npcNear)near='';
     showDoor(active&&!hidden?currentDoor():null);
     perf94?.mark('npcMs');
