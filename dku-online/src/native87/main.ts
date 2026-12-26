@@ -1999,7 +1999,7 @@ async function start(){
     // On software WebGL only, leave room for the conversation UI to paint.
     const reading=camera?.software&&npcUi?.isOpen()&&!arrival.open&&!camera.streaming&&!link.active();
     const elapsed=dialogInterval(now,dt,reading&&!document.hidden&&!paused,innerWidth,innerHeight,devicePixelRatio);
-    if(camera&&!paused&&!document.hidden&&elapsed!==null&&tablet.draw(now,!coveredByTablet||camera.streaming||arrival.open||!camera.regions)){
+    if(camera&&!paused&&!document.hidden&&elapsed!==null&&tablet.draw(now,!coveredByTablet||camera.streaming||arrival.open||!camera.regions,camera.paceTablet)){
       if(active&&!camera.streaming)meet?.start();
       // The orbit follows every display frame, even between 60 Hz movement ticks.
       // Never interpolate a teleport, a doorway or a network correction.

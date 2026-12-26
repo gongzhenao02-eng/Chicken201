@@ -1,4 +1,4 @@
-import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,softwareRasterizer,parkTransforms113} from './pacing113.mjs';
+import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
 import {fieldHouse} from './arena111.mjs';
 import {publicInterior,publicBoom} from './hallways107.mjs';
 import {rooms101} from './rooms101.mjs';
@@ -80,7 +80,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const perf94=profiler94(s);
   perf94?.attach(r);
   const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
-  const software=softwareRasterizer(gl),pressure=pressure113(software);
+  const windows=/Windows/i.test(navigator.userAgent);
+  const {software,paceTablet}=adapterHints(gl,windows),pressure=pressure113(software);
   document.documentElement.toggleAttribute('data-software118',software);
   const queue118=renderQueue118(gl),hold118=backdrop118();
   // Pick a stable shader family before the first compile. A transient
@@ -1203,5 +1204,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);r.render(world,cam);}
   }
-  return {draw,capture,zoom,regions,apple,safe,software,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,capture,zoom,regions,apple,safe,software,paceTablet,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

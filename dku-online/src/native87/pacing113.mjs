@@ -1,11 +1,20 @@
 // Render policy only. The simulation, camera and input always use their own clocks.
 // Probe once, and never store graphics identifiers or request additional device data.
-export function softwareRasterizer(gl){
+export function adapterHints(gl,windows=false){
+  let label='';
   try{
     const info=gl.getExtension('WEBGL_debug_renderer_info');
-    return /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver|lavapipe/i.test(
-      gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER)||'');
-  }catch{return false;}
+    label=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER)||'';
+  }catch{}
+  // Hybrid Windows laptops can wait hundreds of ms in DXGI Present
+  // after a static tablet. Only a local hint, never saved or sent.
+  return {
+    software:/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver|lavapipe/i.test(label),
+    paceTablet:windows&&/\bIntel\b.*(?:D3D11|Direct3D11)/i.test(label)
+  };
+}
+export function softwareRasterizer(gl){
+  return adapterHints(gl).software;
 }
 
 // A browser can queue the first draw and stall on the next several. Do not

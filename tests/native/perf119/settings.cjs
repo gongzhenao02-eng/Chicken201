@@ -124,7 +124,7 @@ async function main(){
         return old.call(this,keyframes,...rest);
       };
     },mode);
-    const start=await boot(session);
+    const start=await boot(session,gate?{query:'?modules=raw&profile=1'}:{});
     await observeGame(p);await p.evaluate(setup);
     if(mode==='decode'){
       await p.evaluate(async()=>{
