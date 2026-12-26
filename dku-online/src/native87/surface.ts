@@ -3,6 +3,8 @@ import {waterCuts,boundary} from './waterways.mjs';
 import {poolCut,sluiceDrop} from './ib-pools.mjs';
 import {shadows92} from './daylight.mjs';
 import {entryShader} from './compile86.mjs';
+import {reflectBindings} from './warm105.mjs';
+import {palettePrograms,pavingPrograms} from './palette105.mjs';
 import {art} from './public-assets.mjs';
 import * as T from 'three';
 
@@ -1552,6 +1554,32 @@ export function addressPanes46(asset,bytes,expected){
   if(byId.size)throw Error('Unmatched glass primitives '+byId.size);
 }
 
+// Keep the parser and its compressed GLB out of the closure shared by
+// every onBeforeRender callback. Only the decoded meshes and palette live
+// past binding. The district installer still needs the original associations.
+function bindFinishes(asset,data,material,materials){
+  function replace(src){
+    if(materials.has(src))return materials.get(src);
+    const row=data.finishes[asset.parser.associations.get(src)?.materials]||data.finishes.find(r=>r[0]===src.name);
+    if(!row)throw Error('Unknown campus material '+src.name);
+    if(row[1]<0){
+      if(!/water$|pool surface$/i.test(row[0]))return src;
+      const next=material([row[0],21,...row.slice(2)]);
+      materials.set(src,next);
+      return next;
+    }
+    const next=material(row);
+    materials.set(src,next);
+    return next;
+  }
+  asset.scene.traverse(node=>{
+    if(!node.isMesh)return;
+    const uv=node.geometry.getAttribute('uv1');
+    if(uv)node.geometry.setAttribute('detailUv26',uv);
+    node.material=Array.isArray(node.material)?node.material.map(replace):replace(node.material);
+  });
+}
+
 export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>false){
   async function field57(name){
     const file=await art('pack/'+name+'.png');
@@ -1577,41 +1605,76 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   const query=new URLSearchParams(location.search);
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile');
   const safe=query.get('safe')==='1';
-  let ready=false,enhanced=false,pin=null;
+  let ready=false,enhanced=false,pin=null,calibratedByKind=null;
   const lightweight=()=>safe||!parallel||mobile()||outdoor.starry93?.value>.5;
+  // Low and Mobile share the settled paving / night shader. On a cold
+  // driver it can take seconds to link. Keep drawing the real arrival
+  // surface while that happens. Never select an unfinished program in a
+  // material callback, even if the player switches presets repeatedly.
+  let lightReady=safe||!parallel,lightByKind=null;
+  const companions=[],lightPins=[];
+  const canSpecialise=()=>/Windows/i.test(navigator.userAgent)&&!matchMedia('(pointer: coarse)').matches&&!query.has('noPalette');
   function programFor(kind){
     if(outdoor.walk118?.value)return kind===0||kind===1||kind===11?walkGround118:walkSolid118;
-    if(safe||mobile())return mobileShader;
+    if(safe||mobile())return lightReady?(lightByKind?.get(kind)||mobileShader):firstShader;
     if(ready)return fragmentShader;
-    if(enhanced)return calibratedShader(kind);
-    return lightweight()?mobileShader:firstShader;
+    if(enhanced)return calibratedByKind?.get(kind)||calibratedShader(kind);
+    return lightReady&&lightweight()?(lightByKind?.get(kind)||mobileShader):firstShader;
   }
-  const companions=[];
-  // KHR linking only. The complete material set is published in one
-  // frame after both programs report LINK_STATUS. Keep both proxies
-  // alive for switches between quality presets and return visits.
+  // Reflect each completed program while the others are still compiling.
+  // Publish a preset atomically. Drivers that reject a specialised program
+  // can still use the original program(s). Retain successful proxies until
+  // disposal, so Three can reuse programs across repeated quality changes.
+  function unpin(proxies){
+    for(const mesh of proxies){mesh.geometry.dispose();mesh.material.dispose();}
+    proxies.length=0;
+  }
+  async function prepare(camera,proxies,sources){
+    const gl=renderer.getContext();
+    const pending=sources.map(async fragmentShader=>{
+      const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,
+        toneMapped:false,vertexShader,fragmentShader});
+      const mesh=new T.Mesh(new T.BufferGeometry(),mat);
+      proxies.push(mesh);
+      await renderer.compileAsync(mesh,camera,world);
+      if(closed||gl.isContextLost())return false;
+      const program=renderer.properties.get(mat).currentProgram?.program;
+      if(!program||!gl.getProgramParameter(program,gl.LINK_STATUS))return false;
+      reflectBindings(renderer,mesh);
+      return true;
+    });
+    const results=await Promise.allSettled(pending);
+    return !closed&&!gl.isContextLost()&&results.every(r=>r.status==='fulfilled'&&r.value);
+  }
+  async function prepareLight(camera){
+    if(canSpecialise())lightByKind=pavingPrograms(mobileShader,data.finishes);
+    if(lightByKind){
+      lightReady=await prepare(camera,lightPins,[...new Set(lightByKind.values())]);
+      if(lightReady||closed||renderer.getContext().isContextLost())return;
+      unpin(lightPins);lightByKind=null;
+      console.warn('Retrying with the general paving program');
+    }
+    lightReady=await prepare(camera,lightPins,[mobileShader]);
+    if(!lightReady&&!closed&&!renderer.getContext().isContextLost())console.warn('Keeping the arrival surface for this preset');
+  }
   async function enrich(camera){
     if(closed||safe||!parallel||ready||companions.length)return false;
     const gl=renderer.getContext();
     if(gl.isContextLost())return false;
-    const programs=[siteShader,envelopeShader].map(fragmentShader=>{
-      const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,
-          toneMapped:false,vertexShader,fragmentShader});
-      const mesh=new T.Mesh(new T.BufferGeometry(),mat);
-      companions.push(mesh);
-      return renderer.compileAsync(mesh,camera,world);
-    });
-    await Promise.all(programs);
-    if(closed||gl.isContextLost())return false;
-    enhanced=companions.every(mesh=>{
-      const program=renderer.properties.get(mesh.material).currentProgram?.program;
-      return !!program&&!!gl.getProgramParameter(program,gl.LINK_STATUS);
-    });
+    if(canSpecialise())calibratedByKind=palettePrograms(calibratedShader,data.finishes);
+    if(calibratedByKind){
+      enhanced=await prepare(camera,companions,[...new Set(calibratedByKind.values())]);
+      if(enhanced||closed||gl.isContextLost())return enhanced;
+      unpin(companions);calibratedByKind=null;
+      console.warn('Retrying with the general exterior materials');
+    }
+    enhanced=await prepare(camera,companions,[siteShader,envelopeShader]);
+    if(!enhanced&&!closed&&!gl.isContextLost())console.warn('Keeping first-frame outdoor materials');
     return enhanced;
   }
   let closed=false;
-  async function primeMaps(){
-    for(const map of [site,relief]){
+  async function primeMaps(letters=null){
+    for(const map of letters?[site,relief,letters]:[site,relief]){
       if(closed||renderer.getContext().isContextLost())return;
       renderer.initTexture(map);
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -1671,26 +1734,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     mat.defaultAttributeValues.detailUv26=[0,0];
     return mat;
   }
-  function replace(src){
-    if(materials.has(src))return materials.get(src);
-    const row=data.finishes[asset.parser.associations.get(src)?.materials]||data.finishes.find(r=>r[0]===src.name);
-    if(!row)throw Error('Unknown campus material '+src.name);
-    if(row[1]<0){
-      if(!/water$|pool surface$/i.test(row[0]))return src;
-      const next=material([row[0],21,...row.slice(2)]);
-      materials.set(src,next);
-      return next;
-    }
-    const next=material(row);
-    materials.set(src,next);
-    return next;
-  }
-  asset.scene.traverse(node=>{
-    if(!node.isMesh)return;
-    const uv=node.geometry.getAttribute('uv1');
-    if(uv)node.geometry.setAttribute('detailUv26',uv);
-    node.material=Array.isArray(node.material)?node.material.map(replace):replace(node.material);
-  });
+  bindFinishes(asset,data,material,materials);
   function furnishing(color,interior){
     if(!interior && ['617986','496472','768e98'].includes(color)){
       const tag=color==='617986'?4:color==='768e98'?10:0;
@@ -1715,6 +1759,8 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   world.add(locator);
   const anchor=new T.Vector3();
   function update(x,y,z,cam,h,mode,studio,closeup,half){
+    if(!closed&&!lightReady&&!lightPins.length&&!outdoor.walk118?.value&&lightweight()&&!renderer.getContext().isContextLost())
+      prepareLight(cam).catch(e=>{if(!closed)console.warn('Keeping the arrival surface for this preset',e);});
     const lens=2*half,units=lens/h;
     eye.value.set(x,y+.94,z,studio?0:Math.min(7.5,Math.max(1.42,1.22+lens*.113)));
     light.value.fromArray(palette[mode]||palette.neutral);
@@ -1728,7 +1774,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   function dispose(){
     closed=true;
     if(pin){pin.geometry.dispose();pin.material.dispose();}
-    for(const companion of companions){companion.geometry.dispose();companion.material.dispose();}
+    unpin(lightPins);unpin(companions);
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
