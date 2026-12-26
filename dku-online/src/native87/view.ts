@@ -1,5 +1,5 @@
 import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
-import {warmShared} from './warm105.mjs';
+import {warmShared,reflectBindings} from './warm105.mjs';
 import {fieldHouse,fieldProgram} from './arena111.mjs';
 import {publicInterior,publicBoom} from './hallways107.mjs';
 import {rooms101} from './rooms101.mjs';
@@ -126,6 +126,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let cam=ortho,pull=0,distance=5.35;
   const frustum=new T.Frustum(),matrix=new T.Matrix4();
   const trail=new T.InstancedMesh(new T.OctahedronGeometry(.155,0),new T.MeshBasicMaterial({toneMapped:false}),2400);
+  // Use the per-instance colour branch before the first route is requested.
+  trail.setColorAt(0,new T.Color());
   trail.frustumCulled=false;trail.count=0;world.add(trail);
   const routePalette=[0xffc65c,0x8fe0c4,0xffe7a3].map(c=>new T.Color(c));
   let drawn=null;
@@ -577,6 +579,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const mirrorProxies=new T.Group();
   let mirrorReady=!releasePrime||!edgeSampling;
   function prepareMirror(){
+    // The court camera sees no campus lights. All seven secondary
+    // layers do, which gives the same unlit sky a different Three key.
+    // Link that key before the first canal reflection at the gate.
+    const sky=dome.material;
+    mirrorProxies.add(new T.Mesh(dome.geometry,new T.ShaderMaterial({
+      side:sky.side,depthWrite:false,toneMapped:false,
+      vertexShader:sky.vertexShader,fragmentShader:sky.fragmentShader
+    })));
     const stone=world.getObjectByName('CampusLoop84')?.getObjectByProperty('isMesh',true);
     const road=stone?.parent?.children.find(o=>o.isMesh&&!o.material.transparent&&!o.material.map);
     if(road){
@@ -616,7 +626,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     mirror47.layers.set(canalLayer);
     try{
       r.setRenderTarget(offscreen47);
-      r.compileAsync(mirrorProxies,mirror47,world).catch(e=>console.warn('Deferred reflection',e))
+      r.compileAsync(mirrorProxies,mirror47,world).then(()=>{
+        if(windows&&!disposed&&!gl.isContextLost())reflectBindings(r,mirrorProxies);
+      }).catch(e=>console.warn('Deferred reflection',e))
         .finally(()=>{mirrorReady=true;});
     }finally{
       r.setRenderTarget(previous);
@@ -633,6 +645,12 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }finally{r.setRenderTarget(previousTarget);}
   skyReady.catch(()=>{});
   if(!mirrorReady)prepareMirror();
+  if(!safe&&!software&&parallel&&!initialAB.active()){
+    const preview=cast.previewPrograms();
+    r.compileAsync(preview,chase,world).then(()=>{
+      if(!disposed&&!gl.isContextLost())reflectBindings(r,preview);
+    }).catch(error=>console.warn('Actor preparation skipped',error));
+  }
   stage(2);
   let detailTimer=0,requestedDetail=false,detailIdle=0,lastTurn=0;
   let initialTimer=0,requestedExterior=false;
@@ -645,7 +663,12 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     initialAB.warming=true;
     if(!queuedCampus){
       const visit=new Promise<void>(resolve=>{initialAB.beginVisit=resolve;});
-      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).finally(()=>{initialAB.warming=false;});
+      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).then(()=>{
+        // Query reflected uniforms only after KHR completion. This moves the
+        // unavoidable driver readbacks out of the player's first rapid turn.
+        if(!disposed&&!safe&&windows&&!initialAB.active()&&!gl.isContextLost())
+          reflectBindings(r,world);
+      }).finally(()=>{initialAB.warming=false;});
       try{await Promise.race([campus,visit]);}
       finally{initialAB.beginVisit=null;}
     }

@@ -540,7 +540,20 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   // Bicycles and umbrellas share the fabric shader, without skinning.
   // They are attached lazily as a walker comes into view.
   function accessoryPreview(geometry){return new T.Mesh(geometry,dye);}
-  return {update,stride,people,ground,fill,accessoryPreview,student,dispose(){
+  // Compile only. These stand-ins borrow cast-owned geometry and materials,
+  // need no pose or skeleton and must never be attached to the scene.
+  function previewPrograms(){
+    const group=new T.Group();
+    const src=lib[spec.people[j.avatar]?.code+'0']||lib.top0;
+    if(src){
+      group.add(new T.SkinnedMesh(src.geometry,dye));
+      const enhanced=compatible(student,src);
+      group.add(new T.SkinnedMesh(enhanced?student.source.geometry:lib.top0.geometry,enhanced?fine.material:fabric));
+    }
+    group.add(new T.Mesh(shadow,shade));
+    return group;
+  }
+  return {update,stride,people,ground,fill,accessoryPreview,previewPrograms,student,dispose(){
     if(student&&!options.lab)window.removeEventListener('storage',changedPreset);
     if(student)student.disposed=true;
     clearParked();
