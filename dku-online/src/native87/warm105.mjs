@@ -108,8 +108,8 @@ export async function stageMap(renderer,map,yieldTask,live){
 // character, CanvasTexture or real room geometry is retained by these pins.
 // The probes are never added to the world or rendered. Preparation overlaps
 // the ordinary campus compile and never gates input.
-export function warmShared(renderer,camera,world,residences,guides){
-  if(!renderer.extensions.has('KHR_parallel_shader_compile')||(!residences&&!guides))return;
+export function warmShared(renderer,camera,world,residences,guides,fieldProgram=null){
+  if(!renderer.extensions.has('KHR_parallel_shader_compile')||(!residences&&!guides&&!fieldProgram))return;
   const set=new T.Group(),geometry=new T.BufferGeometry();
   const map=new T.Texture(),ramp=new T.Texture();
   map.colorSpace=T.SRGBColorSpace;
@@ -121,6 +121,11 @@ export function warmShared(renderer,camera,world,residences,guides){
     set.add(kit,new T.Mesh(geometry,new T.MeshBasicMaterial({map,toneMapped:false})),
       new T.Mesh(geometry,new T.MeshBasicMaterial({map,toneMapped:false,transparent:true,depthWrite:false})),
       new T.Points(geometry,residences.dropProgram()));
+  }
+  if(fieldProgram){
+    const kit=new T.InstancedMesh(geometry,fieldProgram(T),1);
+    kit.setColorAt(0,new T.Color());
+    set.add(kit);
   }
   if(guides){
     const toon=()=>new T.MeshToonMaterial({map,gradientMap:ramp});

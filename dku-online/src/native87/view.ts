@@ -1,5 +1,6 @@
 import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
-import {fieldHouse} from './arena111.mjs';
+import {warmShared} from './warm105.mjs';
+import {fieldHouse,fieldProgram} from './arena111.mjs';
 import {publicInterior,publicBoom} from './hallways107.mjs';
 import {rooms101} from './rooms101.mjs';
 import {hall94} from './hall94.mjs';
@@ -566,6 +567,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Direct links can draw the room before the outdoor materials link. A
   // visitor can also choose AB while the normal home screen is still loading.
   const initialAB=s.ab;
+  const releaseShared=!safe&&!software&&!initialAB?.active()?
+    warmShared(r,chase,world,residences,guides,s.field111?fieldProgram:null):null;
   const parallel=initialAB&&r.extensions.has('KHR_parallel_shader_compile');
   // A render target uses a different output space from the canvas.
   // Submit its variants alongside the main scene. Using a temporary
@@ -1182,7 +1185,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       }
     });
 
-    guides?.dispose();r.dispose();
+    releaseShared?.();guides?.dispose();r.dispose();
   }
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();

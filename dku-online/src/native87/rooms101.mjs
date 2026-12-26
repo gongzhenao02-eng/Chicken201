@@ -141,6 +141,15 @@ function createRoom(letter,mobile,en){
  build(group,keep,shader,letter,animate,mobile,en);
  return {group,letter,mobile,en,areas,shader,resources,animate,bytes:retainedBytes(resources)};
 }
+function dropProgram(uniforms={}){
+  return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,
+     vertexShader:`uniform float t,v;varying float a; void main(){vec3 p=position;p.y=mod(p.y+t*v,6.6);p.x+=sin(t*.6+p.z+p.y)*.42;
+     vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(31./(-q.z),1.,8.);a=smoothstep(.5,3.,-q.z)*(.56+.34*sin(t+p.y+p.z));}`,
+     fragmentShader:`uniform vec3 tint;varying float a;void main(){vec2 q=gl_PointCoord-.5;gl_FragColor=vec4(tint,a*(1.-smoothstep(.018,.25,dot(q,q))));
+     #include <colorspace_fragment>
+     }`});
+}
+
 export function rooms101(world,s,j){
  let current=null,spare=null,time=0,expiry;
  const hit=new T.Vector3();
@@ -193,7 +202,7 @@ export function rooms101(world,s,j){
    current.shader.uniforms.unlocked.value=s?.dorm?.secrets?.lit(letter)?1:0;
    for(const f of current.animate)f(time,!!stamp);
  }
- return {update,pick,dispose};
+ return {update,pick,dispose,dropProgram,program:()=>new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment})};
 }
 function build(group,keep,shader,id,animate,mobile,en){
  const [cn,base,wall,hot,cool]=rooms[id];
@@ -580,12 +589,7 @@ function build(group,keep,shader,id,animate,mobile,en){
    const geo=keep(new T.BufferGeometry()),coords=new Float32Array(3*count);
    for(let k=0;k<count;k++){coords[3*k]=rand()*12-6;coords[3*k+1]=rand()*6.4;coords[3*k+2]=rand()*-20-2;}
    geo.setAttribute('position',new T.BufferAttribute(coords,3));
-   const ma=keep(new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:shader.uniforms.t,tint:{value:new T.Color(color)},v:{value:id==='B'?.21:-.136}},
-     vertexShader:`uniform float t,v;varying float a; void main(){vec3 p=position;p.y=mod(p.y+t*v,6.6);p.x+=sin(t*.6+p.z+p.y)*.42;
-     vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(31./(-q.z),1.,8.);a=smoothstep(.5,3.,-q.z)*(.56+.34*sin(t+p.y+p.z));}`,
-     fragmentShader:`uniform vec3 tint;varying float a;void main(){vec2 q=gl_PointCoord-.5;gl_FragColor=vec4(tint,a*(1.-smoothstep(.018,.25,dot(q,q))));
-     #include <colorspace_fragment>
-     }`}));
+   const ma=keep(dropProgram({t:shader.uniforms.t,tint:{value:new T.Color(color)},v:{value:id==='B'?.21:-.136}}));
    group.add(new T.Points(geo,ma));
  }
  const kit={id,plan,pi,half,tau,bronze,gold,ink,oak,cream,teal,cn,title,base,wall,hot,cool,person,marker,rand,pick,mobile,en,sides,at,part,box,ball,tube,cone,leaf,hoop,lit,bar,picture,titleplate,rodLamp,stool,envelope,cup,counter,book,shrub,pane,clock,bench,arch,drops,fx:n=>{effect=n}};
