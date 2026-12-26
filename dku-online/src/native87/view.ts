@@ -182,7 +182,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   function loadAB(){
     if(!s.ab)return;
     const ab=s.ab;
-    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93)).then(m=>indoor=m).catch(error=>{
+    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93,
+      ()=>!disposed&&!r.getContext().isContextLost(),()=>ab.active()||!!document.querySelector('#tablet.raised,dialog[open]'))).then(m=>indoor=m).catch(error=>{
       console.warn('Retaining the previous Academic Building interior',error);
       ab.failed=true;
       if(s.ab===ab)ab.detach();
@@ -1052,6 +1053,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
     perf94?.pass(null);
     try{
+      if(!pause&&model.visible&&third&&!portraitSession&&!inAB)indoor?.prepare(cam);
       if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
       if(finishes.coverage)finishes.coverage.visible=model.visible&&third&&!portraitSession&&!inAB&&
         !walk118.value&&!software&&canvas.width*canvas.height>=1400000&&s.prefs.quality!=='mobile';
@@ -1060,7 +1062,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       r.render(world,cam);
     }finally{
       if(finishes.coverage)finishes.coverage.visible=false;
-      occlude.restore();perf94?.pass(null);
+      indoor?.finish();occlude.restore();perf94?.pass(null);
     }
     queue118.mark(performance.now(),guard&&!s.closeup&&!s.sight);
     perf94?.submitted(displayX,displayY,yaw);

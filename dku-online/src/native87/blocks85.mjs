@@ -18,6 +18,25 @@ export function dirtyRange94(attribute,start,count){
   attribute.needsUpdate=true;
 }
 
+// Only for a completely assembled, non-moving branch of the scene. Three's
+// matrixAutoUpdate=false still recurses through every descendant on *each*
+// render pass. LOD, visibility, index ranges and materials can change without
+// invalidating the transforms. Mount animated objects on a separate root.
+// A new direct child or reparenting opts the branch back into normal updates.
+export function pinStaticTree(root){
+  const update=root.updateMatrixWorld;
+  update.call(root,true);
+  function unlock(){
+    root.updateMatrixWorld=update;
+    root.removeEventListener('childadded',unlock);
+    root.removeEventListener('added',unlock);
+  }
+  root.updateMatrixWorld=skipWorldUpdate;
+  root.addEventListener('childadded',unlock);
+  root.addEventListener('added',unlock);
+}
+function skipWorldUpdate(){}
+
 // The campus exporter emits many independent pieces of the same finish.
 // Preserve their individual visibility rules and LOD parents, but draw visible
 // indices together. Limit this to small, fixed, opaque parts of the outdoor

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {stageMap,reflectBindings} from '../warm105.mjs';
+import {pinStaticTree} from '../blocks85.mjs';
 import g from './plan.mjs';
 import {stepHeight,fittings107} from './floor.mjs';
 const shaderHeader=`
@@ -413,12 +415,98 @@ function boomLength(boxes,cam,sin,cos,a,reach){
  }
  return reach<limit?Math.max(.018,reach-.082):limit;
 }
-export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource){
+// Cropping an HTML image once per stripe can decode it all over again.
+// Resolve it to one immutable unflipped bitmap while the GLB is in flight.
+async function decodedWindow(map){
+ if(!globalThis.createImageBitmap||!map?.image)return map;
+ try{
+  map.image=await createImageBitmap(map.image,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  map.needsUpdate=true;
+ }catch{} // A regular TextureLoader image is still usable.
+ return map;
+}
+
+// Prepare the four atlases while the driver links programs. Cloned GLTF
+// textures share one Source and differ only by UV transform in this pack.
+// Preserve all original maps for context recovery. Do not expose partial rows.
+async function prepareMaps(r,root,grounds,live,urgent){
+ if(!r.initTexture)return;
+ const unique=new Map();
+ root.traverse(o=>{const map=o.material?.map;if(map)unique.set(map.source,map);});
+ if(grounds)unique.set(grounds.source,grounds);
+ let next=performance.now(),stripes=0;
+ const pause=async()=>{
+  const fast=urgent();
+  if(++stripes<(fast?4:2)&&performance.now()-next<(fast?6:1.4))return;
+  await new Promise(resolve=>{
+   if(document.hidden)setTimeout(resolve,16);
+   else requestAnimationFrame(resolve);
+  });
+  stripes=0;next=performance.now();
+ };
+ for(const map of unique.values()){
+  if(!live())break;
+  await pause();
+  // TextureLoader may hand us an HTMLImageElement before pixel decode.
+  await map.image?.decode?.().catch(()=>{});
+  await stageMap(r,map,pause,live);
+ }
+}
+
+// ANGLE can defer final D3D pipeline creation until the first draw, even
+// after KHR reports a complete link. During an approach, exercise at most
+// one distinct program per frame in the real output format. Use the original
+// buffers. The temporary triangle is behind the eye and cannot write pixels.
+// A separate scratch target protects the visible water and floor mirrors.
+function approachPrograms(world,r,root,reflection){
+ const seen=new Set(),queue=[];
+ root.traverse(o=>{
+  if(!o.isMesh||o.isInstancedMesh||!o.geometry.index||o.geometry.index.count<3)return;
+  const m=o.material;
+  if(!m||Array.isArray(m))return;
+  const key=[m.type,m.side,m.transparent,m.toneMapped,m.vertexColors,!!m.map,m.customProgramCacheKey()].join('/');
+  if(!seen.has(key)){seen.add(key);queue.push(o);}
+ });
+ const offset=new T.Matrix4().makeScale(1e-6,1e-6,1e-6).setPosition(0,0,2);
+ let target=null,probe=null,active=null,first=0,count=0,after=0;
+ function restore(){
+  if(!active)return;
+  probe.removeFromParent();
+  active.geometry.setDrawRange(first,count);active=null;
+ }
+ function dispose(){
+  restore();queue.length=0;
+  target?.dispose();target=null;probe=null;
+ }
+ function step(cam){
+  if(!queue.length||!cam.isPerspectiveCamera||r.getRenderTarget()||performance.now()<after)return;
+  after=performance.now()+18;
+  const item=queue.pop(),g=item.geometry,m=item.material;
+  probe??=new T.Mesh(g,m);probe.geometry=g;probe.material=m;
+  probe.frustumCulled=probe.matrixAutoUpdate=probe.matrixWorldAutoUpdate=false;
+  probe.matrixWorld.multiplyMatrices(cam.matrixWorld,offset);
+  first=g.drawRange.start;count=g.drawRange.count;active=item;
+  g.setDrawRange(first,Math.min(3,count));
+  try{
+   if(!reflection.lowPower()&&m.name!=='Glass'&&m.name!=='Lit.Terrazzo'&&m.name!=='Lit.Slab'){
+    target??=new T.WebGLRenderTarget(4,4);
+    try{r.setRenderTarget(target);r.render(probe,cam);}
+    finally{r.setRenderTarget(null);}
+   }
+   world.add(probe);
+  }catch(error){
+   dispose();console.warn('Indoor pipeline preparation stopped',error);
+  }
+ }
+ return {step,dispose,finish(){restore();if(!queue.length&&probe)dispose();}};
+}
+
+export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource,live=()=>true,urgent=()=>false){
  const tree=[],night={value:0},boom=makeBoom107(cameraBoxes());
  const file=new URL('academic.glb',import.meta.url);
  const [result,grounds]=await Promise.all([
   loader.loadAsync(file.href),
-  new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).catch(()=>null)
+  new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).then(decodedWindow).catch(()=>null)
  ]);
  if(grounds){grounds.colorSpace=T.SRGBColorSpace;grounds.flipY=false;grounds.anisotropy=2;}
  const root=result.scene;root.name='AB · Academic Building';
@@ -429,7 +517,7 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
   if(o.material.name.startsWith('Event.'))tree.push(o);
   if(!['Glass','Frit','CobaltGlass'].includes(o.material.name))pickable.push(o);
  });
- root.visible=false;world.add(root);root.updateMatrixWorld(true);
+ root.visible=false;world.add(root);pinStaticTree(root);
  let seasonal=true;
  const marker=[.1-1.12,-2.17-1.12,0,.1+1.12,-2.17+1.12,6.1];
  const event=[marker];
@@ -457,20 +545,31 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
   }
   return null;
  }
+ const maps=prepareMaps(r,root,grounds,live,urgent).catch(error=>{
+  // Any incomplete map is flagged for the normal Three.js upload path.
+  if(live())console.warn('Using regular indoor texture upload',error);
+ });
  // Prevent the first indoor draw from synchronously linking every room and
  // mirror material. Compile the two targets in sequence as they share meshes.
  if(r.extensions.has('KHR_parallel_shader_compile')){
   await r.compileAsync(root,chase,world);
+  if(live())reflectBindings(r,root);
   if(mirrorTarget&&!reflection.lowPower()){
    const previous=r.getRenderTarget();
    let ready;
    try{r.setRenderTarget(mirrorTarget);ready=r.compileAsync(root,chase);}
    finally{r.setRenderTarget(previous);}
    await ready;
+   if(live())reflectBindings(r,root);
   }
  }
+ await maps;
+ let approach=mirrorTarget&&live()&&ab.active?.()===false&&/Windows/i.test(navigator.userAgent)&&
+  r.extensions.has('KHR_parallel_shader_compile')?approachPrograms(world,r,root,reflection):null;
  ab.ready=true;
- return {root,pick,reflect:reflection.reflect,dispose:()=>{grounds?.dispose();reflection.dispose()},update(active,mode){
+ return {root,pick,reflect:reflection.reflect,prepare:cam=>approach?.step(cam),finish:()=>approach?.finish(),
+  dispose:()=>{approach?.dispose();grounds?.dispose();grounds?.image?.close?.();reflection.dispose()},update(active,mode){
+  if(active&&approach){approach.dispose();approach=null;}
   root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
  },boom(aim,sin,cos,a,want){
   const limit=boom(aim,sin,cos,a,want);
