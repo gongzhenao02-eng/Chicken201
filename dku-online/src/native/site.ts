@@ -1,3 +1,4 @@
+import {outdoorSolids} from './outdoor107.mjs';
 // The overlay is prepared only after both the model and finishes have loaded.
 // The shipped grids, file digests, and non-campus scenes keep their original IDs.
 const sat=x=>Math.max(0,Math.min(1,x));
@@ -5,7 +6,7 @@ const ease=x=>x*x*(3-2*x);
 const blend=(a,b,t)=>a+(b-a)*t;
 const stepAt=(distance,spread)=>ease(sat(.5+.5*distance/spread));
 
-export function terrain(s,{tower,dome,entry}){
+export function terrain(s,{tower,dome,entry},refine=outdoorSolids){
   const {data}=s,scale=data.meterScale,[u,v,e,f]=data.anchor;
   const [tx,,tz]=tower.center,[dx,,dz]=dome.center;
   const [wx,,wz]=entry.center,relief=entry.relief;
@@ -58,6 +59,7 @@ export function terrain(s,{tower,dome,entry}){
   }
   const towerNav=patchNetwork(data,footprint,clear);
   const graph=patchNetwork(data,wall,clear,towerNav);
+  refine(data,graph,bits,moved);
   // Include the approach from the spawn. Stopping at the wall should
   // never walk to the centre of the next paving tile and turn back.
   graph.local=(x,y)=>Math.abs(x-i0)<53*scale&&y>cy-29*scale&&y<j0+74*scale;

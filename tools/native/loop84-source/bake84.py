@@ -16,8 +16,11 @@ def target(item):
  search=(cn+' '+en+' 校园环路 campus loop '+kw).lower()
  t=s['targets'].setdefault(id,dict(id=id,kind='PLACE',doors=[],scene='campus',names=[]))
  t.update(cn=cn,title=en,label=en,caption='',summary=desc,keywords=search,search=search,x=round(gx,4),y=round(gy,4),source_url='https://newstatic.dukekunshan.edu.cn/dkumain/wp-content/uploads/mainsite/2023/10/Duke-Kunshan-University-Campus-Map-2023.pdf',source_label='昆山杜克大学校园地图')
- s['words']['target.'+id+'.title']=[cn,en]
- s['words']['target.'+id+'.body']=[desc,'Campus Loop · '+en+'. This model is a reconstruction.']
+ # Survey notes belong to the ring tour. Keep bilingual service guidance
+ # for any existing destination while adopting the measured marker position.
+ title=s['words'].setdefault('target.'+id+'.title',[cn,en])
+ body=s['words'].setdefault('target.'+id+'.body',[desc,'Campus Loop · '+en+'. This model is a reconstruction.'])
+ t.update(cn=title[0],title=title[1],label=title[1],summary=body[0])
  s['finder'][:]=[row for row in s['finder'] if row[0]!=id]
  terms=[cn,en.replace(' ','').lower(),'校园环路',*kw.split()]
  s['finder'].append([id,'PLACE','',terms,[*en.lower().split(),*terms],'|'+'|'.join(terms)])

@@ -20,7 +20,7 @@ export async function route(view, ctx) {
     await life(view,ctx);return true;
   }
   if(["today","events","channels","desk","settings","search","profile"].includes(type))view.append(dock());
-  if(type==="place"&&id?.startsWith("resource:"))view.append(nav(L("guide"),"services/"+id));
+  if(type==="place"&&id?.startsWith("resource:"))view.append(nav(CampusLocale.word("campus.guide"),"services/"+id));
   if(type==="place"&&id?.startsWith("club:"))await club(view,ctx);
   const active =
     {
@@ -44,7 +44,7 @@ export async function route(view, ctx) {
     !me.id
   ) {
     view.append(
-      cover(CampusLocale.word("online.cdfd0860e"), CampusLocale.t("online.980c9db96")),
+      cover(CampusLocale.word("online.cdfd0860e"), CampusLocale.word("online.980c9db96")),
       button(CampusLocale.word("online.1e2df9c30"), () => ctx.login()),
       nav(CampusLocale.word("online.646b61a78"), "today"),
     );
@@ -66,21 +66,21 @@ export async function route(view, ctx) {
     await (await import("./desk.js"))[type === "desk" ? "desk" : "editor"](view, ctx);
   else if (type === "help")
     view.append(
-      cover(CampusLocale.word("online.df01e14de"), CampusLocale.t("online.64b336ae6")),
+      cover(CampusLocale.word("online.df01e14de"), CampusLocale.word("online.64b336ae6")),
       el("h2", CampusLocale.word("online.8aa0c5132")),
       el(
         "p",
-        CampusLocale.t("online.d6bcba74a"),
+        CampusLocale.word("online.d6bcba74a"),
       ),
       el("h2", CampusLocale.word("online.a41a3bfa3")),
       el(
         "p",
-        CampusLocale.t("online.94807c654"),
+        CampusLocale.word("online.94807c654"),
       ),
       el("h2", CampusLocale.word("online.ea6ae9188")),
       el(
         "p",
-        CampusLocale.t("online.c590d6498"),
+        CampusLocale.word("online.c590d6498"),
       ),
       nav(CampusLocale.word("online.803fec1ce"), "map"),
     );
@@ -98,13 +98,13 @@ export async function setupComposer(f, r, value, context) {
     const data = await atlas();
     const v = picker(
       labels,
-      CampusLocale.t("online.77d90f5fa"),
+      CampusLocale.word("online.77d90f5fa"),
       "place",
       Object.values(data).filter((i) => !i.aliasFor || i.id === (value.place ?? context.place)),
       value.place ?? context.place,
     );
     const event = value.event ?? context.event;
-    const choices = picker(labels, CampusLocale.t("online.9e9bead81"), "event", eventChoices(event), event);
+    const choices = picker(labels, CampusLocale.word("online.9e9bead81"), "event", eventChoices(event), event);
     await choices.ready;
     const similar = box("similar");
     labels.append(similar);
@@ -143,7 +143,7 @@ export async function setupComposer(f, r, value, context) {
     await refresh();
   }
   if (r.joined && r.kind === "TOPIC")
-    picker(labels, CampusLocale.t("online.ef2f58033"), "mention", people(r.channel_id), value.mention);
+    picker(labels, CampusLocale.word("online.ef2f58033"), "mention", people(r.channel_id), value.mention);
   const draw = () =>
     (result.textContent = [f.elements.title?.value, f.elements.body.value]
       .filter(Boolean)
@@ -167,7 +167,7 @@ export async function guide(view, e, r, ctx) {
     if (e.accepted_id && r.govern && !r.archived)
       for (const remove of [false, true])
         view.append(
-          button(remove ? CampusLocale.t("online.12eae7616") : CampusLocale.t("online.4f995dbbf"), async () => {
+          button(remove ? CampusLocale.word("online.12eae7616") : CampusLocale.word("online.4f995dbbf"), async () => {
             const reason = prompt(
               CampusLocale.t("online.0898e4d9f"),
             );

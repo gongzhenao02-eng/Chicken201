@@ -10,6 +10,10 @@ export function segment(s,planner,from,goal){
  const door=path.transfers.length?s.doors[path.transfers[0]]:null;
  if(path.transfers.length&&(!door||door.active===false))return null;
  const target=door?(scene==='campus'?door.trigger:door.inside):goal;
+ if(scene==='sports-complex'&&s.field111?.guidePath){
+  const points=s.field111.guidePath(from,target);
+  return points?{goal,points,door,index:0}:null;
+ }
  const points=path.points.slice(1);
  points.push([target.x,target.y]);
  return {goal,points,door,index:0};

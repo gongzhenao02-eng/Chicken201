@@ -1,5 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s);
+// Preserve the local author and message even if the text matches a UI string.
+const localAttr=m=>m.student==='me'?' data-user-text':'';
+const socialAlias=s=>window.DKUSocial112?.(s)??s;
 const esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -175,7 +178,7 @@ function renderMessage(m){
  for(const e of mine) counts[e]=(counts[e]||0)+1;
  const reactions=Object.entries(counts).filter(([,n])=>n).map(([e,n])=>'<button type="button" class="reaction" data-react="'+esc(e)+'" data-message="'+esc(m.id)+'" aria-label="React '+esc(e)+'" aria-pressed="'+mine.includes(e)+'">'+esc(e)+' <span>'+n+'</span></button>').join('');
  const referenced=m.reply?entries(current).find(r=>r.id===m.reply):null;
- return '<article class="message" id="msg-'+esc(m.id)+'">'+avatar(m.student)+'<div>'+(referenced?'<div class="reply-ref">'+esc(who(referenced.student).name+' · '+referenced.body)+'</div>':'')+'<header><strong style="--author:'+a.color+'">'+esc(a.name)+'</strong>'+(a.badge?'<span class="badge">'+a.badge+'</span>':'')+'<time>'+esc(m.time)+'</time></header><p>'+esc(m.body)+'</p>'+eventCard(m.event)+(reactions?'<div class="reactions">'+reactions+'</div>':'')+'</div><div class="msg-tools">'+action('reply','reply','Reply to '+esc(a.name),'data-message="'+esc(m.id)+'"')+action('smile','emoji','Add reaction to '+esc(a.name),'data-message="'+esc(m.id)+'"')+'</div></article>';
+ return '<article class="message" id="msg-'+esc(m.id)+'">'+avatar(m.student)+'<div>'+(referenced?'<div class="reply-ref"'+localAttr(referenced)+'>'+esc(who(referenced.student).name+' · '+referenced.body)+'</div>':'')+'<header><strong'+localAttr(m)+' style="--author:'+a.color+'">'+esc(a.name)+'</strong>'+(a.badge?'<span class="badge">'+a.badge+'</span>':'')+'<time>'+esc(m.time)+'</time></header><p'+localAttr(m)+'>'+esc(m.body)+'</p>'+eventCard(m.event)+(reactions?'<div class="reactions">'+reactions+'</div>':'')+'</div><div class="msg-tools">'+action('reply','reply','Reply to '+esc(a.name),'data-message="'+esc(m.id)+'"')+action('smile','emoji','Add reaction to '+esc(a.name),'data-message="'+esc(m.id)+'"')+'</div></article>';
 }
 const unreadIds=['announcements','events','showcase','rally'];
 const isUnread=id=>isDM(id)?unreadDM(id.slice(3))>0:unreadIds.includes(id)&&!state.read.includes(id);
@@ -203,7 +206,7 @@ function renderNavigation(){
  const list=$('#channel-list');
  const closed=[...list.querySelectorAll('details:not([open])')].map(el=>el.dataset.group);
  list.innerHTML=server==='dm'?'<div class="member-group">Direct messages</div>'+state.dms.filter(id=>students[id]&&id!=='me').map(id=>channel({...info('dm-'+id),id:'dm-'+id})).join('')+'<button type="button" class="channel-link" data-room="discover">'+icon('people')+'<span>Find people</span></button>':c.groups.map(([title,...items],i)=>'<details data-group="'+i+'" '+(!closed.includes(String(i))||items.some(r=>r.id===current)?'open':'')+'><summary>'+icon('chevron')+esc(title==='Campus'?'Text rooms':title==='Get involved'?'Activities & study':title)+'<span class="room-count">'+items.length+'</span></summary>'+items.map(channel).join('')+'</details>').join('');
- $('#identity').innerHTML=avatar('me',true)+'<span class="me-name"><strong>'+esc(profile.name)+'</strong><small>Local preview</small></span><a class="iconbtn" href="./profile.html" title="My profile" aria-label="My profile">'+icon('user')+'</a>';
+ $('#identity').innerHTML=avatar('me',true)+'<span class="me-name"><strong'+(profile.name!=='DKU Student'?' data-user-text':'')+'>'+esc(profile.name)+'</strong><small>Local preview</small></span><a class="iconbtn" href="'+(location.protocol==='file:'?'./native/index.html#mine':'./profile.html')+'" title="My profile" aria-label="My profile">'+icon('user')+'</a>';
  $('#voice-bar').hidden=!voiceRoom;
  if(voiceRoom)$('#voice-bar').innerHTML='<div><strong>Voice preview</strong><br>'+esc(voiceRoom.name)+'</div>'+action('close','leave-voice','Leave voice preview');
 }
@@ -275,7 +278,7 @@ function arrangeReef(){
 
 function renderBubbles(popFrom){
  const q=($('#bubble-search').value||'').trim().toLowerCase();
- const ids=friendIds.filter(id=>{const p=who(id);return (!unreadOnly||unreadDM(id)>0)&&[p.name,p.bio,...p.tags].some(v=>v.toLowerCase().includes(q))});
+ const ids=friendIds.filter(id=>{const p=who(id);return (!unreadOnly||unreadDM(id)>0)&&[p.name,p.bio,...p.tags].some(v=>(v+' '+socialAlias(v)).toLowerCase().includes(q))});
  $('#reef-count').textContent=q?ids.length+' '+(ids.length===1?'match':'matches'):ids.length+' '+(ids.length===1?'friend':'friends');
  $('#people-panel').classList.toggle('search-matches',!!q);
  $('[data-action=reef-unread]').setAttribute('aria-pressed',String(unreadOnly));
@@ -387,9 +390,9 @@ function search(q){
  const term=q.trim().toLowerCase(), rows=[];
  if(term)for(const [s,b] of Object.entries(communities)){
   const ids=s==='dm'?state.dms.map(id=>'dm-'+id):b.groups.flatMap(g=>g.slice(1)).filter(o=>!o.voice).map(o=>o.id);
-  for(const id of ids)for(const m of entries(id))if((m.body+' '+who(m.student).name).toLowerCase().includes(term))rows.push({s,id,m});
+  for(const id of ids)for(const m of entries(id))if((m.body+' '+(m.student==='me'?'':socialAlias(m.body))+' '+who(m.student).name).toLowerCase().includes(term))rows.push({s,id,m});
  }
- $('#search-results').innerHTML=term?(rows.length?rows.slice(0,30).map(({s,id,m})=>'<div class="card"><div><h3>'+esc(who(m.student).name)+' · '+esc(isDM(id)?'DM':'#'+groupChannels(s).find(c=>c.id===id).name)+'</h3><p>'+esc(m.body)+'</p></div><button type="button" class="cta" data-jump="'+s+'|'+id+'|'+esc(m.id)+'">Jump</button></div>').join(''):'<p>No matching messages.</p>'):'<p>Search sample and local messages across your channels and DMs.</p>';
+ $('#search-results').innerHTML=term?(rows.length?rows.slice(0,30).map(({s,id,m})=>'<div class="card"><div><h3>'+esc(who(m.student).name)+' · '+esc(isDM(id)?'DM':'#'+groupChannels(s).find(c=>c.id===id).name)+'</h3><p'+localAttr(m)+'>'+esc(m.body)+'</p></div><button type="button" class="cta" data-jump="'+s+'|'+id+'|'+esc(m.id)+'">Jump</button></div>').join(''):'<p>No matching messages.</p>'):'<p>Search sample and local messages across your channels and DMs.</p>';
 }
 function react(id,emoji){
  if(!entries(current).some(m=>m.id===id))return;
@@ -462,7 +465,7 @@ document.addEventListener('click',e=>{
   case 'close-dialog':closeDialog();break;
   case 'pins':{
    const rows=entries(current), first=['general','announcements','playtesting','rally'].includes(current)&&rows[0];
-   dialog('Pinned messages',first?'<div class="card"><div><h3>'+esc(who(first.student).name)+'</h3><p>'+esc(first.body)+'</p></div><button class="cta" data-jump="'+server+'|'+current+'|'+esc(first.id)+'">Jump</button></div>':'<p>No pinned messages in this conversation.</p>');break
+   dialog('Pinned messages',first?'<div class="card"><div><h3>'+esc(who(first.student).name)+'</h3><p'+localAttr(first)+'>'+esc(first.body)+'</p></div><button class="cta" data-jump="'+server+'|'+current+'|'+esc(first.id)+'">Jump</button></div>':'<p>No pinned messages in this conversation.</p>');break
   }
   case 'search':dialog('Search conversations','<input type="search" id="search-messages" class="search" placeholder="Try calculus or playtest" aria-label="Search messages"><div id="search-results" class="applist"></div>');search('');$('#search-messages').focus();break;
   case 'reply':replying=d.message;renderComposer(true);break;

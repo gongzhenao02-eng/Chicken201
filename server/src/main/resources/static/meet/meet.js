@@ -1,7 +1,7 @@
 // The first request is just the account, catalogue and activity data. The game
 // is a separate navigation. No client-side copies of private discussions.
 const $=id=>document.getElementById(id), view=$('view'), dialog=$('dialog');
-let en=localStorage.getItem('meet-language')==='en',me={},event,detail,events=[],bookmarks=[],mine=false,clock=0,last='',toastTimer,serial=0;
+let en=(window.DKU112?.lang??localStorage.getItem('meet-language'))==='en',me={},event,detail,events=[],bookmarks=[],mine=false,clock=0,last='',toastTimer,serial=0;
 const t=(cn,us)=>en?us:cn;
 const query=new URL(location.href).searchParams;
 const id=Number(query.get('id')),actionPath='/api/meet/'+id,apiEvent='/api/events/'+id;
@@ -105,7 +105,11 @@ function navigation(){
  const nav=$('nav');nav.replaceChildren();
  link(nav,'DKU ONLINE','/meet/','');
  link(nav,t('我的活动','My events'),'/meet/?mine=1','');
- button(nav,en?'中文':'EN',()=>{localStorage.setItem('meet-language',en?'zh':'en');location.reload();});
+ button(nav,en?'中文':'English',()=>{
+  const next=en?'zh':'en';
+  try{localStorage.setItem('meet-language',next);}catch{}
+  if(window.DKU112)window.DKU112.choose(next);else location.reload();
+ });
  button(nav,me.id?me.profile.nickname.slice(0,9):t('登录','Sign in'),login);
  const foot=$('footer');foot.replaceChildren();
  link(foot,t('返回水庭手记','Campus journal'),'/', 'text');
@@ -160,7 +164,7 @@ function results(){
 }
 function home(){
  view.replaceChildren();
- const hero=box(view,'hero');el(hero,'small','DKU ONLINE   /   ACADEMIC BUILDING');
+ const hero=box(view,'hero');el(hero,'small',t('DKU ONLINE   /   学术楼','DKU ONLINE   /   ACADEMIC BUILDING'));
  el(hero,'h1',mine?t('我的活动','My events'):t('在 AB 见','Meet in AB'));
  el(hero,'p',t('查找写作资源，约同学到游戏里的学术楼讨论。','Find writing help and meet classmates in the virtual Academic Building.'));
  const search=el(hero,'input');search.id='search';search.type='search';
@@ -341,6 +345,7 @@ function failed(e){
 }
 async function boot(){
  document.documentElement.lang=en?'en':'zh-CN';
+ document.title=t('在 AB 见','Meet in AB')+' · DKU Online';
  mine=query.has('mine');
  try{
   me=await request('/api/me');navigation();

@@ -1,3 +1,4 @@
+import {size as leafSize,layers as leafLayers,warmLeaves117} from './leaf117.mjs';
 import {skySource93} from './starry93.mjs';
 import {waterOffset} from './waterways.mjs';
 import {sluices,sluiceDrop} from './ib-pools.mjs';
@@ -63,12 +64,48 @@ export function architecture(model,bands=[]){
     const center=box.getCenter(new T.Vector3()),half=box.getSize(new T.Vector3()).multiplyScalar(.5);
     const name=(o.parent?.userData.name||o.userData.name||o.name).toLowerCase().replaceAll('_',' ');
     const limit=bands.find(([,words])=>words.some(word=>name.includes(word)))?.[0]||0;
+    // The two thin stainless relief meshes alone contain 27,902 faces.
+    // Use the same hysteresis as the other details at low pixel coverage.
+    const small118=name.includes('raised stainless continents')||name.includes('fountain nozzle rows');
     extent.union(box);
-    blocks.push([o,center.x,center.y,center.z,half.x,half.y,half.z,box,limit,half.length(),true]);
+    blocks.push([o,center.x,center.y,center.z,half.x,half.y,half.z,box,limit,half.length(),true,small118]);
   });
+  // Authoring order crosses the same campus block many times. Cull fixed
+  // architecture in spatial cells, separating long roads from small props.
+  // Only the visibility bit changes here. Parent LOD and draw order remain
+  // the responsibility of districts() and campusBatches().
+  const groups=new Map();
+  for(const block of blocks){
+    const side=block[4]>22||block[6]>22?96:32;
+    const key=side+':'+Math.floor(block[1]/side)+':'+Math.floor(block[3]/side);
+    let cell=groups.get(key);
+    if(!cell){cell={box:new T.Box3(),rows:[]};groups.set(key,cell);}
+    cell.box.union(block[7]);cell.rows.push(block);
+  }
+  const cells=[...groups.values()];
+  // Same arithmetic order as Three's Frustum.intersectsBox. Double precision
+  // is required when a screen edge runs exactly along a facade.
+  const extents=new Float64Array(blocks.length*6);
+  let cursor=0;
+  for(const cell of cells){
+    cell.first=cursor;
+    for(const block of cell.rows){
+      const box=block[7];
+      box.min.toArray(extents,cursor);box.max.toArray(extents,cursor+3);
+      cursor+=6;
+    }
+  }
+  function intersects(planes,p){
+    for(let i=0;i<6;i++){
+      const plane=planes[i],n=plane.normal;
+      if(n.x*extents[p+(n.x>0?3:0)]+n.y*extents[p+(n.y>0?4:1)]+
+         n.z*extents[p+(n.z>0?5:2)]+plane.constant<0)return false;
+    }
+    return true;
+  }
   const previous=new T.Frustum(),guarded=new T.Frustum(),origin=new T.Vector3();
   const margin=4;
-  let priorFactor=-1;
+  let priorFactor=-1,priorWalk=false;
   // A cached rejection remains safe only if no point in the campus could
   // have gained more signed distance than our guard on any clip plane.
   // The maximum of this linear difference is at a corner of the extent.
@@ -83,25 +120,40 @@ export function architecture(model,bands=[]){
     }
     return true;
   }
-  return (x,y,z,rx,ry,s,c,sin,cos,frustum=null,eye=null,factor=0)=>{
+  return (x,y,z,rx,ry,s,c,sin,cos,frustum=null,eye=null,factor=0,walk=false)=>{
     if(frustum){
-      if(priorFactor===factor&&(!factor||origin.distanceToSquared(eye)<.49)&&reusable(frustum))return;
-      previous.copy(frustum);priorFactor=factor;
+      if(priorWalk===walk&&priorFactor===factor&&(!factor||origin.distanceToSquared(eye)<.49)&&reusable(frustum))return;
+      previous.copy(frustum);priorFactor=factor;priorWalk=walk;
       if(eye)origin.copy(eye);
       guarded.copy(frustum);
       for(const plane of guarded.planes)plane.constant+=margin;
-      for(const block of blocks){
-        const mesh=block[0];
-        if(!guarded.intersectsBox(block[7])){mesh.visible=false;continue;}
-        if(factor&&block[8]){
-          const limit=block[9]+factor*block[8]+(block[10]?5:-5);
-          block[10]=(eye.x-block[1])**2+(eye.y-block[2])**2+(eye.z-block[3])**2<limit*limit;
-          mesh.visible=block[10];
-        }else mesh.visible=true;
+      for(let i=0;i<cells.length;i++){
+        const cell=cells[i],{box,rows,first}=cell;
+        if(!guarded.intersectsBox(box)){
+          // Only this culler owns these static mesh flags. Parent LOD
+          // still updates independently. Don't rewrite entire blocks
+          // which were already outside the previous guarded frustum.
+          if(!cell.hidden){
+            for(let j=0;j<rows.length;j++)rows[j][0].visible=false;
+            cell.hidden=true;
+          }
+          continue;
+        }
+        cell.hidden=false;
+        for(let j=0,p=first;j<rows.length;j++,p+=6){
+          const block=rows[j],mesh=block[0];
+          if(!intersects(guarded.planes,p)){mesh.visible=false;continue;}
+          if(factor&&(block[8]||walk&&block[11])){
+            const limit=block[9]+(walk&&block[11]?32:factor*block[8])+(block[10]?5:-5);
+            block[10]=(eye.x-block[1])**2+(eye.y-block[2])**2+(eye.z-block[3])**2<limit*limit;
+            mesh.visible=block[10];
+          }else mesh.visible=true;
+        }
       }
       return;
     }
     priorFactor=-1;
+    for(const cell of cells)cell.hidden=false;
     // Project each world box onto the camera's right and up axes.
     const u=Math.abs(sin),v=Math.abs(cos);
     for(const [o,a,h,b,w,t,d] of blocks){
@@ -167,6 +219,81 @@ export function eastWingBounds(geometry,pose){
 // identical vertex indices also guarantee identical UVs and wind motion.
 // Keep closed stems one-sided. Reject a whole mesh if its exporter shares
 // vertices between those two classes, so the flag never interpolates.
+// CPU WebGL walking pass. Preserve the authored leaf masks and wind, and
+// hand the original brushwork back to Starry Night, portraits and stills.
+const stem118=`
+  uniform vec4 era28,sun28,rim28,cloud28;
+  uniform vec3 season,wax86;
+  uniform vec2 breeze;
+  uniform float family41,botanical,bulb;
+  varying vec2 sprig;
+  varying vec3 dye;
+  #ifdef DKU_LEAF_CARDS
+    attribute float leafCard;
+    varying float reverse118;
+  #endif
+  void main(){
+    sprig=uv;
+    #ifdef DKU_LEAF_CARDS
+      reverse118=leafCard;
+    #endif
+    if(family41==4.&&uv.x>=32.&&uv.x<63.&&era28.y!=2.){
+      gl_Position=vec4(2.,2.,2.,1.);return;
+    }
+    vec4 p=instanceMatrix*vec4(position,1.);
+    if(botanical>.5&&breeze.y>.5)
+      p.x+=.022*breeze.y*clamp(position.y*.43,0.,1.)*sin(1.43*breeze.x+.57*p.z+.12*p.x);
+    vec4 v=viewMatrix*p;
+    gl_Position=projectionMatrix*v;
+    float warm=max(.0,dot(normalize(sun28.xyz),normalize(mat3(instanceMatrix)*normal+vec3(0.,.0001,0.))));
+    vec3 c=color.rgb*season*wax86*(.776+.36*warm)*(1.-.15*cloud28.x);
+    if(bulb>.5&&position.y>2.68&&season.g<.54&&color.g>.17)c=vec3(1.,.709,.331);
+    dye=mix(c,rim28.rgb*rim28.rgb,smoothstep(39.,71.8,-v.z));
+  }`;
+const spray118=`
+  uniform highp sampler2DArray masks92;
+  uniform float family41;
+  varying vec2 sprig;
+  varying vec3 dye;
+  #ifdef DKU_LEAF_CARDS
+    varying float reverse118;
+  #endif
+  void main(){
+    #ifdef DKU_LEAF_CARDS
+      if(!gl_FrontFacing&&reverse118<.5)discard;
+    #endif
+    vec3 c=dye;
+    if(sprig.x>63.){
+      float layer=floor(sprig.x)-64.;
+      if(family41==2.||family41==7.)layer+=4.;
+      if(family41==4.||family41==5.)layer+=8.;
+      vec2 mask=texture(masks92,vec3(fract(sprig.x),sprig.y,layer)).rg;
+      if(mask.g<.391)discard;
+      c*=1.597*mask.r/max(.426,mask.g);
+    }else if(sprig.x>.004){
+      vec2 q=vec2(fract(sprig.x)-.5,sprig.y-.5);
+      if(dot(q,q)>.26)discard;
+      c*=1.-.22*abs(q.x);
+    }
+    gl_FragColor=vec4(c,1.);
+    #include <colorspace_fragment>
+  }`;
+function leafPass118(material){
+  const u=material.uniforms;
+  if(!u.walk118)return material;
+  const {vertexShader,fragmentShader}=material;
+  material.onBeforeRender=function(){
+    const cheap=u.walk118.value&&u.starry93.value<.5;
+    const vertex=cheap?stem118:vertexShader;
+    if(this.vertexShader!==vertex){
+      this.vertexShader=vertex;
+      this.fragmentShader=cheap?spray118:fragmentShader;
+      this.needsUpdate=true;
+    }
+  };
+  return material;
+}
+
 function leafCards(g,material,variants){
   const ix=g.index?.array;
   if(!material.uniforms?.botanical?.value||!(ix instanceof Uint16Array)||
@@ -207,7 +334,7 @@ function leafCards(g,material,variants){
       uniforms:material.uniforms,vertexShader:material.vertexShader,fragmentShader:material.fragmentShader,
       vertexColors:true,toneMapped:false,side:T.DoubleSide,defines:{DKU_LEAF_CARDS:1}
     });
-    variants.set(material,variant);
+    variants.set(material,leafPass118(variant));
   }
   return variants.get(material);
 }
@@ -256,6 +383,22 @@ function clipMask(box,planes,boundary){
     if(a*x+b*y+c*z+p.constant<0)return -1;
     if(boundary&&x*(x<0?max.x:min.x)+y*(y<0?max.y:min.y)+z*(z<0?max.z:min.z)+p.constant<0)
       mask|=1<<i;
+  }
+  return mask;
+}
+
+// Store the same padded extrema in tile order. After a tile passes, a
+// child only needs the planes that intersect its parent. Preserve the
+// original arithmetic and bit order for the silhouette and shadow tests.
+function itemMask(bounds,i,planes,clipping,boundary){
+  let mask=0;
+  for(let bits=clipping;bits;bits&=bits-1){
+    const k=31-Math.clz32(bits&-bits);
+    const p=planes[k],{x,y,z}=p.normal;
+    if(x*bounds[i+(x<0?0:3)]+y*bounds[i+(y<0?1:4)]+
+       z*bounds[i+(z<0?2:5)]+p.constant<0)return -1;
+    if(boundary&&x*bounds[i+(x<0?3:0)]+y*bounds[i+(y<0?4:1)]+
+       z*bounds[i+(z<0?5:2)]+p.constant<0)mask|=1<<k;
   }
   return mask;
 }
@@ -409,63 +552,14 @@ function fireflies93(world,breeze){
       anchors.needsUpdate=true;
     }
   };
-  }
+}
 
 // Premultiplied pigment and coverage for the crossed clusters on the
 // existing branch tips. The same two-channel mip chain serves every
 // season, instance, reflection camera and level of detail. Light direction,
 // wind and species colour still come from the world-space vertex shader.
-function leafMasks92(){
-  const size=128, layers=12;
-  const pixels=new Uint8Array(size*size*layers*2);
-  let state=1787201;
-  function rnd(){
-    state=(Math.imul(1664525,state)+1013904223)>>>0;
-    return state/4294967296;
-  }
-  for(let layer=0;layer<layers;layer++){
-    const start=size*size*layer;
-    const narrow=layer>=4&&layer<8, fork=layer>=8;
-    const count=narrow?42:fork?28:34;
-    function blade(x,y,angle,r,w,shade){
-      const dx=Math.cos(angle),dy=Math.sin(angle);
-      const a=Math.abs(r*dx)+Math.abs(w*dy),b=Math.abs(r*dy)+Math.abs(w*dx);
-      const hi=Math.min(size-2,y+b),end=Math.min(size-2,x+a);
-      for(let j=Math.max(1,Math.ceil(y-b));j<=hi;j++){
-        for(let i=Math.max(1,Math.ceil(x-a));i<=end;i++){
-          const v=((i-x)*dx+(j-y)*dy)/r;
-          const h=((i-x)*dy-(j-y)*dx)/w;
-          const lobe=fork?.089*Math.sin(16*v):0;
-          if(v*v+h*h>1.+lobe)continue;
-          const id=2*(start+j*size+i);
-          const intensity=shade*(1.+.09*v+.113*h+.19*(1.-Math.min(1.,Math.abs(h)*6.)));
-          pixels[id]=Math.min(255,Math.round(intensity*161));
-          pixels[id+1]=255;
-        }
-      }
-    }
-    for(let arm=0;arm<count;arm++){
-      const phase=arm*2.39996323+layer*.187+.26*rnd();
-      const dx=Math.cos(phase),dy=Math.sin(phase);
-      const reach=(arm<count*.6?37:17)+(arm<count*.6?19:24)*rnd();
-      const branch=.52+.52*rnd()+Math.sin(4.38*phase)*.083;
-      const bend=16*(rnd()-.5);
-      blade(64+dx*reach*.44,64+dy*reach*.44,phase,reach*.49,.77,.476);
-      for(let j=0;j<10;j++){
-        const t=(j+.9)/10;
-        const side=j%2===0?1:-1;
-        const spread=(.86-t*.58)*side*(5.+rnd()*7)+t*t*bend;
-        const x=64+dx*t*reach-dy*spread;
-        const y=64+dy*t*reach+dx*spread;
-        const angle=(narrow?-1.57+.36*dx:phase)+side*(.38+.91*rnd());
-        const shade=branch*(.723+.366*t+.307*rnd());
-        blade(x,y,angle,(narrow?6.6:4.1)+2.93*rnd(),
-              (narrow?1.21:fork?3.77:2.36)+1.821*rnd(),shade);
-        blade(x+4.1*side*dx,y+3.66*dy,angle-.71,3.51+2.47*rnd(),
-              narrow?1.1:1.813+.529*rnd(),shade*1.077);
-      }
-    }
-  }
+function leafMasks92(pixels){
+  const size=leafSize,layers=leafLayers;
   const mask=new T.DataArrayTexture(pixels,size,size,layers);
   mask.format=T.RGFormat;
   mask.unpackAlignment=1;
@@ -476,7 +570,7 @@ function leafMasks92(){
   return mask;
 }
 
-export async function court(world,data,outdoor,prepared=null){
+export async function court(world,data,outdoor,prepared=null,leavesReady=warmLeaves117(art)){
   const response=prepared?null:await art('pack/iris.bin');
   if(!prepared&&!response.ok)throw Error('iris.bin');
   const lib=prepared?await prepared:await readLibrary(await response.arrayBuffer(),data.assets?.['iris.bin']?.bytes);
@@ -489,9 +583,9 @@ export async function court(world,data,outdoor,prepared=null){
   const middleDye=new T.Vector3(.907,.954,.981);
   const wax=[white,new T.Vector3(.842,.954,.938),new T.Vector3(.88,1.015,.93),white,
     new T.Vector3(1.138,1.059,.79),white,new T.Vector3(.722,.877,.868),new T.Vector3(.761,.898,.944),white];
-  const masks92={value:leafMasks92()};
+  const masks92={value:leafMasks92(await leavesReady())};
   function lacquer(leaves,lantern=false,species=0,family41=0){
-    return new T.ShaderMaterial({
+    return leafPass118(new T.ShaderMaterial({
       vertexColors:true,toneMapped:false,
       uniforms:{...outdoor,starry93,masks92,
         interior86:{value:family41===4||family41===5?insideDye:family41===2?new T.Vector3(.94,1.025,1.06):white},
@@ -702,7 +796,7 @@ export async function court(world,data,outdoor,prepared=null){
           gl_FragColor=vec4(dye,1.);
           #include <colorspace_fragment>
         }`
-    });
+    }));
   }
   const dyes=lacquer(false),leaves=lacquer(true),lights=lacquer(false,true),lotus=lacquer(false,false,0,9);
   const trees41=Array.from({length:8},(_,i)=>lacquer(true,false,0,i+1));
@@ -953,10 +1047,20 @@ export async function court(world,data,outdoor,prepared=null){
           clip.min.z=Math.min(clip.min.z,b-.73*w);clip.max.z=Math.max(clip.max.z,b+.95*w);
           clip.min.y=Math.min(clip.min.y,h);clip.max.y=Math.max(clip.max.y,h+.04);
         }
-        patch.items.push({a,h,b,k,center,r,pose,shadow,cover,box:clip,bloom});
+        // The autumn exceptions depend only on the species and planting
+        // coordinates. Main and reflected cameras share this schedule.
+        const crown=tree?crownSchedule(kind,a,b):null;
+        patch.items.push({a,h,b,k,center,r,pose,shadow,cover,box:clip,bloom,crown});
       }
       const tiles=[...grid.values()];
       for(const patch of tiles){
+        // For a dense planting use the union of the actual padded crown
+        // and shade bounds. A tile wholly inside the lens needs no repeated
+        // six-plane checks. Leave mixed or tiny groups to the item path.
+        if(patch.items.length>=5&&patch.items.every(item=>item.box)){
+          patch.clip=new T.Box3();
+          for(const item of patch.items)patch.clip.union(item.box);
+        }
         patch.center=patch.box.getCenter(new T.Vector3());
         patch.radius+=patch.box.getSize(new T.Vector3()).length()*.5+.002;
       }
@@ -970,6 +1074,12 @@ export async function court(world,data,outdoor,prepared=null){
         // form the silhouette of the entire dining hall against glass.
         dining:/^fw(?:62South|67WestShade|69WestShadeReturn|69DiningCorner)$/.test(kind),
         elevation:/^fw(?:47(?:Community|South)|48(?:East|West|North|Grid|Loggia|Quay)|49(?:WestWing|Turn|Canal|NorthGlass|LibraryBay|NorthCourt)|50Innovation|52Graduate|56(?:Academic|Innovation)|62(?:East|South|Link|West|Service|Bay15)|63(?:Admin|Library)|66(?:Lab|Lecture|WestEnd|Atrium|EastRecess)|67NorthWing|68(?:AB|Arrival|Reading)|69(?:CornerAD|DiningCorner|EastReturn|EastEnds|ShortWing)|79Hall|92Estate)/.test(kind),
+        // A software-rendered walk fades out at 72 m. Only authored
+        // low planting and small hardware have a shorter range. Include
+        // the full tile/instance radius below so a long bed never vanishes
+        // underfoot. Classify once instead of matching strings per frame.
+        walkLimit:shore||/Hedge|Shrub|Grass|Bed|BrookRow|Sedge|Tuft|Mondo|Verge|Reeds|rushes|^bed/.test(kind)?42:
+          /^(?:fw(?:Fine|Grate|Post)|bicycle|scooter|rack|planter|parcel)|Drain|Gravel/.test(kind)?32:72,
         fixed:!tree&&!shore&&!small&&!alternate&&!/^fw(Fine|8[12])/.test(kind)&&kind!=='lantern',
         batch:batches[kind],width:widths[kind]||0,
         ridge:tree?batches[kind.replace('canopy','ridge')]:null,horizon:tree?batches[kind.replace('canopy','horizon')]:null});
@@ -983,23 +1093,39 @@ export async function court(world,data,outdoor,prepared=null){
   function spatialIndex(sets){
     const index=sectorIndex(sets);
     const entries=index.entries;
-    let n=0;
-    for(const entry of entries)n+=entry.tile.items.length;
+    let n=0,boxes=0;
+    for(const {tile} of entries){
+      n+=tile.items.length;
+      // A tile belongs to just one kind, so all or none have clip boxes.
+      if(tile.items[0]?.box)boxes+=tile.items.length;
+    }
+    const clips=new Float64Array(boxes*6);
     // Preserve double precision at the same lens and distance thresholds.
     const bounds=new Float64Array(entries.length*4);
     const points=new Float64Array(n*4);
-    let offset=0;
+    let offset=0,clipOffset=0;
     for(let i=0;i<entries.length;i++){
       const {center,radius,items}=entries[i].tile;
       const p=i*4;
       bounds[p]=center.x;bounds[p+1]=center.y;bounds[p+2]=center.z;bounds[p+3]=radius;
       entries[i].offset=offset;
+      entries[i].clipOffset=items[0]?.box?clipOffset:-1;
       for(const item of items){
+        if(item.box){
+          item.box.min.toArray(clips,clipOffset);
+          item.box.max.toArray(clips,clipOffset+3);
+          clipOffset+=6;
+        }
         const c=item.center;
         points[offset++]=c.x;points[offset++]=c.y;points[offset++]=c.z;points[offset++]=item.r;
       }
     }
-    return {...index,bounds,points};
+    // Reflections use only canopy groups. Rebuild this list together
+    // with the main index when a landmark retires any original planting.
+    const trees=sets.filter(g=>g.tree).map(({kind,tiles})=>({
+      tiles,distant:kind.replace('canopy','distant'),far:kind.replace('canopy','horizon')
+    }));
+    return {...index,bounds,points,clips,trees};
   }
   const active=[],empty=spatialIndex([]);
   let revision=0;
@@ -1094,8 +1220,9 @@ export async function court(world,data,outdoor,prepared=null){
     let band=0;
     while(band<heights.length&&ry>heights[band])band++;
     const {fair,scene}=s,mode=weather.mode,sight=!!s.sight,wet=rainfall>.24;
+    const walk=!!weather.walk118&&scene==='campus'&&!!reach&&!sight&&!s.closeup;
     const shimmer=starry93.value>.5&&scene==='campus'&&!s.closeup&&ry<35;
-    if(last&&last.shimmer===shimmer&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
+    if(last&&last.walk===walk&&last.shimmer===shimmer&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
        last.clipped===!!frustum&&last.perspective===!!reach&&last.allowReflection===allowReflection&&
        last.eco===eco&&last.mode===mode&&last.wet===wet&&last.leaves===currentLeaves&&last.band===band&&
        Math.abs(yaw-last.yaw)+Math.abs(angle-last.angle)<.014&&
@@ -1103,7 +1230,7 @@ export async function court(world,data,outdoor,prepared=null){
        (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<.16&&
        (x-last.x)**2+(y-last.y)**2+(z-last.z)**2<.16&&
        (player.x-last.px)**2+(player.y-last.py)**2+(player.z-last.pz)**2<.16)return;
-    last={full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
+    last={walk,full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
       eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx,sy,angle,yaw,
       px:player.x,py:player.y,pz:player.z};
     glow.set(-angle,yaw,0,'YXZ');
@@ -1133,13 +1260,13 @@ export async function court(world,data,outdoor,prepared=null){
     // Trees form an important mid-distance silhouette when the camera
     // is above the roofs. Only the coarsest crowns are admitted farther
     // away. Keep the existing pedestrian, low and map limits.
-    const treeRange=sight&&!eco&&reach&&ey>19?Math.min(856,210+(ey-19)*9.1):210;
+    const treeRange=walk?72:sight&&!eco&&reach&&ey>19?Math.min(856,210+(ey-19)*9.1):210;
     // The stand-alone ceramic frames in front of the main court
     // are visible from F004 and F035 (up to 406 m). Hiding just
     // these batches leaves a blank sheet of glass behind them.
     const frontRange=Math.min(483,treeRange);
     const bits=index.select(x,y,z,sin,cos,sa,ca,maxRX,maxRY,reach,margin,slope,treeRange);
-    const {bounds,points}=index;
+    const {bounds,points,clips}=index;
     for(let page=0;page<bits.length;page++){
       let mask=bits[page];
       while(mask){
@@ -1149,13 +1276,15 @@ export async function court(world,data,outdoor,prepared=null){
         const u=bounds[p]-x,v=bounds[p+2]-z,t=bounds[p+1]-y,radius=bounds[p+3],along=u*sin+v*cos;
         const depth=reach-t*sa-along*ca;
         const extent=radius+margin+slope*(Math.abs(depth)+radius);
-        const tileGroup=index.entries[i].group;
-        const farLimit=tileGroup.tree||tileGroup.dining?treeRange:tileGroup.elevation?frontRange:210;
-        if(reach&&(depth< -extent||depth>farLimit+radius))continue;
+        // treeRange is the maximum of all three authored limits. Do the
+        // numeric rejects first, before touching an off-camera group.
+        if(reach&&(depth< -extent||depth>treeRange+radius))continue;
         const span=reach?(depth+extent)/reach:1;
         const right=Math.abs(u*cos-v*sin),up=Math.abs(t*ca-along*sa);
         if(right>maxRX*span+extent||up>maxRY*span+extent)continue;
         const entry=index.entries[i],group=entry.group;
+        const farLimit=walk?group.walkLimit:group.tree||group.dining?treeRange:group.elevation?frontRange:210;
+        if(reach&&depth>farLimit+radius)continue;
         const reflected=allowReflection&&group.batch.layers.isEnabled(2);
         const viewRX=reflected?maxRX:rx,viewRY=reflected?maxRY:ry;
         if(allowReflection&&!reflected&&(right>rx*span+extent||up>ry*span+extent))continue;
@@ -1176,6 +1305,11 @@ export async function court(world,data,outdoor,prepared=null){
         if(kind==='bird'&&(mode==='night'||wet))continue;
         if(wing&&frustum&&!reflected&&!guarded.intersectsBox(wing[0])&&!guarded.intersectsBox(wing[1]))continue;
         const items=entry.tile.items;
+        let clipping=frustum&&!reflected?63:0;
+        if(clipping&&entry.tile.clip){
+          clipping=clipMask(entry.tile.clip,guarded.planes,true);
+          if(clipping<0)continue;
+        }
         for(let q=0,kp=entry.offset;q<items.length;q++,kp+=4){
           const dx=points[kp]-x,dz=points[kp+2]-z,dy=points[kp+1]-y,r=points[kp+3];
           const depth=dx*sin+dz*cos;
@@ -1186,14 +1320,15 @@ export async function court(world,data,outdoor,prepared=null){
           const spread=reach?(ahead+size)/reach:1;
           const right=Math.abs(dx*cos-dz*sin),up=Math.abs(dy*ca-depth*sa);
           if(right>viewRX*spread+size||up>viewRY*spread+size)continue;
-          const {a,h,b,k,pose,shadow,cover,box,bloom}=items[q];
           // Reflected objects can be visible outside the main lens.
           let outside=0;
-          if(frustum&&!reflected){
+          if(clipping){
             const boundary=right>sx*ahead||up>sy*ahead;
-            outside=box?clipMask(box,guarded.planes,boundary):boundary?63:0;
+            outside=entry.clipOffset<0?(boundary?63:0):
+              itemMask(clips,entry.clipOffset+6*q,guarded.planes,clipping,boundary);
             if(outside<0)continue;
           }
+          const {a,h,b,k,pose,shadow,cover,bloom,crown}=items[q];
           if(cover>0||width||kind==='cord'){
             // Keep foliage between the lens and the player out of the sight line.
             const side=Math.abs((a-player.x)*cos-(b-player.z)*sin);
@@ -1214,7 +1349,7 @@ export async function court(world,data,outdoor,prepared=null){
             continue;
           }
           if(rule.field&&reach&&!rule.shortRange){
-            const batch=alternate&&ahead>rule.limits[level]?alternate:base;
+            const batch=alternate&&(ahead>rule.limits[level]||walk&&ahead>24+r)?alternate:base;
             submit(batch,pose,shadow,outside);
             continue;
           }
@@ -1237,17 +1372,21 @@ export async function court(world,data,outdoor,prepared=null){
           else if(tree)far=(!reach&&ry>(eco?17:29))||distance2>(eco?200:full?824:441)*crownScale87*crownScale87;
           else if(kind==='v41Skirt'&&k<.6)far=lod41>(eco?6:11);
           else far=(!reach&&ry>(eco?15:21))||distance2>(eco?184:286);
+          if(walk&&tree&&distance2>24*24)far=true;
           if(far&&(small||rule.fine))continue;
           if(shore&&distance2>4096)continue;
           // The long, open V84 avenues can expose hundreds of further crowns.
           // Use the existing second and third silhouettes beyond the foreground.
-          const skyline=tree&&(reach?ahead>(eco?39:full?82:63)*crownScale87:!full&&(ry>(eco?33:52)||lod41>(eco?39:66)));
-          const shallow=shore&&!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16));
-          const remote=skyline&&reach>0&&ahead>(eco?68:full?144:105)*crownScale87;
+          // Keep the nearest avenue intact and switch to the authored
+          // skyline silhouettes earlier as the software fog closes in.
+          const skyline=tree&&(walk?ahead>32:reach?ahead>(eco?39:full?82:63)*crownScale87:
+            !full&&(ry>(eco?33:52)||lod41>(eco?39:66)));
+          const shallow=shore&&((walk&&ahead>24)||!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16)));
+          const remote=skyline&&reach>0&&ahead>(walk?50:(eco?68:full?144:105)*crownScale87);
           let batch=skyline?(remote?ridge:horizon):
             (shore?shallow:far)&&alternate?alternate:base;
           if(currentLeaves===0&&bloom)batch=batches[remote?'ridgeblossom':skyline?'skyblossom':far?'farblossom':'blossom'];
-          const stem=tree&&bareCrown(kind,a,b);
+          const stem=bareCrown(crown);
           if(stem){
             batch=batches[(remote||skyline?'ridge':far?'far':'')+stem]||batches[far?'farbare':'bare'];
           }
@@ -1269,7 +1408,11 @@ export async function court(world,data,outdoor,prepared=null){
     fireflies.update(shimmer,active,level,ex,ez);
   }
   const euler=new T.Euler(),glow=new T.Euler(),scale=new T.Vector3();
-  function bareCrown(kind,a,b){
+  function bareCrown(crown){
+    return crown&&currentLeaves>=crown.from?crown.stem:null;
+  }
+  function crownSchedule(kind,a,b){
+    if(!winterCrown[kind])return null;
     // Dec. IMG 5127–28: pendulous yellow-green leaves persist
     // along this sheltered section. Other leafless trees keep
     // their own winter scaffolds in all the distance bands.
@@ -1285,24 +1428,31 @@ export async function court(world,data,outdoor,prepared=null){
     const southRow=kind==='canopy3'&&a> -302.6&&a< -237.1&&b>86.2&&b<162.4&&
       (a< -270?Math.cos(.97*b-.59*a)<.369:Math.cos(b-.72*a)<-.27);
     const labRow=kind==='canopy4'&&a> -176.&&a< -125.&&b>159.7&&b<168.;
-    const lateAutumn=currentLeaves===2&&(sportsWalk||southRow||labRow||kind==='canopy3'&&(
+    const lateAutumn=sportsWalk||southRow||labRow||kind==='canopy3'&&(
       a>87&&a<130&&b>93&&b<146 ||
       a< -128&&a> -174&&b>159&&b<167 ||
       a< -166&&a> -203&&b> -92&&b< -90 ||
-      a>151&&a<169&&b>274&&b<283&&a>155));
-    if((currentLeaves===3||lateAutumn)&&winterCrown[kind]&&!creekWillow){
-      return retainedOak(kind,a,b)?'bareOak':winterCrown[kind];
-    }
-    return null;
+      a>151&&a<169&&b>274&&b<283&&a>155);
+    if(creekWillow)return null;
+    return {stem:retainedOak(kind,a,b)?'bareOak':winterCrown[kind],from:lateAutumn?2:3};
   }
   // The view across a wall can be behind the camera. For horizontal
   // pools a reflected tree may also have left through the top edge.
   // Reuse the original poses, species, seasons, materials and meshes.
   // Only the small instance lists belong to the secondary lens.
   const reflected=new Map(),mirrorVolume=new T.Frustum(),mirrorMatrix=new T.Matrix4();
+  const mirrorEye=new T.Vector3(),mirrorLens=new T.Matrix4();
+  let mirrorTrees=null,mirrorSeason=-1;
+  function readyToReflect(input){
+    return input&&!input.geometry.userData.waiting86&&input.geometry.attributes.position;
+  }
   function reflectionBatch(key,layer){
     const input=batches[key];
-    if(!input||input.geometry.userData.waiting86||!input.geometry.attributes.position)return;
+    if(!readyToReflect(input)){
+      // Retry this pose when a streamed tree arrives, even at a still eye.
+      mirrorTrees=null;
+      return;
+    }
     let batch=reflected.get(key);
     if(!batch){
       batch=new T.InstancedMesh(input.geometry,input.material,input.instanceMatrix.count);
@@ -1310,6 +1460,7 @@ export async function court(world,data,outdoor,prepared=null){
       batch.matrixAutoUpdate=batch.matrixWorldAutoUpdate=batch.frustumCulled=false;
       batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
       batch.count=0;
+      batch.userData.slots=[];batch.userData.first=-1;
       reflected.set(key,batch);
       world.add(batch);
     }
@@ -1317,32 +1468,52 @@ export async function court(world,data,outdoor,prepared=null){
     return batch;
   }
   draw.reflectTrees=(layer,camera)=>{
-    mirrorVolume.setFromProjectionMatrix(mirrorMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-    const eye=camera.position;
-    for(const batch of reflected.values()){batch.visible=false;batch.count=0;}
-    for(const {kind,tiles,tree} of patches.get('campus')){
-      if(!tree)continue;
-      const distant=kind.replace('canopy','distant'),far=kind.replace('canopy','horizon');
+    const eye=camera.position,trees=indices.get('campus').trees;
+    mirrorMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    // Animated water and changing light still need a render. The static
+    // instance list depends on the eye, the full oblique lens, the season
+    // and the current set of plantings. Do not reuse a missing batch.
+    if(mirrorTrees===trees&&mirrorSeason===currentLeaves&&mirrorEye.equals(eye)&&mirrorLens.equals(mirrorMatrix)){
+      let valid=true;
+      for(const [key,batch] of reflected){
+        if(!batch.visible)continue;
+        if(!readyToReflect(batches[key])){valid=false;break;}
+        batch.layers.set(layer);
+      }
+      if(valid)return;
+    }
+    mirrorSeason=currentLeaves;mirrorTrees=trees;
+    mirrorEye.copy(eye);mirrorLens.copy(mirrorMatrix);
+    mirrorVolume.setFromProjectionMatrix(mirrorMatrix);
+    for(const batch of reflected.values()){
+      batch.visible=false;batch.count=0;
+      batch.userData.first=-1;
+    }
+    for(const {tiles,distant,far} of trees){
       for(const tile of tiles){
         if(tile.box.distanceToPoint(eye)>126||!mirrorVolume.intersectsBox(tile.box))continue;
-        for(const {a,b,pose,bloom,box} of tile.items){
+        for(const {a,b,pose,bloom,box,crown} of tile.items){
           const dist=(a-eye.x)**2+(b-eye.z)**2;
           if(dist>14400||box&&!mirrorVolume.intersectsBox(box))continue;
-          const stem=bareCrown(kind,a,b);
+          const stem=bareCrown(crown);
           const key=stem?(dist>2304?'ridge':'far')+stem:
             currentLeaves===0&&bloom?(dist>2304?'skyblossom':'farblossom'):
             dist>2304?far:distant;
           const batch=reflectionBatch(key,layer);
-          if(batch&&batch.count<batch.instanceMatrix.count)batch.setMatrixAt(batch.count++,pose);
+          if(batch&&batch.count<batch.instanceMatrix.count){
+            const slot=batch.count++,cache=batch.userData;
+            // Poses are immutable. Camera motion and season changes
+            // invalidate only those slots whose identity actually changed.
+            if(cache.slots[slot]!==pose)write(batch,cache,slot,pose);
+          }
         }
       }
     }
     for(const b of reflected.values()){
       if(!b.count)continue;
       b.visible=true;
-      b.instanceMatrix.clearUpdateRanges();
-      b.instanceMatrix.addUpdateRange(0,16*b.count);
-      b.instanceMatrix.needsUpdate=true;
+      const {first,end}=b.userData;
+      if(first!==-1)dirtyRange94(b.instanceMatrix,16*first,16*(end-first));
     }
   };
   draw.bindSurvey=finishes=>{

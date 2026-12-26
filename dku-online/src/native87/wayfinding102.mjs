@@ -3,8 +3,8 @@ import {sections} from './gallery94.mjs';
 
 // Draw from the same floor and fixture coordinates that constrain walking.
 // F still uses the gallery's own album and layout. Only its tile needs an icon.
-const gallery={floor:sections.map(([l,r,w])=>[0,(l+r)/2,w*2,r-l]),blocks:[],bounds:[-6,0,6,84]};
-const mapIds=['left','right','talk','back','exit'];
+const gallery={floor:[...sections.map(([l,r,w])=>[0,(l+r)/2,w*2,r-l]),[-4.35,67.5,3.3,3.8],[-32,67.5,52,10]],blocks:[],bounds:[-58,0,6,84]};
+const mapIds=['left','right','talk','back','exit','guest'];
 const accent='#ffd086',water='#7edccc';
 function trace(ctx,shapes){
   ctx.beginPath();
@@ -71,7 +71,7 @@ export function miniature(parent,a,foil){
   canvas.setAttribute('aria-hidden','true');parent.append(canvas);
   drawPlan(canvas,a,null,0,'',foil);
 }
-export function showPlan(parent,a,pos,yaw,host){
+export function showPlan(parent,a,pos,yaw,host,secrets){
   const {say,story}=host,p=plans[a],s=story.status(a);
   const el=(parent,tag,txt='')=>{const v=document.createElement(tag);v.textContent=txt;parent.append(v);return v;};
   const wrap=el(parent,'div');wrap.className='diagram';
@@ -85,9 +85,10 @@ export function showPlan(parent,a,pos,yaw,host){
     canvas.setAttribute('aria-label',say('步行路线图','Walking route')+' · '+options[mapIds.indexOf(key)].textContent);
   };
   for(const [index,key] of mapIds.entries()){
-    const name=key==='exit'?say('出口','Exit'):story.label(a,key==='talk'?'npc':key);
-    const b=el(menu,'button',(index+1)+'　'+name);
+    const name=key==='exit'?say('出口','Exit'):key==='guest'?secrets.name(a):story.label(a,key==='talk'?'npc':key);
+    const suffix=a==='G'?(key==='right'?say('  ·  24 点','  ·  Make 24'):key==='left'?say('  ·  借光','  ·  Borrowed Light'):''):'';
+    const b=el(menu,'button',(index+1)+'　'+name+suffix);
     b.type='button';b.dataset.map102=key;b.onclick=()=>select(key);options.push(b);
   }
-  select(s.done?'exit':!s.clue?'left':!s.solved?'right':'talk');
+  select(secrets.goal(a)||(s.done?'exit':!s.clue?'left':!s.solved?'right':'talk'));
 }

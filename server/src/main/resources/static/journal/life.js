@@ -3,9 +3,10 @@ import {nav,box,day,hh,local,shift,stamp,formatDay,options,library,toggle,atlas,
 import {calendarText} from './ical.js';
 const en=()=>CampusLocale.state.lang==='en';
 export const L=k=>CampusLocale.t('campus.'+k);
+const W=k=>CampusLocale.word('campus.'+k);
 const pick=a=>a[Number(en())],btn=(k,fn)=>button(L(k),fn),P=t=>el('p',t),H=t=>el('h2',t),hint=t=>el('small',t);
 const outside=(label,href)=>Object.assign(el('a',label,'action'),{href,target:'_blank',rel:'noopener noreferrer'});
-const walk=id=>outside('↗ '+L('go'),'/native/index.html?target='+encodeURIComponent(id));
+const walk=id=>outside({readCopy:()=> '↗ '+L('go')},'/native/index.html?target='+encodeURIComponent(id));
 const title=id=>CampusLocale.t('target.'+id+'.title');
 const today=()=>day(new Date().toISOString());
 const submit=(f,label,fn)=>{
@@ -14,8 +15,8 @@ const submit=(f,label,fn)=>{
 };
 export function dock(){
  const a=box('leafStrip');
- for(const [k,id] of [['guide','services'],['study','study'],['agenda','agenda'],['directory','search?kind=CLUB'],['mine','following'],['desk','organize'],['moderate','reports']])a.append(nav(L(k),id));
- a.prepend(Object.assign(el('a','✧ '+L('orbit'),'action'),{href:'/social.html?tab=space'}));
+ for(const [k,id] of [['guide','services'],['study','study'],['agenda','agenda'],['directory','search?kind=CLUB'],['mine','following'],['desk','organize'],['moderate','reports']])a.append(nav(W(k),id));
+ a.prepend(Object.assign(el('a',{readCopy:()=> '✧ '+L('orbit')},'action'),{href:'/social.html?tab=space'}));
  return a;
 }
 function hero(name,lead){
@@ -108,7 +109,7 @@ async function study(view,ctx){
    try{sessionStorage.setItem(key,JSON.stringify({use:use.value,floor:floor.value,n:n.value,keep:keep.checked,ids:[...checked]}));}catch{}
  }
  strip.oninput=render;render();
- view.append(row(nav(L('guide'),'services/resource:study-spaces'),outside('Library · library.dukekunshan.edu.cn','https://library.dukekunshan.edu.cn/library-spaces/')));
+ view.append(row(nav(L('guide'),'services/resource:study-spaces'),outside(CampusLocale.t('target.place:library.title')+' · library.dukekunshan.edu.cn','https://library.dukekunshan.edu.cn/library-spaces/')));
 }
 function download(text,file,type){
  const url=URL.createObjectURL(new Blob([text],{type}));
@@ -227,12 +228,12 @@ async function agenda(view,ctx){
 export async function editEvent(f,add,channels,record,ctx){
  const linked=record.channel_id??ctx.params.channel;
  const list=channels.map(x=>[x.id,x.name]);
- if(me.role==='DEVELOPER'||ctx.id&&!record.channel_id)list.unshift(['',L('platform')]);
- const ch=options(f,L('channel'),'channel_id',list,linked??list[0]?.[0]);
- const scope=add(L('member'),'members_only',record.members_only,'checkbox');
+ if(me.role==='DEVELOPER'||ctx.id&&!record.channel_id)list.unshift(['',W('platform')]);
+ const ch=options(f,W('channel'),'channel_id',list,linked??list[0]?.[0]);
+ const scope=add(W('member'),'members_only',record.members_only,'checkbox');
  if(ctx.id){ch.disabled=true;scope.disabled=true;}
- const mode=options(f,L('mode'),'mode_name',[['DROPIN',L('walkin')],['EXTERNAL',L('outside')],['LIMITED',L('limit')]],record.mode_name||'DROPIN');
- const cap=add(L('seats'),'capacity',record.capacity,'number'),wait=add(L('queue'),'waitlist',record.waitlist,'checkbox');
+ const mode=options(f,W('mode'),'mode_name',[['DROPIN',W('walkin')],['EXTERNAL',W('outside')],['LIMITED',W('limit')]],record.mode_name||'DROPIN');
+ const cap=add(W('seats'),'capacity',record.capacity,'number'),wait=add(W('queue'),'waitlist',record.waitlist,'checkbox');
  cap.min=1;cap.max=10000;
  function refresh(){
    cap.required=mode.value==='LIMITED';
@@ -242,21 +243,23 @@ export async function editEvent(f,add,channels,record,ctx){
    if(!f.elements.signup_url.required)f.elements.signup_url.value='';
  }
  mode.addEventListener('change',refresh);
- add(L('introZh'),'intro_zh',record.intro_zh,'textarea');
- add(L('introEn'),'intro_en',record.intro_en,'textarea');
- add(L('contact'),'contact',record.contact);
- add(L('access'),'access_note',record.access_note);
- add(L('url'),'online_url',record.online_url,'url');
- const file=add(L('cover'),'art','','file');file.accept='image/jpeg,image/png';
- add(L('alt'),'caption',record.cover_alt);add(L('license'),'license','');
+ add(W('introZh'),'intro_zh',record.intro_zh,'textarea');
+ add(W('introEn'),'intro_en',record.intro_en,'textarea');
+ add(W('contact'),'contact',record.contact);
+ add(W('access'),'access_note',record.access_note);
+ add(W('url'),'online_url',record.online_url,'url');
+ const file=add(W('cover'),'art','','file');file.accept='image/jpeg,image/png';
+ add(W('alt'),'caption',record.cover_alt);add(W('license'),'license','');
  const preview=el('div','','change15');
- const who=options(f,L('preview'),'preview',[['guest',L('visitor')],['member',L('viewer')]]);
+ const who=options(f,W('preview'),'preview',[['guest',W('visitor')],['member',W('viewer')]]);
  f.append(preview);
  function render(){
    refresh();
    preview.textContent=who.value==='guest'&&scope.checked?L('member'):[ch.selectedOptions[0]?.textContent,mode.selectedOptions[0].textContent,f.elements[en()?'intro_en':'intro_zh'].value,f.elements.gate.value||L('gate')].filter(Boolean).join(' · ');
  }
  f.addEventListener('change',render);queueMicrotask(render);
+ window.addEventListener('campus-language',render);
+ ctx.dispose(()=>window.removeEventListener('campus-language',render));
 }
 async function imageBytes(file){
  if(!['image/jpeg','image/png'].includes(file.type)||file.size>3145728)throw Error(L('file'));
@@ -276,30 +279,30 @@ export async function eventFields(f,values){
  return values;
 }
 export async function eventTools(e,body,side,ctx){
- const intro=en()?e.intro_en||e.intro_zh:e.intro_zh||e.intro_en;
+ const intro=()=>en()?e.intro_en||e.intro_zh:e.intro_zh||e.intro_en;
  if(e.cover_alt)body.prepend(Object.assign(el('img','','album15'),{src:'/api/events/'+e.id+'/cover',alt:e.cover_alt}));
  body.append(H(e.place+' · '+e.gate));
- if(intro)body.append(P(intro));
+ if(intro())body.append(P({readCopy:intro}));
  if(e.contact)body.append(P(e.contact));
- body.append(hint(L('access')+' · '+(e.access_note||L('unknown'))));
+ body.append(hint({readCopy:()=>L('access')+' · '+(e.access_note||L('unknown'))}));
  if(!e.cancelled&&e.online_url)body.append(outside(new URL(e.online_url).hostname,e.online_url));
- if(e.channel_id)body.append(nav(L('channel'),'channel/'+e.channel_id));
+ if(e.channel_id)body.append(nav(W('channel'),'channel/'+e.channel_id));
  if(e.gate_id)body.append(walk(e.gate_id));
- const a=box('change15',hint(L('notify')));
+ const a=box('change15',hint(W('notify')));
  if(e.mode_name==='LIMITED'){
-  a.prepend(H(e.cancelled?L('CANCELLED'):e.ended?L('ended'):e.seat==='NONE'?L(e.availability):L(e.seat)));
+  a.prepend(H(e.cancelled?W('CANCELLED'):e.ended?W('ended'):e.seat==='NONE'?W(e.availability):W(e.seat)));
   if(!e.ended&&!e.cancelled){
     const actions=['IN','WAIT'].includes(e.seat)?['confirm','leave']:e.availability==='full'&&!e.waitlist?[]:['join'];
     for(const op of actions){
       const clientId=crypto.randomUUID();
-      a.append(button(op==='join'&&e.availability==='full'?L('queueUp'):L(op),async()=>{
+      a.append(button(op==='join'&&e.availability==='full'?W('queueUp'):W(op),async()=>{
         if(!me.id){ctx.login();return;}
         await api('events/'+e.id+'/enrol','POST',{revision:e.revision,clientId,action:op});await ctx.render();
       },op==='join'?'primary':''));
     }
   }
- }else if(e.signup_url)a.append(P('↗ '+new URL(e.signup_url).hostname+' · '+L('external')));
- a.append(nav(L('agenda'),'agenda/'+day(e.starts_at)));side.prepend(a);
+ }else if(e.signup_url)a.append(P({readCopy:()=> '↗ '+new URL(e.signup_url).hostname+' · '+L('external')}));
+ a.append(nav(W('agenda'),'agenda/'+day(e.starts_at)));side.prepend(a);
  if(me.id&&!e.ended&&!e.cancelled){
   const d=day(e.starts_at),mine=await api('agenda?from='+d+'&to='+shift(day(e.ends_at||e.starts_at),1));
   for(const v of conflicts([...mine.plans,...mine.events].filter(x=>x.target_key!=='e:'+e.id),e))a.append(nav('⚠ '+v.title,'agenda/'+d));
@@ -307,29 +310,28 @@ export async function eventTools(e,body,side,ctx){
 }
 export async function club(view,ctx){
  const {clubs}=await api('organizations'),c=clubs.find(x=>x.club===ctx.id);
- const panel=box('lifeCard'),top=box('clubSeal',el('b',ctx.id.slice(5,8).toUpperCase()),hint(c?L('managed'):L('project')));
- panel.append(top,H(title(ctx.id)));
+ const panel=box('lifeCard'),top=box('clubSeal',el('b',ctx.id.slice(5,8).toUpperCase()),hint(c?W('managed'):W('project')));
+ panel.append(top,H({readCopy:()=>title(ctx.id)}));
  if(c){
-   if(c.closed)panel.append(H(L('closed')));
-   const about=en()?c.about_en:c.about_zh;
-   if(about)panel.append(P(about));
+   if(c.closed)panel.append(H(W('closed')));
+   if(c.about_en||c.about_zh)panel.append(P({readCopy:()=>en()?c.about_en||c.about_zh:c.about_zh||c.about_en}));
    if(c.channel_id){
     const id=c.channel_id,events=(await api('events?channel='+id)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
     const next=events.find(x=>!x.cancelled&&Date.parse(x.ends_at||x.starts_at)>Date.now());
-    if(next&&!c.closed)panel.append(H(L('upcoming')),nav(next.title+' · '+date(next.starts_at),'event/'+next.id));
-    panel.append(nav(L('discussion'),'channel/'+id));
+    if(next&&!c.closed)panel.append(H(W('upcoming')),nav({readCopy:()=>next.title+' · '+date(next.starts_at)},'event/'+next.id));
+    panel.append(nav(W('discussion'),'channel/'+id));
     if(!c.closed){
-     const lib=await library();panel.append(toggle(ctx,'channel:'+id,lib.subscriptions.some(x=>x.target==='channel:'+id),true),nav(L('ask'),'ask?channel='+id+'&place='+ctx.id));
+     const lib=await library();panel.append(toggle(ctx,'channel:'+id,lib.subscriptions.some(x=>x.target==='channel:'+id),true),nav(W('ask'),'ask?channel='+id+'&place='+ctx.id));
     }
-    const past=el('details');past.append(el('summary',L('history')));
-    for(const e of events)past.append(nav(e.title+' · '+date(e.starts_at),'event/'+e.id));
+    const past=el('details');past.append(el('summary',W('history')));
+    for(const e of events)past.append(nav({readCopy:()=>e.title+' · '+date(e.starts_at)},'event/'+e.id));
     if(events.length)panel.append(past);
    }
    for(const photo of await api('organizations/'+ctx.id+'/album')){
      panel.append(Object.assign(el('img','','album15'),{alt:photo.caption,src:'/api/organizations/picture/'+photo.id}),hint(photo.license_note+' · '+day(photo.expires_at)));
    }
- }else panel.append(P(L('unclaimed')),walk('point:clubs'));
- panel.append(nav(L('desk'),'organize?club='+ctx.id));view.prepend(panel);
+ }else panel.append(P(W('unclaimed')),walk('point:clubs'));
+ panel.append(nav(W('desk'),'organize?club='+ctx.id));view.prepend(panel);
 }
 async function organize(view,ctx){
  view.append(hero(L('desk'),L('first')));

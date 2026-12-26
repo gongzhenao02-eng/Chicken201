@@ -76,7 +76,7 @@ j.progress.push('gallery94/1/2026-12-25/0');
 story.open('H','back');assert.equal(story.status('H').count,8);
 click('depart','sun','shutter','take','left','left','left','far','use');
 assert.equal(story.status('A').endings,1);
-j.lang='en';story.open('E');assert.equal(story.label('E','npc'),'Aunt Mei');
+j.lang='en';story.open('E');assert.equal(story.label('E','npc'),'June Mercer');
 const orphan=find('another');j.progress=[];orphan.onclick();assert(!find('choose0'));
 assert(!story.status('A').done);assert(!story.status('E').visited);
 j.progress=Array.from({length:500},(_,i)=>'other/'+i);

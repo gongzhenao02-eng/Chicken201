@@ -4,12 +4,15 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {registerHooks} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import {setImmediate as settle} from 'node:timers/promises';
 import {Motion} from '../../../dku-online/native/motion.mjs';
 import {blank,persist,restore,valid,mainKey} from '../../../dku-online/native/save.mjs';
 import {installGallery,galleryScene,westDoor,reward,clearHall} from '../../../dku-online/native/gallery94.mjs';
+import {identities} from '../../../dku-online/native/names110.mjs';
 
+const F=identities.F;
 const path=new URL('../../../dku-online/native/',import.meta.url);
 const read=name=>readFileSync(new URL(name,path));
 const campus=JSON.parse(read('pack/campus.json'));
@@ -18,7 +21,7 @@ const room='undergraduate-student-residence-courtyard-iii';
 const doors=campus.doors.filter(d=>d.scene===room&&d.active);
 assert.equal(doors.length,4);assert(doors.some(d=>d.id===westDoor&&d.dx===-1));
 const catalog=JSON.parse(read('gallery94/catalog.json'));
-for(const k of ['id','file','en','zh'])assert.equal(new Set(catalog.map(row=>row[k])).size,19);
+for(const k of ['id','file','en','zh'])assert.equal(new Set(catalog.map(row=>row[k])).size,35);
 for(const side of ['L','R'])assert.equal(catalog.filter(row=>row.side===side).length,9);
 assert.equal(catalog.at(-1).id,'END');assert.equal(catalog.at(-1).zh,'星月夜');
 assert.equal(catalog.at(-1).s,84);
@@ -32,7 +35,7 @@ for(const row of catalog){
   distinct.add(createHash('sha256').update(image).digest('hex'));
  }
 }
-assert.equal(distinct.size,38);
+assert.equal(distinct.size,70);
 let coarse=false,reduced=false,missing=false;
 const requested=[];
 globalThis.matchMedia=query=>({get matches(){return query.includes('coarse')?coarse:reduced;}});
@@ -43,7 +46,7 @@ globalThis.fetch=async file=>{
  return new Response(read(file));
 };
 class Node {
- constructor(tag){this.tagName=tag.toUpperCase();this.style={};this.children=[];this.textContent='';this.width=360;this.height=210;}
+ constructor(tag){this.tagName=tag.toUpperCase();this.style={};this.dataset={};this.children=[];this.textContent='';this.width=360;this.height=210;}
  append(node){this.children.push(node);node.parent=this;}
  replaceChildren(){for(const c of this.children)c.parent=null;this.children=[];}
  setAttribute(k,v){this[k]=v;}
@@ -102,13 +105,31 @@ function session(){
   steering.orbit.yaw=yaw;tick();
  }
  function painter(){aim(2.1,81.8,-Math.PI/2);assert(target.visible);assert.match(target.textContent,/画家|painter/);}
+ // Exercise the normal frame refresh with the panel still open. A locale
+ // change must not replay an interaction, reload an image or write a clue.
+ function swap(expected,verify){
+  const original=j.lang,text=panel.text,progress=[...j.progress],reads=requested.length;
+  const page=panel['data-page'],scene=panel['data-scene'];
+  for(const lang of [original==='en'?'zh':'en',original]){
+   j.lang=lang;tick();
+   assert(panel.visible);assert.equal(panel['data-page'],page);assert.equal(panel['data-scene'],scene);
+   assert.deepEqual(j.progress,progress);assert.equal(requested.length,reads);
+   if(lang==='en'){
+    for(const label of expected)assert(panel.text.includes(label),'Missing '+label+' in '+scene);
+    for(const el of panel.all)for(const str of [el.textContent,el['aria-label'],el.alt])
+     if(str)assert.doesNotMatch(str,/\p{Script=Han}/u);
+   }
+   verify?.(lang);
+  }
+  assert.equal(panel.text,text);
+ }
  function reload(){
   const result=restore(s,storage);assert.equal(result.blocked,false);
   Object.assign(j,result.j);
   for(const k of ['scene','x','y','last'])s[k]=j[k];
   hall.restore();tick();
  }
- return {s,j,store,storage,notices,hall,steering,root,target,panel,save,key,tick,enter,aim,painter,reload,tours:()=>tours};
+ return {s,j,store,storage,notices,hall,steering,root,target,panel,save,key,tick,enter,aim,painter,swap,reload,tours:()=>tours};
 }
 
 {
@@ -124,7 +145,7 @@ function session(){
  assert.equal(s.step(w.dx,w.dy),westDoor);assert.equal(s.scene,'campus');
  s.ab={visiting:true,active:()=>true};key('KeyJ');assert.equal(tours(),1);delete s.ab;
  enter();await settle();tick();assert.equal(hall.position()[1],3.35);
- assert.equal(hall.catalogue.length,19);
+ assert.equal(hall.catalogue.length,35);
  assert(!clearHall(0,84));assert(!clearHall(0,0));assert(!clearHall(3.65,81.8));
  assert(!clearHall(3.5,44+20));assert(!clearHall(-4,44));
  assert(hall.boom({x:0,y:1,z:-1},0,1,0,4)<1);
@@ -146,7 +167,7 @@ function session(){
  assert(!hall.owned);
 }
 {
- const {s,j,store,hall,enter,tick,key,aim,target,panel,root,painter,reload,save}=session();
+ const {s,j,store,hall,enter,tick,key,aim,target,panel,root,painter,swap,reload,save}=session();
  assert(!s.starry93&&!hall.owned,'legacy prefs do not unlock the theme');
  for(const fake of ['starry93','gallery94/END','gallery94/L01','gallery94/2','gallery94/3/2026-11-11/1','gallery94/1/invalid/1','gallery94/0/2026-11-11/2','platform94/00000-00/0/0'])
   assert(!reward({progress:[fake]}),fake);
@@ -160,7 +181,10 @@ function session(){
  for(const [i,p] of catalog.entries()){
   const end=p.id==='END',left=p.side==='L';
   j.lang=i%2?'en':'zh';s.prefs.bind=i%2?'J':'E';
-  aim(end?0:left?-2:2,end?82:p.s,end?0:left?Math.PI/2:-Math.PI/2);
+  if(p.side==='W'){
+   const n=Number(p.id.slice(1))-1;
+   aim(-14-5.6*Math.floor(n/2),n%2?70.65:64.35,n%2?0:Math.PI);
+  }else aim(end?0:left?-2:2,end?82:p.s,end?0:left?Math.PI/2:-Math.PI/2);
   assert(target.visible);assert(target.textContent.startsWith(s.prefs.bind+' '));
   assert(target.textContent.includes(i%2?p.en:p.zh));
   const pos=[s.x,s.y];
@@ -168,8 +192,9 @@ function session(){
   assert(hall.modal);assert.equal(hall.performance,null);
   assert.equal(s.step(0,-1),'');assert.deepEqual([s.x,s.y],pos);
   await settle();
-  for(const value of [p.zh,p.en,p.author,p.artist,String(p.year),p.museum,i%2?p.hintEn:p.hint])assert(panel.text.includes(value),value);
-  const img=panel.tag('IMG');assert.equal(img.alt,p.en);assert(img.url?.startsWith('blob:'));
+  for(const value of [...(i%2?[p.en,p.artist,p.hintEn]:[p.zh,p.en,p.author,p.artist,p.hint]),String(p.year),p.museum])assert(panel.text.includes(value),value);
+  if(i%2)assert.doesNotMatch(panel.text,/\p{Script=Han}/u);
+  const img=panel.tag('IMG');assert.equal(img.alt,i%2?p.en:p.zh);assert(img.url?.startsWith('blob:'));
   if(!i){
    const stage=panel.by('stage');
    panel.press('＋');assert.match(img.style.transform,/scale\(1.5\)/);
@@ -177,12 +202,25 @@ function session(){
    stage.onpointermove({clientX:42,clientY:32});assert.equal(stage.captured,8);
    assert.match(img.style.transform,/40px,30px/);stage.onlostpointercapture();
    stage.onwheel({deltaY:-1,preventDefault(){}});assert.match(img.style.transform,/scale\(1.9\)/);
+  }
+  const transform=img.style.transform;
+  swap([p.en,p.artist,p.hintEn,p.museum],lang=>{
+   assert.equal(panel.tag('IMG'),img);assert.equal(img.style.transform,transform);
+   assert.equal(img.alt,p[lang]);assert.equal(panel['aria-label'],panel.tag('H2').textContent);
+   if(lang==='en'){
+    assert.equal(panel.tag('H2').textContent.split(p.en).length,2);
+    assert.equal(panel.tag('SMALL').textContent.split(p.artist).length,2);
+    assert(panel.all.some(el=>el['aria-label']==='Zoom in'));
+    assert(panel.all.some(el=>el['aria-label']==='Zoom out'));
+   }else for(const value of [p.zh,p.author,p.hint])assert(panel.text.includes(value),value);
+  });
+  if(!i){
    key('Digit0');assert.match(img.style.transform,/scale\(1\)/);
   }
   key('KeyX');key('Escape');assert(!hall.modal&&!hall.owned&&!s.starry93);
   assert.deepEqual([s.x,s.y],pos);
  }
- assert.equal(j.progress.length,19);
+ assert.equal(j.progress.length,35);
  assert(catalog.every(p=>requested.includes('gallery94/'+p.file)));
  key('KeyM');assert.match(panel.text,/✧ 15F/);panel.press(catalog[0].zh);await settle();
  panel.press('返回');assert.match(panel.text,/私人手记/);key('Escape');
@@ -295,7 +333,123 @@ coarse=false;reduced=false;
  missing=true;enter();await settle();tick();
  assert(!hall.catalogue&&notices.length);
  key('KeyM');missing=false;root.press('重新载入');await settle();tick();
- assert.equal(hall.catalogue.length,19);
+ assert.equal(hall.catalogue.length,35);
  key('KeyM');root.press('回到校园');assert(!hall.active()&&!hall.owned);
 }
-console.log('Gallery 15F passed: four entrances, return lock, legacy and network room, 19 labels and artworks, manual 5/3-page readings, three 3-page replies, long idles, full journal, failed write and sky retry, replay, refusal, touch, reduced motion, controls, save isolation and asset retry.');
+console.log('Gallery 15F passed: four entrances, return lock, legacy and network room, 35 labels and artworks, manual 5/3-page readings, three 3-page replies, long idles, full journal, failed write and sky retry, replay, refusal, touch, reduced motion, controls, save isolation and asset retry.');
+
+// Stella and the painter can be completed independently and in either order.
+// Only inspecting a successfully decoded picture in person leaves a trace.
+for(const choice of [0,1,2]){
+ const {s,hall,j,tick,key,enter,aim,panel,painter,reload,save}=session();
+ const badge=()=>j.progress.filter(x=>x.startsWith('stella108/'));
+ const step=n=>assert.deepEqual(badge(),['stella108/15/'+choice+'/'+n]);
+ const control=id=>panel.all.find(e=>e.visible&&e['data-stella']===id);
+ const talk=()=>{aim(-9,68.15,Math.PI);key('KeyE');assert(hall.modal);};
+ const canvas=()=>{aim(-55.6,67.5,Math.PI/2);key('KeyE');};
+ const inspect=async id=>{
+   if(id==='W06')aim(-25.2,70.65,0);
+   if(id==='W05')aim(-25.2,64.35,Math.PI);
+   if(id==='R09')aim(2,62,-Math.PI/2);
+   key('KeyE');assert(hall.modal);await settle();assert(panel.text.includes(id));key('Escape');
+ };
+ enter();await settle();
+ j.lang=choice===1?'en':'zh';
+ if(choice===2){painter();key('KeyE');key('End');key('Digit3');key('Escape');assert(hall.owned);}
+ const sky=reward(j)?.[0];
+ canvas();assert(!hall.stellaLit);key('Escape');
+ await inspect('R09');assert.deepEqual(badge(),[]);
+ talk();const start=panel.text;tick(650);assert.equal(panel.text,start);
+ key('Digit2');assert.deepEqual(badge(),[]);
+ key('KeyE');key('KeyE');const three=panel.text;key('Escape');reload();talk();assert.equal(panel.text,three);
+ for(let i=0;i<3;i++)key('KeyE');
+ assert(control('choice0'));key('KeyE');assert(control('choice0'));
+ const old=control('choice'+choice);old.click();old.click();
+ assert.equal(panel['data-page'],'7');const response=panel.text;
+ key('ArrowLeft');assert(!control('choice0'));key('ArrowRight');assert.equal(panel.text,response);
+ for(let i=0;i<9;i++)key('KeyE');
+ step(1);key('ArrowLeft');key('Escape');reload();step(1);
+ key('KeyM');panel.press(j.lang==='zh'?catalog[17].zh:catalog[17].en);await settle();step(1);key('Escape');
+ await inspect('W05');step(1);
+ missing=true;await inspect('R09');missing=false;step(1);
+ aim(2,62,-Math.PI/2);key('KeyE');key('Escape');await settle();step(1);
+ await inspect('R09');step(2);await inspect('R09');step(2);
+ canvas();assert(!hall.stellaLit);key('Escape');step(2);
+ await inspect('W06');step(3);save();reload();step(3);await inspect('W05');step(4);
+ assert(!hall.stellaLit);canvas();step(5);assert(hall.stellaLit);key('Escape');
+ reload();assert(hall.stellaLit);talk();assert.equal(panel['data-scene'],'stella-ending');
+ for(let n=0;n<4;n++)key('KeyE');
+ step(6);control('reread').click();assert.equal(panel['data-scene'],'stella-replay');
+ key('Escape');reload();canvas();key('Escape');step(6);
+ assert.equal(reward(j)?.[0],sky);assert.equal(s.starry93,!!sky);
+}
+{
+ const {j,hall,key,enter,aim,panel}=session();
+ enter();await settle();j.progress=Array.from({length:500},(_,i)=>'marker/'+i);
+ aim(-9,68.15,Math.PI);key('KeyE');key('KeyE');
+ assert(panel.text.includes('手记已满'));assert.equal(j.progress.length,500);
+ assert.equal(j.progress[499],'marker/499');assert(!hall.stellaLit);
+}
+console.log('PASS Stella Web, 3 choices in two languages, 16 pages, resume, no timeout, no album or stale image credit, clue order, 5-page ending, original unlock isolation, replay and full journal');
+
+{
+ const {j,tick,key,enter,aim,panel,target,painter,swap}=session();
+ enter();await settle();j.lang='zh';tick();
+ key('KeyM');swap([F.hall,F.main,F.guest,F.tale]);key('Escape');
+ painter();assert(target.text.includes(F.keeper));key('KeyE');
+ for(let i=1;i<=5;i++){
+  swap([F.keeper,'The Night Painter',i+' / 5']);
+  if(i<5)key('KeyE');
+ }
+ key('Digit2');
+ for(let i=1;i<=3;i++){
+  swap([F.keeper,'The Night Painter','Starry Night unlocked',i+' / 3']);
+  if(i<3)key('KeyE');
+ }
+ key('Escape');aim(-9,68.15,Math.PI);assert(target.text.includes(F.guest));key('KeyE');
+ for(let i=1;i<=16;i++){
+  assert.equal(panel['data-page'],String(i));swap([F.guest,F.tale,i+' / 16']);
+  if(i<16)key(i===6?'Digit1':'KeyE');
+ }
+ key('Escape');
+ for(const [x,z,a,clue] of [[2,62,-Math.PI/2,'River lights'],[-25.2,70.65,0,'Bridge in rain'],[-25.2,64.35,Math.PI,'Clearing sky']]){
+  aim(x,z,a);key('KeyE');await settle();swap([clue]);key('Escape');
+ }
+ aim(-55.6,67.5,Math.PI/2);key('KeyE');swap([F.prize,'Hidden picture']);key('KeyE');swap([F.prize]);key('Escape');
+ aim(-9,68.15,Math.PI);key('KeyE');
+ for(let i=1;i<=5;i++){
+  swap([F.guest,'Reply',i+' / 5']);
+  if(i<5)key('KeyE');
+ }
+ key('Escape');key('KeyM');swap([F.hall,F.main,'Two Lights',F.prize]);key('Escape');
+ console.log('PASS live language changes on 35 artworks, map, painter, Stella, clues, hidden painting and replies without losing progress.');
+}
+
+// Capture the text sent to the real Three.js gallery canvases. No GPU or
+// image decoding is needed to verify all plaques, including the lazy wing.
+{
+ const three=new URL('../vendor/three.module.js',path).href;
+ const hooks=registerHooks({resolve(id,c,next){
+  if(id==='./public-assets.mjs')return next('data:text/javascript,export const mapTexture=()=>new Promise(()=>{});',c);
+  return next(id==='three'?three:id,c);
+ }});
+ const T=await import(three),{hall94}=await import(new URL('hall94.mjs',path));
+ hooks.deregister();
+ const lines=[];let canvases=0;
+ const ctx={fillText:text=>lines.push(text),fillRect(){},strokeRect(){},scale(){}};
+ globalThis.document={createElement(tag){assert.equal(tag,'canvas');canvases++;return {getContext:()=>ctx};}};
+ const j={lang:'en'},gallery={active:()=>true,catalogue:catalog,position:()=>[0,67.5]};
+ const hall=hall94(new T.Scene(),{scene:galleryScene,gallery,doors:{},prefs:{quality:'low'}},j);
+ function englishSigns(){
+  const text=lines.join(' ');assert.doesNotMatch(text,/\p{Script=Han}/u);
+  for(const p of catalog)assert(text.includes(p.en)&&text.includes(p.artist),p.en);
+  for(const name of [F.hall,F.main,F.keeper,F.guest,F.prize,'The Night Painter'])assert(text.includes(name),name);
+ }
+ hall.update();englishSigns();const count=canvases;
+ lines.length=0;hall.update();assert.equal(lines.length,0);
+ j.lang='zh';hall.update();for(const p of catalog)assert(lines.includes(p.zh),p.zh);
+ assert(lines.includes('对岸')&&lines.includes('画框之外'));
+ lines.length=0;j.lang='en';hall.update();englishSigns();assert.equal(canvases,count);
+ hall.dispose();
+ console.log('PASS 35 bilingual wall plaques and gallery signs without redrawing each frame or allocating new canvases.');
+}

@@ -9,13 +9,14 @@ const text=name=>bytes(name).toString('utf8');
 const read=name=>JSON.parse(text(name));
 const data=read('pack/campus.json'),page=text('community/app.js');
 const {files}=read('../../build/native/static.json');
-const source=text('../../frontend-preview/index.html');
+const source=text('../../frontend-preview/community-app112.js');
 const config=page.match(/const originalPages=(\{[^\n]+\});/);
 assert(config);
 const injected=JSON.parse(config[1]);
-const [markup,body]=source.split('<script>');
-const [script,footer]=body.split('</script>');
-assert.equal(text('community.html'),markup+'<script src="./community/boot.js"></script>'+footer);
+const shell=text('../../frontend-preview/index.html').replaceAll('../dku-online/design/','./design/');
+const scriptLink='<script src="./community-app112.js"></script>';
+assert(shell.includes(scriptLink));
+assert.equal(text('community.html'),shell.replace(scriptLink,'<script src="./community/boot.js"></script>'));
 const restored=page.replace(/^const CAMPUS_IMAGES = (.+);$/m,(_,raw)=>{
   const images=JSON.parse(raw);
   for(const [key,path] of Object.entries(images)){
@@ -25,7 +26,7 @@ const restored=page.replace(/^const CAMPUS_IMAGES = (.+);$/m,(_,raw)=>{
   return 'const CAMPUS_IMAGES = '+JSON.stringify(images)+';';
 }).replace(/^const (campusMesh|facultySeed)=window\.\1;$/gm,(_,key)=>
   text('community/'+key+'.js').replace('window.','const '));
-assert.equal(restored,script.replace('const originalPages=null;',config[0]));
+assert.equal(restored,source.replace('const originalPages=null;',config[0]));
 for(const path of ['boot','app','schedule','campusMesh','facultySeed'].map(n=>'community/'+n+'.js')){
   assert.equal(files[path],createHash('sha256').update(bytes(path)).digest('hex'));
 }
@@ -61,7 +62,7 @@ for(const trail of data.hub91.trails){
 assert.equal(Object.keys(data.scenes).length,25);
 assert.equal(read('pack/npc-defaults.json').npcs.length,26);
 assert.equal(read('../../asset-packs/43 character and animation pack/cast.json').length,43);
-for(const path of ['community.html','ab/academic.glb','ab/guide.mjs','ab/plan.mjs','ab/places.mjs',
+for(const path of ['community.html','design/bridge112.js','design/community112.js','ab/academic.glb','ab/guide.mjs','ab/plan.mjs','ab/places.mjs',
                    'ab/building.mjs','ab/paths.mjs','ab/appearance.mjs','ab/floor.mjs','ab/guide.css',
                    'ab/grounds.jpg','ab/welcome.jpg','ab/LICENSE-flag-icons.txt','lab/index.html',
                    'lab/workbench.mjs','pack/student.bin','pack/student-motion.json','student.mjs','design/language.js']){

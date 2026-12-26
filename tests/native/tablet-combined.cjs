@@ -7,8 +7,9 @@ const page=await b.newPage({viewport:{width:1280,height:720},locale:"en-US",serv
 page.setDefaultTimeout(75000);
 page.on('pageerror',e=>console.error(e.message));
 await page.addInitScript(()=>localStorage.setItem('wj.lang','en'));
-await page.goto(process.env.DKU_ORIGIN||'http://127.0.0.1:8105/',{waitUntil:'domcontentloaded'});
+await page.goto(process.env.DKU_ORIGIN||process.argv[2]||'http://127.0.0.1:8105/',{waitUntil:'domcontentloaded'});
 await page.waitForURL('**/native/');
+    if(await page.locator('.welcome112 [data-lang=en]').count())await page.locator('.welcome112 [data-lang=en]').click();
 await page.waitForSelector('#tablet.raised');
 await page.waitForFunction(()=>document.querySelector('#world').width>320);
 const handle=await page.locator('#world').elementHandle();

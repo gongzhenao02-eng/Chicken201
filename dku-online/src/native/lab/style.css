@@ -127,3 +127,22 @@ dialog .row>*{flex:1;min-width:0}
   #comparison span{top:16%}
   #source{max-width:40%}
 }
+
+/* English strings are longer. Preserve the canvas and keep controls readable. */
+html[lang=en] .brand strong{letter-spacing:0}
+html[lang=en] .brand small{letter-spacing:.03em}
+html[lang=en] .field>span,html[lang=en] .field>label{overflow-wrap:anywhere;line-height:1.23}
+html[lang=en] #views button{width:auto;min-width:34px;padding:6px 9px}
+html[lang=en] aside nav button{padding-inline:4px}
+@media(max-width:1040px){
+ html[lang=en] header{gap:9px;padding-inline:10px}
+ html[lang=en] .actor select{width:90px}
+ html[lang=en] #saved{display:none}
+}
+@media(max-width:680px){
+ .header-actions{min-width:0;gap:4px}
+ header .header-actions button[data-locale112]{flex-shrink:0;min-width:48px}
+ html[lang=en] .actions button{font-size:12px;padding-inline:6px}
+ html[lang=en] .brand{min-width:0}
+ html[lang=en] .actor select{width:78px}
+}

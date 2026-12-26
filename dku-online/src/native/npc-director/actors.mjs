@@ -64,7 +64,55 @@ function modelBytes(fit,clips){
  return total;
 }
 
-export function npcActors({world,canvas,cast,s,director,ground}) {
+// Guide templates retain the original textures for photos and high quality.
+// On CPU WebGL a 2K mip chain can otherwise monopolize the first frame in
+// which a guide becomes visible. Each cached model owns its small copies.
+async function walkingMaps118(base,valid){
+ const maps=base.walkingMaps=new Map();
+ if(typeof globalThis.createImageBitmap!=='function')return;
+ const sources=new Set();
+ base.fit.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const m of [].concat(o.material||[])){
+   const map=m?.map,img=map?.image;
+   if(img&&Math.max(img.width,img.height)>1024&&!map.isCompressedTexture&&!map.flipY)sources.add(map);
+  }
+ });
+ for(const src of sources){
+  if(!valid())return;
+  const {width,height}=src.image,ratio=768/Math.max(width,height);
+  let image;
+  try{
+   image=await createImageBitmap(src.image,{resizeWidth:Math.max(1,Math.round(width*ratio)),
+    resizeHeight:Math.max(1,Math.round(height*ratio)),resizeQuality:'medium',
+    premultiplyAlpha:'none',colorSpaceConversion:'none'});
+   if(!valid()||image.width>=width){image.close();continue;}
+   const preview=src.clone();
+   preview.source=new T.Source(image);preview.mipmaps=[];
+   preview.generateMipmaps=false;preview.minFilter=T.LinearFilter;
+   preview.needsUpdate=true;
+   maps.set(src,preview);base.bytes+=4*image.width*image.height;
+  }catch{image?.close?.();}
+ }
+}
+function clearWalkingMaps118(base){
+ if(!base?.walkingMaps)return;
+ for(const t of base.walkingMaps.values()){t.dispose();t.image.close?.();}
+ base.walkingMaps.clear();
+}
+function bindWalkingMaps118(root,template,walking){
+ if(!template.walkingMaps?.size)return;
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const m of [].concat(o.material||[])){
+   if(!m?.isMeshToonMaterial)continue;
+   const full=m.map,small=template.walkingMaps.get(full);
+   if(small)m.onBeforeRender=()=>{m.map=walking()?small:full;};
+  }
+ });
+}
+
+export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
  const bubble=document.getElementById('npcWorldBubble');
  const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
@@ -96,7 +144,7 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   }
   for(const e of idle){
    if(!disposed&&bytes<=idleLimit&&idle.length-statsInPass<=3)break;
-   bytes-=e.model.bytes;cache.delete(e.key);disposeModel(e.model.fit);
+   bytes-=e.model.bytes;cache.delete(e.key);clearWalkingMaps118(e.model);disposeModel(e.model.fit);
    e.model=null;stats.evictions++;statsInPass++;
   }
  }
@@ -154,6 +202,10 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    }
    if(disposed||!valid())return null;
    base.bytes=modelBytes(base.fit,base.clips);
+   if(walking()){
+    await walkingMaps118(base,()=>!disposed&&valid());
+    if(disposed||!valid()){clearWalkingMaps118(base);return null;}
+   }
    saved=true;entry.model=base;
    return base;
   }finally{if(!saved)disposeModel(g.scene);}
@@ -209,6 +261,7 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    return stage(valid,()=>{
     const {fit,scene,actor,clips,rigs}=copyGuide(template);
     x.holder.add(fit);x.rigs=rigs;x.look=applyBrightAnime(scene);
+    bindWalkingMaps118(scene,template,walking);
     if(clips.length){
      x.mixer=new T.AnimationMixer(scene);x.gaits=template.gaits;
      x.actions=new Map(clips.map(c=>[c.name,x.mixer.clipAction(c)]));play(x,'Idle');

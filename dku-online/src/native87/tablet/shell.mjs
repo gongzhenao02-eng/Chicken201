@@ -1,4 +1,4 @@
-import {AppRegistry, settings} from './registry.mjs';
+import {AppRegistry, settings, chinese, localize, label} from './registry.mjs';
 import {icon} from './icons.mjs';
 
 function shortcut(app, dock=false) {
@@ -29,31 +29,40 @@ export function togglePin(shell,app){
   else if(pins.length<6)pins.push(app.id);
   try{localStorage.setItem(key,JSON.stringify(pins));}catch{}
   shell.querySelector('.os-dock').outerHTML=Dock();
+  localize(shell.querySelector('.os-dock'));
+  shell.dispatchEvent(new Event('dock-change'));
 }
 
 function StatusBar(shell){
   const clock = shell.querySelector('time');
   const date = shell.querySelector('.os-date');
   const network = shell.querySelector('.os-network');
-  const format = options => new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',...options});
-  const time = format({hour:'numeric',minute:'2-digit'});
-  const day = format({weekday:'short',month:'short',day:'numeric'});
-  const weekday = format({weekday:'short'});
-  const number = format({day:'numeric'});
-  function tick(){
-    const now = new Date();
-    clock.textContent=time.format(now);
-    date.textContent=day.format(now);
-    shell.querySelectorAll('[data-weekday]').forEach(el=>el.textContent=weekday.format(now).toUpperCase());
-    shell.querySelectorAll('[data-date]').forEach(el=>el.textContent=number.format(now));
-    setTimeout(tick,60010-Date.now()%60000);
+  const format = options => new Intl.DateTimeFormat(chinese()?'zh-CN':'en-US',{timeZone:'Asia/Shanghai',...options});
+  let timer;
+  function configure(){
+    clearTimeout(timer);
+    const time = format({hour:'numeric',minute:'2-digit'});
+    const day = format({weekday:'short',month:'short',day:'numeric'});
+    const weekday = format({weekday:'short'});
+    const number = format({day:'numeric'});
+    function tick(){
+      const now = new Date();
+      clock.textContent=time.format(now);
+      date.textContent=day.format(now);
+      shell.querySelectorAll('[data-weekday]').forEach(el=>el.textContent=weekday.format(now).toUpperCase());
+      shell.querySelectorAll('[data-date]').forEach(el=>el.textContent=number.format(now));
+      timer=setTimeout(tick,60010-Date.now()%60000);
+    }
+    tick();
   }
   function connect(){
     network.classList.toggle('offline',!navigator.onLine);
-    network.setAttribute('aria-label',navigator.onLine?'Network online':'Offline');
+    network.setAttribute('aria-label',label(navigator.onLine?'Network online':'Offline'));
     network.title=network.getAttribute('aria-label');
   }
-  tick();
+  configure();
+  shell.addEventListener('dock-change',configure);
+  window.addEventListener('campus-language',configure);
   window.addEventListener('online',connect);
   window.addEventListener('offline',connect);
   connect();
@@ -120,6 +129,9 @@ export function TabletShell(){
   wake.title='Open tablet (Esc)';
   wake.innerHTML='<svg width="21" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="1" width="22" height="18" rx="3"/><path d="M9 16h6"/></svg> DKU OS';
   document.body.append(shell,wake);
+  const translate=()=>{shell.lang=chinese()?'zh-CN':'en';localize(shell);localize(wake);};
+  translate();
+  window.addEventListener('campus-language',translate);
   StatusBar(shell);
   return {shell,wake};
 }

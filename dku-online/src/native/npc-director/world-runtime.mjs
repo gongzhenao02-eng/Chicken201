@@ -4,7 +4,15 @@ import {createConversation,createMovement} from './src/director.mjs';
 import {createRoutines} from './src/routines.mjs';
 
 export {npcWords};
-export function createWorldDirector({motion:s,defaults,cast,storage}){
+export function createWorldDirector({motion,defaults,cast,storage}){
+ // The gym has one public floor and separate solo practice floors. A
+ // player's stairs must never change the grid used to validate a roster.
+ // Inherit the live motion and terrain, overriding only the gym mask.
+ const s=motion.field111?.guideFloor?Object.create(motion):motion;
+ if(s!==motion){
+  s.grids=Object.create(motion.grids);
+  s.grids['sports-complex']=motion.field111.guideFloor;
+ }
  const scale=s.data.meterScale,base=new Map(defaults.map(n=>[n.id,n]));
  const coordinate=(p,scene)=>{
   if(scene!=='campus')return [p[0]*scale,p[2]*scale];
@@ -32,6 +40,12 @@ export function createWorldDirector({motion:s,defaults,cast,storage}){
   if(!supportsScene(scene)||!move||!clear(move.home,scene))throw Error(n.id+': home is not on a walkable floor in '+scene+'.');
   for(const stop of n.profile?.schedule??[]){
    const p=stop.destination;
+   // Migrate only the shipped pre-court waypoint. Keep custom stops,
+   // dialogue and memory. The replacement still has to pass validation.
+   if(n.id==='guide-north-gate'&&stop.at==='08:05'&&p?.scene==='sports-complex'&&p.x===327&&p.y===59){
+    const revised=base.get(n.id)?.profile?.schedule?.find(t=>t.at===stop.at)?.destination;
+    if(revised?.scene===p.scene&&revised.x===310&&revised.y===59)p.x=revised.x;
+   }
    if(p&&p!=='home'&&(!supportsScene(p.scene)||!s.clear(p.x,p.y,p.scene)))
     throw Error(n.id+': invalid destination at '+stop.at);
   }

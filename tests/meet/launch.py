@@ -9,7 +9,7 @@ parser.add_argument('command',choices=['start','stop','build'],nargs='?',default
 parser.add_argument('--port',type=int,default=18091)
 parser.add_argument('--jar',type=Path)
 args=parser.parse_args()
-built=HERE/'DKU-Campus-105.jar'
+built=HERE/'DKU-Campus-118.jar'
 home=HERE/'.meet-local'
 signal=home/'stop'
 if args.command=='stop':
@@ -23,10 +23,10 @@ if not (v:=re.search(r'version "(\d+)',version.stderr)) or int(v[1])<21:raise Sy
 if args.command=='build':
     root=HERE.parents[1]
     if not (root/'tools/native/build.py').exists():raise SystemExit('Run build from the complete source checkout.')
-    for cmd in (['node','tests/meet/geometry.mjs'],[sys.executable,'tools/native/build.py','--v105'],[sys.executable,'tools/native/package.py','--v105']):
+    for cmd in (['node','tests/meet/geometry.mjs'],[sys.executable,'tools/native/build.py','--v118'],[sys.executable,'tools/native/package.py','--v118']):
         subprocess.run(cmd,check=True,cwd=root)
     subprocess.run([sys.executable,'tests/letters/package.py'],check=True,cwd=root,
-       env=dict(os.environ,INCLUDE_GAME='build/native/release/DKU-Web-105.zip',JOURNAL_NAME=built.name,JOURNAL_OUTPUT=str(HERE)))
+       env=dict(os.environ,INCLUDE_GAME='build/native/release/DKU-Web-118.zip',JOURNAL_NAME=built.name,JOURNAL_OUTPUT=str(HERE)))
 jars=list(HERE.glob('*.jar'))
 jar=args.jar.resolve() if args.jar else built if built.exists() else jars[0] if len(jars)==1 else None
 if not jar or not jar.is_file():raise SystemExit('Place the combined jar by launch.py or specify --jar.')
@@ -40,6 +40,9 @@ with zipfile.ZipFile(jar) as z:
     for name in ['static/native/meet100.mjs','static/meet/index.html','static/native/ab/academic.glb','db/migration/V10__meet.sql']:
         if not z.getinfo(prefix+name).file_size:raise SystemExit('Missing '+name)
 with socket.socket() as check:
+    # A closed loopback session can leave this port in TIME_WAIT. On POSIX,
+    # allow a quick restart, but never reuse a listening server's socket.
+    if os.name=='posix':check.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
     try:check.bind(('127.0.0.1',args.port))
     except OSError:raise SystemExit('Port busy. Stop the existing instance or set --port.')
 home.mkdir(mode=0o700,exist_ok=True)
@@ -101,14 +104,21 @@ try:
         subprocess.run(cmd+['--promote-developer','--account='+accounts['setup']['username']],cwd=home,stdout=log,stderr=subprocess.STDOUT,check=True)
         start();dev,profile=login('setup')
     a,host=login('host');b,reader=login('reader')
-    channel=next((c for c in a.call('/api/channels') if c['owner_id']==host['id'] and not c['archived']),None)
+    channel=next((c for c in a.call('/api/channels') if c['owner_id']==host['id'] and not c['archived'] and not c['public_read']),None)
     if not channel:channel=dev.call('/api/channels',{'owner':host['id'],'public':False,'name':'[本地内测] 写作互助'})
     if not b.call('/api/channels'):
         a.call('/api/channels/'+str(channel['id'])+'/manage',{'action':'invite','account':reader['id']})
+    # A local project channel, separate from the invitation-only AB group.
+    # Never widen the audience of an existing room. Membership is opt-in.
+    commons='校园互助 · Campus exchange'
+    if not any(c['owner_id']==host['id'] and c['name']==commons for c in a.call('/api/channels')):
+        dev.call('/api/channels',{'owner':host['id'],'public':True,'name':commons,
+            'intro':'本机内测频道 · Local beta. 请勿公开个人信息。Keep personal details private.'})
     assert b.call('/meet/') and b.call('/api/meet') is not None
     t=a.call('/api/pond/ticket',{'protocolVersion':1,'channel':channel['id'],'worldRevision':manifest['contentRevision']})
     assert t.get('ticket') and b.call('/native/meet100.mjs')
     print('OK · HTTP, login, database, meeting and Pond ticket · AB '+ab['revision'])
+    print(base+'/hub/index.html#commons  ·  校园互助 / Campus exchange')
     print(base+'/meet/  ·  Open in two separate browser profiles.')
     for key in ['host','reader']:print(key,accounts[key]['username'],accounts[key]['password'])
     print('Local test users only. Ctrl+C or python3 launch.py stop to exit.',flush=True)

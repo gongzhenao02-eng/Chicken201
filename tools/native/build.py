@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105))
+release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118))
 if release87:
     from services92 import catalog
     catalog()
@@ -327,9 +327,9 @@ def ignore_sources(folder,names):
 shutil.copytree('dku-online/src/native',web,dirs_exist_ok=True,ignore=ignore_sources)
 if release87:
     shutil.copytree('godot/native87',app,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
-    shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts'))
+    shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts','west108'))
     with (web/'style.css').open('a',encoding='utf-8') as styles:
-        for sheet in ['hud90.css','resource-hub91.css']:
+        for sheet in ['hud90.css','resource-hub91.css','relay105.css']:
             styles.write('\n'+Path('dku-online/src/native87',sheet).read_text(encoding='utf-8'))
             (web/sheet).unlink(missing_ok=True)
 with (web/'style.css').open('a',encoding='utf-8') as styles:
@@ -426,10 +426,12 @@ subprocess.run(['node','tools/native/landmarks/register.cjs'],check=True)
 print(rules['contentRevision'],len(doors),'doors',len(targets),'targets',len(rules['scenes']),'scenes')
 # Only declared public inputs are part of the installation. Offline never
 # intercepts authentication, API responses, profile or community requests.
-inputs=[web/n for n in ['index.html','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','visibility82.mjs','surface.mjs']]
+inputs=[web/n for n in ['index.html','start114.js','style.css','public-assets.mjs','distance36.mjs','main.mjs','orbit.mjs','travel.mjs','deck.mjs','view.mjs','shore.mjs','lookouts.mjs','cast.mjs','doors.mjs','identity.mjs','route.mjs','passage.mjs','prints.mjs','stride.mjs','motion.mjs','lap.mjs','save.mjs','tasks.mjs','pond.mjs','climate.mjs','elements.mjs','atelier.mjs','iris.mjs','visibility82.mjs','surface.mjs']]
 # Tower Fold has one editable source and a separate, local-only data store.
 # Ship it under the native worker scope so offline map links stay in-app.
-template=Path('frontend-preview/index.html').read_bytes().decode('utf-8')
+template=Path('frontend-preview/index.html').read_text(encoding='utf-8').replace('../dku-online/design/','./design/')
+script=Path('frontend-preview/community-app112.js').read_text(encoding='utf-8')
+template=template.replace('<script src="./community-app112.js"></script>', '<script>'+script+'</script>')
 marker='const originalPages=null;'
 require(template.count(marker)==1,'Missing community link placeholder')
 for route in rules['links'].values():
@@ -439,7 +441,7 @@ routes=json.dumps(rules['links'],ensure_ascii=True).replace('<',r'\u003c')
 from community import build_community
 inputs.extend(build_community(web,template.replace(marker,'const originalPages='+routes+';')))
 inputs.extend([web/'community/boot.js',web/'community/schedule.js'])
-inputs += [web/name for name in ('site.mjs','landmarks.mjs','pack/landmarks.bin')]
+inputs += [web/name for name in ('site.mjs','outdoor107.mjs','landmarks.mjs','pack/landmarks.bin')]
 # Keep the optional character rigs, gestures and editor in the Web release.
 # They are not part of the server movement revision or the Godot pack.
 inputs += [web/name for name in (
@@ -464,9 +466,21 @@ inputs += [geometry_model]+[Path('dku-online/vendor')/n for n in ['three.module.
 if release87:
     shutil.copyfile('images/water-pavilion.png',web/'tablet/water-pavilion.png')
     inputs.extend(sorted(p for p in (web/'tablet').iterdir() if p.suffix in ('.mjs','.css','.png')))
+    subprocess.run(['node','tools/native/leaf117.cjs',str(web/'pack/leaf-mask117.bin')],check=True)
+    inputs.extend([web/'leaf117.mjs',web/'pack/leaf-mask117.bin'])
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
-    shutil.copytree('shared/gallery94',web/'gallery94',dirs_exist_ok=True)
+    inputs.extend(web/name for name in ('pacing113.mjs','ninth113.mjs','finder113.html','finder113.js','finder113.css'))
+    # Ship the same casebook in the file bundle and the native export.
+    # Plain JS also works on browsers without JSON module support.
+    relay = read(Path('shared/gallery94/relay105.json'))
+    if ''.join(c['letter'] for c in relay['chapters']) != 'ABCDEFGH':
+        raise ValueError('Invalid residence relay')
+    (web/'relay-data105.mjs').write_text('export default '+json.dumps(relay, ensure_ascii=False, separators=(',',':'))+';\n', encoding='utf-8')
+    inputs.extend([web/'relay105.mjs',web/'relay-data105.mjs'])
+    shutil.copytree('shared/gallery94',web/'gallery94',dirs_exist_ok=True,ignore=shutil.ignore_patterns('relay105.json'))
+    from gallery108 import extend_gallery
+    extend_gallery(web/'gallery94')
     inputs.extend(sorted((web/'gallery94').glob('*')))
     from native87 import night_field
     # Pennant has three lamp heads already fused into its shore geometry.
@@ -479,7 +493,12 @@ if release87:
     inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin',web/'pack'/light_file,web/'pack'/surround_file,web/'daylight.mjs'])
     inputs.extend(web/(name+'.mjs') for name in (
         'water-lines','waterways','ib-pools','approaches','blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
-        'regions86','region-codec88','resolution','stats85','trim85'))
+        'regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
+        'objects109','journal109','secrets109','twentyfour109','arcade109','letters109','echoes109','prints109','tokens109','names110',
+        'arena111','field111','playbook111','floor111','roof111','atrium111','players111','gym111','nets111','natatorium111','rally111','drills111'))
+    if any(v in sys.argv for v in ('--v116','--v117','--v118')):
+        from fast116 import optimized
+        inputs.extend(web/name for name in optimized(web))
     if len(set(inputs)) != len(inputs):
         raise ValueError('Duplicate public resource')
 files={Path(os.path.relpath(p,web)).as_posix():sha(p) for p in sorted(inputs)}

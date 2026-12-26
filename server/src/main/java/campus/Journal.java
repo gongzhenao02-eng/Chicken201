@@ -35,7 +35,8 @@ class Journal {
         """
         select e.id,e.room_id,e.author_id,e.root_id,e.kind,e.place_id,e.event_id,e.created_at,e.edited_at,
           a.nickname,e.title,substring(e.body,1,260) as excerpt,r.name as room_name,c.id as channel_id,c.name as channel_name,
-          t.title as question,t.accepted_id,rd.entry_id is not null as seen
+          t.title as question,t.accepted_id,t.resolved,t.topic_tag,t.kind as root_kind,
+          (r.public_read and c.public_read) as audience_public,rd.entry_id is not null as seen
         from entry e join entry t on t.id=coalesce(e.root_id,e.id)
         join account a on a.id=e.author_id join room r on r.id=e.room_id
         join shelf g on g.id=r.shelf_id join channel c on c.id=g.channel_id
@@ -63,8 +64,9 @@ class Journal {
             and not exists(select 1 from subscription u where u.account_id=:uid and u.target=concat('channel:',c.id) and u.muted)
             """;
             case "saved" -> " and exists(select 1 from engagement v where v.account_id=:uid and v.entry_id=e.id and v.saved)";
-            case "open" -> " and e.kind='QUESTION' and e.accepted_id is null and not e.locked and not c.archived and not r.archived";
-            case "solved" -> " and e.kind='QUESTION' and e.accepted_id is not null";
+            case "open" -> " and e.kind='QUESTION' and e.accepted_id is null and not e.resolved and not e.locked and not c.archived and not r.archived";
+            case "solved" -> " and e.kind='QUESTION' and (e.accepted_id is not null or e.resolved)";
+            case "questions" -> " and e.kind='QUESTION'";
             case "guide" -> """
             and exists(select 1 from guide_answer ga where ga.answer=e.id and ga.question=t.id
             and ga.due_at>current_timestamp and not c.archived and not r.archived
@@ -75,6 +77,11 @@ class Journal {
             default -> " and e.root_id is null and e.kind not in ('CHAT','CORRECTION')";
         };
         if(type.equals("guide"))sql=sql.replace("select e.id,e.room_id","select ga2.source_kind,ga2.source_url,ga2.checked_at,ga2.due_at,e.id,e.room_id").replace("join account a on a.id=e.author_id","join guide_answer ga2 on ga2.question=t.id join account a on a.id=e.author_id");
+        if (query.containsKey("topic")) {
+            params.put("topic",field(query,"topic",16,true));
+            sql += " and t.kind='QUESTION' and t.topic_tag=:topic";
+        }
+        if ("1".equals(query.get("questionsOnly"))) sql += " and e.kind='QUESTION'";
         if (query.containsKey("place")) {
             params.put("place", field(query, "place", 100, true));
             sql += " and t.place_id=:place";
@@ -126,7 +133,7 @@ class Journal {
         var p = s.who(auth);
         return db.queryForList(
             """
-            select r.id,r.name,r.kind,r.public_read,c.name as channel_name,c.id as channel_id,g.name as shelf_name,
+            select r.id,r.name,r.kind,r.public_read,c.public_read as channel_public,c.name as channel_name,c.id as channel_id,g.name as shelf_name,
                 c.owner_id=:uid or :dev as govern,r.owner_only,
                 exists(select 1 from member m where m.channel_id=c.id and m.account_id=:uid and not m.removed) as joined
             from room r join shelf g on g.id=r.shelf_id join channel c on c.id=g.channel_id

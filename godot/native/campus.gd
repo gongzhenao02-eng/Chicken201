@@ -32,6 +32,7 @@ var s
 var j
 var near=""
 var door_prompt:Button
+var commons_prompt:Button
 var sky_failed=false
 var moving=false
 var last_step=-1
@@ -192,6 +193,18 @@ func select_language(choice,remember=true):
     door_prompt.offset_top=-156
     door_prompt.offset_bottom=-104
     door_prompt.hide()
+    commons_prompt=Button.new()
+    commons_prompt.name="Commons"
+    commons_prompt.focus_mode=Control.FOCUS_NONE
+    hud.style(commons_prompt,12,"163743f5","e5fcff")
+    commons_prompt.pressed.connect(use_commons)
+    door_prompt.add_child(commons_prompt)
+    commons_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+    commons_prompt.offset_left=-146
+    commons_prompt.offset_right=146
+    commons_prompt.offset_top=-52
+    commons_prompt.offset_bottom=-6
+    commons_prompt.hide()
     initialized=true
     set_process(true)
     set_physics_process(true)
@@ -1227,6 +1240,7 @@ func show_page(k,replace=false):
             caption.text=pond.t("play")
             pond.menu()
         "tasks":
+            if gallery:gallery.dorm.relay.list_task()
             var all_steps=0
             var completed=0
             for task in data.tasks:
@@ -1658,21 +1672,30 @@ func conversation_nearby():
 func sync_door():
     var hit={} if hide_hud else available_door()
     door_prompt.visible=not hit.is_empty()
+    commons_prompt.visible=not hit.is_empty() and s.scene=="campus" and gallery.dorm.fronts.has(hit.id)
+    if commons_prompt.visible:
+        commons_prompt.text=local(["进入公共宿舍","Enter shared residence"])
+        commons_prompt.accessibility_name=commons_prompt.text
     if not hit:return
     var outside=s.scene=="campus"
     var name_text=title(hit.id)
     var side=hit.via if outside else s.return_via
     if side.get("id")==hit.id:
         name_text=local(["社区中心西楼东侧门","Community Center West · east door"] if side.nx else ["学生公寓南侧门","Residence Hall · south door"])
-    elif outside:
-        for i in 8:
-            if gallery.dorm.key(i)==hit.id:
-                name_text=gallery.dorm.title(i)
-                break
+    elif outside and gallery.dorm.doors.has(hit.id):
+        name_text=gallery.dorm.title(gallery.dorm.doors[hit.id])
+        if gallery.dorm.fronts.has(hit.id):name_text+=local([" 正门"," · Front"])
     var verb=local(["进入","Enter"] if outside else ["出门","Exit"])
     var shortcut=("Shift+" if conversation_nearby() else "")+climate.p.bind
     door_prompt.text=shortcut+"   ·   "+verb+"   "+name_text
     door_prompt.accessibility_name=door_prompt.text
+
+func use_commons():
+    var hit=available_door()
+    if not hit or s.scene!="campus" or not gallery.dorm.fronts.has(hit.id):return false
+    var event=s.cross_door(s.doors[hit.id],hit.via)
+    if event:arrived_by_door(event,true)
+    return event!=""
 
 func use_door():
     var hit=available_door()
@@ -1689,7 +1712,7 @@ func face_door(door,entering,via={}):
     world.actor.prev=s.world(s.x,s.y)
     world.focus=world.actor.prev+Vector3.UP*(1.42+world.actor.ground(world.actor.prev.x,world.actor.prev.z))
 
-func arrived_by_door(event):
+func arrived_by_door(event,commons=false):
     if s.doors.has(event):
         keys.clear()
         s.travel.reset()
@@ -1701,7 +1724,7 @@ func arrived_by_door(event):
         moving=false
     Tasks.progress(data,j,"enter:"+s.scene)
     save()
-    if gallery:gallery.dorm.arrive(event)
+    if gallery and not commons:gallery.dorm.arrive(event)
     if event.begins_with("point:"):show_page("community")
     else:sound()
 

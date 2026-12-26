@@ -154,7 +154,7 @@ func restore():
     if game.s.scene!="campus" and record.get("side_door")==game.s.last:
         for alt in game.data.get("commons55",{}).get("passages",[]):
             if alt.id==game.s.last:game.s.return_via=alt
-    if record.get("inside")==true and game.s.scene=="campus" and game.s.last==DOOR:
+    if record.get("inside")==true and game.s.scene=="campus" and dorm.matches(5,game.s.last):
         queued="restore"
     dorm.restore(record.get("rooms101",{}))
     if dorm.pending>=0:queued="restore"
@@ -200,17 +200,25 @@ func lobby():
 
 func enter(resume=false):
     if room or game.pond.room!="":return false
-    if dorm.pending>=0:
+    if dorm.pending>=0 and dorm.pending!=5:
         room=dorm.build()
         if not room:return false
     else:
-        var door=game.s.doors[DOOR]
+        # F keeps its own local coordinates. Preserve the actual threshold
+        # when arriving through the north lobby or restoring a gallery save.
+        var id=DOOR
+        if dorm.pending==5 or resume:
+            dorm.pending=-1
+            if not dorm.matches(5,game.s.last):return false
+            id=game.s.last
+        var door=game.s.doors[id]
         if not game.s.clear(door.outside.x,door.outside.y,"campus"):return false
+        game.s.scene="campus"
         game.s.x=door.outside.x
         game.s.y=door.outside.y
-        game.s.last=DOOR
+        game.s.last=id
         game.s.return_via={}
-        game.s.lock=DOOR
+        game.s.lock=id
         var data=Room.ROOT+"catalog.json"
         catalog=JSON.parse_string(FileAccess.get_file_as_string(data)) if FileAccess.file_exists(data) else null
         var n=Room.new()
@@ -259,7 +267,10 @@ func enter(resume=false):
     close()
     update_glow()
     view(.016)
-    if dorm.current>=0:
+    var at=dorm.current if dorm.current>=0 else 5
+    if dorm.relay.active_at(at):
+        tell(dorm.relay.objective()+"   ·   "+tr2("M 查看任务","M for the quest"))
+    elif dorm.current>=0:
         tell(dorm.title(dorm.current)+"   ·   "+tr2("M 查看本层地图","M to see this floor"))
     game.save()
     return true
@@ -291,13 +302,15 @@ func leave(write=true,ordinary=false):
     var side=dorm.current
     dorm.current=-1
     if not write:return
-    if side>=0 and not ordinary:
-        var door=game.s.doors[dorm.key(side)]
-        if game.s.clear(door.outside.x,door.outside.y,"campus"):
-            game.s.scene="campus"
-            game.s.x=door.outside.x
-            game.s.y=door.outside.y
-            game.s.return_via={}
+    # Both entrances lead back to their own original, navigable landing.
+    var door=game.s.doors[game.s.last]
+    var p=door.inside if ordinary else door.outside
+    var scene=door.scene if ordinary else "campus"
+    if (ordinary and side<0 or not ordinary and side>=0) and game.s.clear(p.x,p.y,scene):
+        game.s.scene=scene
+        game.s.x=p.x
+        game.s.y=p.y
+        game.s.return_via={}
     game.j.view=saved_view
     game.j.zoom=saved_zoom
     game.s.travel.reset()
@@ -425,6 +438,7 @@ func view(dt):
     if pointer.visible:
         var labels={"painter":tr2("和画家说话","Talk to the painter"),"back":tr2("回到门厅","Return to entrance"),"album":tr2("翻阅展册","Open guide"),"exit":tr2("回到校园","Back to campus")}
         pointer.text=game.climate.p.bind+"  ·  "+labels.get(nearest,tr2("端详","Study")+"  "+nearest)
+        if nearest=="painter" and dorm.relay.active_at(5):pointer.text+="   ◆"
 
 func tick(dt):
     if queued and not game.panel.visible and game.active:
@@ -556,7 +570,7 @@ func floorplan():
     if dorm.current>=0:
         dorm.explain()
         return
-    var pane=popup("map",840,330)
+    var pane=popup("map",878,416)
     label(pane,tr2("画框之外  ·  长廊图","Beyond the Frame  ·  Floor plan"),25)
     var bar=Control.new()
     bar.custom_minimum_size=Vector2(772,96)
@@ -568,14 +582,18 @@ func floorplan():
             bar.draw_rect(Rect2(x-6,21 if row.side=="L" else 64,12,7),Color("ffcb77"))
         bar.draw_rect(Rect2(377,21,48,49),Color("8f4247"))
         bar.draw_circle(Vector2(8.-754.*pos.y/84.,46+4.*pos.x),10.,Color("73e6d0")))
-    label(pane,tr2("西门出口   ─   目光   ─   风和水   ─   红窗   ─   黄昏   ─   静场   ─   终厅","West exit   ·   Gaze   ·   Wind & water   ·   Red window   ·   Dusk   ·   Pause   ·   Hall"),17)
+    label(pane,tr2(("北门出口" if dorm.fronts.has(game.s.last) else "西门出口")+"   ─   目光   ─   风和水   ─   红窗   ─   黄昏   ─   静场   ─   终厅",("North exit" if dorm.fronts.has(game.s.last) else "West exit")+"   ·   Gaze   ·   Wind & water   ·   Red window   ·   Dusk   ·   Pause   ·   Hall"),17)
     label(pane,tr2("你在 %.1f 米处。拖动画面或用方向键转身，靠近并面向展品。","You are %.1f m inside. Drag or use ← → to face a work up close.")%(-pos.y))
     if choice>=0:
         label(pane,stamp+"     "+game.local(Painter.ANSWERS[choice]))
     else:
         label(pane,tr2("终厅右侧有位画家。靠近他，按 "+game.climate.p.bind+" 交谈。","Meet the painter on the right in the final hall. Press "+game.climate.p.bind+" nearby."))
-    button(pane,tr2("继续参观","Continue"),close)
-    if choice>=0:button(pane,tr2("回到校园","Back to campus"),leave)
+    var controls=HBoxContainer.new()
+    pane.add_child(controls)
+    button(controls,tr2("继续参观","Continue"),close)
+    dorm.relay.map_link(controls)
+    button(controls,tr2("进入原宿舍","Original residence"),leave.bind(true,true))
+    button(controls,tr2("回到校园","Back to campus"),leave)
 
 func study(item):
     if not item.full:
@@ -672,10 +690,11 @@ func talk(index=0):
     var pages=conversation()
     var question=pages.size()-1
     page_index=clampi(index,0,question)
-    var pane=speech_panel("talk",pages.size(),398 if page_index==question else 262)
+    var pane=speech_panel("talk",pages.size(),398 if page_index==question else (358 if page_index==0 else 262))
     speech(pane,pages[page_index])
     if choice>=0 and page_index==0:
         label(pane,tr2("上回你说   「","Your first answer   “")+game.local(Painter.ANSWERS[choice])+tr2("」","”"),17)
+    if page_index==0:dorm.relay.invite(pane,5)
     if page_index==question:
         for i in 3:button(pane,str(i+1)+"     "+game.local(Painter.ANSWERS[i]),answer.bind(i))
     var row=HBoxContainer.new()
@@ -794,7 +813,10 @@ func input(e):
     if not e.pressed or e.echo or e.ctrl_pressed or e.alt_pressed or e.meta_pressed:return
     var k=e.keycode
     if state:
-        if state in ["talk","play"]:conversation_key(k)
+        if state=="relay":dorm.relay.key(k)
+        elif k==KEY_R and game.climate.p.bind!="R" and state in ["host","talk"] and (state=="host" or page_index==0):
+            dorm.relay.open_story(dorm.current if state=="host" else 5)
+        elif state in ["talk","play"]:conversation_key(k)
         elif k==KEY_ESCAPE or (state=="map" and k==KEY_M):close()
         elif state=="host" and k in [KEY_1,KEY_2]:dorm.pick(k-KEY_1)
         elif state=="art":

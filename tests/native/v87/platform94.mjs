@@ -72,7 +72,7 @@ for(const id of ['memory0','memory1','memory2'])assert(find(id));
 const oldEntry=find('memory0');
 j.lang='en';j.progress=[];oldEntry.onclick();open();
 assert(!find('album')&&!find('depart'));
-assert.match(find('A').textContent,/Autumn Post/);
+assert.match(find('A').textContent,/Amberleaf Post/);
 j.progress=['gallery94/0/2026-10-01/1'];
 open();assert(find('album'));assert(!find('depart'));
 s.scene='gallery-15f';click('F');assert(find('leave')&&!find('west'));

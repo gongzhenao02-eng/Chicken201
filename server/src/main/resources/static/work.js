@@ -11,14 +11,14 @@ export function channelTools(c, refresh) {
     await refresh();
   };
   const settings = section(
-    CampusLocale.t("online.ddc7af027"),
+    CampusLocale.word("online.ddc7af027"),
     form(
       CampusLocale.word("online.c55780456"),
       [
-        [CampusLocale.t("online.d44e9b3d3"), "name", c.name],
-        [CampusLocale.t("online.66a66f52a"), "intro", c.intro, "textarea"],
+        [CampusLocale.word("online.d44e9b3d3"), "name", c.name],
+        [CampusLocale.word("online.66a66f52a"), "intro", c.intro, "textarea"],
       ],
-      CampusLocale.t("online.a3030bf8f"),
+      CampusLocale.word("online.a3030bf8f"),
       (d) => send({ ...d, action: "edit" }),
     ),
   );
@@ -26,21 +26,21 @@ export function channelTools(c, refresh) {
     form(
       CampusLocale.word("online.399ee6934"),
       [
-        [CampusLocale.t("online.d44e9b3d3"), "name"],
-        [CampusLocale.t("online.9249ca6c2"), "order", 0, "number"],
+        [CampusLocale.word("online.d44e9b3d3"), "name"],
+        [CampusLocale.word("online.9249ca6c2"), "order", 0, "number"],
       ],
-      CampusLocale.t("online.3d49d9fcb"),
+      CampusLocale.word("online.3d49d9fcb"),
       (d) => send({ ...d, action: "group" }),
     ),
   );
   const r = form(
     CampusLocale.word("online.5d6f637da"),
     [
-      [CampusLocale.t("online.399ee6934"), "group", c.rooms[0]?.shelf_id, "number"],
-      [CampusLocale.t("online.d44e9b3d3"), "name"],
-      [CampusLocale.t("online.9249ca6c2"), "order", 0, "number"],
+      [CampusLocale.word("online.399ee6934"), "group", c.rooms[0]?.shelf_id, "number"],
+      [CampusLocale.word("online.d44e9b3d3"), "name"],
+      [CampusLocale.word("online.9249ca6c2"), "order", 0, "number"],
     ],
-    CampusLocale.t("online.87a68ca61"),
+    CampusLocale.word("online.87a68ca61"),
     (d) =>
       send({
         ...d,
@@ -52,30 +52,30 @@ export function channelTools(c, refresh) {
   const kind = el("select");
   kind.name = "kind";
   for (const [v, t] of [
-    ["CHAT", CampusLocale.t("online.e5a0235f1")],
-    ["TOPIC", CampusLocale.t("online.caf1c34e9")],
-    ["NOTICE", CampusLocale.t("online.72fb1f697")],
+    ["CHAT", CampusLocale.word("online.e5a0235f1")],
+    ["TOPIC", CampusLocale.word("online.caf1c34e9")],
+    ["NOTICE", CampusLocale.word("online.72fb1f697")],
   ]) {
     const o = el("option", t);
     o.value = v;
     kind.append(o);
   }
   r.prepend(kind);
-  kind.setAttribute("aria-label", CampusLocale.t("online.8b712b39d"));
+  CampusLocale.bind(kind, "online.8b712b39d", "aria-label");
   if (c.groups.length) r.elements.group.value = c.groups[0].id;
   input(r, CampusLocale.word("online.fc6e09ec8"), "public", "", "checkbox");
   input(r, CampusLocale.word("online.c4df55fda"), "ownerOnly", "", "checkbox");
   settings.append(r);
-  const layout = section(CampusLocale.t("online.cf46c0a8a"));
+  const layout = section(CampusLocale.word("online.cf46c0a8a"));
   for (const group of c.groups) {
     layout.append(
       form(
         group.name,
         [
-          [CampusLocale.t("online.d7e266bdc"), "name", group.name],
-          [CampusLocale.t("online.9249ca6c2"), "order", group.ordering, "number"],
+          [CampusLocale.word("online.d7e266bdc"), "name", group.name],
+          [CampusLocale.word("online.9249ca6c2"), "order", group.ordering, "number"],
         ],
-        CampusLocale.t("online.b1acb7236"),
+        CampusLocale.word("online.b1acb7236"),
         (d) => send({ ...d, action: "edit-group", group: group.id }),
       ),
     );
@@ -83,10 +83,10 @@ export function channelTools(c, refresh) {
       const edit = form(
         room.name,
         [
-          [CampusLocale.t("online.812fc897a"), "name", room.name],
-          [CampusLocale.t("online.9249ca6c2"), "order", room.ordering, "number"],
+          [CampusLocale.word("online.812fc897a"), "name", room.name],
+          [CampusLocale.word("online.9249ca6c2"), "order", room.ordering, "number"],
         ],
-        CampusLocale.t("online.20c95dd8d"),
+        CampusLocale.word("online.20c95dd8d"),
         (d) =>
           send({
             ...d,
@@ -107,32 +107,32 @@ export function channelTools(c, refresh) {
   const members = form(
     CampusLocale.word("online.7eca696ec"),
     [
-      [CampusLocale.t("online.311bb313f"), "account", "", "number"],
-      [CampusLocale.t("online.2cd3e6acb"), "reason"],
-      [CampusLocale.t("online.332f83f5d"), "minutes", 60, "number"],
+      [CampusLocale.word("online.311bb313f"), "account", "", "number"],
+      [CampusLocale.word("online.2cd3e6acb"), "reason"],
+      [CampusLocale.word("online.332f83f5d"), "minutes", 60, "number"],
     ],
-    CampusLocale.t("online.32c8d373a"),
+    CampusLocale.word("online.32c8d373a"),
     (d) => confirm(CampusLocale.t("online.244e176cd")) && send(d),
   );
   const act = el("select");
   act.name = "action";
   for (const [v, t] of [
-    ["invite", CampusLocale.t("online.01da0ccbe")],
-    ["transfer", CampusLocale.t("online.f91144c9e")],
-    ["mute", CampusLocale.t("online.f5b63cab0")],
-    ["remove", CampusLocale.t("online.d7e57c297")],
+    ["invite", CampusLocale.word("online.01da0ccbe")],
+    ["transfer", CampusLocale.word("online.f91144c9e")],
+    ["mute", CampusLocale.word("online.f5b63cab0")],
+    ["remove", CampusLocale.word("online.d7e57c297")],
   ]) {
     const o = el("option", t);
     o.value = v;
     act.append(o);
   }
   members.prepend(act);
-  act.setAttribute("aria-label", CampusLocale.t("online.7fe772901"));
-  const roster = section(CampusLocale.t("online.367c7ecc6"));
+  CampusLocale.bind(act, "online.7fe772901", "aria-label");
+  const roster = section(CampusLocale.word("online.367c7ecc6"));
   for (const person of c.members)
     roster.append(
       row(
-        el("span", person.nickname + " " + (person.removed ? CampusLocale.t("online.2632642f8") : "")),
+        el("span", {readCopy:()=>person.nickname + " " + (person.removed ? CampusLocale.t("online.2632642f8") : "")}),
         button(CampusLocale.word("online.84a20d18b"), () => {
           const select = members.elements.account;
           if (!Array.from(select.options).some((o) => o.value == person.id))
@@ -161,8 +161,8 @@ export async function workbench(view, refresh, target) {
     },"action primary"));
     view.append(button(CampusLocale.word("talk.preview"),async()=>{
       const [feed,places]=await Promise.all([api("hosts"),api("landmarks")]);
-      const box=section(CampusLocale.t("talk.notice"));box.open=true;
-      if(!feed.events.length)box.append(el("p",CampusLocale.t("talk.empty")));
+      const box=section(CampusLocale.word("talk.notice"));box.open=true;
+      if(!feed.events.length)box.append(el("p",CampusLocale.word("talk.empty")));
       for(const e of feed.events){
         const pick=el("select");pick.append(new Option("—",""));
         for(const t of Object.values(places))if(t.kind==="CLUB")pick.append(new Option(t.title,t.id));
@@ -179,11 +179,11 @@ export async function workbench(view, refresh, target) {
     const create = form(
       CampusLocale.word("online.d33995ad6"),
       [
-        [CampusLocale.t("online.d44e9b3d3"), "name"],
-        [CampusLocale.t("online.8131eafd0"), "intro", "", "textarea"],
-        [CampusLocale.t("online.ae2c0d7c2"), "owner", me.id, "number"],
+        [CampusLocale.word("online.d44e9b3d3"), "name"],
+        [CampusLocale.word("online.8131eafd0"), "intro", "", "textarea"],
+        [CampusLocale.word("online.ae2c0d7c2"), "owner", me.id, "number"],
       ],
-      CampusLocale.t("online.cde2cd071"),
+      CampusLocale.word("online.cde2cd071"),
       async (d) => {
         const c = await api("channels", "POST", {
           ...d,
@@ -193,18 +193,18 @@ export async function workbench(view, refresh, target) {
       },
     );
     input(create, CampusLocale.word("online.fc6e09ec8"), "public", "", "checkbox").checked = true;
-    view.append(section(CampusLocale.t("online.d33995ad6"), create));
+    view.append(section(CampusLocale.word("online.d33995ad6"), create));
     view.append(
       section(
-        CampusLocale.t("online.cc95b4a5a"),
+        CampusLocale.word("online.cc95b4a5a"),
         form(
           "",
           [
-            [CampusLocale.t("online.9d16dadf5"), "target"],
-            [CampusLocale.t("online.5d6f637da"), "room", "", "number"],
-            [CampusLocale.t("online.c5f23ba56"), "entry", "", "number"],
+            [CampusLocale.word("online.9d16dadf5"), "target"],
+            [CampusLocale.word("online.5d6f637da"), "room", "", "number"],
+            [CampusLocale.word("online.c5f23ba56"), "entry", "", "number"],
           ],
-          CampusLocale.t("online.3dd97f4d2"),
+          CampusLocale.word("online.3dd97f4d2"),
           async (d) => {
             await api("bindings/" + encodeURIComponent(d.target), "PUT", {
               room: Number(d.room),
@@ -217,15 +217,15 @@ export async function workbench(view, refresh, target) {
     );
     view.append(
       section(
-        CampusLocale.t("online.30598e584"),
+        CampusLocale.word("online.30598e584"),
         form(
           "",
           [
-            [CampusLocale.t("online.311bb313f"), "account", "", "number"],
-            [CampusLocale.t("online.8d7aff5a5"), "object"],
-            [CampusLocale.t("online.e69541558"), "fields"],
+            [CampusLocale.word("online.311bb313f"), "account", "", "number"],
+            [CampusLocale.word("online.8d7aff5a5"), "object"],
+            [CampusLocale.word("online.e69541558"), "fields"],
           ],
-          CampusLocale.t("online.932a82e81"),
+          CampusLocale.word("online.932a82e81"),
           async (d) => {
             await api("official/grants", "PUT", {
               ...d,
@@ -246,11 +246,11 @@ export async function workbench(view, refresh, target) {
     return;
   }
   const picker = el("select");
-  picker.setAttribute("aria-label", CampusLocale.t("online.c8eb42459"));
+  CampusLocale.bind(picker, "online.c8eb42459", "aria-label");
   for (const o of items) {
     const option = el(
       "option",
-      (o.fields.name || o.fields.title || o.fields.text?.slice(0, 30) || CampusLocale.t("online.e46f0efef")) +
+      (o.fields.name || o.fields.title || o.fields.text?.slice(0, 30) || CampusLocale.word("online.e46f0efef")) +
         " · " +
         o.category,
     );
@@ -261,18 +261,18 @@ export async function workbench(view, refresh, target) {
   const editor = el("div");
   view.append(el("h2", CampusLocale.word("online.9079e2e0e")), picker, editor);
   const labels = {
-    name: CampusLocale.t("online.4587cc06a"),
-    title: CampusLocale.t("online.c3405f8c7"),
-    body: CampusLocale.t("online.d661c3d96"),
-    state: CampusLocale.t("online.e26118846"),
-    text: CampusLocale.t("online.62f7ea601"),
-    link: CampusLocale.t("online.a5d4c3f55"),
-    x: CampusLocale.t("online.0ae25a68d"),
-    y: CampusLocale.t("online.2c6a42400"),
-    summary: CampusLocale.t("online.21c04b2ee"),
-    description: CampusLocale.t("online.66a66f52a"),
-    zh: CampusLocale.t("online.72726d881"),
-    en: "English",
+    name: CampusLocale.word("online.4587cc06a"),
+    title: CampusLocale.word("online.c3405f8c7"),
+    body: CampusLocale.word("online.d661c3d96"),
+    state: CampusLocale.word("online.e26118846"),
+    text: CampusLocale.word("online.62f7ea601"),
+    link: CampusLocale.word("online.a5d4c3f55"),
+    x: CampusLocale.word("online.0ae25a68d"),
+    y: CampusLocale.word("online.2c6a42400"),
+    summary: CampusLocale.word("online.21c04b2ee"),
+    description: CampusLocale.word("online.66a66f52a"),
+    zh: CampusLocale.word("online.72726d881"),
+    en: CampusLocale.word("notice.english"),
   };
   async function select() {
     const item = items.find((x) => x.id === picker.value);
@@ -284,7 +284,7 @@ export async function workbench(view, refresh, target) {
         v,
         ["body", "description", "text", "summary"].includes(k) ? "textarea" : "text",
       ]),
-      CampusLocale.t("online.223392f4c"),
+      CampusLocale.word("online.223392f4c"),
       async (d) => {
         const patch = Object.fromEntries(
           Object.entries(d).filter(([k, v]) => v !== item.fields[k]),
@@ -296,7 +296,7 @@ export async function workbench(view, refresh, target) {
         const dialog = el("dialog");
         dialog.append(
           cover(
-            d.name || d.title || CampusLocale.t("online.e46f0efef"),
+            d.name || d.title || CampusLocale.word("online.e46f0efef"),
             d.text || d.summary || d.body || "",
             item.category === "club" ? "club" : "",
           ),
@@ -308,7 +308,7 @@ export async function workbench(view, refresh, target) {
           row(
             button(CampusLocale.word("online.dc8db8dd4"), () => dialog.close()),
             button(
-              item.category === "notice" ? CampusLocale.t("online.b2662f3fd") : CampusLocale.t("online.5c4629988"),
+              item.category === "notice" ? CampusLocale.word("online.b2662f3fd") : CampusLocale.word("online.5c4629988"),
               async () => {
                 await api("official/batch", "POST", [
                   { id: item.id, version: item.revision, patch },
@@ -327,7 +327,7 @@ export async function workbench(view, refresh, target) {
       },
     );
     editor.replaceChildren(f);
-    if (item.id.startsWith("club:")) f.prepend(el("p",CampusLocale.t("talk.preview")));
+    if (item.id.startsWith("club:")) f.prepend(el("p",CampusLocale.word("talk.preview")));
     if (/^(npc:|cat-)/.test(item.id)) {
       const {portrait}=await import("./journal/portrait.js");
       await portrait(f,item.id,item.fields.name || item.id);

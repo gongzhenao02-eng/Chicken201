@@ -11,7 +11,7 @@ export function routineAt(n,time) {
 }
 
 export function createRoutines(s,storage,coordinate,supportsScene=scene=>scene!=='academic-building'&&Object.hasOwn(s.data.scenes,scene)) {
-  let plans=0;
+  let plans=0,pendingClock=null;
   const crowd=createCrowd(s,coordinate);
   let minutes=480,planner,elapsed=0,key,people=new Map(),locations={};
   let minute=-1,display;
@@ -37,6 +37,11 @@ export function createRoutines(s,storage,coordinate,supportsScene=scene=>scene!=
         locations=data.locations??{};
       }
     }catch{}
+    // The timetable can be used on the boot screen while the terrain and
+    // saved positions are still loading. Only replay an explicit clock edit
+    // for its own profile, leaving the normal journal write guard in place.
+    if(pendingClock?.key===key)minutes=pendingClock.minutes;
+    if(!s.pendingSites||pendingClock?.key!==key)pendingClock=null;
     for(const row of rows){
       row.path=row.newPatrol();row.frame=row.path.sample();
       restorePosition(row);
@@ -191,5 +196,6 @@ export function createRoutines(s,storage,coordinate,supportsScene=scene=>scene!=
       if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return;
       const [h,m]=time.split(':').map(Number);
       if(time!==clock())minutes=h*60+m;
+      if(s.pendingSites)pendingClock={key,minutes};
     }};
 }

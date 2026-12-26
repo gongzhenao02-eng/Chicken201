@@ -83,7 +83,7 @@ export function sunlight92(data,air,disabled){
   air.anchors92={value:new Float32Array(anchors.flat())};
   const pano=air.surrounding92={value:planes(new Uint8Array(1),1,1,1)};
   const usePano=air.parallax92={value:0};
-  let probes=false;
+  let probes=false,pendingProbes=null;
   async function loadProbes(){
     if(!places||!points)return;
     try{
@@ -96,14 +96,31 @@ export function sunlight92(data,air,disabled){
       tex.wrapS=T.RepeatWrapping;
       tex.generateMipmaps=true;
       tex.needsUpdate=true;
-      pano.value.dispose();pano.value=tex;probes=true;
+      pendingProbes=tex;
     }catch(error){console.warn('Using terrain-based reflections',error);}
   }
   const texture=air.casters92={value:planes(new Uint8Array(1),1,1,1)};
   const slope=new T.Vector4(0,0,0,0);
   air.slope92={value:slope};
   air.pixel92={value:field?.rate||1};
-  let disposed=false,loaded=false,requested=false;
+  // Keep the validated, ordered field on the CPU. All materials sample the
+  // same direction during a frame, including reflections. Only its single
+  // 3200 x 1920 red layer needs to be resident on the GPU.
+  let disposed=false,requested=false,current=-1;
+  let planesBySun=null;
+  function select(index){
+    if(index===current)return false;
+    const pixels=planesBySun[index];
+    if(current<0){
+      texture.value.dispose();
+      texture.value=planes(pixels,field.width,field.height,1);
+    }else{
+      texture.value.image.data=pixels;
+      texture.value.needsUpdate=true;
+    }
+    current=index;
+    return true;
+  }
   const active=field?.modes.map(key=>{
     const v=new T.Vector3(...(field.variants?.[key]?.sun||data.pond.sun[key])).normalize();
     return [v,v.x/v.y,v.z/v.y];
@@ -116,16 +133,22 @@ export function sunlight92(data,air,disabled){
     try{
       const out=await fieldBytes92(field,field.width*field.height*active.length);
       if(disposed)return;
-      const stub=texture.value;
-      texture.value=planes(out,field.width,field.height,active.length);
-      stub.dispose();
-      loaded=true;
+      const stride=field.width*field.height;
+      planesBySun=active.map((_,i)=>out.subarray(i*stride,(i+1)*stride));
     }catch(e){console.warn('Keeping terrain shadows',e);}
   }
   function update(daylight){
-    usePano.value=probes&&!disabled()&&daylight.outdoors>=0&&!daylight.night?1:0;
-    slope.w=0;
-    if(!loaded||disabled()||daylight.night||daylight.outdoors<0)return;
+    usePano.value=slope.w=0;
+    if(disposed||disabled()||daylight.night||daylight.outdoors<0)return;
+    const changed=planesBySun&&updateShadow(daylight);
+    // Do not upload and mipmap all the reflection probes on the same
+    // frame as the directional map. Keep the existing fallback for one draw.
+    if(!changed&&pendingProbes){
+      pano.value.dispose();pano.value=pendingProbes;pendingProbes=null;probes=true;
+    }
+    usePano.value=probes?1:0;
+  }
+  function updateShadow(daylight){
     dir.fromArray(daylight.sun).normalize();
     let index=-1,best=.84;
     for(let i=0;i<active.length;i++){
@@ -134,9 +157,10 @@ export function sunlight92(data,air,disabled){
     }
     if(index<0)return;
     const [,x,z]=active[index];
-    slope.set(x,z,index,T.MathUtils.smoothstep(best,.84,.985));
+    slope.set(x,z,0,T.MathUtils.smoothstep(best,.84,.985));
+    return select(index);
   }
-  return {start,update,dispose(){disposed=true;grain.value.dispose();texture.value.dispose();pano.value.dispose();}};
+  return {start,update,dispose(){disposed=true;planesBySun=null;pendingProbes?.dispose();pendingProbes=null;grain.value.dispose();texture.value.dispose();pano.value.dispose();}};
 }
 
 // F418, F611 and F1141. Low sun seen through a break in the actual

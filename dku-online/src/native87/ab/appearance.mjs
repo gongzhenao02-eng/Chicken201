@@ -1,6 +1,6 @@
 import * as T from 'three';
 import g from './plan.mjs';
-import {stepHeight} from './floor.mjs';
+import {stepHeight,fittings107} from './floor.mjs';
 const shaderHeader=`
 varying vec3 abP;
 varying vec3 abN;
@@ -296,6 +296,21 @@ function shade(o,night,grounds,reflection,stars,skySource){
    outgoingLight*=.966+.14*abGrain(abP.xz+abP.yy,226.);
    outgoingLight+=vec3(.058)*pow(1.-max(0.,dot(-ray,normal)),4.);
   `;
+  if(tag==='Tread')modify+=`
+   // The second flight climbs in the opposite direction. A fine brass
+   // inlay and two dark grip grooves trace the actual leading edges.
+   float reverseFlight=step(4.35,-abP.z);
+   float startX=abP.x<2.51?-3.08:3.41;
+   float stepCoord=(abP.x-startX)*(16./4.69);
+   float nose=mix(stepCoord,-stepCoord,reverseFlight);
+   float widthFade=1.-smoothstep(.78,.93,abs(-abP.z-mix(3.1,5.6,reverseFlight)));
+   float weight=smoothstep(.85,.99,normal.y)*widthFade*
+     (1.-step(1.611,abP.x)*step(abP.x,3.409));
+   float brass=abSeam(nose-.085,.028);
+   float grip=max(abSeam(nose-.17,.013),abSeam(nose-.215,.013));
+   outgoingLight*=1.-.56*weight*grip;
+   outgoingLight=mix(outgoingLight,vec3(.44,.31,.15)*(.76+.19*normal.y),weight*brass*.84);
+  `;
   if(tag==='Mosaic')modify+=`
    vec2 uv=vec2(abP.x+abP.z,abP.y)/.0324;
    float v=abHash(floor(uv));
@@ -336,12 +351,20 @@ function shade(o,night,grounds,reflection,stars,skySource){
 }
 // Boom sweep in authoring coordinates. It includes the underside of both ramps and every gallery slab.
 function cameraBoxes(){
- const boxes=g.obstructions.slice();
+ const boxes=g.obstructions.concat(...fittings107);
  for(const [i,y] of [[0,g.Y1],[1,g.Y2]]){
   for(let j=0;j<48;j++){
    const x=g.start+j*(g.A-g.start)/48;
    const z=stepHeight(x,i+3);
-   boxes.push([x,y-1.058,z-.58,x+.234,y+1.058,z+.172]);
+   const next=g.start+(j+1)*(g.A-g.start)/48,high=stepHeight(next,i+3);
+   const bottom=Math.min(z,high),top=Math.max(z,high);
+   boxes.push([x,y-1.058,bottom-.58,next,y+1.058,top+.172]);
+   // Glass balustrades and their steel caps rise a metre above the flight.
+   // Leave the middle of the stairs open to the camera.
+   for(const side of [-1,1]){
+    const line=y+side*1.035;
+    boxes.push([x,line-.023,bottom,next,line+.023,top+1.126]);
+   }
   }
  }
  for(const b of g.blocks[0].slice(0,51)){
@@ -351,7 +374,29 @@ function cameraBoxes(){
  boxes.push([-17.4,-2.72,0,-17.334,.32,14.9],[27.917,-4.14,0,28,-1.06,9.8],[-13.15,g.Y,g.H,-12.95,7.52,g.H+1.09],[-13.15,g.Y,g.K,-12.95,7.52,g.K+1.09],[13,-7.2,g.H,13.13,4.15,g.H+1.09]);
  return boxes;
 }
+// A swept view stays within one of these pre-expanded origin cells. Query
+// all candidates for that origin in authoring order, including on stair turns.
+// Longer custom booms use the full list rather than dropping distant walls.
+export function makeBoom107(boxes){
+ const bins=new Map(),empty=[],padding=5.31+.21;
+ const cell=x=>Math.floor(x/4);
+ for(const b of boxes){
+  for(let x=cell(b[0]-padding);x<=cell(b[3]+padding);x++)
+   for(let y=cell(b[1]-padding);y<=cell(b[4]+padding);y++)
+    for(let z=cell(b[2]-padding);z<=cell(b[5]+padding);z++){
+     const key=x+128*y+16384*z;
+     let bin=bins.get(key);
+     if(!bin){bin=[];bins.set(key,bin);}
+     bin.push(b);
+    }
+ }
+ return (aim,sin,cos,a,want)=>{
+  const key=cell(aim.x)+128*cell(-aim.z)+16384*cell(aim.y);
+  return boomLength(want>5.31?boxes:bins.get(key)||empty,aim,sin,cos,a,want);
+ };
+}
 function boomLength(boxes,cam,sin,cos,a,reach){
+ const limit=reach;
  const start=[cam.x,-cam.z,cam.y],dir=[sin*Math.cos(a),-cos*Math.cos(a),Math.sin(a)];
  for(let index=0;index<boxes.length;index++){
   const b=boxes[index];
@@ -364,12 +409,12 @@ function boomLength(boxes,cam,sin,cos,a,reach){
    low=Math.max(low,Math.min(t,r));high=Math.min(high,Math.max(t,r));
    if(high<low)break;
   }
-  if(low<=high&&high>.06)reach=Math.max(.018,low-.082);
+  if(low<=high&&high>.06)reach=low;
  }
- return reach;
+ return reach<limit?Math.max(.018,reach-.082):limit;
 }
 export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource){
- const tree=[],night={value:0},boxes=cameraBoxes();
+ const tree=[],night={value:0},boom=makeBoom107(cameraBoxes());
  const file=new URL('academic.glb',import.meta.url);
  const [result,grounds]=await Promise.all([
   loader.loadAsync(file.href),
@@ -387,11 +432,11 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
  root.visible=false;world.add(root);root.updateMatrixWorld(true);
  let seasonal=true;
  const marker=[.1-1.12,-2.17-1.12,0,.1+1.12,-2.17+1.12,6.1];
- boxes.push(marker);
+ const event=[marker];
  function toggle(on){
   if(on===seasonal)return;
   seasonal=on;for(const o of tree)o.visible=on;
-  if(on)boxes.push(marker);else boxes.pop();
+
  }
  function pick(ray){
   if(!ab.active()||!root.visible)return null;
@@ -427,5 +472,8 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
  ab.ready=true;
  return {root,pick,reflect:reflection.reflect,dispose:()=>{grounds?.dispose();reflection.dispose()},update(active,mode){
   root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
- },boom:(aim,sin,cos,a,want)=>boomLength(boxes,aim,sin,cos,a,want)};
+ },boom(aim,sin,cos,a,want){
+  const limit=boom(aim,sin,cos,a,want);
+  return seasonal?Math.min(limit,boomLength(event,aim,sin,cos,a,want)):limit;
+ }};
 }

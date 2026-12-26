@@ -1,6 +1,6 @@
 import { me, el, link, cover, button, row, api, say, date } from "./ui.js";
 
-const kindName = { POST: CampusLocale.t("online.88c0323c5"), SCHEDULE: CampusLocale.t("online.a14f23af7"), FAVORITE: CampusLocale.t("online.60a53514e") };
+const kindName = { POST: CampusLocale.word("online.88c0323c5"), SCHEDULE: CampusLocale.word("online.a14f23af7"), FAVORITE: CampusLocale.word("online.60a53514e") };
 const archiveUrl = (item) => [item.source, item.kind, item.legacy_id].join("/");
 
 export async function archive(view, path, refresh) {
@@ -8,13 +8,13 @@ export async function archive(view, path, refresh) {
   if (path) {
     const item = await api("legacy/" + path);
     const [source] = path.split("/");
-    const meta = [
+    const meta = {readCopy:()=>[
       kindName[item.kind],
       item.author,
       item.created && date(item.created),
     ]
       .filter(Boolean)
-      .join(" · ");
+      .join(" · ")};
     view.append(
       link(CampusLocale.word("online.ec2469a3a"), "archive"),
       cover(item.title, meta, item.kind === "SCHEDULE" ? "ticket" : ""),
@@ -28,11 +28,11 @@ export async function archive(view, path, refresh) {
             .join(" · "),
         ),
       );
-    if (item.circle) view.append(el("p", CampusLocale.t("online.639b030c5") + item.circle));
+    if (item.circle) view.append(el("p", {readCopy:()=>CampusLocale.t("online.639b030c5") + item.circle}));
     if (item.image) {
       const img = el("img", "", "attachment");
       img.src = item.image;
-      img.alt = CampusLocale.t("online.d1b493eb8");
+      CampusLocale.bind(img, "online.d1b493eb8", "alt");
       view.append(img);
     }
     if (item.body) view.append(el("p", item.body, "body"));
@@ -51,20 +51,20 @@ export async function archive(view, path, refresh) {
     for (const comment of item.comments || []) {
       const card = el("article");
       card.append(
-        el("small", comment.nickname + " · " + date(comment.publishedAt)),
+        el("small", {readCopy:()=>comment.nickname + " · " + date(comment.publishedAt)}),
         el("p", comment.body),
       );
       view.append(card);
     }
     return;
   }
-  view.append(cover(CampusLocale.word("online.06331cdd2"), CampusLocale.t("online.cd1c75687")));
+  view.append(cover(CampusLocale.word("online.06331cdd2"), CampusLocale.word("online.cd1c75687")));
   const sheet = el("section", "", "card");
   const source = el("select");
-  source.setAttribute("aria-label", CampusLocale.t("online.dd3d58c25"));
+  CampusLocale.bind(source, "online.dd3d58c25", "aria-label");
   for (const [value, caption] of [
-    ["desktop", CampusLocale.t("online.3edfb4826")],
-    ["orbital", CampusLocale.t("online.d32ce662c")],
+    ["desktop", CampusLocale.word("online.3edfb4826")],
+    ["orbital", CampusLocale.word("online.d32ce662c")],
   ]) {
     const option = el("option", caption);
     option.value = value;
@@ -73,7 +73,7 @@ export async function archive(view, path, refresh) {
   const file = el("input");
   file.type = "file";
   file.accept = ".properties,.json";
-  file.setAttribute("aria-label", CampusLocale.t("online.9dd5d3977"));
+  CampusLocale.bind(file, "online.9dd5d3977", "aria-label");
   const result = el("div");
   function payload(selectedSource, selectedFile) {
     const data = new FormData();
@@ -95,18 +95,15 @@ export async function archive(view, path, refresh) {
       );
       const list = el("ul");
       for (const item of preview.records)
-        list.append(el("li", kindName[item.kind] + " · " + item.title));
-      const label = el(
-        "label",
-        CampusLocale.t("online.1964dfb69") +
-          me.profile.nickname +
-          CampusLocale.t("online.c77f22539"),
-      );
+        list.append(el("li", {readCopy:()=>kindName[item.kind] + " · " + item.title}));
+      const label = el("label");
+      label.append(el("span", {readCopy:()=>CampusLocale.t("online.1964dfb69") +
+        me.profile.nickname + CampusLocale.t("online.c77f22539")}));
       const agree = el("input");
       agree.type = "checkbox";
       label.prepend(agree);
       result.replaceChildren(
-        el("h2", CampusLocale.t("online.00cef15c4") + preview.records.length + CampusLocale.t("online.6fb2840d5")),
+        el("h2", {readCopy:()=>CampusLocale.t("online.00cef15c4") + preview.records.length + CampusLocale.t("online.6fb2840d5")}),
         list,
         label,
         button(

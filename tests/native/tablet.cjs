@@ -1,4 +1,4 @@
-// Run with Playwright, against the built V105 Web campus. All writes use a disposable profile.
+// Run with Playwright, against the built V118 Web campus. All writes use a disposable profile.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -29,6 +29,7 @@ fs.mkdirSync(folder,{recursive:true});
   try{
     await page.addInitScript(()=>localStorage.setItem('wj.lang','en'));
     await page.goto(url,{waitUntil:'domcontentloaded'});
+    if(await page.locator('.welcome112 [data-lang=en]').count())await page.locator('.welcome112 [data-lang=en]').click();
     await page.locator('#tablet.raised .launcher').waitFor();
     await page.waitForFunction(()=>document.querySelector('#world').width>320,null,{timeout:120000});
     await page.waitForTimeout(1800);

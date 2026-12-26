@@ -114,11 +114,14 @@ export class Motion {
     const check=(d:Door,pass?:SideExit)=>{
       const p=inward?(pass??d.trigger):d.inside;
       const u=this.x-p.x,v=this.y-p.y;
-      if(Math.abs(u)>5||Math.abs(v)>5)return;
+      // Solo public halls have a short recess behind the crossing plane.
+      // Q remains usable up to the door leaf if a player walked round a jamb.
+      const recess=!inward&&!ab,reach=recess?7:5;
+      if(Math.abs(u)>reach||Math.abs(v)>reach)return;
       const dx=inward&&pass?pass.nx:d.dx,dy=inward&&pass?pass.nz:d.dy;
       const depth=(inward?1:-1)*(u*dx+v*dy),side=Math.abs(v*dx-u*dy);
       const half=ab?1.27*this.data.meterScale:pass&&inward?pass.half:d.width/2;
-      if(depth< (inward?-this.data.motion.plane:-4.4)||depth>4.4||side>half)return;
+      if(depth<(inward?-this.data.motion.plane:recess?-7:-4.4)||depth>4.4||side>half)return;
       // The two teacher-housing approaches overlap (24 and 31). At their
       // mapped landing, honour the selected door rather than an adjacent wall.
       const landing=pass?.point??d.outside;
@@ -139,19 +142,20 @@ export class Motion {
     }
     return found;
   }
-  useDoor(){
+  useDoor(alternate=false){
     const hint=this.doorHint();if(!hint)return '';
     const passage=hint.side?this.data.commons55?.passages?.find(p=>p.id===hint.id):undefined;
-    return this.crossSolo(this.doors[hint.id],passage);
+    return this.crossSolo(this.doors[hint.id],passage,alternate);
   }
-  private crossSolo(d:Door,pass?:SideExit){
+  private crossSolo(d:Door,pass?:SideExit,alternate=false){
     const inward=this.scene==='campus';
     const dest=inward?d.inside:pass?.point??d.outside,to=inward?d.scene:'campus';
     if(!d.active||!this.clear(dest.x,dest.y,to))return '';
     if(inward){
       if(d.id===this.gallery?.door)return this.gallery.enter();
-      const letter=this.dorm?.gate(d.id);
-      if(letter){const entered=this.dorm.enter(letter);if(entered)return entered;}
+      const letter=this.dorm?.target(d.id,alternate);
+      this.dorm?.guide('');
+      if(letter){const entered=this.dorm.enter(letter,d.id);if(entered)return entered;}
     }else if(this.ab?.active())this.ab.pendingExit=null;
     this.returnVia=inward?pass??null:null;
     this.travel.reset();

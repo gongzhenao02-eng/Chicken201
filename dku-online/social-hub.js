@@ -395,14 +395,22 @@
       for(const g of list){
         const row=make('div','group-row'),face=make('span',g.skin?'orb-face':'project-star');if(g.skin)face.dataset.skin=g.skin;face.setAttribute('aria-hidden','true');const member=joined.includes(g.id);
         row.append(face,make('strong','',g.name));
-        if(member){const open=make('button','',CampusLocale.t('orbit.open'));open.dataset.openGroup=g.id;open.setAttribute('aria-label',CampusLocale.t('orbit.open')+' '+g.name);row.append(open)}
-        const b=make('button','',member?CampusLocale.t('orbit.leave'):CampusLocale.t('orbit.join'));b.dataset.join=g.id;b.setAttribute('aria-label',(member?CampusLocale.t('orbit.leave'):CampusLocale.t('orbit.join'))+' '+g.name);row.append(b);panel.append(row);
+        const action=(key,target)=>{
+          const b=make('button');b.dataset[target]=g.id;
+          CampusLocale.watch(b,()=>{
+            const name=CampusLocale.contentLocale().startsWith('zh')?window.DKUSocial112?.(g.name)||g.name:g.name;
+            b.textContent=CampusLocale.t(key);b.setAttribute('aria-label',b.textContent+' '+name);
+          });
+          row.append(b);
+        };
+        if(member)action('orbit.open','openGroup');
+        action(member?'orbit.leave':'orbit.join','join');panel.append(row);
       }
     }
     const lookup=make('input','star-lookup');
     lookup.type='search';
-    lookup.placeholder=CampusLocale.t('pond.directory');
-    lookup.setAttribute('aria-label',lookup.placeholder);
+    CampusLocale.bind(lookup,'pond.directory','placeholder');
+    CampusLocale.bind(lookup,'pond.directory','aria-label');
     const total=make('small');
     total.setAttribute('role','status');
     panel.insertBefore(lookup,channels);
@@ -412,13 +420,34 @@
       let count=0;
       for(const item of panel.querySelectorAll('.group-row,[data-official]')){
         const label=(item.querySelector('strong')||item).textContent;
-        item.hidden=!label.normalize('NFKC').toLowerCase().includes(q);
+        const id=item.dataset.official||item.querySelector('[data-join]')?.dataset.join;
+        const source=roomEntries.find(g=>g.id===id)?.name||label;
+        item.hidden=![label,source,window.DKUSocial112?.(source)||source].some(s=>s.normalize('NFKC').toLowerCase().includes(q));
         if(!item.hidden)count++;
       }
       total.textContent=String(count);
     });
     destBody.replaceChildren(panel);
   }
+  function updatePageTitle(){
+    document.title=CampusLocale.t(current==='posts'?'orbit.posts':current.startsWith('space/')?'orbit.chat':'orbit.home')+' · DKU Online';
+  }
+  window.addEventListener('campus-language',()=>{
+    updatePageTitle();
+    const frame=destBody.querySelector('iframe');
+    try{
+      const api=frame?.contentWindow?.CampusLocale,lang=CampusLocale.contentLocale();
+      if(api&&api.state.lang!==lang)api.choose(lang);
+    }catch{}
+    if(!dest.hidden){
+      const official=!!destBody.querySelector('.official-profile');
+      const back=$('#depart');
+      if(back)back.textContent=(location.hash.startsWith('#space/official/')||history.state?.from==='space/official')?CampusLocale.t('orbit.official'):CampusLocale.t('orbit.back');
+      if(official)$('#destination-title').textContent=CampusLocale.t('orbit.account');
+      else if(frame?.src.includes('tab=people'))$('#destination-title').textContent=CampusLocale.t('orbit.friends');
+    }
+    requestAnimationFrame(()=>{if(!space.hidden)layout();});
+  });
   function showDestination(path){
     const key=path.split('/').at(-1),official=path==='space/official',entry=roomEntries.find(g=>g.id===key);
     $('#depart').textContent=(path.startsWith('space/official/')||history.state?.from==='space/official')?CampusLocale.t('orbit.official'):CampusLocale.t('orbit.back');
@@ -427,6 +456,9 @@
     const query=new URLSearchParams({embed:'space'});
     if(key==='people')query.set('tab','people');else if(entry.room){query.set('server',entry.server);query.set('room',entry.room)}else query.set('group',key);
     const frame=make('iframe');frame.title=key==='people'?'Friends bubble ocean':entry.name+' chat';
+    // A language change must not replace the iframe, discarding an unsent draft.
+    const sync=()=>{try{const l=frame.contentWindow?.CampusLocale;if(l&&l.state.lang!==CampusLocale.contentLocale())l.choose(CampusLocale.contentLocale());}catch{}};
+    frame.addEventListener('load',sync);
     frame.src='./rooms.html?'+query;destBody.replaceChildren(frame);
     if(entry?.layer==='club')window.campusLive?.bind(destBody,'club:'+entry.id);
   }
@@ -438,7 +470,7 @@
     const previousNode=restoreNode,progress=flight?.effect.getComputedTiming().progress;
     current=next;cleanFlight();
     if(document.querySelector('dialog[open]'))document.querySelector('dialog[open]').close();
-    document.body.dataset.section=next==='posts'?'posts':'space';document.title=(next==='posts'?CampusLocale.t('orbit.posts'):inside?CampusLocale.t('orbit.chat'):CampusLocale.t('orbit.home'))+' · DKU Online';
+    document.body.dataset.section=next==='posts'?'posts':'space';updatePageTitle();
     for(const b of dock.querySelectorAll('[data-tab]')){if(b.dataset.tab===next)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
     dock.hidden=inside;$('#create-post').hidden=next!=='posts';posts.hidden=next!=='posts';space.hidden=next==='posts';
     if(inside){

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Where on Campus? · DKU Online</title>
+<link rel="stylesheet" href="finder113.css">
+<script defer src="finder113.js"></script></head>
+<body>
+<header><a id="home" href="index.html">DKU Online</a><nav><a id="trail" href="../hub/index.html#trails">校园路线册</a><button id="lang">English</button></nav></header>
+<main>
+<section class="lead"><div><p id="kicker"></p><h1 id="title"></h1></div><p id="total" role="status"></p></section>
+<div id="books" role="group"></div>
+<section class="game">
+ <div class="photo"><img id="frame" alt=""><span id="caption"></span></div>
+ <div id="gameboard"><p id="index"></p><h2 id="question" tabindex="-1"></h2>
+ <p id="tip" aria-live="polite"></p>
+ <div id="choices"></div><div id="actions"></div></div>
+</section>
+<section id="result" hidden></section>
+<section id="bonus" hidden aria-labelledby="bonusTitle">
+ <p id="prize"></p><h2 id="bonusTitle"></h2><p id="compareHelp"></p>
+ <div class="selections">
+  <label><span id="beforeLabel"></span><select id="beforeSelect"></select></label>
+  <label><span id="afterLabel"></span><select id="afterSelect"></select></label>
+ </div>
+ <div id="comparison"><img id="after" alt=""><img id="before" alt=""><span aria-hidden="true"></span></div>
+ <input id="split" type="range" min="0" max="100" value="50">
+ <div class="selections notes" aria-live="polite"><p id="beforeNote"></p><p id="afterNote"></p></div>
+</section>
+<footer><p id="help"></p><p id="save" role="status"></p></footer>
+</main>
+</body></html>

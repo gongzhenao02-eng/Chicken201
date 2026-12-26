@@ -37,17 +37,28 @@
   }
   function card(p){
     const article=make('article','post-card'),open=make('button','open-post');
+    if(!samples.includes(p))article.setAttribute('data-user-text','');
     open.type='button';open.dataset.post=p.id;const src=imageURL(p);
     if(src){
       const img=make('img');img.src=src;img.loading='lazy';img.alt='';img.style.aspectRatio='1 / '+p.ratio;img.style.objectFit='cover';open.append(img,make('h2','',p.title));
     }else open.append(make('h2','text-cover',p.title));
     const line=make('div','post-byline'),owner=make('span','post-owner');
     if(p.avatar){const img=make('img');img.alt='';img.src='./assets/avatars/'+p.avatar+'.svg';owner.append(img)}
-    owner.append(document.createTextNode(p.author));const like=make('button','like');
+    if(p.circle)CampusLocale.watch(owner,()=>{owner.textContent=label(p.author)});
+    else owner.append(document.createTextNode(p.author));
+    const like=make('button','like');
     like.type='button';like.dataset.heart=p.id;updateHeart(like,p);line.append(owner,like);article.append(open,line);return article;
   }
+  function label(text){
+    return CampusLocale.contentLocale().startsWith('zh')?window.DKUSocial112?.(text)||text:text;
+  }
   function updateHeart(button,p){
-    const on=Boolean(liked[p.id]);CampusLocale.bind(button,'post.like','aria-label',{title:p.title});button.setAttribute('aria-pressed',String(on));
+    const on=Boolean(liked[p.id]);
+    CampusLocale.watch(button,()=>{
+      const title=samples.includes(p)?label(p.title):p.title;
+      button.setAttribute('aria-label',CampusLocale.t('post.like',{title}));
+    },'aria-label');
+    button.setAttribute('aria-pressed',String(on));
     button.replaceChildren(make('span','',on?'♥':'♡'),document.createTextNode(String((p.likes||0)+Number(on))));
   }
   function render(){
@@ -58,10 +69,12 @@
   }
   function showDetail(p){
     activePost=p;
-    const article=$('#post-article');article.replaceChildren();const src=imageURL(p);
+    const article=$('#post-article');article.toggleAttribute('data-user-text',!samples.includes(p));article.replaceChildren();const src=imageURL(p);
     if(src){const img=make('img','detail-photo');img.src=src;img.alt=p.title;article.append(img)}
     const h=make('h2','',p.title);h.id='detail-name';
-    article.append(h,make('p','detail-by',p.owner?CampusLocale.t('post.by',{author:p.author,owner:p.owner}):p.author),make('p','story',p.body));detail.showModal();
+    const by=make('p','detail-by',p.author);
+    if(p.owner)CampusLocale.watch(by,()=>{by.textContent=CampusLocale.t('post.by',{author:p.circle?label(p.author):p.author,owner:p.owner})});
+    article.append(h,by,make('p','story',p.body));detail.showModal();
   }
   feed.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -76,7 +89,9 @@
   });
   function openEditor(){
     const field=form.elements.audience,previous=field.value;
-    field.replaceChildren(new Option(CampusLocale.t('post.me',{name:account()}),'me'),...joinedGroups().map(g=>new Option(g.name,g.id)));
+    const me=new Option('','me'),name=account();me.setAttribute('data-user-text','');
+    CampusLocale.watch(me,()=>{me.textContent=CampusLocale.t('post.me',{name:name==='DKU Student'?label(name):name})});
+    field.replaceChildren(me,...joinedGroups().map(g=>new Option(g.name,g.id)));
     if([...field.options].some(o=>o.value===previous))field.value=previous;
     $('#publish-status').textContent='';editor.showModal();form.elements.title.focus();
   }

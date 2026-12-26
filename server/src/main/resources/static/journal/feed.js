@@ -67,20 +67,20 @@ export function noticeLine(parent, n) {
     parent,
     {readCopy:()=>CampusPost.identify(n)?CampusLocale.t("letters.demo")+" · "+CampusPost.title(n):CampusPost.title(n)},
     "notices/" + n.id,
-    [
+    {readCopy:()=>[
       source(n),
       date(n.changed_at),
       n.category === "CHANGE" ? n.gate : "",
       n.revision > 1 ? CampusLocale.t("revision.number",{number:n.revision}) : "",
     ]
       .filter(Boolean)
-      .join(" · "),
+      .join(" · ")},
     "",
-    n.state === "ARCHIVED" ? CampusLocale.t("online.82395d423") : n.pinned ? CampusLocale.t("online.173f88d28") : me.id && !n.seen ? CampusLocale.t("online.4d0680f9e") : "",
+    n.state === "ARCHIVED" ? CampusLocale.word("online.82395d423") : n.pinned ? CampusLocale.word("online.173f88d28") : me.id && !n.seen ? CampusLocale.word("online.4d0680f9e") : "",
   );
 }
 export function eventLine(parent, e, now) {
-  const item = line(parent, e.title, "event/" + e.id, when(e), "", status(e, now));
+  const item = line(parent, e.title, "event/" + e.id, {readCopy:()=>when(e)}, "", {readCopy:()=>status(e, now)});
   if (e.cancelled) item.classList.add("cancelled");
   return item;
 }
@@ -108,14 +108,14 @@ export async function today(view, ctx) {
       "dateline",
       el(
         "em",
-        new Date(now).toLocaleDateString(document.documentElement.lang, {
+        {readCopy:()=>new Date(now).toLocaleDateString(document.documentElement.lang, {
           weekday: "long",
           month: "long",
           day: "numeric",
           timeZone: "Asia/Shanghai",
-        }),
+        })},
       ),
-      el("small", formatDay(d) + CampusLocale.t("online.985b43f24")),
+      el("small", {readCopy:()=>formatDay(d) + CampusLocale.t("online.985b43f24")}),
     ),
   );
   const hero = box("postcard"),
@@ -133,20 +133,20 @@ export async function today(view, ctx) {
       pill(CampusLocale.word("online.f5d2bafe5")),
       el("h2", authored(first, "title")),
       el("p", first.cancelled ? first.fields.body : first.old_gate + " → " + first.gate),
-      el("p", date(first.event_start) + " · " + first.nickname),
+      el("p", {readCopy:()=>date(first.event_start) + " · " + first.nickname}),
       nav(CampusLocale.word("online.7a848da6d"), "notices/" + first.id, "action light"),
     );
   } else if (e) {
     used.add("event:" + e.id);
     copy.append(
-      pill(due.length ? CampusLocale.t("online.fe29ca444") : mine ? CampusLocale.t("online.7aef88866") : CampusLocale.t("online.b39f115f5")),
+      pill(due.length ? CampusLocale.word("online.fe29ca444") : mine ? CampusLocale.word("online.7aef88866") : CampusLocale.word("online.b39f115f5")),
       el("h2", e.title),
       el(
         "p",
-        (due.length ? CampusLocale.t("online.a5f9c8ca5") + date(e.deadline) + "\n" : "") +
+        {readCopy:()=>(due.length ? CampusLocale.t("online.a5f9c8ca5") + date(e.deadline) + "\n" : "") +
           when(e) +
           " · " +
-          e.organizer,
+          e.organizer},
       ),
       nav(CampusLocale.word("online.239c007e1"), "event/" + e.id, "action light"),
     );
@@ -168,7 +168,7 @@ export async function today(view, ctx) {
     );
   }
   hero.append(copy);
-  const left = box("reading", el("h2", mine ? CampusLocale.t("online.7213e4c21") : CampusLocale.t("online.7d1f190fa"))),
+  const left = box("reading", el("h2", mine ? CampusLocale.word("online.7213e4c21") : CampusLocale.word("online.7d1f190fa"))),
     right = box(
       "schedule",
       box("section-title", el("h2", CampusLocale.word("online.8ecc1c995")), link(CampusLocale.word("online.cdd47463e"), "events/" + d)),
@@ -184,12 +184,15 @@ export async function today(view, ctx) {
     noticeLine(left, n);
   }
   if (left.children.length < 3) {
-    line(left, CampusLocale.t("online.c28b3cf4e"), "search?q=研讨室", CampusLocale.t("online.224216fec"), "library.png");
+    const rooms = line(left, CampusLocale.word("online.c28b3cf4e"), "search", CampusLocale.word("online.224216fec"), "library.png");
+    CampusLocale.watch(rooms, () => {
+      rooms.hash = pageLink("search", { q: CampusLocale.state.lang === "en" ? "study room" : "研讨室" });
+    }, "href");
     line(
       left,
-      CampusLocale.t("online.473fcc59d"),
+      CampusLocale.word("online.473fcc59d"),
       "search?kind=CLUB",
-      CampusLocale.t("online.ee265a58c"),
+      CampusLocale.word("online.ee265a58c"),
       "conference-center.png",
     );
     if (!mine) left.append(button(CampusLocale.word("online.b620b5d3b"), () => ctx.login()));
@@ -199,13 +202,13 @@ export async function today(view, ctx) {
     item.className = "time-node";
     item.append(
       el("time", hh(event.starts_at)),
-      box("", el("strong", event.title), el("small", event.gate + " · " + status(event, now))),
+      box("", el("strong", event.title), el("small", {readCopy:()=>event.gate + " · " + status(event, now)})),
     );
     right.append(item);
   }
   if (!upcoming.length)
     right.append(
-      el("p", mine ? CampusLocale.t("online.fe96d96bb") : CampusLocale.t("online.c0cc0049c")),
+      el("p", mine ? CampusLocale.word("online.fe96d96bb") : CampusLocale.word("online.c0cc0049c")),
       link(CampusLocale.word("online.b1d95a541"), "events"),
     );
   if (events.length === 50) right.append(link(CampusLocale.word("online.fd7d7d57b"), "events/" + d));
@@ -255,7 +258,7 @@ export async function notifications(view, ctx) {
   const side=box("wc-options"), filters=el("details","","wc-filter");
   filters.append(el("summary",CampusLocale.word("letters.filter")),side);
   board.section.append(filters);
-  searchForm(filters,"notices",params,CampusLocale.t("online.11f84fe6c"));
+  searchForm(filters,"notices",params,CampusLocale.word("online.11f84fe6c"));
   const oldPosition=history.state?.lettersPosition;
   if(oldPosition) requestAnimationFrame(()=>{
     if(ctx.valid())board.index.scrollTop=oldPosition;
@@ -353,8 +356,8 @@ export async function notifications(view, ctx) {
     }
     reading.insertBefore(toc,content);
   }
-  if (n.remind_until) reading.append(el("p", CampusLocale.t("online.9e17f949f") + date(n.remind_until)));
-  if (n.expires_at) reading.append(el("p", CampusLocale.t("online.d9d9ce961") + date(n.expires_at)));
+  if (n.remind_until) reading.append(el("p", {readCopy:()=>CampusLocale.t("online.9e17f949f") + date(n.remind_until)}));
+  if (n.expires_at) reading.append(el("p", {readCopy:()=>CampusLocale.t("online.d9d9ce961") + date(n.expires_at)}));
   const actions = row(), main=box("wc-actions");
   if (n.event_id) {
     const e = await api("events/" + n.event_id);
@@ -389,7 +392,7 @@ export async function notifications(view, ctx) {
     }
     if (!n.event_id) actions.append(nav(CampusLocale.word("online.91a0f26d2"), "place/" + place));
   }
-  if (n.fields.url) actions.append(external(CampusLocale.t("online.000d25f98"), n.fields.url));
+  if (n.fields.url) actions.append(external(CampusLocale.word("online.000d25f98"), n.fields.url));
   const available = (await api("rooms")).some(
     (r) =>
       r.kind === "TOPIC" &&
@@ -479,7 +482,7 @@ export async function notifications(view, ctx) {
 
 function saveEvent(ctx, e) {
   return button(
-    e.saved ? CampusLocale.t("online.a407a80c3") : CampusLocale.t("online.a43cfe0d6"),
+    e.saved ? CampusLocale.word("online.a407a80c3") : CampusLocale.word("online.a43cfe0d6"),
     ctx.guarded(async () => {
       if (e.saved && !confirm(CampusLocale.t("online.b39924b46"))) return;
       await api("events/" + e.id + "/save", "PUT", { saved: !e.saved });
@@ -496,10 +499,10 @@ export async function eventDetail(view, ctx) {
   ]);
   const body = box(
       "reading",
-      pill(status(e, ctx.now)),
+      pill({readCopy:()=>status(e, ctx.now)}),
       el("h1", e.title),
       el("p", {readCopy:()=>when(e)}, "lead"),
-      el("small", e.organizer + CampusLocale.t("online.1cce09717") + e.publisher + CampusLocale.t("online.96bf00637") + e.revision),
+      el("small", {readCopy:()=>e.organizer + CampusLocale.t("online.1cce09717") + e.publisher + CampusLocale.t("online.96bf00637") + e.revision}),
     ),
     side = box("schedule", el("h2", CampusLocale.word("online.6a21df238")), el("p", e.participation));
   view.append(link(CampusLocale.word("online.445c5b7df"), "events/" + day(e.starts_at)), box("split", body, side));
@@ -512,9 +515,9 @@ export async function eventDetail(view, ctx) {
     ctx.dispose(()=>clearInterval(interval));
     side.append(remaining);
   }
-  if (e.deadline) side.append(el("p", CampusLocale.t("online.a5f9c8ca5") + date(e.deadline)));
+  if (e.deadline) side.append(el("p", {readCopy:()=>CampusLocale.t("online.a5f9c8ca5") + date(e.deadline)}));
   if (!e.cancelled && (!e.deadline || Date.parse(e.deadline) > Date.parse(ctx.now)))
-    side.append(external(CampusLocale.t("online.abc60f359"), e.signup_url));
+    side.append(external(CampusLocale.word("online.abc60f359"), e.signup_url));
   side.append(
     row(saveEvent(ctx, e), e.members_only?"":toggle(ctx, "event:" + e.id, e.following, true)),
     el("small", CampusLocale.word("online.a35036e9d")),
@@ -524,10 +527,10 @@ export async function eventDetail(view, ctx) {
       form(
         CampusLocale.word("online.5ee3dfb8a"),
         [
-          [CampusLocale.t("online.e55f565c1"), "note", e.note, "textarea"],
-          [CampusLocale.t("online.5ed60b91d"), "remind_at", local(e.remind_at), "datetime-local"],
+          [CampusLocale.word("online.e55f565c1"), "note", e.note, "textarea"],
+          [CampusLocale.word("online.5ed60b91d"), "remind_at", local(e.remind_at), "datetime-local"],
         ],
-        CampusLocale.t("online.4f8b0ab08"),
+        CampusLocale.word("online.4f8b0ab08"),
         async (d) => {
           await api("events/" + e.id + "/save", "PUT", {
             saved: true,
@@ -591,13 +594,13 @@ export async function calendar(view, ctx) {
     pageLink("events/" + date, { ...params, offset: 0, ...patch });
   const bar = row();
   for (const [key, label] of [
-    ["month", CampusLocale.t("online.1625179ba")],
-    ["week", CampusLocale.t("online.5c553ec3f")],
-    ["day", CampusLocale.t("online.dadfb6925")],
+    ["month", CampusLocale.word("online.1625179ba")],
+    ["week", CampusLocale.word("online.5c553ec3f")],
+    ["day", CampusLocale.word("online.dadfb6925")],
   ])
     bar.append(nav(label, route(d, { mode: key }), mode === key ? "action primary" : "action"));
   if (me.id)
-    bar.append(nav(mine ? CampusLocale.t("online.f811fe094") : CampusLocale.t("online.cba523dd8"), route(d, { mine: mine ? "" : "1" })));
+    bar.append(nav(mine ? CampusLocale.word("online.f811fe094") : CampusLocale.word("online.cba523dd8"), route(d, { mine: mine ? "" : "1" })));
   if (me.profile?.organizes || me.role === "DEVELOPER")
     bar.append(nav(CampusLocale.word("online.edb763d96"), "event-edit"));
   view.append(box("section-title", el("h1", CampusLocale.word("online.29239bc3f")), bar));
@@ -606,12 +609,12 @@ export async function calendar(view, ctx) {
   const events = await api("events?" + urlParams({ ...paramsApi, deadlines }));
   const grid = box("calendar-grid"),
     panel = box("reading"),
-    agenda = box("schedule", el("h2", formatDay(d)));
+    agenda = box("schedule", el("h2", {readCopy:()=>formatDay(d)}));
   panel.append(
     box(
       "section-title",
       nav(CampusLocale.word("online.961b23c75"), route(shift(start, mode === "month" ? -1 : -count))),
-      el("h2", new Intl.DateTimeFormat(document.documentElement.lang,{year:'numeric',month:'long',timeZone:'Asia/Shanghai'}).format(new Date(d+'T12:00:00+08:00'))),
+      el("h2", {readCopy:()=>new Intl.DateTimeFormat(document.documentElement.lang,{year:'numeric',month:'long',timeZone:'Asia/Shanghai'}).format(new Date(d+'T12:00:00+08:00'))}),
       nav(CampusLocale.word("online.17c9e17b3"), route(shift(start, count))),
     ),
   );
@@ -623,7 +626,7 @@ export async function calendar(view, ctx) {
     for (let i = 0; i < count; i++) {
       const key = shift(start, i),
         cell = nav(+key.slice(-2), route(key), "date-cell" + (key === d ? " selected" : ""));
-      cell.setAttribute("aria-label", formatDay(key));
+      CampusLocale.watch(cell, () => cell.setAttribute("aria-label", formatDay(key)), "aria-label");
       if (events.some((e) => day(deadlines ? e.deadline : e.starts_at) === key))
         cell.classList.add("occupied");
       grid.append(cell);
@@ -633,16 +636,16 @@ export async function calendar(view, ctx) {
     row(
       nav(CampusLocale.word("online.d5f5a7a01"), route(day(ctx.now))),
       nav(
-        deadlines ? CampusLocale.t("online.5ee943cb2") : CampusLocale.t("online.15924d8ad"),
+        deadlines ? CampusLocale.word("online.5ee943cb2") : CampusLocale.word("online.15924d8ad"),
         route(d, { deadlines: deadlines ? "" : "1" }),
       ),
     ),
-    el("h2", deadlines ? CampusLocale.t("online.620f1001f") : CampusLocale.t("online.673a2bfff")),
+    el("h2", deadlines ? CampusLocale.word("online.620f1001f") : CampusLocale.word("online.673a2bfff")),
   );
   const selected =
     mode === "day" ? events : await api("events?" + urlParams({ day: d, mine, deadlines }));
   for (const e of events) {
-    if (deadlines) panel.append(pill(CampusLocale.t("online.087290168") + date(e.deadline)));
+    if (deadlines) panel.append(pill({readCopy:()=>CampusLocale.t("online.087290168") + date(e.deadline)}));
     eventLine(panel, e, ctx.now);
   }
   for (const e of selected) {
@@ -665,7 +668,7 @@ export async function calendar(view, ctx) {
         box(
           "",
           link(e.title, "event/" + e.id),
-          el("small", e.gate + " · " + status(e, ctx.now)),
+          el("small", {readCopy:()=>e.gate + " · " + status(e, ctx.now)}),
         ),
       ),
     );
@@ -682,8 +685,8 @@ export async function reminders(view, ctx) {
     view.append(
       row(
         link(e.title, "event/" + e.id),
-        el("small", when(e)),
-        button(e.seen ? CampusLocale.t("online.fe32886b3") : CampusLocale.t("online.de32e2019"), async () => {
+        el("small", {readCopy:()=>when(e)}),
+        button(e.seen ? CampusLocale.word("online.fe32886b3") : CampusLocale.word("online.de32e2019"), async () => {
           await api("reminders/" + e.id, "PUT", { version: e.reminder_version, seen: !e.seen });
           await ctx.render();
         }),

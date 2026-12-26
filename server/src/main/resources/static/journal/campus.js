@@ -29,7 +29,7 @@ function walk(target) {
   a.href = "/native/index.html" + (target?.id ? "?target=" + encodeURIComponent(target.id) : "");
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.title = CampusLocale.t("online.ceb1bf6fe");
+  CampusLocale.bind(a,"online.ceb1bf6fe","title");
   return a;
 }
 const svg = (tag, attrs) => {
@@ -41,8 +41,8 @@ function mapDrawing(data, buildings, selected, target) {
   const canvas = svg("svg", {
     viewBox: "0 0 " + data.w + " " + data.h,
     role: "group",
-    "aria-label": CampusLocale.t("online.4b4d27dc1"),
   });
+  CampusLocale.bind(canvas,"online.4b4d27dc1","aria-label");
   for (const outline of data.paths)
     canvas.append(svg("polygon", { points: outline.map((p) => p.join(",")).join(" ") }));
   for (const v of buildings) {
@@ -123,7 +123,7 @@ export async function map(view, ctx) {
   const panel = box("schedule"),
     map = mapDrawing({ ...data, items }, buildings, selected, target?.retired ? items[target.replacement] : target);
   view.append(box("section-title", el("h1", CampusLocale.word("online.38d08b702")), walk(target)), box("split", map, panel));
-  const selector = picker(panel, CampusLocale.t("online.5b46860a8"), "destination", buildings, selected?.id);
+  const selector = picker(panel, CampusLocale.word("online.5b46860a8"), "destination", buildings, selected?.id);
   selector.addEventListener("change", () => (location.hash = "map/" + selector.value));
   if (selected) {
     panel.append(
@@ -207,7 +207,7 @@ export async function place(view, ctx) {
     ),
     main = box("reading"),
     aside = box("schedule", el("h2", CampusLocale.word("online.91a0f26d2")));
-  if (v.kind==="CLUB") view.append(el("p",CampusLocale.t("talk.query")));
+  if (v.kind==="CLUB") view.append(el("p",CampusLocale.word("talk.query")));
   if (/^(npc:|cat-)/.test(v.id)) {
     const {portrait}=await import("./portrait.js");
     await portrait(banner,v.id,v.cn||v.title);
@@ -229,7 +229,7 @@ export async function place(view, ctx) {
     main.append(
       pill(r.category),
       el("p", description(v,r.summary), "lead"),
-      external(CampusLocale.t("online.1359ea358"), r.url || r.source),
+      external(CampusLocale.word("online.1359ea358"), r.url || r.source),
       el(
         "p",
         r.reviewed
@@ -243,7 +243,7 @@ export async function place(view, ctx) {
     if (official?.summary || official?.text) main.append(pill(CampusLocale.word("language.original")),el("p",text,"lead"));
     else if (text) main.append(el("p",description(v,text),"lead"));
     if (v.source_url || official?.link)
-      main.append(external(v.source_label || CampusLocale.t("online.209d14597"), official?.link || v.source_url));
+      main.append(external(v.source_label || CampusLocale.word("online.209d14597"), official?.link || v.source_url));
   }
   aside.append(
     button(
@@ -268,7 +268,7 @@ export async function place(view, ctx) {
   for (const n of notes) noticeLine(main, n);
   if (clubs.length) {
     const list = el("details");
-    list.append(el("summary", CampusLocale.t("online.ab126b27a") + clubs.length));
+    list.append(el("summary", {readCopy:()=>CampusLocale.t("online.ab126b27a") + clubs.length}));
     for (const c of clubs) directory(list, c);
     aside.append(list);
   }
@@ -284,18 +284,18 @@ export async function search(view, ctx) {
     kind = params.kind || "",
     offset = +params.offset || 0;
   view.append(el("h1", CampusLocale.word("online.f68a15f08")));
-  const input = searchForm(view, "search", params, CampusLocale.t("online.3694a977b"));
+  const input = searchForm(view, "search", params, CampusLocale.word("online.3694a977b"));
   const tabs = row();
   view.append(tabs);
   for (const [key, label] of Object.entries({
-    "": CampusLocale.t("online.5c55a6793"),
-    PLACE: CampusLocale.t("online.253ac66fb"),
-    RESOURCE: CampusLocale.t("online.daa6d02a5"),
-    CLUB: CampusLocale.t("online.5874287aa"),
-    NPC: CampusLocale.t("online.3751e81f3"),
-    event: CampusLocale.t("online.9e9bead81"),
-    notice: CampusLocale.t("online.069c0ecbf"),
-    thread: CampusLocale.t("online.88c0323c5"),
+    "": CampusLocale.word("online.5c55a6793"),
+    PLACE: CampusLocale.word("online.253ac66fb"),
+    RESOURCE: CampusLocale.word("online.daa6d02a5"),
+    CLUB: CampusLocale.word("online.5874287aa"),
+    NPC: CampusLocale.word("online.3751e81f3"),
+    event: CampusLocale.word("online.9e9bead81"),
+    notice: CampusLocale.word("online.069c0ecbf"),
+    thread: CampusLocale.word("online.88c0323c5"),
   }))
     tabs.append(
       nav(
@@ -305,8 +305,12 @@ export async function search(view, ctx) {
       ),
     );
   if (!q && !kind) {
-    for (const text of [CampusLocale.t("online.f77f30abd"), CampusLocale.t("online.67f509395"), CampusLocale.t("online.189c977a9")])
-      view.append(nav(text, "search?q=" + text, "tab"));
+    for (const text of [CampusLocale.word("online.f77f30abd"), CampusLocale.word("online.67f509395"), CampusLocale.word("online.189c977a9")])
+    {
+      const shortcut = nav(text, "search", "tab");
+      CampusLocale.watch(shortcut, () => shortcut.hash = pageLink("search", { q: String(text) }), "href");
+      view.append(shortcut);
+    }
     requestAnimationFrame(() => input.focus());
     return;
   }
@@ -315,8 +319,8 @@ export async function search(view, ctx) {
   const hits=ranked(index,q);
   const rank=new Map(hits.map((h,i)=>[h.id,i]));
   if(hits[0]?.id==="events")view.append(nav(CampusLocale.word("talk.today"),"events"));
-  if(hits[0]?.photo)view.append(el("p",CampusLocale.t("find.photo")));
-  if(hits[0]?.reason==="room")view.append(el("p",CampusLocale.t("find.room")));
+  if(hits[0]?.photo)view.append(el("p",CampusLocale.word("find.photo")));
+  if(hits[0]?.reason==="room")view.append(el("p",CampusLocale.word("find.room")));
   const all = Object.values(await atlas()),
     related = all.filter(
       (v) =>
@@ -339,9 +343,9 @@ export async function search(view, ctx) {
       list.append(nav(CampusLocale.word("online.f119c9360"), pageLink("search", { q, kind: related[0].kind })));
   }
   for (const [type, endpoint, heading, render, size] of [
-    ["event", "events", CampusLocale.t("online.9e9bead81"), eventLine, 50],
-    ["notice", "notices", CampusLocale.t("online.069c0ecbf"), noticeLine, 40],
-    ["thread", "discussions", CampusLocale.t("online.3cef912ce"), threadLine, 40],
+    ["event", "events", CampusLocale.word("online.9e9bead81"), eventLine, 50],
+    ["notice", "notices", CampusLocale.word("online.069c0ecbf"), noticeLine, 40],
+    ["thread", "discussions", CampusLocale.word("online.3cef912ce"), threadLine, 40],
   ]) {
     if (kind && kind !== type) continue;
     const rows = await api(endpoint + "?" + urlParams({ q, offset }));
@@ -350,7 +354,7 @@ export async function search(view, ctx) {
     for (const v of rows.slice(0, kind ? size : 5)) render(list, v, ctx.now);
     if (kind) more(list, "search", params, rows.length, size);
     else if (rows.length > 5)
-      list.append(nav(CampusLocale.t("online.38844b135") + heading, pageLink("search", { q, kind: type })));
+      list.append(nav({readCopy:()=>CampusLocale.t("online.38844b135") + heading}, pageLink("search", { q, kind: type })));
   }
   if (!list.children.length)
     list.append(el("p", CampusLocale.word("online.32c977c7c")), contextLink(CampusLocale.word("online.2151f6f15"), { title: q }));
@@ -370,7 +374,7 @@ export async function community(view, ctx, channels) {
   if (right.children.length === 1) right.append(el("p", CampusLocale.word("online.bc5382eaa")));
   const nearby = picker(
     right,
-    CampusLocale.t("online.f5b9a0616"),
+    CampusLocale.word("online.f5b9a0616"),
     "nearby",
     Object.values(items).filter((v) => v.kind === "PLACE"),
   );
@@ -432,7 +436,7 @@ export async function ask(view, ctx) {
   }
   const select = picker(
     view,
-    CampusLocale.t("online.763b4a2c7"),
+    CampusLocale.word("online.763b4a2c7"),
     "targetRoom",
     rooms.map(roomOption),
     selected.id,
@@ -448,8 +452,8 @@ export async function ask(view, ctx) {
     el(
       "small",
       r.joined
-        ? CampusLocale.t("online.59f5f9b26")
-        : CampusLocale.t("online.0ae0c6501"),
+        ? CampusLocale.word("online.59f5f9b26")
+        : CampusLocale.word("online.0ae0c6501"),
     ),
     f,
   );

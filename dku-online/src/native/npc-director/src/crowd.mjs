@@ -1,7 +1,8 @@
 // Positions in the index are map tiles. It never modifies the shared walk mask.
 export function createCrowd(s,coordinate){
  const scale=s.data.meterScale,spacing=.62*scale,spacing2=spacing*spacing;
- const cell=2*scale,buckets=new Map(),doors=new Map();
+ const cell=2*scale,buckets=new Map(),doors=new Map(),active=[];
+ let count=0;
  const angles=[28,-28,55,-55,82,-82,105,-105,130,-130].map(degrees=>{
   const a=degrees*Math.PI/180;
   return [Math.cos(a),Math.sin(a)];
@@ -31,30 +32,47 @@ export function createCrowd(s,coordinate){
   assigned.set(r.n.id,spot);
   return spot;
  }
- function key(scene,x,y){return scene+'/'+Math.floor(x/cell)+'/'+Math.floor(y/cell);}
+ // Assign one bucket table per scene. Numeric keys cover the campus,
+ // including negative coordinates. Keep off-grid imports collision-free.
+ function cellKey(i,j){
+  return i>=-32768&&i<32768&&j>=-32768&&j<32768?i*65536+j:i+'/'+j;
+ }
  function put(r,x,y){
-  const k=key(r.scene,x,y);
-  if(k!==r.bucket){
-   buckets.get(r.bucket)?.delete(r);
-   if(!buckets.has(k))buckets.set(k,new Set());
-   buckets.get(k).add(r);r.bucket=k;
+  let scene=buckets.get(r.scene);
+  if(!scene){scene=new Map();buckets.set(r.scene,scene);}
+  const k=cellKey(Math.floor(x/cell),Math.floor(y/cell));
+  let group=scene.get(k);
+  if(!group){group=[];scene.set(k,group);count++;}
+  if(k!==r.bucket||r.bucketScene!==r.scene){
+   if(r.bucket!==null&&r.bucket!==undefined){
+    const prev=buckets.get(r.bucketScene)?.get(r.bucket);
+    const index=prev?.indexOf(r);
+    if(index>=0)prev.splice(index,1);
+   }
+   if(!group.length)active.push(group);
+   group.push(r);r.bucket=k;r.bucketScene=r.scene;
   }
   r.cx=x;r.cy=y;
  }
  function begin(rows,dt){
   now+=dt;
-  for(const group of buckets.values())group.clear();
-  if(buckets.size>rows.length*4+32)buckets.clear();
+  for(const group of active)group.length=0;
+  active.length=0;
+  if(count>rows.length*4+32){buckets.clear();count=0;}
   for(const r of rows){
    r.bucket=null;r.waiting=false;
-   put(r,...coordinate(r.frame.position,r.scene));
+   const [x,y]=coordinate(r.frame.position,r.scene);
+   put(r,x,y);
   }
  }
  function blocker(r,x,y,scene=r.scene){
+  const table=buckets.get(scene);
+  if(!table)return null;
   const low=Math.floor((x-spacing)/cell),left=Math.floor((y-spacing)/cell);
-  for(let i=low;i<=Math.floor((x+spacing)/cell);i++)
-   for(let j=left;j<=Math.floor((y+spacing)/cell);j++){
-    const group=buckets.get(scene+'/'+i+'/'+j);if(!group)continue;
+  const high=Math.floor((x+spacing)/cell),right=Math.floor((y+spacing)/cell);
+  for(let i=low;i<=high;i++)
+   for(let j=left;j<=right;j++){
+    const group=table.get(cellKey(i,j));if(!group)continue;
     for(const other of group){
      if(other===r)continue;
      const d=(other.cx-x)**2+(other.cy-y)**2;
@@ -81,34 +99,42 @@ export function createCrowd(s,coordinate){
  }
  // Repeated steering can oscillate at a narrow corner. A bounded search
  // finds a way around the group without modifying the global route graph.
+ // Only one guide runs this synchronous search at a time. Reuse a
+ // bounded work queue and reconstruct just the chosen path.
+ const hop=.19*scale,limit=20,side=2*limit+1,center=limit*side+limit;
+ const queue=new Uint16Array(side*side),parent=new Int16Array(side*side);
  function bypass(r,route){
   if(now<(r.checkAfter??0))return false;
   r.checkAfter=now+1.25;
   const [tx,ty]=route.points[route.index];
-  const hop=.19*scale,limit=20,side=2*limit+1;
-  const origin={x:r.cx,y:r.cy,i:0,j:0};
-  const queue=[origin],seen=new Uint8Array(side*side);
-  let best=origin,score=Math.hypot(tx-r.cx,ty-r.cy);
-  for(let k=0;k<queue.length&&score>hop;k++){
-   const p=queue[k];
+  const ox=r.cx,oy=r.cy;
+  parent.fill(-1);parent[center]=center;
+  queue[0]=center;
+  let end=1,best=center,score=Math.hypot(tx-ox,ty-oy);
+  for(let k=0;k<end&&score>hop;k++){
+   const p=queue[k],pi=Math.floor(p/side)-limit,pj=p%side-limit;
+   const px=ox+pi*hop,py=oy+pj*hop;
    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-    const i=p.i+a,j=p.j+b;
-    if(Math.abs(i)>limit||Math.abs(j)>limit||(!i&&!j))continue;
-    const index=(i+limit)*side+j+limit;
-    if(seen[index])continue;
-    const x=origin.x+i*hop,y=origin.y+j*hop;
-    if(!s.clear(x,y,r.scene)||blocker(r,x,y))continue;
-    if(!s.clear((p.x+x)/2,(p.y+y)/2,r.scene)||blocker(r,(p.x+x)/2,(p.y+y)/2))continue;
-    seen[index]=1;
-    const item={x,y,i,j,parent:p};
-    queue.push(item);
+    const i=pi+a,j=pj+b;
+    if(Math.abs(i)>limit||Math.abs(j)>limit)continue;
+    const index=p+a*side+b;
+    if(parent[index]!==-1)continue;
+    const x=ox+i*hop,y=oy+j*hop;
+    // A blocked cell stays blocked throughout this search. A blocked
+    // midpoint, however, may be approached from a different edge.
+    if(!s.clear(x,y,r.scene)||blocker(r,x,y)){parent[index]=-2;continue;}
+    if(!s.clear((px+x)/2,(py+y)/2,r.scene)||blocker(r,(px+x)/2,(py+y)/2))continue;
+    parent[index]=p;
+    queue[end++]=index;
     const cost=Math.hypot(x-tx,y-ty);
-    if(cost<score){best=item;score=cost;}
+    if(cost<score){best=index;score=cost;}
    }
   }
-  if(best===origin)return false;
+  if(best===center)return false;
   const path=[];
-  for(let p=best;p.parent;p=p.parent)path.push([p.x,p.y]);
+  for(let p=best;p!==center;p=parent[p]){
+   path.push([ox+(Math.floor(p/side)-limit)*hop,oy+(p%side-limit)*hop]);
+  }
   // Replace any unfinished temporary bypass, keeping all original waypoints.
   route.points.splice(route.index,Math.max(0,(route.resume??0)-route.index),...path.reverse());
   route.resume=route.index+path.length;

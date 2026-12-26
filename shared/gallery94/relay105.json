@@ -1,0 +1,187 @@
+{
+  "title": ["放映前的十一秒", "Eleven Seconds Before the Show"],
+  "intro": ["西溪木桥那部七秒短片要重映了。老邵手里还剩一张请柬，收件人写着「第四声」。把它送到，替那个人留个座。", "The seven-second film of Xixi Bridge is showing again. Felix has one invitation left, addressed to “The Fourth Knock.” Find the guest and save them a seat."],
+  "chapters": [
+    {
+      "letter": "A",
+      "name": ["老邵", "Felix Alder"],
+      "task": ["在 A 栋银杏邮局找老邵，接下请柬。", "Collect the invitation from Felix at Amberleaf Post in A."],
+      "early": ["“先别急着签收。你听过有人叫‘第四声’吗？”", "“Hold off on signing. Ever met anyone called ‘The Fourth Knock’?”"],
+      "lines": [
+        ["“上回放映，这张请柬压在我抽屉里，散场了才翻出来。今天我把抽屉卸了。”老邵脚边还躺着两颗螺丝。", "“Last time, I found this in my drawer after the show. Today I took the drawer out.” Two screws lie by Felix’s shoe."],
+        ["他把信封举到灯下。寄件处的墨洇开了，只剩一条倒悬的鲸鱼，和半句「请勿敲击玻……」。", "He holds the envelope to the light. All that’s left of the return address is an upside-down whale and “Please do not tap the gla…”"]
+      ],
+      "question": ["先去哪儿打听寄件人？", "Where would you ask about the sender?"],
+      "options": [["时光电影院", "The cinema"], ["深海水族馆", "The aquarium"], ["颠倒钟楼", "The clock tower"]],
+      "correct": 1,
+      "hint": ["把鲸鱼转正。哪儿的玻璃上会贴这张告示？", "Turn the whale upright. Where would you see that notice on the glass?"],
+      "item": ["写给「第四声」的请柬", "Invitation to The Fourth Knock"],
+      "reply": ["“B 栋的阿潜！他老把邮戳盖反。替我问他一句，前三声又是谁？”", "“Nico in B! He always stamps things upside down. Ask him who made the first three knocks, would you?”"],
+      "after": [
+        ["“这次她亲手签了名。抽屉嘛，装回去还多一颗螺丝。”", "“She signed for it herself this time. Funny, I’ve a screw left over.”"],
+        ["老邵在投递簿上写「后厨」。想了想，又添了「本人在场」。", "Felix enters “Kitchen” in the delivery book, then adds “Recipient present.”"]
+      ]
+    },
+    {
+      "letter": "B",
+      "name": ["阿潜", "Nico Marlow"],
+      "task": ["去 B 栋深海水族馆，把信封给阿潜看。", "Show Nico the envelope at Tideglass Aquarium in B."],
+      "early": ["阿潜朝你比了个四，又指指 A 栋的方向。隔着玻璃，最后一句只看懂了口型，“老邵”。", "Nico holds up four fingers and points toward A. Through the glass you can just make out the word “Felix.”"],
+      "lines": [
+        ["“我写的。只知道该请那个人，没问着名字。”阿潜拿扳手敲扶手，两短一长。每一下，脚底都跟着嗡嗡响。", "“That’s my handwriting. I knew they deserved an invitation. Never got a name.” Nico taps the rail twice briefly, then once longer. The floor hums each time."],
+        ["他放了一段旧录音。两短，一长。嗡声还没散，耳边又脆生生地响了一下，像一粒米掉在瓷碟里。", "He plays an old recording. Two short taps, one long. Over the fading hum comes a sharp little tick, like a grain of rice hitting a saucer."]
+      ],
+      "question": ["把哪一声单独录给放映员听，最容易辨出第二件东西？", "Which sound would you isolate so the projectionist can identify the second object?"],
+      "options": [["开头那两下", "The first two taps"], ["拖长的第三声", "The long third tap"], ["嗡声里那一下脆响", "The sharp tick over the hum"]],
+      "correct": 2,
+      "hint": ["扶手敲轻敲重，地板都会响。找一声听不出这种共振的。", "Hard or soft, every tap on the rail shakes the floor. Listen for the sound without that vibration."],
+      "item": ["阿潜的四声录音", "Nico’s four-knock recording"],
+      "reply": ["“把整段也带上。C 栋的孟姐剪过那部片，她听得出来这一下落在哪儿。”", "“Take the whole recording too. Vera in C cut the film. She’ll know where that tick belongs.”"],
+      "after": [
+        ["“我这回敲得很轻。第九排那一下，比我三下加起来都响。”", "“I barely touched the rail this time. Row nine came back louder than all three of mine.”"],
+        ["阿潜把扳手包进毛巾里。“后厨地方小，敲轻点，别把碗震下来。”", "Nico wraps his wrench in a towel. “Small kitchen. Let’s keep the bowls on the shelves.”"]
+      ]
+    },
+    {
+      "letter": "C",
+      "name": ["孟姐", "Vera Hart"],
+      "task": ["去 C 栋时光电影院，请孟姐核对原片。", "Check the original cut with Vera at Afterimage Cinema in C."],
+      "early": ["“七秒的片子，倒有十八秒的录音。有人能认出开头那几下吗？”", "“Seven seconds of film and eighteen of sound. Can anyone place those knocks at the start?”"],
+      "lines": [
+        ["“怪不得我老找不到。”孟姐把耳机分你一边。第四声响起时，放映机的计数器刚好走到第十秒。", "“No wonder I couldn’t find it.” Vera offers you one earphone. The fourth knock lands exactly ten seconds into the recording."],
+        ["她用白笔在片盒上画了两道竖线。“第十一秒亮银幕，第十八秒收伞。展映那天，只放了这两道线之间的。”", "She draws two white marks on the reel box. “Picture starts at eleven seconds. Umbrella folds at eighteen. The festival got what’s between those marks.”"]
+      ],
+      "question": ["要找回第四声，得从哪一段开始听？", "Which part should you play to recover the fourth knock?"],
+      "options": [["亮银幕前的黑场", "The dark lead-in"], ["桥上撑伞的七秒", "The seven seconds on the bridge"], ["收伞后的片尾", "The credits after the umbrella folds"]],
+      "correct": 0,
+      "hint": ["声音在第十秒，画面到第十一秒才出现。", "The knock falls at ten seconds. The first image arrives at eleven."],
+      "item": ["标着十一秒的片头纸带", "Eleven-second timing strip"],
+      "reply": ["“那段黑场是陆师傅替我拼的。他在 D 栋，连剪下来的空白都按秒收着。”", "“Arthur spliced that lead-in for me. He’s in D. Even his blank offcuts are filed by the second.”"],
+      "after": [
+        ["“我把开场键松开了。那一下从观众席传过来，我才敢推亮。”", "“I took my finger off the switch. I waited for that knock from the seats before I brought up the picture.”"],
+        ["“厨房试映，满座。两个人，一只猫。猫看完还坐了一场。”", "“Kitchen preview, full house. Two people and a cat. The cat stayed for a second screening.”"]
+      ]
+    },
+    {
+      "letter": "D",
+      "name": ["陆师傅", "Arthur Finch"],
+      "task": ["在 D 栋颠倒钟楼找陆师傅，拼回两段录音。", "Reassemble the two recordings with Arthur at Meridian Tower in D."],
+      "early": ["“拿张有起止记号的纸来。光听两头的雨，我也分不清先后。”", "“Bring me the start and end marks. All I hear at either end is rain.”"],
+      "lines": [
+        ["陆师傅把两只表并排放好。“桥板上收的雨声，四秒。栏杆边对着一扇窗收的，七秒。依这个顺序接上。”", "Arthur sets two watches side by side. “Rain on the planks, four seconds. Then seven at the rail, facing a window. Join them in that order.”"],
+        ["“你要找总长第十秒的那一下？第二只表得等第一只走完才按。”他把一只表交到你手里。", "“You want the knock ten seconds in? Start the second watch when the first one stops.” He slips it into your hand."]
+      ],
+      "question": ["单放窗边那段，在哪一秒做记号？", "Playing the window recording alone, where do you mark the knock?"],
+      "options": [["第四秒", "Four seconds in"], ["第六秒", "Six seconds in"], ["第七秒", "Seven seconds in"]],
+      "correct": 1,
+      "hint": ["第一段已经走了四秒。第二只表从零开始，还要走多久才到十秒？", "The first watch has counted four seconds. How many more bring the total to ten?"],
+      "item": ["窗边录音的第六秒", "Second six at the window"],
+      "reply": ["陆师傅把那一秒又放了一遍。脆响前有人喊了句“葱另放”。他笑了。“去 E 栋问梅姨，她准记得点单的人。”", "Arthur replays the second. Just before the tick someone calls, “Scallions on the side!” He grins. “Ask June in E. She’ll remember the order.”"],
+      "after": [
+        ["“表按到十一秒，手指头抬起来了。后来想想，她还没坐好，又按停了。”", "“At eleven seconds I lifted my finger. Then I saw she was still finding her seat, so I stopped the watch again.”"],
+        ["陆师傅把表塞回兜里。“烧水我可不掐秒。等她喊我。”", "Arthur pockets his watch. “I don’t time her kettle. She’ll call me.”"]
+      ]
+    },
+    {
+      "letter": "E",
+      "name": ["梅姨", "June Mercer"],
+      "task": ["到 E 栋午夜食堂，给梅姨听窗边的录音。", "Play the window recording for June at Last Light Kitchen in E."],
+      "early": ["“葱另放？那一届有半个班都这么点。你得再给我点线索。”", "“Scallions on the side? Half that class ordered them that way. Give me a little more to go on.”"],
+      "lines": [
+        ["梅姨从筷笼里抽出一根筷子，敲了敲搪瓷杯。声音一模一样。“后厨抽油烟机一开，隔窗喊什么都听不清。”", "June taps an enamel mug with a chopstick. An exact match. “With the hood running, you can’t hear a word through that window.”"],
+        ["“说好了，他们敲三下，问我忙完没。我能走了就回一下。那晚我连围裙都没来得及解，赶过去，灯已经亮了。”", "“Three taps meant ‘Are you done yet?’ I’d tap back once when I could leave. I went straight over, apron and all. The house lights were already on.”"]
+      ],
+      "question": ["梅姨那一下，原本想告诉窗外的人什么？", "What was June trying to tell the people outside?"],
+      "options": [["我可以过去了", "I can come over now"], ["菜还没出齐", "There’s another dish coming"], ["你们先放吧", "Start without me"]],
+      "correct": 0,
+      "hint": ["她敲完就往外赶了，连围裙都没解。", "She set out the moment she tapped, still wearing her apron."],
+      "item": ["梅姨签收的请柬存根", "Invitation stub signed by June"],
+      "reply": ["“这回我去。你替我看看，我敲杯子那会儿，窗外能看清我吗？F 栋那位画家画过那扇窗。”", "“I’ll be there. Will you check something? Could they see me when I tapped? The painter in F once painted that window.”"],
+      "after": [
+        ["“原来伞还往回拐了一次。小满跟我讲了三遍，我今天才算看明白。”", "“So the umbrella really did turn back. Molly told me three times. Today I finally saw it.”"],
+        ["“他们问我要不要再看一遍。我说先等会儿。得把抽油烟机关了，我想听听那场雨。”", "“They asked if I wanted another look. I said hang on, let me turn off the hood. I want to hear that rain.”"]
+      ]
+    },
+    {
+      "letter": "F",
+      "name": ["守夜的画家", "Rowan Ash"],
+      "task": ["到 F 栋长廊尽头，找《星月夜》右侧的画家。", "Find Rowan, the painter, to the right of The Starry Night at the far end of Nocturne Gallery."],
+      "early": ["“那扇窗我画过两次。你若知道要找谁，我就知道该翻哪一页。”", "“I painted that window twice. Tell me who you’re looking for and I’ll know which page to turn to.”"],
+      "lines": [
+        ["“那晚我和拿录音机的人并肩站着。”画家摊开一张速写。窗上挨着两张脸，一张是他的，另一张戴着耳机。", "“I stood beside the one holding the recorder.” He opens a sketchbook. Two faces share the pane. One is his, the other wears headphones."],
+        ["“我把大衣罩在头上，贴着玻璃再画了一张。两张脸都消失了。这儿，蓝边搪瓷杯。还有一个人，正伸手去解围裙。”", "“For the next sketch I cupped my coat against the glass. Both faces vanished. Here’s a blue-rimmed mug. And someone reaching for her apron strings.”"]
+      ],
+      "question": ["从窗外望进去，最初是什么挡住了梅姨？", "What hid June from the people looking in?"],
+      "options": [["桥下晃动的水光", "Light on the water"], ["灶台上升起的蒸汽", "Steam from the stove"], ["玻璃上映出的两张脸", "The two reflected faces"]],
+      "correct": 2,
+      "hint": ["大衣挡住了窗外的光。对照速写，什么跟着消失了？", "His coat blocked the light outside. What disappeared between the two sketches?"],
+      "item": ["同一扇窗的两张速写", "Two studies of one window"],
+      "reply": ["“戴耳机的那位是 G 栋的小唐。他当时正低头调机器。带着画去吧，叫他看看自己没看见的那一半。”", "“The headphones belonged to Dex in G. He was looking down at his machine. Take the sketches. Show him the half he missed.”"],
+      "after": [
+        ["“我在第九排后面坐着。银幕刚亮，她往前探了一点。那排人里，只有她还系着围裙。”", "“I sat behind row nine. She leaned forward as the screen lit up. The only apron in the row.”"],
+        ["“后厨的窗玻璃上，今晚多了一把小黄伞。是他们把银幕搬到里面去了。”", "“There’s a little yellow umbrella in the kitchen window tonight. They took the screen inside.”"]
+      ]
+    },
+    {
+      "letter": "G",
+      "name": ["小唐", "Dex Nolan"],
+      "task": ["去 G 栋霓虹游戏厅，和小唐查 G-00 的试玩记录。", "Check the G-00 playtest log with Dex at Neon Switch Arcade in G."],
+      "early": ["“我存了好几版。那晚窗外有人在写生，画里应该认得出我那副耳机。”", "“I kept a few builds. Someone was sketching outside the window that night. You might spot my headphones in the drawing.”"],
+      "lines": [
+        ["“这副耳机我还在用。”小唐调出 G-00 的试玩记录。第十秒，检测到敲杯声。第十一秒，自动开映。第十八秒，结束。", "“Still got those headphones.” Dex opens the G-00 playtest log. Ten seconds, mug tap detected. Eleven, automatic playback. Eighteen, film over."],
+        ["“从后厨跑到第九排，最快也要半分钟。我把‘她能走了’当成‘她坐好了’。”他拔下自动开场的插头，递给你一只开关。", "“It’s a thirty-second sprint to row nine. I took ‘I can leave’ for ‘I’m in my seat.’” He unplugs the automatic start and hands you a switch."]
+      ],
+      "question": ["谁来按这只开关，才能保证梅姨看见第一格？", "Who should press the switch to make sure June sees the first frame?"],
+      "options": [["听到第三下就按的阿潜", "Nico on the third tap"], ["坐好后自己按的梅姨", "June once she’s seated"], ["听见杯响就按的小唐", "Dex at the sound of the mug"]],
+      "correct": 1,
+      "hint": ["杯子响的时候，她还在后厨。把开关交给知道她何时坐好的人。", "When the mug sounds, she’s still in the kitchen. Who knows exactly when she’s settled?"],
+      "item": ["G-00 手动开场键", "G-00 start switch"],
+      "reply": ["“开关给她。去 H 栋找小纪换座票，我来接线。线长得很，真要接到后厨也够。”", "“Give it to her. Ask Silas in H for a seat ticket. I’ll run the cable. It’ll reach the kitchen if it has to.”"],
+      "after": [
+        ["“我蹲在第九排接线。她按之前，居然先回头问我，‘你看得见吗？’”", "“I was under the seats fixing the cable. Before she pressed it, she turned and asked me, ‘Can you see?’”"],
+        ["“线还剩三米。我就顺手给后厨那张小桌也接了个二号手柄。”", "“Three metres of cable left. Enough to hook up a second controller at the kitchen table.”"]
+      ]
+    },
+    {
+      "letter": "H",
+      "name": ["小纪", "Silas North"],
+      "task": ["在 H 栋云端车站找小纪，凭存根换一张座票。", "Trade the stub for a seat ticket with Silas at Cloudline Station in H."],
+      "early": ["“重映的票我留着呢。把签过名的存根带来，我就给你换座。”", "“I’ve held the tickets for the screening. Bring me the signed stub and I’ll book the seat.”"],
+      "lines": [
+        ["小纪接过存根。“梅姨说想坐第九排，挨着过道。散场好赶回去，炉上还有一锅汤。”", "Silas takes the stub. “June wants row nine, right on the aisle. She’s got soup on the stove and needs a quick exit.”"],
+        ["他在座位表上划出一道过道，左边是 6 号，右边是小满的 7 号。同排还空着 1 号、5 号和 6 号。", "He traces the only aisle on the plan. Seat 6 is on its left, Molly’s seat 7 on its right. Seats 1, 5 and 6 are free."]
+      ],
+      "question": ["把开场键放在哪个空座的扶手上？", "On which empty seat’s armrest should you put the switch?"],
+      "options": [["第九排 5 号", "Row 9, seat 5"], ["第九排 1 号", "Row 9, seat 1"], ["第九排 6 号", "Row 9, seat 6"]],
+      "correct": 2,
+      "hint": ["过道夹在 6 号和 7 号之间。小满已经坐在右边了。", "The aisle runs between 6 and 7. Molly already has the seat on the right."],
+      "item": ["第九排 6 号座票", "Row 9, seat 6"],
+      "reply": ["“座位留好了。”小纪把票根撕开一半，忽然停住。“梅姨说想先听听那十一秒。小唐把线拉到了，两边都能放。”", "“Her seat’s saved.” Silas stops halfway through tearing the ticket. “June wants to hear those eleven seconds first. Dex’s run the cable. We can play them in either place.”"],
+      "after": [
+        ["“散场时她说票根别撕了。我把那半道口子用透明胶粘上了。”", "“She wanted the ticket whole after the show. I patched that little tear with clear tape.”"],
+        ["“这张票验了两回。头一回在后厨，第二回在第九排。都算数。”", "“I checked that ticket twice. Once in the kitchen, once in row nine. Both count.”"]
+      ]
+    }
+  ],
+  "endingQuestion": ["梅姨把手放在开场键上。那十一秒，在哪里先听？", "June rests her hand on the switch. Where should she hear those eleven seconds first?"],
+  "endings": [
+    {
+      "choice": ["陪她坐进第九排，一起听", "Join her in row nine"],
+      "title": ["这回等我一下", "Give Me a Moment"],
+      "lines": [
+        ["雨声从黑暗里漫上来。两短，一长。旧录音里，搪瓷杯响了。银幕还没亮。梅姨低下头，把掉在过道里的票捡起来。", "Rain fills the dark. Two short taps, one long. The enamel mug rings on the recording. The screen stays dark. June bends to retrieve her ticket from the aisle."],
+        ["她用杯底轻轻碰了一下扶手，按下开场键。黄伞在桥上往回一偏。隔着过道，小满低声问她，“看见了吧？”", "She taps the armrest with the bottom of her mug and presses the switch. The yellow umbrella turns back on the bridge. Across the aisle Molly whispers, “See it?”"]
+      ],
+      "souvenir": ["透明胶粘好的第九排座票", "Row-nine ticket mended with clear tape"]
+    },
+    {
+      "choice": ["把小银幕搬到后厨，先给她看", "Give her a kitchen preview"],
+      "title": ["后厨加映一场", "One More Show in the Kitchen"],
+      "lines": [
+        ["小唐把一块白布夹在出餐口。梅姨关了抽油烟机，把汤勺递给你。十一秒的雨声里，你听见当年的她，隔着窗，应了一声。", "Dex clips a white cloth across the serving hatch. June turns off the hood and hands you the ladle. Eleven seconds of rain, and there she is, answering through the window."],
+        ["黄伞收拢时，汤刚好冒了一个泡。梅姨盖上锅盖，把第九排的票塞进兜里。“走吧。刚才光顾着看伞了，还没看清那个人。”", "As the umbrella folds, a single bubble rises in the soup. June covers the pot and pockets her row-nine ticket. “Come on. I was so busy watching the umbrella I missed the person underneath.”"]
+      ],
+      "souvenir": ["盖了两次检票章的座票", "Seat ticket stamped twice"]
+    }
+  ]
+}

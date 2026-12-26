@@ -1,3 +1,4 @@
+import {parkTransforms113} from './pacing113.mjs';
 import {shadows92} from './daylight.mjs';
 import {staticTrimmer} from './trim85.mjs';
 import * as T from 'three';
@@ -636,7 +637,27 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     if(!materials.has(input)){
       const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
         color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
-      if(!input.map&&!input.transparent)mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
+      if(!input.map&&!input.transparent){
+        // Fading the original vertex pigments is sufficient at walking
+        // resolution. Avoid compiling the full wet-pavement program until
+        // the player actually requests a higher-detail view.
+        let walk=!!air.walk118?.value;
+        mat.onBeforeRender=()=>{
+          const next=!!air.walk118?.value;
+          if(next!==walk){walk=next;mat.needsUpdate=true;}
+        };
+        mat.customProgramCacheKey=()=>walk?'LoopStoneWalk118':'LoopStone';
+        mat.onBeforeCompile=shader=>{
+          if(!walk)return weatherStone(shader,air,relief);
+          shader.uniforms.rim28=air.rim28;
+          shader.uniforms.starry93=air.starry93;
+          shader.fragmentShader='uniform vec4 rim28; uniform float starry93;\n'+
+            shader.fragmentShader.replace('#include <colorspace_fragment>',`
+              #include <colorspace_fragment>
+              vec3 fog118=starry93>.5?vec3(.08,.17,.37):rim28.rgb;
+              gl_FragColor.rgb=mix(gl_FragColor.rgb,fog118,smoothstep(39.,71.8,vViewPosition.z));`);
+        };
+      }
       materials.set(input,mat);
     }
     o.material=materials.get(input);
@@ -649,6 +670,9 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
   // and test the actual world bounds on *every* turn, even when stationary.
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false;});
+  // The ring road and every child are fixed in world space. Camera
+  // changes still update draw ranges, but never these transforms.
+  parkTransforms113(scene);
   for(const item of list){
     const {o}=item;
     item.box=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(.04);

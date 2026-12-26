@@ -4,6 +4,7 @@ const pi=Math.PI,half=pi/2,sides=[-1,1];
 const stalls=Array.from({length:9},(_,k)=>({z:4.5+k*1.35,seats:5+Math.floor(k/2),n:9-k}));
 const terrace=(x,z)=>.17*Math.max(0,Math.min(9,Math.ceil((15.95-z)/1.35)));
 const dining=[[-7.7,3.15],[-3.1,3.15],[-7.7,8.0],[-2.7,8.0],[-2.3,13.45],[-7.7,13.45],[-2.3,18.1]];
+const stools=Array.from({length:4},(_,k)=>[1.259*Math.cos(.216+k*half),1.259*Math.sin(.216+k*half)]);
 const cabinets=[
  [-6.8,5.5,3.7,1.9,.28], [4.8,6.3,4.85,2.23,-.49],
  [-2.95,10.2,2.38,3.98,-.22], [8.5,11.7,3.66,2.03,half],
@@ -21,7 +22,16 @@ export const wings={
    ...stalls.flatMap(({z,seats})=>sides.map(f=>[f*(1.75+.441*seats),z,.882*seats,1.06,.029*f])),
    [12.28,5.7,1.3,2.2],[10.8,8.03,5.65,.72],[0,21.65,23,1.85],
   ],
-  points:{left:[-2.2,4.5,0],right:[12.28,5.7,-half],talk:[-5.3,2.5,half],back:[0,21,0]},
+  contacts:[
+   ...stalls.flatMap(({z,seats})=>sides.map(f=>[f*(1.75+.441*seats),z-.018,.882*seats,.842,.029*f,1.21])),
+   [12.28,5.7,1.34,2.235],[11.97,8.414,4.75,.17],[11.48,1.61,5.9,.17],
+   [0,21.8,28.3,2.22],...sides.flatMap(f=>[
+     [f*10.45,20.775,5.48,.73,Math.atan(-.095/.327)*f],
+     [f*9.58,19.81,1.17,.82]]),
+   ...sides.flatMap(f=>(f>0?[[0,1.6],[8.4,22.95]]:[[0,22.95]]).map(([a,b])=>
+      [f*(7.68+.275*(a+b)/2),(a+b)/2,.48,(b-a)*Math.hypot(1,.275),-f*Math.atan(.275)]))
+  ],
+  points:{guest:[8.57,4.4,-1.28],left:[-2.2,4.5,0],right:[12.28,5.7,-half],talk:[-5.3,2.5,half],back:[0,21,0]},
   height:terrace
  },
  E:{
@@ -33,14 +43,30 @@ export const wings={
    [1.44,7.1,1.74,1.97],[-10.52,14.47,.93,11.02],
    [-4.6,19.87,11.4,.53],[.68,15.1,.68,9.5]
   ],
-  points:{left:[5.94,8.12,0],right:[-8.5,18.12,half],talk:[1.05,5.85,-.4],back:[9.54,5.43,-half]}
+  // Each stool occupies its own disc, so the spaces between pairs of
+  // seats remain open. Chairs and tables share both render and contact anchors.
+  contacts:[
+   ...dining.flatMap(([x,z])=>[[x,z,.971,null,0,1.4],...stools.map(([dx,dz])=>[x+dx,z+dz,.35,null,0,.64])]),
+   [-8.5,18.12,1.5,2.23], [5.09,8.58,9.42,1.37], [9.786,6.31,1.43,5.8],
+   [1.48,7.291,1.61,1.72],[-10.554,14.82,.75,9.78],[-5.03,19.85,11.12,.72],
+   [.895,14.91,.29,10.17],[-10.9,5,.21,10],
+   ...[4.5,5.751,7.002].map(z=>[10.85,z,.432]),
+   ...[11.373,14.772,18.171].map(z=>[.536,z,.36])
+  ],
+  points:{guest:[-4.86,10.97,1.02],left:[5.94,8.12,0],right:[-8.5,18.12,half],talk:[1.05,5.85,-.4],back:[9.54,5.43,-half]}
  },
  G:{
   name:['折线街机广场','Switchback arcade'],spawn:[.65,2.24,.04],exit:[.65,0,pi],ceiling:8.4,
   floor:[[0,10.9,25.4,14.2],[0,4,17.8,8],[0,18.7,17,5.8]],
   blocks:[...cabinets,[0,20.3,15.9,2.1],[10.38,17.05,4.85,1.83],[-12.21,9.5,.9,9.45],[12.24,9.5,.9,10.49],
    [-2,1,.44]],
-  points:{left:[-6.8,4.95,.28],right:[5.19,5.55,-.49],talk:[-7.98,10.15,half],back:[0,19.76,0]}
+  contacts:[
+    // Extend each footprint only across the projecting joystick shelf.
+    ...cabinets.map(([x,z,w,d,a])=>[x,z,Math.max(w,d),Math.min(w,d)*.52+1.41,a+(w<d?half:0)]),
+    [0,20.3,15.916,2.19],[10.38,17.05,4.96,1.91],[-2,1,.416],
+    ...sides.map(f=>[12.18*f,9.23,.24,8.7])
+  ],
+  points:{guest:[-1.74,6.45,.55],left:[-6.8,4.95,.28],right:[5.19,5.55,-.49],talk:[-7.98,10.15,half],back:[0,19.76,0]}
  },
  H:{
   name:['云上高架月台','Sky viaduct'],spawn:[0,2.5,-.38],exit:[0,0,pi],ceiling:12,
@@ -51,7 +77,20 @@ export const wings={
    ...[-20,-14,-8,-4,4,8,14,20].map(x=>[x,10.23,.32]),
    [-17.64,12.55,1.1,5],[9.05,17.42,2.96,1.5]
   ],
-  points:{left:[-4.88,4.91,half],right:[9.05,17.42,0],talk:[-9.54,12.84,half],back:[-17.64,12.55,half]},
+  vestibule:[9.05,18.22,5,4.78],
+  contacts:[
+    [-4.88,4.91,1.45,2.54],[-4.03,4.91,.49,1.09,0,.96],
+    ...[3,4.34,5.68].map(z=>[5.44,z,.376]),
+    ...platformSeats.map(x=>[x,8.67,2.89,.72,0,1.18]),
+    ...sides.flatMap(f=>[[6.33*f,3.5,.11,7,0,1.14],[21.4*f,11.68,.11,9.42,0,1.14],
+      [13.87*f,7,15.16,.11,0,1.14],
+      ...[.47,3.77,7.07].map(z=>[f*6.17,z,.24,.24]),
+      ...[4,8,14,20].map(x=>[f*x,10.23,.36,.36])]),
+    ...[-14.94,-3,4.16,15.44].map(x=>[x,16.26,2.57,.23]),
+    [-17.64,12.55,.63,4.93],[9.05,17.46,2.36,.73,0,1.18],
+    [6.58,18.54,.1,4.15],[11.52,18.54,.1,4.15]
+  ],
+  points:{guest:[3.48,7.52,-.58],left:[-4.88,4.91,half],right:[9.05,17.42,0],talk:[-9.54,12.84,half],back:[-17.64,12.55,half]},
   height:ramp
  }
 };
@@ -92,7 +131,11 @@ function theatre(t){
      at(x,0,.002,0,()=>{
       bench(selected?0xc88732:pick([0x9e2030,0xb9323f,0xa02136]),0,0,0);
       box(brass,0,.996,-.359,.151,.05,.014);
-      if(selected)envelope(0,1.217,-.372,cream,.009);
+      if(selected){
+       envelope(0,1.217,-.372,cream,.009);
+       // Follow the seat's yaw and tilted back so the upholstery cannot hide the plate.
+       at(0,.751,-.36,0,()=>titleplate(en?'ROW 09':'第九排','09  /  AISLE',0,0,0,.60,.225),0,.105);
+      }
      });
     }
     box(0x3a1826,-f*(width*.5-.061),.435,0,.11,.77,.72);
@@ -100,7 +143,6 @@ function theatre(t){
    });
   }
  }
- titleplate(en?'ROW 09':'第九排','09  /  AISLE',-2.19,2.25,4.11,.72,.27);
  box(0x251529,0,4.76,-.09,16,9.54,.21);
  box(base,0,4.77,22.9,28.7,9.6,.2);
  box(ink,0,9.72,11.5,28.9,.24,23.2);
@@ -150,15 +192,18 @@ function theatre(t){
  // both the mobile renderer and the full renderer.
  box(0x29101d,0,4.77,21.88,15.56,7.95,.38);
  pane('film',0,4.79,21.673,15.11,7.49);
- box(0x341222,0,.378,21.83,23,.756,2.211);
+ // Extend the stage under both curtain returns to close the dark backstage pits.
+ box(0x341222,0,.378,21.83,28.31,.756,2.211);
+ for(const f of sides)box(brass,f*12.71,.743,20.71,2.5,.105,.14);
  box(brass,0,.748,20.71,23,.11,.14);
- titleplate(en?'FRAME 17':'第 十 七 格','C   /   00 : 00 : 07',0,.419,20.663,3.011,.657);
+ titleplate(en?t.title:t.cn,en?'C   /   FRAME 17   /   00:00:07':'C / '+t.title+' / 第十七格 / 7 s',0,.419,20.663,3.011,.657);
  for(let k=-12;k<=12;k++)ball(lit(cool),k*.83,.84,20.932,.232,.172,.171);
  // Projection room, with an open side and high ribbon windows.
  box(0x352033,(xAt(5.15)+14.2)/2,1.383,3.37,14.2-xAt(5.15),.294,3.56);
  for(let n=0;n<3;n++){
   const z=5.15+n*1.35,left=xAt(z+1.35);
-  box(0x352033,(left+14.2)/2,terrace(12,z+.34)-.153,z+.675,14.2-left,.306,1.35);
+  const end=Math.min(8.4,z+1.35);
+  box(0x352033,(left+14.2)/2,terrace(12,z+.34)-.153,(z+end)/2,14.2-left,.306,end-z);
  }
  box(ink,11.48,4.95,1.61,5.9,9.32,.17);box(ink,11.97,4.95,8.414,4.75,9.32,.17);
  box(reddish,14.21,4.93,5.017,.18,9.52,6.943);
@@ -248,7 +293,7 @@ function kitchen(t){
    tube(ink,x,.045,z,1.06,.087,1.06);tube(ink,x,.502,z,.232,.916,.232);
    tube(tone,x,.93,z,1.926,.117,1.926);tube(bronze,x,.876,z,1.942,.039,1.942);
    for(let k=0;k<4;k++){
-    const a=.216+k*half;stool(x+1.259*Math.cos(a),z+1.259*Math.sin(a),k===2?teal:oak);
+    const [dx,dz]=stools[k];stool(x+dx,z+dz,k===2?teal:oak);
    }
    bowl(x-.411,z-.224,.992);cup(x+.379,.99,z+.23);
    box(cream,x+.047,1.022,z+.376,.168,.064,.14);
@@ -284,7 +329,7 @@ function kitchen(t){
   if(n<5||n>9)for(let j=0;j<4;j++)tube(cream,x,1.071+.052*j,8.658,.437,.06,.437);
  }
  box(timber,5.119,4.053,7.966,9.631,.131,.221);
- titleplate(en?'MIDNIGHT KITCHEN':'午 夜 食 堂','E    /    23 : 59',5.906,3.49,7.936,3.584,.971,0,'#872822');
+ titleplate(en?t.title:t.cn,'E   /   '+(en?'':t.title+'   /   ')+'23:59',5.906,3.49,7.936,3.584,.971,0,'#872822');
  clock(2.662,4.58,7.676,.61,11.98,59);
  for(let k=0;k<3;k++){
   const z=4.5+k*1.251;
@@ -302,7 +347,7 @@ function kitchen(t){
    tube(pick([teal,red,cream,0xd69845]),x,y,9.621,.246,.293,.244);tube(bronze,x,y+.15,9.621,.267,.046,.264);
   }
  }
- titleplate(en?'PICK UP':'取 餐 处','23:59',9.061,1.996,5.435,1.64,.587,-half,'#114849');
+ titleplate(en?'SERVING HATCH':'取 餐 处','23:59',9.061,1.996,5.435,1.64,.587,-half,'#114849');
  box(timber,9.164,1.534,5.435,.1,.984,.17);
  for(let j=0;j<4;j++)lantern(-5.4,1.72+j*5.39,4.2);
 }
@@ -361,7 +406,18 @@ function arcade(t){
     box(i%2?0x214477:wall,0,1,0,step-.08,1.65,.80);
     box(ink,0,1.45,-.35,step-.14,.9,.26,0,0,-.16);
     box(lit(0x18184a),0,1.45,-.48,step-.24,.65,.03,0,0,-.16);
-    for(let k=0;k<5;k++)box(k%2?c:lemon,(k-2)*.14,1.36+.07*((j+k)%3),-.54,.1,.082,.03);
+    // Hand-built seven segment title and mirrored beam on the two playable machines.
+    if(s<0&&i<2&&j===Math.floor(n/2)){
+     if(i===1){
+      for(const [digit,segments] of [[-1,[0,1,2,4,5]],[1,[1,3,4,6]]]){
+       const x=.161*digit;
+       for(const k of segments)box(digit<0?pink:blue,x+(k<3?0:k%2?-.093:.093),1.48+(k<3?1-k:k<5?.5:-.5)*.159,-.566,k<3?.206:.035,k<3?.032:.154,.02);
+      }
+     }else{
+      bar(blue,-.32,1.32,-.56,.01,1.63,-.56,.023);bar(blue,.01,1.63,-.56,.31,1.32,-.56,.023);
+      box(lemon,0,1.643,-.57,.18,.041,.017);ball(pink,.31,1.32,-.56,.108,.108,.058);
+     }
+    }else for(let k=0;k<5;k++)box(k%2?c:lemon,(k-2)*.14,1.36+.07*((j+k)%3),-.54,.1,.082,.03);
     box(ink,0,1.01,-.49,step-.03,.15,.43);
     bar(cream,-.22,1.06,-.53,-.22,1.22,-.53,.046);
     ball(0xf54353,-.22,1.25,-.53,.15,.15,.15);
@@ -371,8 +427,9 @@ function arcade(t){
    });
   });
   if(i<2){
-   const label=i?'G–00':'VOLLEY';
-   titleplate(label,i?'PLAYER 02':'01    /    02',0,2.57,-.12,2.85,.84,0,'#1c1249',i?'#62fff6':'#ffc2ed');
+   const label=i?'G-00':'G-02';
+   const game=i?(t.en?'P2   /   MAKE 24':'二号机   /   24 点'):(t.en?'VOLLEY   /   BORROWED LIGHT':'排球机   /   借光');
+   titleplate(label,game,0,2.57,-.12,2.85,.84,0,'#1c1249',i?'#62fff6':'#ffc2ed');
    for(const s of sides)bar(ink,s*1.1,2,0,s*1.1,2.85,0,.06);
   }
  }));
@@ -391,7 +448,10 @@ function arcade(t){
  picture('g-final',0,4.15,20.88,11.46,5.94,0,(g,w,h)=>{
   g.scale(w/960,h/500);g.fillStyle='#1b103e';g.fillRect(0,0,960,500);
   g.fillStyle='#7244ac';for(let i=0;i<480;i++)g.fillRect(i*139%960,i*53%496,3,3);
-  g.textAlign='center';g.fillStyle='#f8df70';g.font='bold 37px monospace';g.fillText('G–00      FINAL ROUND',480,71);
+  const marquee='px "DejaVu Sans Mono", "Noto Sans CJK SC", "Noto Serif CJK SC", monospace';
+  g.textAlign='center';g.fillStyle='#f8df70';g.font='bold 46'+marquee;
+  g.fillText(t.en?t.title:t.cn+' / '+t.title,480,61,882);
+  g.fillStyle='#fff2ce';g.font='bold 29'+marquee;g.fillText(t.en?'G-00   /   FINAL ROUND':'G-00   /   决胜局',480,109);
   for(const s of sides){
    g.fillStyle=s>0?'#68fffa':'#ff56bf';g.font='bold 121px monospace';g.fillText(s>0?'02':'01',480+s*221,231);
    const man=['001100','001100','101101','011110','001100','010010','100001'];
@@ -407,7 +467,8 @@ function station(t){
  const steel=0x476275,ivory=0xfdebd1,glass=0x83c3c9,amber=lit(0xffc759);
  // Elevated approach, gently sloped concourse and island platform.
  box(steel,0,-.2,1,13,.4,2);
- box(steel,0,.175,4.52,13,.4,5.12,0,0,Math.atan(.15));
+ const tilt=Math.atan(.15);
+ box(steel,0,.375-.2*Math.cos(tilt),4.5+.2*Math.sin(tilt),13,.4,5/Math.cos(tilt),0,0,tilt);
  box(0xc7b7a1,0,.29,11.72,43,.92,9.44);
  for(let i=-21;i<=21;i++)box(0x9c968f,i,.751,11.72,.03,.006,9.44);
  for(const z of [7.4,10.7,13.8,15.94])box(steel,0,.75,z,43,.012,.036);
@@ -457,7 +518,12 @@ function station(t){
  box(teal,0,4.56,18.69,49,.42,4.03);
  box(cream,0,4.23,18.69,49,.32,4.33);
  box(teal,0,2.49,20.77,49,3.67,.11);
- box(0xd49c62,9.05,.73,18,5.2,.04,3.98);
+ box(0xd49c62,9.05,.73,18.52,5,.04,4.28);
+ for(const f of sides){
+  box(steel,9.05+f*2.47,1.08,18.54,.06,.65,4.15);
+  box(amber,9.05+f*2.43,1.38,18.54,.041,.04,4.01);
+  box(amber,9.05+f*1.78,.761,18.46,.056,.02,3.63);
+ }
  pane('sky',9.05,2.85,20.66,4.81,1.94);
  for(const [x,w,n] of [[-8.975,31.05,13],[18.025,12.95,5]]){
   box(ivory,x,2.47,18.58,w,3.46,3.91);
@@ -487,7 +553,7 @@ function station(t){
    box(gold,x+s*.66,1.94,16.19,1.25,.083,.09);
   }
  }
- titleplate('01',en?'WINDOW SEAT':'一号车厢',9.05,4.41,16.35,2.35,.85,0);
+ titleplate(en?'CAR 01':'01',en?'WINDOW SEAT':'一号车厢',9.05,4.41,16.35,2.35,.85,0);
  // The ticket kiosk is built on a small levelled plinth next to the ramp.
  at(-4.88,ramp(0,4.91),4.91,half,()=>{
   box(teal,0,1.07,0,2.43,2.78,1.37);
@@ -502,11 +568,12 @@ function station(t){
  at(-17.64,.75,12.55,half,()=>{
   for(const s of sides)box(steel,s*2,1.94,0,.13,3.88,.17);
   box(teal,0,2.33,0,4.93,2.79,.5);
-  for(let i=0;i<3;i++)titleplate(['23:59   H  /  01','00:00   H  /  00','06:10   H  /  02'][i],['HOMEBOUND','PLATFORM ZERO','DAYBREAK'][i],0,3.19-i*.84,-.29,4.56,.79,0);
+  const destinations=en?['HOMEBOUND','PLATFORM ZERO','DAYBREAK']:['归途','第零站台','破晓'];
+  for(let i=0;i<3;i++)titleplate(['23:59   H  /  01','00:00   H  /  00','06:10   H  /  02'][i],destinations[i],0,3.19-i*.84,-.29,4.56,.79,0);
  });
  for(const x of [-10.9,0,10.9]){
   for(const s of sides)bar(teal,x+s*1.79,4.03,10.23,x+s*1.79,5.16,10.23,.062);
-  titleplate(en?'HOMEBOUND':'云 端 车 站','H     /     01      →',x,3.87,10.23,4.71,1.32);
+  titleplate(en?t.title:t.cn,'H   /   '+(en?'HOMEBOUND':t.title)+'   /   01   →',x,3.87,10.23,4.71,1.32);
  }
  bar(teal,5.89,4.26,10.25,5.89,5.18,10.25,.15);
  clock(5.89,3.86,10.25,.69,23,59);

@@ -16,7 +16,7 @@ const strings={
 };
 let movePreview=null,moveEpoch=0,isConversing=false;
 let locale='en',current='',intent='greet',currentResponse,view=null,modelToken=0,castIndex=[], rows=[],system,controller,previewCast='',anime=true,talkToken=0,physicalCue='',author=null,authoredNpc=null;
-try{locale=localStorage.getItem('dku-npc-language')==='zh'?'zh':'en'}catch{}
+locale=window.DKU112?.lang||locale;
 const t=k=>strings[k]?.[locale]||k;
 const label=b=>b?.[locale]||b?.en||'';
 const intents=['greet','guide','info','reminder'];
@@ -46,12 +46,15 @@ function setBehavior(m,modelId){
  const marker=el('circle',{cx:80,cy:44,r:3.5,class:'move-npc'});
  svg.replaceChildren(...draw,origin,marker);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let last=performance.now(),status='';
+ let last=performance.now(),status='',lastMode='',lastX,lastY;
  function frame(now){
   if(epoch!==moveEpoch)return;
   const sample=movement.sample(document.hidden?0:(now-last)/1000,isConversing||reduced.matches);last=now;
-  const [cx,cy]=map(sample.position);marker.setAttribute('cx',cx);marker.setAttribute('cy',cy);
-  $('behaviorMode').textContent=t(m.mode);svg.setAttribute('aria-label',t('moveMap'));
+  const [cx,cy]=map(sample.position);
+  if(cx!==lastX){marker.setAttribute('cx',cx);lastX=cx;}
+  if(cy!==lastY){marker.setAttribute('cy',cy);lastY=cy;}
+  const mode=t(m.mode);
+  if(lastMode!==mode){$('behaviorMode').textContent=mode;lastMode=mode;}
   const state=t(isConversing?'paused':sample.moving?'moving':'waiting');
   if(status!==state){$('behaviorState').textContent=state;status=state;}
   const [x,z]=project(sample.position);
@@ -60,7 +63,20 @@ function setBehavior(m,modelId){
  }
  movePreview={m};requestAnimationFrame(frame);
 }
-function translate(){document.documentElement.lang=locale==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));document.querySelectorAll('button[data-intent]').forEach(x=>x.textContent=t(x.dataset.intent));$('language').textContent=locale==='en'?'中文':'English';$('search').placeholder=t('search')}
+function translate(){
+ document.documentElement.lang=locale==='zh'?'zh-CN':'en';
+ document.title='DKU Online · '+t('lab');
+ document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));
+ document.querySelectorAll('button[data-intent]').forEach(x=>x.textContent=t(x.dataset.intent));
+ const zh=locale==='zh';
+ $('language').textContent=zh?'English':'中文';
+ $('language').setAttribute('aria-label',zh?'切换至英文':'Switch to Chinese');
+ $('close').setAttribute('aria-label',zh?'关闭':'Close');
+ $('list').setAttribute('aria-label',t('directory'));
+ $('behaviorMap').setAttribute('aria-label',t('moveMap'));
+ document.querySelector('.card.scene').setAttribute('aria-label',t('asset'));
+ $('search').placeholder=t('search');
+}
 function renderList(){
  const q=$('search').value.trim().toLocaleLowerCase(),guides=author?.guides()??[];
  const visible=rows.flatMap(b=>{
@@ -227,7 +243,7 @@ async function start(){
  }
  $('search').oninput=renderList;
  $('look').onclick=()=>{anime=!anime;view?.setAnime(anime);$('look').dataset.t=anime?'anime':'original';$('look').textContent=t($('look').dataset.t);$('look').setAttribute('aria-pressed',String(anime));};
- $('language').onclick=async()=>{locale=locale==='en'?'zh':'en';try{storage?.setItem('dku-npc-language',locale)}catch{}translate();updateCue(physicalCue);renderList();renderSchedule(authoredNpc);if(authoredNpc){$('building').textContent=label(system.resolve(current).building);$('name').textContent=[npcWords(authoredNpc.name,locale),npcWords(authoredNpc.role,locale)].filter(Boolean).join(' · ');if(!currentResponse)$('line').textContent=t('chooseTopic');author?.refresh();await showCast(authoredNpc.cast);return}author?.sync();$('building').textContent=label(system.resolve(current).building);$('name').textContent=system.resolve(current).name[locale];await selectIntent(intent);await showCast(system.resolve(current).cast)};
+ $('language').onclick=async()=>{locale=locale==='en'?'zh':'en';window.DKU112?.choose(locale,{reload:false});translate();updateCue(physicalCue);renderList();renderSchedule(authoredNpc);if(authoredNpc){$('building').textContent=label(system.resolve(current).building);$('name').textContent=[npcWords(authoredNpc.name,locale),npcWords(authoredNpc.role,locale)].filter(Boolean).join(' · ');if(!currentResponse)$('line').textContent=t('chooseTopic');author?.refresh();await showCast(authoredNpc.cast);return}author?.sync();$('building').textContent=label(system.resolve(current).building);$('name').textContent=system.resolve(current).name[locale];await selectIntent(intent);await showCast(system.resolve(current).cast)};
  document.querySelectorAll('button[data-intent]').forEach(x=>x.onclick=()=>selectIntent(x.dataset.intent));
  $('read').onclick=async()=>{
   if(!currentResponse)return;

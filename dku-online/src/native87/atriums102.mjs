@@ -6,7 +6,8 @@ const postColumns=[[-6.52,4.28],[6.52,4.28],[-6.52,17.32],[6.52,17.32],
 const benchesA=[[-5.71,7.69,half],[5.71,7.69,-half],[-5.71,13.91,half],[5.71,13.91,-half]];
 const basin=[.83,12.3];
 const dRise=z=>Math.min(3.5,Math.max(0,(z-4)*.35));
-const towerLevels=(x,z)=>Math.abs(x)>5.55?dRise(z):z>=14?3.5:0;
+// Every stair box is sampled at the centre of its 50 cm tread.
+const towerLevels=(x,z)=>Math.abs(x)>5.55&&z>=4&&z<14?dRise(4.25+Math.floor((z-4)*2)*.5):z>=14?3.5:0;
 export const atriums={
  A:{
    name:['银杏树下的四翼邮局','Four wings around a ginkgo'],ceiling:10.2,
@@ -14,7 +15,18 @@ export const atriums={
    floor:[[0,10.8,17.6,17.6],[0,1.36,6,2.72],[-11.4,10.8,7.2,6],[11.4,10.8,7.2,6],[0,21.35,7,5.5]],
    blocks:[[0,10.8,2.53],[-12.4,10.8,1.56,4.38],[12,10.8,1.68,4.04],[0,22.34,5.9,1.13],
      [1.94,20.71,.375],...postColumns.map(([x,z])=>[x,z,.342]),...benchesA.map(([x,z])=>[x,z,.99,2.03])],
-   points:{left:[-12.4,10.8,half],right:[12,10.8,-half],talk:[1.94,20.71,-.38],back:[0,8.49,0]},
+   contacts:[
+     [0,10.8,2.556],[0,8.56,1.85,.82],[-12.4,10.8,1.52,3.85,0,1.52],
+     [12,10.8,1.70,4.01,0,1.42],[0,22.34,5.12,1.20,0,1.51],
+     ...postColumns.map(([x,z])=>[x,z,.327]),
+     ...benchesA.map(([x,z,a])=>[x,z,1.866,.695,a,1.13]),
+     // The inward faces of the mail slots and window ledges.
+     ...[-1,1].flatMap(f=>[[14.91*f,10.8,.18,6],[2.91*f,1,.18,2],[3.41*f,21.85,.18,4.5],
+       ...[7.94,13.66].map(z=>[11.9*f,z,6.19,.291,0,1.02]),
+       ...[-1,1].flatMap(g=>[[8.71*f,10.8+g*5.9,.18,5.8],
+         [(g>0?6.15:5.9)*f,10.8+g*8.71,g>0?5.3:5.8,.18]])])
+   ],
+   points:{guest:[-3.1,6.36,.72],left:[-12.4,10.8,half],right:[12,10.8,-half],talk:[1.94,20.71,-.38],back:[0,8.49,0]},
  },
  B:{
    name:['环游珊瑚水柱','Orbit the coral cylinder'],ceiling:9.3,
@@ -22,7 +34,14 @@ export const atriums={
    floor:[[0,12,11.76]],
    blocks:[[...basin,2.55],[6.48,6.47,2.41,1.29,-2.33],[.6,20.81,2.22,1.22],[-5,6.4,.385],[-8.61,13.94,2.08],
      [-8.8,7.86,.78],[8.92,15.94,.81],[4.48,21.05,.72],[-4.98,20.78,.64]],
-   points:{left:[6.48,6.47,-2.33],right:[.6,20.81,0],talk:[-5,6.4,2.32],back:[-7.03,13.94,half]},
+   // The outer glazing is faceted. Its continuous sill lies 33 cm inside
+   // the pane, with two separate doorposts at the entrance.
+   contacts:[...Array.from({length:16},(_,i)=>{
+     const a=i*pi/8;return [11.849*Math.sin(a),12+11.849*Math.cos(a),4.86,.348,-a,.63];
+   }),[-1.698,.255,.136],[1.698,.255,.136],[-.987,23.613,.08],[2.187,23.613,.08],
+   [...basin,2.55],[6.48,6.47,2.38,1.28,-2.33,1.52],[.6,20.81,2.18,1.19],[-8.61,13.94,2.05],
+   [-8.8,7.86,.78],[8.92,15.94,.81],[4.48,21.05,.72],[-4.98,20.78,.64]],
+   points:{guest:[2.75,8.3,-.68],left:[6.48,6.47,-2.33],right:[.6,20.81,0],talk:[-5,6.4,2.32],back:[-7.03,13.94,half]},
  },
  D:{
    name:['双梯机械井','The twin stairwells'],ceiling:16,
@@ -30,7 +49,11 @@ export const atriums={
    floor:[[0,10,20,20]],
    blocks:[[0,9.63,3.42],[-5.55,8.94,.26,10.73],[5.55,8.94,.26,10.73],[0,14,11.19,.39],
       [-3.23,4.78,1.95,1.13],[5.74,18.47,2.65,1.31],[-3.28,17.24,.385],[-.5,19.42,4.77,.91]],
-   points:{left:[-3.23,4.78,0],right:[5.74,18.47,0],talk:[-3.28,17.24,.27],back:[-.5,19.42,0]},
+   contacts:[[0,9.63,3.42],[-5.55,9,.25,10.24],[5.55,9,.25,10.24],[0,14,11.19,.39],
+      [-3.23,4.78,1.87,1.12],[5.74,18.47,2.57,1.28],[-.5,19.375,4.77,1.02],
+      ...[-1,1].flatMap(f=>[[f*5.55,4,.161],[f*5.55,14,.161],[f*5.55,9,.161],
+        [f*5.68,.111,7.5,.23],[f*5.68,19.89,7.5,.23],[f*9.92,10,.16,20]])],
+   points:{guest:[3.37,5.9,-.64],left:[-3.23,4.78,0],right:[5.74,18.47,0],talk:[-3.28,17.24,.27],back:[-.5,19.42,0]},
    height:towerLevels
  }
 };
@@ -98,11 +121,11 @@ function buildPost(t){
   }
   box(dark,0,2,-.072,6.21,4.157,.147);
   at(0,0,24.1,0,()=>cabinets(3.5));
-  for(const [x,z,ry,opening,label,cap] of [
-    [0,19.6,0,3.5,'夜 班 收 件 窗','NORTH   /   COLLECTION'],
-    [8.8,C,-half,3,'透 光 台','EAST   /   LIGHT TABLE'],
-    [0,2,pi,3,'来 信 处','SOUTH   /   ARRIVALS'],
-    [-8.8,C,half,3,'退 信 处','WEST   /   RETURNS']
+  for(const [x,z,ry,opening,label,wing,desk] of [
+    [0,19.6,0,3.5,'夜 班 收 件 窗','NORTH','NIGHT COLLECTION'],
+    [8.8,C,-half,3,'透 光 台','EAST','LIGHT BOX'],
+    [0,2,pi,3,'来信处   /   出口','SOUTH','ARRIVALS   /   EXIT'],
+    [-8.8,C,half,3,'退 信 处','WEST','RETURNS']
   ])at(x,0,z,ry,()=>{
     for(let f of sides)at(f*(8.8+opening)*.5,0,0,0,()=>cabinets((8.8-opening)/2,6));
     box(0xa16a45,0,6.999,.117,17.923,6.044,.234);
@@ -114,7 +137,7 @@ function buildPost(t){
     box(dark,0,7.113,-.123,17.634,.144,.195);
     for(let i=0;i<40;i++)box(bronze,-8.658+i*.444,4.764,-1.31,.041,1.166,.042);
     box(bronze,0,5.297,-1.31,17.55,.092,.093);
-    titleplate(label,cap,0,3.439,-.121,3.251,.772,0,'#193934','#ffe49f');
+    titleplate(t.en?desk:label,t.en?wing+' WING':wing+'   /   '+desk,0,3.439,-.121,3.251,.772,0,'#193934','#ffe49f');
     for(let f of sides)box(bronze,f*1.384,3.798,-.084,.042,.761,.041);
   });
   for(const [x,z] of postColumns){
@@ -175,7 +198,7 @@ function buildPost(t){
   at(0,0,8.49,0,()=>{
     box(green,0,1.467,.195,1.729,1.979,.495);
     box(bronze,0,2.404,.163,1.85,.124,.595);
-    titleplate('银 杏 邮 局','A     /     AUTUMN  POST',0,1.904,-.117,1.681,.659);
+    titleplate(t.en?t.title:t.cn,'A   /   '+(t.en?'GINKGO CHUTE':t.title),0,1.904,-.117,1.681,.659);
     box(gold,0,1.179,-.119,1.18,.27,.203);box(ink,0,1.182,-.236,.972,.087,.041);
     envelope(.14,1.085,-.334);
   });
@@ -184,13 +207,13 @@ function buildPost(t){
     leaf(pick([gold,hot,0xc68a3c]),Math.sin(a)*r,.018,C+Math.cos(a)*r,.2,.024,.091,a*3);
   }
   at(-12.4,0,C,half,()=>{
-    counter(0,0,4.314,1.445);
+    counter(0,0,3.79,1.445);
     for(const f of sides){
-      box(green,f*1.37,1.251,.13,1.253,.482,.765);
-      for(let k=0;k<8;k++)envelope(f*1.37+(k-4)*.101,1.617,.141,cream,rand()*.43);
+      box(green,f*1.24,1.251,.13,1.253,.482,.765);
+      for(let k=0;k<8;k++)envelope(f*1.24+(k-4)*.101,1.617,.141,cream,rand()*.43);
     }
     box(green,0,1.093,0,1.164,.139,.756);
-    envelope(0,1.284,0);titleplate('退 件   /   07','RETURN TO SENDER',0,.584,-.741,1.61,.551);
+    envelope(0,1.284,0);titleplate(t.en?'RETURNS   /   07':'退 件   /   07','RETURN TO SENDER',0,.584,-.741,1.61,.551);
   });
   at(12,0,C,-half,()=>{
     counter(0,0,3.942,1.633);
@@ -199,14 +222,14 @@ function buildPost(t){
       leaf(0xe69418,.166*f,1.523,-.013,.346,.494,.054,0,-.565*f);
       book(1.34*f,1.047,0,teal,.11*f);
     }
-    cup(-1.339,1.13,-.209);titleplate('透 光 台','LIGHT TABLE',0,.584,-.842,1.548,.574);
+    cup(-1.339,1.13,-.209);titleplate(t.en?'LIGHT BOX':'透 光 台',t.en?'HOLD TO LIGHT':'LIGHT BOX',0,.584,-.842,1.548,.574);
   });
-  counter(0,22.34,5.891,1.122,green);
+  counter(0,22.34,5.06,1.122,green);
   for(let x of [-2.04,-1.348,-.7,.95,2.11]){
     const n=Math.floor(rand()*6)+1;
     for(let k=0;k<n;k++)book(x,1.046+.085*k,22.326,k%2?bronze:teal,rand()*.209);
   }
-  titleplate('老 邵','COLLECTION   /   04',0,.59,21.743,1.387,.523);
+  titleplate(t.en?t.person:'老 邵',(t.en?'COLLECTION':t.person)+'   /   04',0,.59,21.743,1.387,.523);
   lamp(0,2.686,22.34,4.079,.463);
   drops(gold,146);
 }
@@ -343,22 +366,22 @@ function buildReef(t){
       ball(gold,0,2.743,0,.297,.309,.296);
       for(const f of sides)bar(gold,f*1.84,1.932,-1.36,0,2.784,-.235,.061);
     },pi);
-    titleplate('水 下 的 凉 亭','BELOW  THE  LAKE',0,1.229,-1.61,1.87,.498,0,'#0d3153','#a7fff6');
+    titleplate(t.en?'PAVILION REFLECTION':'水 下 的 凉 亭','BELOW THE LAKE',0,1.229,-1.61,1.87,.498,0,'#0d3153','#a7fff6');
   });
   at(6.48,0,6.47,-2.33,()=>{
     counter(0,0,2.32,1.204,gasket);
     tube(cream,0,1.237,0,.383,.391,.383);tube(teal,0,1.064,0,.393,.038,.393);hoop(cream,.221,1.224,0,.126);
     for(let i=0;i<3;i++)box(lit(ice),-.79+i*.238,1.062,-.254,i===2?.22:.098,.038,.09);
-    titleplate('搪 瓷 杯','ECHO   /   03',0,.58,-.647,1.41,.446,0,'#0d3153','#a7fff6');
+    titleplate(t.en?'ENAMEL MUG':'搪 瓷 杯','ECHO   /   03',0,.58,-.647,1.41,.446,0,'#0d3153','#a7fff6');
   });
   at(.6,0,20.81,0,()=>{
     counter(0,0,2.12,1.107,gasket);
     hoop(gold,0,1.506,-.135,.449);
     for(let k=0;k<8;k++)bar(bronze,0,1.506,-.14,.412*Math.cos(k*pi/4),1.506+.412*Math.sin(k*pi/4),-.14,.051);
     ball(bronze,0,1.506,-.153,.146,.158,.18);
-    titleplate('铜 闸','FLOW CONTROL',0,.58,-.615,1.41,.446,0,'#0d3153','#a7fff6');
+    titleplate(t.en?'BRASS VALVES':'铜 闸','FLOW CONTROL',0,.58,-.615,1.41,.446,0,'#0d3153','#a7fff6');
     for(let f of sides)tube(azur,f*1.587,2.287,2.803,.156,4.578,.155);
-    titleplate('深 海 水 族 馆','B    /    BELOW  THE  LAKE',0,3.912,2.632,3.891,1.043,0,'#0d3153','#a7fff6');
+    titleplate(t.en?t.title:t.cn,'B   /   '+(t.en?'BELOW THE LAKE':t.title),0,3.912,2.632,3.891,1.043,0,'#0d3153','#a7fff6');
   });
   drops(0x8efff6,225);
 }
@@ -423,7 +446,8 @@ function buildBelfry(t){
       box(red,x,y+.004,z,2.671,.016,.501);
       box(red,x,y-.075,z-.254,2.671,.17,.014);
       for(const g of sides)box(gold,x+1.203*g,y+.017,z,.063,.012,.5);
-      box(i%4===0?lamp:bronze,x,y+.012,z-.211,4.38,.025,.056);
+      box(i%4===0||i===19?lamp:bronze,x,y+.012,z-.211,4.38,.025,.056);
+      if(i===0||i===19)for(let j=-7;j<=7;j++)box(gold,x+.25*j,y+.018,z+.157,.117,.009,.067);
     }
     const x=f*5.55;
     for(let i=0;i<20;i++){
@@ -521,7 +545,7 @@ function buildBelfry(t){
     }
     tube(brass,0,1.165,0,.256,.78,.256,0,half);
     tube(lamp,0,1.661,-.195,.163,.65,.163,0,half);
-    titleplate('黄 铜 拉 杆','B R A S S    L E V E R',0,.549,-.584,1.277,.399);
+    titleplate(t.en?'BRASS LEVER':'黄 铜 拉 杆',t.en?'QUARTER TURN':'BRASS LEVER',0,.549,-.584,1.277,.399);
   });
   at(5.74,3.5,18.47,0,()=>{
     counter(0,0,2.512,1.211,slate);
@@ -532,7 +556,7 @@ function buildBelfry(t){
       box(lamp,x,1.216,-.255,.129,.226,.024);
       if(!i){clock(0,1.693,-.249,.169,0,0);cone(iron,0,2.101,0,.559,.367,.559)}
     }
-    titleplate('钟 楼 模 型','TOWER    /    1 : 24',0,.564,-.656,1.67,.47);
+    titleplate(t.en?'CLOCK MODEL':'钟 楼 模 型','TOWER    /    1 : 24',0,.564,-.656,1.67,.47);
   });
   at(-.5,3.5,19.42,0,()=>{
     box(slate,0,1.489,0,4.724,2.964,.727);
@@ -549,7 +573,7 @@ function buildBelfry(t){
       cog(f*1.743,1.326,-.419,.494,12,0,brass);
       box(brass,f*2.201,1.488,-.385,.112,2.941,.111);
     }
-    titleplate('午 夜 钟 塔','D   /   MIDNIGHT',0,3.457,-.364,3.982,.844);
+    titleplate(t.en?t.title:t.cn,'D   /   '+(t.en?'MIDNIGHT':t.title),0,3.457,-.364,3.982,.844);
   });
   drops(0xffd185,123);
 }

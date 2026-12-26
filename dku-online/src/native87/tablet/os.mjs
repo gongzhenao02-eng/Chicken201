@@ -1,4 +1,4 @@
-import {AppRegistry,settings} from './registry.mjs';
+import {AppRegistry,settings,chinese,label} from './registry.mjs';
 import {preferences} from './preferences.mjs';
 import {icon} from './icons.mjs';
 import {TabletShell,TabletController} from './shell.mjs';
@@ -54,7 +54,7 @@ function AppContainer(host,world,bridge,actions){
         actions.services(url.hash.slice(1));
       }else if(url.origin===location.origin&&url.pathname.endsWith('/native/community.html')){
         event.preventDefault();
-        actions.navigate(findScreen(url.searchParams.get('app')));
+        actions.navigate(findScreen(url.searchParams.get('app'))||findScreen('home'));
       }else if(link.matches('[data-campus-place],[data-ab-visit]')){
         event.preventDefault();
         bridge.visit(link);
@@ -71,6 +71,8 @@ function AppContainer(host,world,bridge,actions){
   }
   function resumeFrame(frame){
     frame.dataset.live=String(world.live());
+    if(frame.contentDocument?.defaultView?.DKU112?.scope==='community')
+      frame.contentDocument.defaultView.dispatchEvent(new CustomEvent('campus-language',{detail:document.documentElement.lang}));
     frame.contentWindow?.dispatchEvent(new Event('tablet-resume'));
   }
   function show(tab){
@@ -84,10 +86,16 @@ function AppContainer(host,world,bridge,actions){
     if(!tab)return;
     if(tab.panel){
       current=world.dialog;
+      if(current.parentNode!==host){
+        const visible=current.open;
+        if(visible)current.close();
+        host.append(current);
+        if(visible)current.show();
+      }
     }else{
       if(!frames.has(tab)){
         const frame=document.createElement('iframe');
-        frame.title=tab.name;
+        frame.title=label(tab.name);
         frame.addEventListener('load',()=>attach(frame,tab));
         frame.src=tab.url || './community.html?app='+encodeURIComponent(tab.screen);
         host.append(frame);
@@ -138,9 +146,9 @@ export function TabletOS(world){
   share.onpointerdown=e=>e.preventDefault();
   share.onclick=()=>{
     if(!sheet.hidden)return dismissShare();
-    const title=container.preview()||active.tab.name;
-    text.value=(title===active.app.name?title:title+' · '+active.app.name).slice(0,500);
-    sheet.querySelector('p').textContent='Review your draft in the destination app.';
+    const title=container.preview()||label(active.tab.name);
+    text.value=(title===label(active.app.name)?title:title+' · '+label(active.app.name)).slice(0,500);
+    sheet.querySelector('p').textContent=label('Review your draft in the destination app.');
     sheet.hidden=false;
     share.setAttribute('aria-expanded','true');
     for(const button of sheet.querySelectorAll('button'))button.hidden=button.dataset.receive===active.app.id;
@@ -149,27 +157,27 @@ export function TabletOS(world){
   get('.os-copy').onclick=async()=>{
     try{
       await navigator.clipboard.writeText(text.value);
-      sheet.querySelector('p').textContent='Copied. Paste in any app.';
+      sheet.querySelector('p').textContent=label('Copied. Paste in any app.');
     }catch{
       text.select();
-      sheet.querySelector('p').textContent='Use your copy shortcut to copy the selected text.';
+      sheet.querySelector('p').textContent=label('Use your copy shortcut to copy the selected text.');
     }
   };
   for(const app of AppRegistry.filter(app=>app.receive)){
     const button=document.createElement('button');
     button.className='os-button';
     button.dataset.receive=app.id;
-    button.innerHTML=icon(app.id)+'<span>'+app.receive+'</span>';
+    button.innerHTML=icon(app.id)+'<span>'+label(app.receive)+'</span>';
     button.onclick=()=>{
       const shared=text.value.trim();
       if(!shared)return text.focus();
       if(container.busy(app.tabs[0])){
-        sheet.querySelector('p').textContent='Finish your open draft in '+app.name+' first.';
+        sheet.querySelector('p').textContent=chinese()?'请先完成「'+label(app.name)+'」中的草稿。':'Finish your open draft in '+app.name+' first.';
         return;
       }
       const limit={projects:100,calendar:90,events:80}[app.id]||500;
       if(shared.length>limit){
-        sheet.querySelector('p').textContent=app.name+' accepts up to '+limit+' characters. Shorten this text first.';
+        sheet.querySelector('p').textContent=chinese()?'「'+label(app.name)+'」最多可填写 '+limit+' 个字符。请缩短内容。':app.name+' accepts up to '+limit+' characters. Shorten this text first.';
         text.focus();return;
       }
       dismissShare();
@@ -193,7 +201,16 @@ export function TabletOS(world){
     (origin?.isConnected?origin:get('.shortcut')).focus({preventScroll:true});
     badges();
   }
+  let badgeDirty=true;
+  window.addEventListener('storage',e=>{
+    if(e.key!==null&&e.key!=='dku-social-v3')return;
+    badgeDirty=true;
+    if(controller.open&&!active)badges();
+  });
+  shell.addEventListener('dock-change',()=>{badgeDirty=true;});
   function badges(){
+    if(!badgeDirty)return;
+    badgeDirty=false;
     let count=0;
     try{
       const data=JSON.parse(localStorage.getItem('dku-social-v3')||'{}');
@@ -214,21 +231,22 @@ export function TabletOS(world){
     appWindow.hidden=false;
     appWindow.dataset.app=app.id;
     appWindow.classList.toggle('split-settings',!!app.preferences);
-    get('.os-title').innerHTML=icon(app.id)+'<span>'+app.name+'</span><svg width="13" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 2 6 6 6-6"/></svg>';
-    get('.os-title').title='Switch app';
-    get('.os-mode').textContent=tab.screen?'Local demo':'';
+    get('.os-title').innerHTML=icon(app.id)+'<span>'+label(app.name)+'</span><svg width="13" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 2 6 6 6-6"/></svg>';
+    get('.os-title').title=label('Switch app');
+    get('.os-mode').textContent=tab.screen?label('Local demo'):'';
     const tabs=get('.os-tabs');
     tabs.replaceChildren();
     if(app.tabs.length>1)app.tabs.forEach((item,i)=>{
       if(item.live&&!world.live())return;
       const button=document.createElement('button');
       button.className='os-button';
-      button.textContent=item.name;
+      button.textContent=label(item.name);
       button.setAttribute('aria-pressed',String(index===i));
       button.onclick=()=>launch({app,tab:item,index:i});
       tabs.append(button);
     });
     prefs.update(app);
+    if(!app.preferences&&app.tabs.length>1)tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     if(source&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
       const box=source.querySelector('.os-icon').getBoundingClientRect();
       const bounds=appWindow.getBoundingClientRect();
@@ -270,7 +288,9 @@ export function TabletOS(world){
     const {screen,context={}}=event.data||{};
     if(event.data?.type!=='dku:navigate'||!context)return;
     if(screen==='rooms'&&/^lib-(?:\d+|open-tables)$/.test(context.room))return services('rooms?id='+context.room);
-    if(screen==='journal'&&/^\d{4}-\d\d-\d\d$/.test(context.date))return journal('agenda/'+context.date);
+    if(screen==='journal'&&/^\d{4}-\d\d-\d\d$/.test(context.date)){
+      return context.guest===true?services('events?day='+context.date+'&view=mine'):journal('agenda/'+context.date);
+    }
     const route=screen&&findScreen(screen);
     if(route)deliver(route,context);
   });
@@ -309,7 +329,7 @@ export function TabletOS(world){
   wake.onclick=home;
   return {
     home,open,native,escape,journal,services,syncConnection:container.syncConnection,
-    hide(){dismissShare();prefs.update(null);controller.set(false);},
+    hide(){dismissShare();prefs.update(null);container.show(null);controller.set(false);},
     get openNow(){return controller.open;},
     draw:bridge.draw
   };

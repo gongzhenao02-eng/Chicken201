@@ -122,6 +122,7 @@ export function form(title, fields, submit, action) {
     const i = input(f, label, name, initial, type);
     if (["group", "account", "owner", "target", "room", "entry", "object"].includes(name))
       i.dataset.choose = label;
+    if (label?.wjKey && i.hasAttribute("data-choose")) i.dataset.chooseKey = label.wjKey;
   }
   const b = el("button", submit, "primary");
   f.append(b);

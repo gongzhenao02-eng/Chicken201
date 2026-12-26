@@ -31,10 +31,19 @@ export async function districts(loader,asset,data,material){
   });
   for(const {near,nodes} of entries){
     asset.scene.add(near);
+    // The exporter already fixes each building in world space. These
+    // identity groups switch visibility only. Keep a movable parent or a
+    // mutable descendant on Three's ordinary update path.
+    if(!asset.scene.matrixAutoUpdate&&!asset.scene.matrixWorldAutoUpdate){
+      near.updateMatrixWorld(true);
+      near.matrixAutoUpdate=near.matrixWorldAutoUpdate=false;
+    }
     near.add(...nodes);
   }
   asset.scene.add(layer);
   layer.updateMatrixWorld(true);
+  if(!asset.scene.matrixAutoUpdate&&!asset.scene.matrixWorldAutoUpdate)
+    layer.matrixAutoUpdate=layer.matrixWorldAutoUpdate=false;
   const trim=staticTrimmer(entries.map(e=>e.far));
   for(const o of layer.children){o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;}
   return (eye,range,frustum)=>{

@@ -1,3 +1,4 @@
+import {identities} from './names110.mjs';
 import {roomStory101,renderRoom101} from './story101.mjs';
 
 // A journal story. It never changes the physical dorms, the player position,
@@ -5,19 +6,19 @@ import {roomStory101,renderRoom101} from './story101.mjs';
 const westDoor='door:undergraduate-student-residence-courtyard-iii-west-1fsd4b3';
 const entry=/^platform94\/([01-]{5}-[01-]{2})\/([0-7])\/([01])$/;
 const titles=[
- ['银杏邮局','Autumn Post','退回了七次的信','Seven returns','银杏叶','Ginkgo'],
- ['深海水族馆','Below the Lake','请勿敲击玻璃','Please do not tap','鲸鱼','Whale'],
- ['时光电影院','Cinema','请把第九排留着','Save row nine','胶片','Film'],
- ['颠倒钟楼','Clock Tower','十一秒的近路','Eleven seconds','怀表','Watch'],
- ['午夜食堂','11:59 Café','两碗面，一张桌','Two bowls, one table','小汤碗','Bowl'],
- ['世界艺术长廊','Art Gallery','画框之外','Beyond the frame','星星','Star'],
- ['霓虹游戏厅','Neon Arcade','请松开二号手柄','Release controller 2','手柄','Gamepad'],
- ['云端车站','Cloud Station','有人买了一张半的票','A ticket and a half','车票','Ticket']
+ ['银杏邮局',identities.A.hall,'退回了七次的信',identities.A.main,'银杏叶','Ginkgo'],
+ ['深海水族馆',identities.B.hall,'请勿敲击玻璃',identities.B.main,'鲸鱼','Whale'],
+ ['时光电影院',identities.C.hall,'请把第九排留着',identities.C.main,'胶片','Film'],
+ ['颠倒钟楼',identities.D.hall,'十一秒的近路',identities.D.main,'怀表','Watch'],
+ ['午夜食堂',identities.E.hall,'两碗面，一张桌',identities.E.main,'小汤碗','Bowl'],
+ ['世界艺术长廊',identities.F.hall,'画框之外',identities.F.main,'星星','Star'],
+ ['霓虹游戏厅',identities.G.hall,'请松开二号手柄',identities.G.main,'手柄','Gamepad'],
+ ['云端车站',identities.H.hall,'有人买了一张半的票',identities.H.main,'车票','Ticket']
 ];
 // Narration, prompt, two actions and the remembered detail for each choice.
 const chapters=[
  [
-  ['老邵把一张退件单放上灯箱。七个退件戳，收件人只有四个字。','Shao lays a letter on the light box. Seven returns. Addressed to “the one on the right.”'],
+  ['老邵把一张退件单放上灯箱。七个退件戳，收件人只有四个字。','Felix lays a letter on the light box. Seven returns. Addressed to “the one on the right.”'],
   ['两半银杏叶对齐了。方字写着“下回给你也做一个”，圆字把句号画成了太阳。信该寄去哪儿？','A leaf comes together. “I’ll make you one too.” Someone turned the full stop into a sun. Where should it go?'],
   ['相片背面','Behind the photo','下一张空椅子','The next empty chair'],
   ['相纸上多了一道折痕，里面夹着回信。','A reply hides in a new fold in the print.','靠窗的椅背上夹着一只退件袋。','A mailbag hangs on the chair by the window.']
@@ -37,17 +38,17 @@ const chapters=[
   ['第三块木板','Plank three','桥尽头','The far end'],
   ['他蹲在桥中间系鞋带，听见脚步才站起来。','He ties his shoes in the middle of the bridge until he hears you.','他跑回来接你。灯下的影子，一次短，一次长。','He runs back for you, passing the same lamp twice.']
  ],[
-  ['梅姨端出两碗面，“坐里面吧。外面那个位置，胳膊肘得留点地方。”','“Sit inside,” says Aunt Mei. “Leave a little elbow room on the other side.”'],
-  ['餐巾纸上有一行圆字，“我就说了一句手酸，他把我的活儿给改没了。”梅姨又送来一个荷包蛋。','On the napkin, “I said my hand hurt. He patched my whole job away.” Mei brings one fried egg.'],
+  ['梅姨端出两碗面，“坐里面吧。外面那个位置，胳膊肘得留点地方。”','“Sit inside,” says June. “Leave a little elbow room on the other side.”'],
+  ['餐巾纸上有一行圆字，“我就说了一句手酸，他把我的活儿给改没了。”梅姨又送来一个荷包蛋。','On the napkin, “I said my hand hurt. He patched my whole job away.” June brings one fried egg.'],
   ['放进右边的碗','In the right bowl','另外拿一只碟子','On a separate plate'],
-  ['小满把蛋切成两半，精确地把更大的那半拨回左边。','Xiaoman splits the egg and carefully slides the bigger half back to the left.','两双筷子在碟子上方撞了一下。橘猫在桌下等得特别有把握。','Chopsticks collide above the plate. The cat below looks very confident.']
+  ['小满把蛋切成两半，精确地把更大的那半拨回左边。','Molly splits the egg and carefully slides the bigger half back to the left.','两双筷子在碟子上方撞了一下。橘猫在桌下等得特别有把握。','Chopsticks collide above the plate. The cat below looks very confident.']
  ],null,[
-  ['小唐插好 G-00 的电源。黄伞自动跟着人走。挡雨率 100%，二号玩家参与次数 0。','Tang powers up G-00. Automatic umbrella. Dry score 100%. Player two inputs 0.'],
+  ['小唐插好 G-00 的电源。黄伞自动跟着人走。挡雨率 100%，二号玩家参与次数 0。','Dex powers up G-00. Automatic umbrella. Dry score 100%. Player two inputs 0.'],
   ['你把伞往旁边挪，角色第一次转过头。把哪一种接管键带上桥？','He looks back when you move the umbrella. Which control will you take to the bridge?'],
   ['按住才跟随','Follow while held','碰一下就接管','Tap to take over'],
   ['松开手，两个人就能分头逛了。','Let go and the two can walk apart.','碰一下伞面，箭头就能自己走。','Touch the canopy to move the pointer independently.']
  ],[
-  ['小纪翻遍了票夹。“坐车的是两个。车票上只有一个名字，还带了一个小箭头。”','“Two passengers,” Ji says. “One name on the ticket, and a little arrow.”'],
+  ['小纪翻遍了票夹。“坐车的是两个。车票上只有一个名字，还带了一个小箭头。”','“Two passengers,” Silas says. “One name on the ticket, and a little arrow.”'],
   ['杯底的湿痕圈住半张票。“有人坐，请勿收走。”把它夹在哪一边？','A damp circle on the tray frames half a ticket. “Seat taken.” Where should it go?'],
   ['靠窗','Window','过道','Aisle'],
   ['箭头在雾窗上画了一颗小太阳，抹开一块玻璃，指给你看桥。','The arrow draws a sun in the mist and clears a little window onto the bridge.','箭头钻进前一节车厢，带回来一只写着“请勿敲击玻璃”的搪瓷杯。','The arrow returns from the next carriage with a mug marked “Please do not tap.”']
@@ -100,7 +101,7 @@ function read(j){
 function el(parent,tag,text='',cls=''){
  const node=document.createElement(tag);node.className=cls;node.textContent=text;parent.append(node);return node;
 }
-export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDorm}){
+export function platform94({s,j,relay,save,say,toast,button,body,show,stop,walk,walkDorm}){
  const room=roomStory101({j,say,save,toast,show,stop,read});
  const pick=(a,i=0)=>say(a[i],a[i+1]);
  function write(state){
@@ -150,11 +151,12 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
   function home(){
    const st=read(j),n=st.count;
    page('DKU 0.1     /     '+say('第一季 · 互动手记','SEASON 01 · JOURNAL'),say('往右一点','A Little to the Right'));
+   relay?.banner(root);
    film(n?say('我们第一次一起过桥','Our first crossing together'):say('西溪木桥 · 23:59','Xixi Bridge · 23:59'),n);
    note(n?say('“往右一点。我又没拍进去。” 两行笔迹，都写在相纸背面。','“A little to the right. I missed the picture again.” Two hands wrote on the back.'):
     say('八扇门，顺序由你决定。拿到第一枚故事章，翻开那张没人认领的照片。','Open the doors in any order. Your first stamp brings an unclaimed photograph.'));
    if(n)act('album',say('翻看照片','Turn the photo over')+'  ·  '+n+' / 8',album,true);
-   if(n===8&&s.scene==='campus'&&walkDorm)act('walkH',say('步行到 H 栋 · 云端车站','Walk to H · Cloud Station'),()=>walkDorm('H'));
+   if(n===8&&s.scene==='campus'&&walkDorm)act('walkH',say('步行到 H 栋 · 云端车站','Walk to H · '+identities.H.hall),()=>walkDorm('H'));
    if(n===8)act('depart',say('00:00　H 栋 · 第零站台','00:00   H · Platform Zero'),train);
    if(n===8&&st.endings)act('ninth',say('试试第九栋楼的门','Test the ninth door'),()=>ninth(0),true);
    if(n===8&&st.endings)act('replay',say('拿旧票再走一次','Return with the old ticket'),()=>bridge(),true);
@@ -217,8 +219,8 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
     act('walk'+letter,say('步行到 '+letter+' 栋 · '+pick(t),'Walk to '+letter+' · '+pick(t)),()=>walkDorm(letter));
    }
    if(i===5){
-    note(say('从本科生宿舍三院北翼西门进入艺术长廊。沿铜线走到终厅，与《星月夜》右边的画家交谈。','Enter the gallery at the west entrance of Residence III, north wing. Follow the brass line and speak to the painter beside The Starry Night.'));
-    if(s.scene==='campus')act('west',say('步行导航到西门','Walk to the west entrance'),()=>walkDorm?walkDorm('F'):walk(s.gallery?.door||westDoor));
+    note(say('从三院 F 栋正门或原西门进入艺术长廊。沿铜线走到终厅，与《星月夜》右边的画家交谈。','Use the F front door or the west entrance of Court III. Follow the brass line and speak to the painter beside The Starry Night.'));
+    if(s.scene==='campus')act('west',say('步行至 F 栋正门','Walk to the F front door'),()=>walkDorm?walkDorm('F'):walk(s.gallery?.door||westDoor));
     else act('leave',say('收起手记，回到当前场景','Close the book and return to the scene'),stop);
     back();return;
    }
@@ -267,8 +269,8 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
      note(remembered(5,st));
      note(say('楼房折成薄片，路灯缩成四颗像素。车窗另一面是一台电脑。两只碗挤着一张桌子。','Buildings fold flat. The lamp becomes four pixels. Beyond the glass, a computer and two bowls share one table.'));
      film(i==='sun'?'☼　23:59':'❧　23:59',8);
-     note(say('阿屿　“只有一个小人。你先玩？”','Ayu   “Only one character. You go first?”'));
-     note(say('小满　“给我鼠标。你管走，我管伞。看见那个白箭头了吗？我站那儿呢。”','Xiaoman   “Give me the mouse. You walk, I’ll hold the umbrella. See that white arrow? That’s me.”'));
+     note(say('阿屿　“只有一个小人。你先玩？”','Theo   “Only one character. You go first?”'));
+     note(say('小满　“给我鼠标。你管走，我管伞。看见那个白箭头了吗？我站那儿呢。”','Molly   “Give me the mouse. You walk, I’ll hold the umbrella. See that white arrow? That’s me.”'));
      act('shutter',say('把鼠标移到快门上','Move the mouse to the shutter'),bridge);
      back();
     },i==='leaf');
@@ -278,7 +280,7 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
    const st=read(j);if(st.count!==8)return home();
    page('G-00   /   02',say('这次，谁来走路？','Who gets to walk this time?'));
    const img=film(say('自动跟随 · 二号玩家参与次数 0','Auto-follow · Player two inputs 0'),8,1,0,5);
-   note(say('按快门时，伞跟着指针跑了。阿屿连夜改成自动跟随。小满看了好一会儿。','When she clicked the shutter the umbrella went with the cursor. Ayu fixed it overnight. Xiaoman watches the auto-follow patch.'));
+   note(say('按快门时，伞跟着指针跑了。阿屿连夜改成自动跟随。小满看了好一会儿。','When she clicked the shutter the umbrella went with the cursor. Theo fixed it overnight. Molly watches the auto-follow patch.'));
    note(say('“我说手酸的时候，想的是你替我撑一会儿。等我把面吃完，再把伞给我。”','“When I said my hand hurt, I meant hold it for a bit. Give it back when I finish my noodles.”'));
    const tip=note(remembered(6,st),'ticket');tip.setAttribute('aria-live','polite');
    const controls=el(root,'div');
@@ -288,9 +290,9 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
     const turn=action(controls,'hand','',()=>{hand=!hand;paint();},true);
     function paint(){
      img.src=photo(8,1,0,pos,hand);
-     turn.textContent=hand?say('把伞递给阿屿','Pass the umbrella to Ayu'):say('把伞接回来','Take the umbrella back');
+     turn.textContent=hand?say('把伞递给阿屿','Pass the umbrella to Theo'):say('把伞接回来','Take the umbrella back');
      img.nextElementSibling.textContent=say('木板 ','Plank ')+pos+' / 6';
-     tip.textContent=!hand?say('阿屿拿着伞。接回来，试试往回走。','Ayu has the umbrella. Take it back to walk independently.'):
+     tip.textContent=!hand?say('阿屿拿着伞。接回来，试试往回走。','Theo has the umbrella. Take it back to walk independently.'):
       pos===3?say('一只鞋落在木板上。再往左迈一步。','One shoe lands. Take one more step left.'):
       pos===4?remembered(1,st):pos===6?remembered(3,st):say('把白箭头移到第三块木板。','Move the pointer to plank three.');
     }
@@ -302,7 +304,7 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
       page('DKU 0.1   /   02',say('本地玩家 2 已加入','Local player 2 joined'));
       film(say('第二只鞋落了地。','The second shoe lands.'),8,2);
       note(remembered(3,st));
-      note(say('阿屿　“你走反了。”　小满　“我知道。刚学会。”','Ayu   “Wrong way.”    Xiaoman   “I know. I just learned how.”'));
+      note(say('阿屿　“你走反了。”　小满　“我知道。刚学会。”','Theo   “Wrong way.”    Molly   “I know. I just learned how.”'));
       act('far',say('一起走到桥的另一头','Cross the bridge together'),far);
       back();return;
      }
@@ -348,11 +350,11 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
     note(say('你跑进画面。伞还是那么小，三个人的外侧肩膀都湿了一点。','You run into frame. The umbrella is still small. Everyone has a wet shoulder.'));
    }else if(i===1){
     note(remembered(5,st),'ticket');
-    note(say('小满　“不是说顺路吗？怎么又回到桥上了？”','Xiaoman   “On the way? Then why are we back at the bridge?”'));
-    note(say('阿屿　“嗯。现在从这儿走，确实顺路了。”','Ayu   “Well, from here it really is on the way.”'));
+    note(say('小满　“不是说顺路吗？怎么又回到桥上了？”','Molly   “On the way? Then why are we back at the bridge?”'));
+    note(say('阿屿　“嗯。现在从这儿走，确实顺路了。”','Theo   “Well, from here it really is on the way.”'));
    }else{
     note(remembered(4,st),'ticket');
-    note(say('梅姨把墙钟拨快了一分钟。食堂第一次显示 00:00。“我能下班了吗？”她从口袋里掏出一只手柄。','Mei advances the clock one minute. Midnight at last. “Can I go home now?” She takes a controller out of her pocket.'));
+    note(say('梅姨把墙钟拨快了一分钟。食堂第一次显示 00:00。“我能下班了吗？”她从口袋里掏出一只手柄。','June advances the clock one minute. Midnight at last. “Can I go home now?” She takes a controller out of her pocket.'));
    }
    act('ninth',say('门牌 0.1 · 缺一个人试门','Door 0.1 · Tester wanted'),()=>ninth(0));
    act('again',say('用旧票回桥头','Return with your ticket'),far,true);
@@ -366,14 +368,14 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
     ['开发者把门往外挪了两个像素。“你一直站在门口，我一直以为门有问题。”','The developer shifts the door two pixels. “You stood there so long I thought the door was broken.”','走到门外','Step outside'],
     ['门关上，屋里黑了。两秒后又亮起来。方格纸多了一行字，“一个人出门，另一个人还在屋里”。','The room goes dark. Two seconds later the light returns. A note reads “One person left. Someone else is still inside.”','隔窗挥手','Wave through the window'],
     ['这次他出门，你留下。桌上弹出一个对话框，“最后一名玩家已离开，是否关闭？”','This time he goes outside. A prompt reads “Last player left. Shut down?”','我还在','I’m still here'],
-    ['屋里还有一人。信上的方字终于显出来了。“下回给你也做一个小人。你想走哪边，自己挑。”','One player remains. The letter reads “I’ll make you a character too. Then you can go whichever way you like.”','把收件人改成“小满”','Address the letter to Xiaoman']
+    ['屋里还有一人。信上的方字终于显出来了。“下回给你也做一个小人。你想走哪边，自己挑。”','One player remains. The letter reads “I’ll make you a character too. Then you can go whichever way you like.”','把收件人改成“小满”','Address the letter to Molly']
    ];
    if(index<steps.length){
     if(index===3)note(remembered(0,st),'ticket');
     note(pick(steps[index]));act('door'+index,pick(steps[index],2),()=>ninth(index+1));
    }else{
     if(!st.delivered){st.delivered=true;if(!write(st))return;}
-    note(say('已送达　／　小满','Delivered   /   Xiaoman'),'ticket');
+    note(say('已送达　／　小满','Delivered   /   Molly'),'ticket');
     note(say('窗外的纸条写着“忘给外面装把手了，能帮我开下门吗？”你拉开门。两把椅子，两个人，屋里的灯还亮着。','A note at the window. “Forgot the outside handle. Let me in?” You open the door. Two chairs, two people. The light stays on.'));
    }
    back();
@@ -381,9 +383,9 @@ export function platform94({s,j,save,say,toast,button,body,show,stop,walk,walkDo
   const request=room.take();
   if(request){
    const {letter,point}=request,i='ABCDEFGH'.indexOf(letter);
-   renderRoom101({letter,point,room,say,pick,action,el,page,root,photo,stop,slider,chapter:[titles[i],chapters[i]],home,train,
+   renderRoom101({letter,point,room,relay,secrets:s.dorm?.secrets,say,pick,action,el,page,root,photo,stop,slider,chapter:[titles[i],chapters[i]],home,train,
     choose:parent=>offerChoices(i,el(parent,'div'),true)});
   }else home();
  }
- return {render,offer,open:room.open,status:room.status,label:room.label};
+ return {render,offer,relay,open:room.open,status:room.status,label:room.label};
 }

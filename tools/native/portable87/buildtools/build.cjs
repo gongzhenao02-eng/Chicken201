@@ -44,13 +44,16 @@ async function make(file,name){
  await esbuild.build({entryPoints:[input],bundle:true,write:true,format:'iife',platform:'browser',target:'es2021',outfile:path.join(out,file),charset:'utf8',
  alias:{'three':path.resolve('../vendor/three.module.js')},plugins:[portable],legalComments:'inline',minifyWhitespace:true,logLevel:'warning'});
  const html=name==='main.mjs'?'index.html':'lab/index.html';
+ if(name==='main.mjs')fs.copyFileSync(path.join(base,'start114.js'),path.join(out,'start114.js'));
  const result=fs.readFileSync(path.join(base,html),'utf8')
   .replace(/<script type="importmap">.*?<\/script>/,'')
+  .replace('<script src="start114.js"></script>','<script src="files.js"></script><script src="loader.js"></script><script src="start114.js" data-portable></script>')
   .replace('<script type="module" src="'+name+'"></script>','<script src="files.js"></script><script src="loader.js"></script><script src="'+file+'"></script>')
   .replace('href="./" target','href="./index.html" target');
  fs.writeFileSync(path.join(out,html),result);
 }
 (async()=>{
+ await require('./npc117.cjs')(base,out,portable);
  await make('campus.js','main.mjs');await make('lab/studio.js','lab/workbench.mjs');
  fs.copyFileSync(path.join(base,'community.html'),path.join(out,'community.html'));
  const app=path.join(out,'community/app.js'),boot=path.join(out,'community/boot.js');

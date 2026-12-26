@@ -1,7 +1,7 @@
 import {editEvent,eventFields,L} from "./life.js";
 import { me, el, row, button, api, date, say, input, link } from "../ui.js";
 import {
-  nav,
+  nav, placeName,
   box,
   pill,
   local,
@@ -74,7 +74,7 @@ export async function desk(view, ctx) {
       "event-edit/" + e.id,
       [e.place, e.gate, date(e.starts_at)].join(" · "),
       "",
-      e.cancelled ? CampusLocale.t("online.a37778f17") : "",
+      e.cancelled ? CampusLocale.word("online.a37778f17") : "",
     );
   for (const c of channels.filter((c) => c.owner_id === me.id && !c.archived))
     right.append(nav(CampusLocale.t("online.74ebfb649") + c.name, "channel/" + c.id, "tab"));
@@ -99,12 +99,12 @@ export async function desk(view, ctx) {
   const locations = details(right, CampusLocale.t("online.10ae5d0b5") + queue.locations.length);
   for (const e of queue.locations)
     line(locations, e.title, "event-edit/" + e.id, e.place + " · " + e.gate);
-  const todo = details(right, CampusLocale.t("online.ed16bd1db"));
+  const todo = details(right, CampusLocale.word("online.ed16bd1db"));
   for (const q of questions.filter(
     (q) => dev() || channels.some((c) => c.owner_id === me.id && q.channel_id === c.id),
   ))
     threadLine(todo, q);
-  const audit = details(right, CampusLocale.t("online.b2db0d03b"));
+  const audit = details(right, CampusLocale.word("online.b2db0d03b"));
   for (const a of queue.audit)
     audit.append(
       el("p", a.nickname + " · " + a.action + " · " + date(a.occurred_at) + "\n" + a.reason),
@@ -130,14 +130,13 @@ export async function editor(view, ctx) {
   const f = el("form", "", "sheet editor"),
     preview = box("schedule preview"),
     split = box("split editing", f, preview);
-  const heading = event ? (id ? CampusLocale.t("online.b71dd8b95") : CampusLocale.t("online.edb763d96")) : id ? CampusLocale.t("online.83163278a") : CampusLocale.t("online.1cd95c586");
+  const heading = event ? (id ? CampusLocale.word("online.b71dd8b95") : CampusLocale.word("online.edb763d96")) : id ? CampusLocale.word("online.83163278a") : CampusLocale.word("online.1cd95c586");
+  const mobileLabel = () => CampusLocale.t(split.classList.contains("show-preview") ? "online.fd4b9e3b6" : "online.1a113ed40");
   const mobile = button(
-    CampusLocale.word("online.1a113ed40"),
+    {readCopy:mobileLabel},
     () => {
       split.classList.toggle("show-preview");
-      mobile.textContent = split.classList.contains("show-preview")
-        ? CampusLocale.t("online.fd4b9e3b6")
-        : CampusLocale.t("online.1a113ed40");
+      mobile.textContent = mobileLabel();
     },
     "mobile-toggle",
   );
@@ -155,30 +154,30 @@ export async function editor(view, ctx) {
     f.append(
       el(
         "p",
-        CampusLocale.t("online.9adad0d8d"),
+        CampusLocale.word("online.9adad0d8d"),
       ),
     );
     add(CampusLocale.word("online.260eb9982"), "organizer", record.organizer || me.profile.nickname, "text", true);
   } else {
     source = options(
       f,
-      CampusLocale.t("online.9b145e972"),
+      CampusLocale.word("online.9b145e972"),
       "channel_id",
       [
-        ...(dev() ? [["", CampusLocale.t("online.59cf43d73")]] : []),
-        ...channels.map((c) => [c.id, c.name + CampusLocale.t("online.0e83c9fdd")]),
+        ...(dev() ? [["", CampusLocale.word("online.59cf43d73")]] : []),
+        ...channels.map((c) => [c.id, {readCopy:()=>c.name + CampusLocale.t("online.0e83c9fdd")}]),
       ],
       record.channel_id ?? channels.find((c) => !dev())?.id ?? "",
     );
     if (id) source.disabled = true;
-    related = picker(f, CampusLocale.t("online.475ff04ca"), "event_id", eventChoices(record.event_id), record.event_id);
+    related = picker(f, CampusLocale.word("online.475ff04ca"), "event_id", eventChoices(record.event_id), record.event_id);
     await related.ready;
   }
-  place = picker(f, CampusLocale.t("online.253ac66fb"), "place_id", places, record.place_id);
+  place = picker(f, CampusLocale.word("online.253ac66fb"), "place_id", places, record.place_id);
   if (event) {
     gate = picker(
       f,
-      CampusLocale.t("online.1a7930272"),
+      CampusLocale.word("online.1a7930272"),
       "gate_id",
       (items[record.place_id]?.doors || []).map((k) => items[k]).filter(Boolean),
       record.gate_id,
@@ -187,11 +186,14 @@ export async function editor(view, ctx) {
     const entrance = add(CampusLocale.word("online.00669dcf6"), "gate", record.gate, "text", false);
     place.addEventListener("change", () => {
       const v = items[place.value];
-      location.value = v?.cn || v?.title || "";
+      location.value = v ? String(placeName(v)) : "";
       entrance.value = "";
       gate.refill((v?.doors || []).map((k) => items[k]).filter(Boolean));
     });
-    gate.addEventListener("change", () => (entrance.value = items[gate.value]?.title || ""));
+    gate.addEventListener("change", () => {
+      const selected = items[gate.value];
+      entrance.value = selected ? String(placeName(selected)) : "";
+    });
     location.oninput = () => {
       place.value = "";
       place.update();
@@ -202,7 +204,7 @@ export async function editor(view, ctx) {
       gate.update();
     };
   }
-  f.append(el("h2", event ? CampusLocale.t("online.91afbd43f") : CampusLocale.t("online.26de66a59")));
+  f.append(el("h2", event ? CampusLocale.word("online.91afbd43f") : CampusLocale.word("online.26de66a59")));
   const name = add(CampusLocale.word("online.c3405f8c7"), "title", text.title, "text", true);
   name.maxLength = 120;
   name.readOnly = !!(event && id);
@@ -227,7 +229,7 @@ export async function editor(view, ctx) {
       add(CampusLocale.word("notice.other." + key), "alternate_" + key, text["alternate_" + key], key === "title" ? "text" : "textarea");
     add(CampusLocale.word("online.19f328333"), "url", text.url, "url");
     add(
-      CampusLocale.t("online.0567f8bd9"),
+      CampusLocale.word("online.0567f8bd9"),
       "starts_at",
       copy ? "" : local(record.starts_at),
       "datetime-local",
@@ -298,6 +300,8 @@ export async function editor(view, ctx) {
   }
   f.addEventListener("input", draw);
   f.addEventListener("change", draw);
+  window.addEventListener("campus-language", draw);
+  ctx.dispose(() => window.removeEventListener("campus-language", draw));
   draw();
   let pending = false;
   async function compare() {
@@ -375,7 +379,7 @@ export async function editor(view, ctx) {
   if (!event && (!id || record.state === "DRAFT"))
     controls.append(button(CampusLocale.word("online.5329e3f0e"), () => submit("DRAFT")));
   controls.append(
-    el("button", event ? (id ? CampusLocale.t("online.b5258814d") : CampusLocale.t("online.d9463fc6e")) : CampusLocale.t("online.3d9053691"), "primary"),
+    el("button", event ? (id ? CampusLocale.word("online.b5258814d") : CampusLocale.word("online.d9463fc6e")) : CampusLocale.word("online.3d9053691"), "primary"),
   );
   if (id && !event) {
     controls.append(nav(CampusLocale.word("online.0efd453d1"), "notice-edit?copy=" + id));

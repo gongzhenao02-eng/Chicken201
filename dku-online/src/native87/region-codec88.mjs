@@ -30,13 +30,31 @@ export function clipBounds88(ix,p,boxes=new Float32Array(6*Math.ceil(ix.length/s
   return boxes;
 }
 
-// Copy decompressed output directly to its final position. Do not hold a
-// second page-sized Response or a decoded copy of every portable slice.
-async function inflate(input,output,file){
+// Normal priority matters here. A chain of boosted scheduler.yield()
+// continuations can still run ahead of animation and timer callbacks.
+export async function yieldRegion88(budget){
+  if(globalThis.scheduler?.postTask)await globalThis.scheduler.postTask(()=>{});
+  else if(globalThis.MessageChannel)await new Promise(done=>{
+    const {port1,port2}=new MessageChannel();
+    port1.onmessage=()=>{port1.close();port2.close();done();};
+    port2.postMessage(null);
+  });
+  else await new Promise(done=>setTimeout(done,0));
+  if(budget)budget.deadline=performance.now()+1.25;
+}
+// Feeding an entire compressed page to one transform can synchronously
+// inflate tens of MiB before the consumer can read the first bytes. Apply
+// backpressure at the input, and keep the main-thread fallback interruptible.
+async function inflate(input,output,file,budget){
   if(!globalThis.DecompressionStream)
     throw Error('This build needs browser gzip support. Use a current browser or rebuild with --raw-regions.');
-  const stream=new ReadableStream({start(controller){
-    controller.enqueue(input);controller.close();
+  const stride=budget?64*1024:256*1024;
+  let cursor=0;
+  const stream=new ReadableStream({async pull(controller){
+    if(budget&&performance.now()>=budget.deadline)await yieldRegion88(budget);
+    const end=Math.min(cursor+stride,input.length);
+    controller.enqueue(input.subarray(cursor,end));cursor=end;
+    if(cursor===input.length)controller.close();
   }}).pipeThrough(new DecompressionStream('gzip'));
   const reader=stream.getReader();
   let offset=0;
@@ -49,6 +67,7 @@ async function inflate(input,output,file){
     }
     output.set(value,offset);
     offset+=value.length;
+    if(budget&&performance.now()>=budget.deadline)await yieldRegion88(budget);
   }
   if(offset!==output.length)throw Error('Invalid region length '+file);
 }
@@ -58,17 +77,38 @@ function from64(text){
   for(let i=0;i<a.length;i++)a[i]=raw.charCodeAt(i);
   return a;
 }
-async function unpack(wire,{file,bytes,wireBytes,encoding}){
+// The portable writer emits contiguous, padded base64. Split on complete
+// quartets so older browsers never need a multi-MiB temporary atob string.
+async function portablePart(text,out,file,budget){
+  const stride=128*1024;
+  if(!budget||text.length<=stride){
+    const bytes=from64(text);
+    if(!out)return bytes;
+    if(bytes.length!==out.length)throw Error('Invalid region length '+file);
+    out.set(bytes);return;
+  }
+  const dest=out||new Uint8Array(Math.ceil(text.length/4)*3);
+  let offset=0;
+  for(let i=0;i<text.length;i+=stride){
+    if(performance.now()>=budget.deadline)await yieldRegion88(budget);
+    const bytes=from64(text.slice(i,i+stride));
+    if(offset+bytes.length>dest.length||i+stride<text.length&&bytes.length!==stride*3/4)
+      throw Error('Invalid region length '+file);
+    dest.set(bytes,offset);offset+=bytes.length;
+  }
+  if(out&&offset!==out.length)throw Error('Invalid region length '+file);
+  return dest.subarray(0,offset);
+}
+async function unpack(wire,{file,bytes,wireBytes,encoding},budget){
   if(Array.isArray(wire)){
     // The portable packer splits uncompressed files at four MiB.
     const step=4*1024*1024;
     if(encoding||wire.length!==Math.ceil(bytes/step))throw Error('Incomplete region '+file);
     const dest=new Uint8Array(bytes);
     for(let i=0;i<wire.length;i++){
-      const [gzip,data]=wire[i],part=from64(data),out=dest.subarray(i*step,(i+1)*step);
-      if(gzip)await inflate(part,out,file);
-      else if(part.length===out.length)out.set(part);
-      else throw Error('Invalid region length '+file);
+      const [gzip,data]=wire[i],out=dest.subarray(i*step,(i+1)*step);
+      const part=await portablePart(data,gzip?null:out,file,budget);
+      if(gzip)await inflate(part,out,file,budget);
     }
     return dest.buffer;
   }
@@ -76,13 +116,14 @@ async function unpack(wire,{file,bytes,wireBytes,encoding}){
   if(!encoding)return wire;
   if(encoding!=='gzip')throw Error('Unsupported encoding '+file);
   const dest=new Uint8Array(bytes);
-  await inflate(wire instanceof ArrayBuffer?new Uint8Array(wire):wire,dest,file);
+  await inflate(wire instanceof ArrayBuffer?new Uint8Array(wire):wire,dest,file,budget);
   return dest.buffer;
 }
 export async function decodeRegion88(wire,meta,runs,times=null,cooperative=false){
   const {file,bytes,sha256}=meta;
   const start=performance.now();
-  const buffer=await unpack(wire,meta);
+  const budget=cooperative?{deadline:start+1.25}:null;
+  const buffer=await unpack(wire,meta,budget);
   const unpacked=performance.now();
   if(buffer.byteLength!==bytes)throw Error('Invalid region length '+file);
   if(globalThis.crypto?.subtle){
@@ -91,7 +132,7 @@ export async function decodeRegion88(wire,meta,runs,times=null,cooperative=false
     if(hex!==sha256)throw Error('Region revision mismatch '+file);
   }
   const verified=performance.now(),indices=[];
-  let deadline=verified+1.25;
+  if(budget)budget.deadline=verified+1.25;
   let scratch=new Uint16Array(0);
   for(const [i,start,count,pos,size] of runs){
     const ix=new Uint16Array(buffer,start,count);
@@ -102,11 +143,7 @@ export async function decodeRegion88(wire,meta,runs,times=null,cooperative=false
     indices.push([i,reduced,bounds]);
     // In the CSP fallback keep the same index candidates and clip data.
     // Yield between complete records, never in the middle of an index run.
-    if(cooperative&&performance.now()>=deadline){
-      if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
-      else await new Promise(done=>setTimeout(done,0));
-      deadline=performance.now()+1.25;
-    }
+    if(budget&&performance.now()>=budget.deadline)await yieldRegion88(budget);
   }
   if(times){
     times.unpackMs=unpacked-start;

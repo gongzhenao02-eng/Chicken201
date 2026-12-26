@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {dirtyRange94} from './blocks85.mjs';
 import {step} from './trim85.mjs';
 
 // A wall here is a verified *pair of triangles*, never the footprint of a
@@ -61,24 +62,244 @@ function shown(o){
 // the same extrema without per-box divisions or an NDC singularity.
 function covered(box,eye,list,n){
   const a=box.min,b=box.max;
+  return behind(a.x-eye.x,a.y-eye.y,a.z-eye.z,b.x-eye.x,b.y-eye.y,b.z-eye.z,list,n);
+}
+function behind(ax,ay,az,bx,by,bz,list,n){
   for(let i=0;i<n;i++){
     const v=list[i],x=v.x;
-    const d0=x?a.x-eye.x:a.z-eye.z,d1=x?b.x-eye.x:b.z-eye.z;
+    const d0=x?ax:az,d1=x?bx:bz;
     const near=v.pos?d0:-d1,far=v.pos?d1:-d0;
     if(near<v.distance+.28)continue;
-    if(a.y-eye.y<v.down*(v.down>0?far:near)||b.y-eye.y>v.up*(v.up>0?near:far))continue;
-    if((x?a.z-eye.z:a.x-eye.x)<v.lo*(v.lo>0?far:near)||
-       (x?b.z-eye.z:b.x-eye.x)>v.hi*(v.hi>0?near:far))continue;
+    if(ay<v.down*(v.down>0?far:near)||by>v.up*(v.up>0?near:far))continue;
+    if((x?az:ax)<v.lo*(v.lo>0?far:near)||
+       (x?bz:bx)>v.hi*(v.hi>0?near:far))continue;
     return true;
   }
   return false;
 }
 
-export function campusOcclusion(model,batches){
+function intersects(planes,extents,k){
+  for(let t=0;t<6;t++){
+    const p=planes[t],n=p.normal;
+    if(n.x*extents[k+(n.x>0?3:0)]+n.y*extents[k+(n.y>0?4:1)]+
+       n.z*extents[k+(n.z>0?5:2)]+p.constant<0)return false;
+  }
+  return true;
+}
+
+// Group fixed world boxes by centre once. A union outside the camera cannot
+// contain a visible member. Keep the original traversal order for shared
+// geometry, and leave instanced survey objects to their live placement test.
+function fixedVisibility(rows,output){
+  const cells=new Map(),mask=new Uint32Array(Math.ceil(rows.length/32));
+  const spans=new T.Vector3(),mid=new T.Vector3();
+  for(let i=0;i<rows.length;i++){
+    const box=rows[i].box;
+    if(!box)continue;
+    box.getSize(spans);box.getCenter(mid);
+    // Separate wide objects so a single road cannot expand a block's bounds.
+    const side=spans.x>40||spans.z>40?100:32;
+    const key=side+':'+Math.floor(mid.x/side)+':'+Math.floor(mid.z/side);
+    let cell=cells.get(key);
+    if(!cell){cell={box:new T.Box3(),members:[]};cells.set(key,cell);}
+    cell.box.union(box);cell.members.push(i);
+  }
+  const groups=[...cells.values()];
+  // Contiguous box data in cell order keeps offscreen tests independent of
+  // scene graph traversal. Match Three's positive-vertex plane test exactly.
+  const extents=new Float64Array(rows.length*6);
+  let cursor=0;
+  for(const cell of groups){
+    cell.first=cursor;
+    for(const i of cell.members){
+      const box=rows[i].box;
+      box.min.toArray(extents,cursor);box.max.toArray(extents,cursor+3);
+      cursor+=6;
+    }
+  }
+  // The fixed list depends only on the six planes. We still check live
+  // visibility, materials and wall cut-outs after this broad phase.
+  const last=new T.Frustum();
+  let previous=-1;
+  return frustum=>{
+    const planes=frustum.intersectsBox===T.Frustum.prototype.intersectsBox?frustum.planes:null;
+    if(planes&&previous!==-1&&samePlanes(last,frustum))return previous;
+    mask.fill(0);
+    for(let c=0;c<groups.length;c++){
+      const cell=groups[c];
+      if(!frustum.intersectsBox(cell.box))continue;
+      const ids=cell.members;
+      for(let j=0;j<ids.length;j++){
+        const i=ids[j];
+        if(planes?!intersects(planes,extents,cell.first+6*j):!frustum.intersectsBox(rows[i].box))continue;
+        mask[i>>>5]|=1<<(i&31);
+      }
+    }
+    let count=0;
+    for(let i=0;i<mask.length;i++){
+      for(let bits=mask[i];bits;bits&=bits-1){
+        const j=(i<<5)+31-Math.clz32(bits&-bits);
+        output[count++]=rows[j];
+      }
+    }
+    previous=planes?count:-1;
+    if(planes)last.copy(frustum);
+    return count;
+  };
+}
+
+function samePlanes(a,b){
+  for(let i=0;i<6;i++)if(!a.planes[i].equals(b.planes[i]))return false;
+  return true;
+}
+
+// Iris placements are affine. Choose each transformed axis' two extreme
+// corners directly, in Three's arithmetic order and using the actual Float32
+// matrix. A reused slot needs no transform or world-space Box3 allocation.
+function writeBounds(local,m,i,out,k){
+  const a=local.min,b=local.max;
+  for(let axis=0;axis<3;axis++,i++,k++){
+    const x=m[i],y=m[i+4],z=m[i+8],t=m[i+12];
+    out[k]=x*(x<0?b.x:a.x)+y*(y<0?b.y:a.y)+z*(z<0?b.z:a.z)+t-.08;
+    out[k+3]=x*(x<0?a.x:b.x)+y*(y<0?a.y:b.y)+z*(z<0?a.z:b.z)+t+.08;
+  }
+}
+
+// Iris stores immutable placement matrices in slots. The actual order can
+// change as crowns switch LOD, and the whole set can be reused across many
+// camera poses. Only compact for this draw, never edit Iris' source buffer.
+// Exclude animated fauna, mirrored, translucent and per-instance-colour
+// batches. For plants, reuse the wind envelope from the silhouette test.
+function cameraInstances(){
+  const cache=new WeakMap(),changed=[],scratch=new T.Box3();
+  let changedCount=0;
+  const lastEye=new T.Vector3(),lastLens=new T.Frustum(),lastWalls=[],edges=new Float64Array(48);
+  let revision=0;
+  // Idle animation keeps submitting frames even when the camera is still.
+  // A wall can move its player cut-out independently of the camera, so
+  // compare the final edges as well as the verified wall identities.
+  function rememberView(frustum,eye,walls,n){
+    let same=revision>0&&lastEye.equals(eye)&&lastWalls.length===n&&samePlanes(lastLens,frustum);
+    for(let i=0;i<n;i++){
+      const w=walls[i],k=4*i;
+      if(lastWalls[i]!==w||edges[k]!==w.lo||edges[k+1]!==w.hi||
+         edges[k+2]!==w.down||edges[k+3]!==w.up)same=false;
+      lastWalls[i]=w;
+      edges[k]=w.lo;edges[k+1]=w.hi;edges[k+2]=w.down;edges[k+3]=w.up;
+    }
+    if(same)return;
+    lastWalls.length=n;lastLens.copy(frustum);lastEye.copy(eye);revision++;
+  }
+  function rowFor(o){
+    const g=o.geometry,m=o.material,u=m.uniforms;
+    const profile=u?.profile26?.value;
+    // The sluice vertex shader drops its upper clips by half a metre.
+    // Ground ramps move less than 6 cm, covered by the world-space pad.
+    if(!g.boundingBox||m.transparent||!m.depthTest||!m.depthWrite||o.instanceColor||
+       (profile?.x===24&&profile.w<0)||(m.name!=='Relief'&&u?.species?.value!==0))return;
+    let row=cache.get(o);
+    if(row&&row.geometry===g&&row.material===m&&row.bound===g.boundingBox&&
+       row.original===o.instanceMatrix&&row.tiers===o.userData.tiers)return row;
+    const local=g.boundingBox.clone();
+    if(u?.botanical?.value){
+      if(!o.userData.tiers?.length)return;
+      for(const box of o.userData.tiers)local.union(box);
+    }
+    row={o,geometry:g,material:m,bound:g.boundingBox,tiers:o.userData.tiers,local,
+      poses:[],bounds:new Float64Array(o.instanceMatrix.count*6),
+      original:o.instanceMatrix,packed:null,slots:[],next:new Uint32Array(o.instanceMatrix.count),count:0};
+    cache.set(o,row);
+    return row;
+  }
+  function select(batches,frustum,eye,walls,n){
+    const planes=frustum.intersectsBox===T.Frustum.prototype.intersectsBox?frustum.planes:null;
+    if(planes)rememberView(frustum,eye,walls,n);
+    for(let i=0;i<batches.length;i++){
+      const o=batches[i];
+      // Most survey batches have a single pose and a separate pass.
+      if(o.instanceMatrix.count===1||!o.visible||!o.count||o.layers.mask!==1)continue;
+      const g=o.geometry,slots=o.userData.slots;
+      // Skip tiny batches: an extra CPU pass is rarely worth 180 triangles.
+      if(!slots||slots.length<o.count||g.userData.waiting86||
+         o.count*(g.index?.count??g.attributes.position?.count??0)<540)continue;
+      const row=rowFor(o);
+      if(!row)continue;
+      if(planes&&row.view===revision&&row.version===o.instanceMatrix.version&&row.count===o.count){
+        if(row.kept===o.count)continue;
+        changed[changedCount++]=row;o.count=row.kept;
+        if(!row.kept)o.visible=false;
+        else if(row.gap)o.instanceMatrix=row.packed;
+        continue;
+      }
+      // Keep a prefix or hide a whole batch without any buffer upload.
+      let kept=0,gap=false;
+      const {poses,bounds}=row;
+      for(let j=0,k=0;j<o.count;j++,k+=6){
+        if(poses[j]!==slots[j]){
+          writeBounds(row.local,row.original.array,j*16,bounds,k);
+          poses[j]=slots[j];
+        }
+        if(planes){
+          if(!intersects(planes,bounds,k))continue;
+        }else{
+          scratch.min.fromArray(bounds,k);scratch.max.fromArray(bounds,k+3);
+          if(!frustum.intersectsBox(scratch))continue;
+        }
+        if(n&&behind(bounds[k]-eye.x,bounds[k+1]-eye.y,bounds[k+2]-eye.z,
+          bounds[k+3]-eye.x,bounds[k+4]-eye.y,bounds[k+5]-eye.z,walls,n))continue;
+        if(kept!==j)gap=true;
+        row.next[kept++]=j;
+      }
+      row.view=planes?revision:0;row.version=o.instanceMatrix.version;
+      row.count=o.count;row.kept=kept;row.gap=gap;
+      if(kept===o.count)continue;
+      changed[changedCount++]=row;o.count=kept;
+      if(!kept){o.visible=false;continue;}
+      if(!gap)continue;
+      // An interior gap needs a distinct, reusable attribute. Three tracks
+      // it independently, so pending source ranges survive a skipped frame.
+      if(!row.packed)row.packed=new T.InstancedBufferAttribute(
+        new Float32Array(row.original.array.length),16).setUsage(T.DynamicDrawUsage);
+      const src=row.original.array,dst=row.packed.array;
+      let start=kept,end=0;
+      for(let j=0;j<kept;j++){
+        const k=row.next[j];
+        if(row.slots[j]===slots[k])continue;
+        row.slots[j]=slots[k];
+        start=Math.min(start,j);end=j+1;
+        for(let p=0;p<16;p++)dst[j*16+p]=src[k*16+p];
+      }
+      if(end>start)dirtyRange94(row.packed,start*16,(end-start)*16);
+      o.instanceMatrix=row.packed;
+    }
+    // Share the exact camera and clipped wall revision with the single-
+    // placement pass. Custom frustum callbacks need fresh tests each call.
+    return planes?revision:0;
+  }
+  function restore(){
+    for(let i=0;i<changedCount;i++){
+      const r=changed[i];changed[i]=null;
+      r.o.visible=true;r.o.count=r.count;r.o.instanceMatrix=r.original;
+    }
+    changedCount=0;
+  }
+  return {select,restore};
+}
+
+export function campusOcclusion(model,batches,visibleBatches,filterInstances=false){
+  const instances=filterInstances&&visibleBatches?cameraInstances():null;
+  // The shared Iris list is filled before each call and may change across
+  // mirror passes. Resolve rows lazily; never retain a frame's membership.
+  const surveyRows=new WeakMap();
   const screen=[],sources=[],rows=[],active=[],changed=[];
   const instance=new T.Matrix4(),scratch=new T.Box3();
+  let changedCount=0;
   function track(o,box){
-    rows.push({o,box,start:0,count:0});
+    // result 0 keeps the input, 1 hides it, 2 draws [begin, begin + size).
+    const row={o,box,start:0,count:0,view:0,result:0,begin:0,size:0,
+      geometry:null,index:null,groups:null};
+    if(!box&&visibleBatches)surveyRows.set(o,row);
+    else rows.push(row);
   }
   model.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||
@@ -88,30 +309,62 @@ export function campusOcclusion(model,batches){
     const box=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
     const before=screen.length;
     if((o.layers.mask&1)||o.userData.packed86!==undefined)walls(o,box,screen);
-    if(screen.length!==before)sources.push({o,first:before,end:screen.length});
+    if(screen.length!==before)sources.push({o,first:before,end:screen.length,
+      enabled:false,cut:false,x:0,z:0,w:0});
     else if(o.layers.mask===1)track(o,box.expandByScalar(.04));
   });
   for(const o of Object.values(batches)){
     if(o.instanceMatrix.count===1&&o.layers.mask===1&&o.material.name==='Relief'&&
        o.geometry.boundingBox&&o.geometry.boundingSphere?.radius>1)track(o,null);
   }
+  const local=visibleBatches?new Array(rows.length):rows;
+  const fixed=visibleBatches?fixedVisibility(rows,local):null;
   const restore=()=>{
-    for(let i=0;i<changed.length;i++){
-      const r=changed[i];
+    instances?.restore();
+    for(let i=0;i<changedCount;i++){
+      const r=changed[i];changed[i]=null;
       r.o.visible=true;r.o.geometry.setDrawRange(r.start,r.count);
     }
-    changed.length=0;
+    changedCount=0;
   };
-  function apply(cam,frustum){
-    if(changed.length)restore();
-    const eye=cam.position;
-    if(!cam.isPerspectiveCamera||!model.visible||eye.y<.68||cam.layers.mask!==1)return;
-    const m=cam.matrixWorldInverse.elements;
-    active.length=0;
+  // The wall rectangles are fixed. While the camera rests, avoid clipping
+  // and ranking them again. Still test each live source (including packed
+  // and parent visibility) and the gameplay shader's independent cut-out.
+  const lens=new T.Frustum(),position=new T.Vector3(),inverse=new T.Matrix4();
+  let previous=-1,near=0,far=0;
+  function visibleSource(o,frustum){
+    return !!(((o.layers.mask&1)||o.userData.packed86)&&shown(o)&&o.material.visible&&
+      (!o.frustumCulled||frustum.intersectsObject(o)));
+  }
+  function sameSources(frustum){
     for(let i=0;i<sources.length;i++){
-      const {o,first,end}=sources[i];
-      if(!shown(o)||!o.material.visible||(!(o.layers.mask&1)&&!o.userData.packed86)||
-         (o.frustumCulled&&!frustum.intersectsObject(o)))continue;
+      const source=sources[i];
+      if(source.enabled!==visibleSource(source.o,frustum))return false;
+      if(!source.enabled)continue;
+      // All verified rectangles of one source share its material uniform.
+      const cut=screen[source.first].eye?.value;
+      if(source.cut!==!!cut||
+         (cut&&(source.x!==cut.x||source.z!==cut.z||source.w!==cut.w)))return false;
+    }
+    return true;
+  }
+  function selectWalls(cam,frustum){
+    const eye=cam.position,m=cam.matrixWorldInverse.elements;
+    const standard=frustum.intersectsBox===T.Frustum.prototype.intersectsBox&&
+      frustum.intersectsObject===T.Frustum.prototype.intersectsObject&&
+      frustum.intersectsSphere===T.Frustum.prototype.intersectsSphere;
+    if(standard&&previous!==-1&&near===cam.near&&far===cam.far&&
+       position.equals(eye)&&inverse.equals(cam.matrixWorldInverse)&&
+       samePlanes(lens,frustum)&&sameSources(frustum))return previous;
+    let n=0;
+    for(let i=0;i<sources.length;i++){
+      const source=sources[i],{o,first,end}=source;
+      source.enabled=visibleSource(o,frustum);
+      if(!source.enabled)continue;
+      const cut=screen[first].eye?.value;
+      source.cut=!!cut;
+      if(!cut)continue;
+      source.x=cut.x;source.z=cut.z;source.w=cut.w;
       for(let j=first;j<end;j++){
         const v=screen[j],x=v.x;
         const d=v.at-(x?eye.x:eye.z),dist=Math.abs(d),t=x?eye.z:eye.x;
@@ -119,8 +372,6 @@ export function campusOcclusion(model,batches){
         const pad=.09+dist*.001;
         let left=v.left+pad,right=v.right-pad;
         const bottom=v.bottom+pad,top=v.top-pad;
-        const cut=v.eye?.value;
-        if(!cut)continue;
         // The gameplay shader can dissolve parts of a wall in front of
         // the player. Clip to its fully opaque half, with extra clearance.
         if(cut.w>0){
@@ -144,37 +395,92 @@ export function campusOcclusion(model,batches){
         v.down=(bottom-eye.y)/dist;v.up=(top-eye.y)/dist;
         const shift=Math.max(left-t,t-right,0);
         v.score=(right-left)*(top-bottom)/(dist*dist+shift*shift);
-        active.push(v);
+        // Only the strongest twelve walls are ever consumed. Keep the
+        // original order for ties, without sorting or allocating a list
+        // of every visible facade on a wide lens.
+        let k=n;
+        if(k===12){
+          if(v.score<=active[11].score)continue;
+          k=11;
+        }else n++;
+        while(k>0&&active[k-1].score<v.score){
+          active[k]=active[k-1];k--;
+        }
+        active[k]=v;
       }
     }
-    if(!active.length)return;
-    active.sort((a,b)=>b.score-a.score);
-    const n=Math.min(12,active.length);
-    for(let i=0;i<rows.length;i++){
-      const r=rows[i],o=r.o,g=o.geometry;
+    if(standard){
+      previous=n;near=cam.near;far=cam.far;
+      lens.copy(frustum);position.copy(eye);inverse.copy(cam.matrixWorldInverse);
+    }else previous=-1;
+    return n;
+  }
+  function apply(cam,frustum){
+    restore();
+    const eye=cam.position;
+    if(!cam.isPerspectiveCamera||!model.visible||eye.y<.68||cam.layers.mask!==1)return;
+    const n=selectWalls(cam,frustum);
+    const view=instances?.select(visibleBatches,frustum,eye,active,n);
+    if(!n)return;
+    const countFixed=fixed?fixed(frustum):rows.length;
+    const total=countFixed+(visibleBatches?.length||0);
+    for(let i=0;i<total;i++){
+      const r=i<countFixed?local[i]:surveyRows.get(visibleBatches[i-countFixed]);
+      if(!r)continue;
+      const o=r.o,g=o.geometry;
+      // A clear fixed box without trim groups cannot hide any triangles,
+      // regardless of input range or visibility changes at this same eye.
+      if(r.box&&view&&r.view===view&&!r.result&&!r.groups&&!o.userData.trim86)continue;
       if(!o.visible||g.userData.waiting86||!shown(o))continue;
       let box=r.box;
       if(!box){
         if(o.count!==1||!g.boundingBox)continue;
-        o.getMatrixAt(0,instance);
-        box=scratch.copy(g.boundingBox).applyMatrix4(instance).expandByScalar(.08);
+        // Streamed singles reuse a fixed pose, but can replace their
+        // accessor bounds on arrival. Never cache an untracked transform.
+        const pose=o.userData.slots?.[0];
+        if(!pose||r.pose!==pose||r.bound!==g.boundingBox||
+           r.attribute!==o.instanceMatrix||r.version!==o.instanceMatrix.version){
+          o.getMatrixAt(0,instance);
+          box=pose?(r.live??=new T.Box3()):scratch;
+          box.copy(g.boundingBox).applyMatrix4(instance).expandByScalar(.08);
+          r.view=0;r.pose=pose;r.bound=g.boundingBox;
+          r.attribute=o.instanceMatrix;r.version=o.instanceMatrix.version;
+        }else box=r.live;
       }
-      if(!frustum.intersectsBox(box))continue;
       const {start,count}=g.drawRange;
       if(!count)continue;
+      const groups=o.userData.trim86;
+      // Validate the input draw range on every pass. Streaming, geometry
+      // preparation, or a different trim can change it between still frames.
+      // Matrix-less scratch bounds and custom visibility probes never reuse.
+      if(view&&r.view===view&&r.geometry===g&&r.groups===groups&&r.index===g.index&&
+         r.start===start&&r.count===count){
+        if(r.result){
+          changed[changedCount++]=r;
+          if(r.result===1)o.visible=false;
+          else g.setDrawRange(r.begin,r.size);
+        }
+        continue;
+      }
+      r.view=box===scratch?0:view;
+      r.start=start;r.count=count;r.geometry=g;r.groups=groups;r.index=g.index;r.result=0;
+      if((!fixed||!r.box)&&!frustum.intersectsBox(box))continue;
       if(covered(box,eye,active,n)){
-        changed.push(r);r.start=start;r.count=count;
+        changed[changedCount++]=r;r.result=1;
         o.visible=false;
       }else{
-        const groups=o.userData.trim86;
         if(!groups||!g.index||start%step||!Number.isFinite(count))continue;
         let l=start/step,h=Math.ceil((start+count)/step);
         while(l<h&&covered(groups[l],eye,active,n))l++;
         while(l<h&&covered(groups[h-1],eye,active,n))h--;
         const stop=Math.min(h*step,start+count);
         if(l*step===start&&stop===start+count)continue;
-        changed.push(r);r.start=start;r.count=count;
-        if(l>=h)o.visible=false;else g.setDrawRange(l*step,stop-l*step);
+        changed[changedCount++]=r;
+        if(l>=h){r.result=1;o.visible=false;}
+        else{
+          r.result=2;r.begin=l*step;r.size=stop-l*step;
+          g.setDrawRange(r.begin,r.size);
+        }
       }
     }
   }

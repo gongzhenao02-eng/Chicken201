@@ -120,7 +120,9 @@ function presetList(){
   if(!items.length)node(area,'p','还没有保存的预设。');
   for(const [i,item] of items.entries()){
     const row=node(area,'div','','preset');
-    node(row,'span',item.label+' · '+(data.avatars[item.value?.avatar]||'—'));
+    const preset=node(row,'span','');
+    node(preset,'span',item.label).dataset.userText='';
+    preset.append(' · ',node(document.createDocumentFragment(),'span',data.avatars[item.value?.avatar]||'—'));
     node(row,'button','载入').onclick=()=>{
       try{const dst=validate(item.value);update(()=>doc=dst,'',true);$('library').close();}
       catch(e){notice(e.message);}
@@ -277,7 +279,7 @@ function statsUpdate(result,test,now){
     if(!f)return '—';
     return (1000*f.height).toFixed(1)+' / '+(ui.traveling&&f.contact?(1000*f.slip).toFixed(1):'—')+' mm';
   };
-  const state=shots[d.state]||shots[clip]||clip;
+  const state=window.DKU112.translate(shots[d.state]||shots[clip]||clip);
   const speed=test.speed.toFixed(2)+' m/s';
   const bones=o.rig.bones.length;
   Object.assign(stats,{
@@ -290,7 +292,7 @@ function statsUpdate(result,test,now){
   });
   for(const [k,x] of Object.entries(readouts))x.textContent=stats[k]??'—';
   $('state').textContent=state+'  ·  '+speed;
-  $('rig').textContent=bones+' 骨骼';
+  $('rig').textContent=bones+(window.DKU112.lang==='zh'?' 骨骼':' bones');
 }
 
 
@@ -382,7 +384,7 @@ function draw(now){
   reset=false;frames++;
   if(result){
     $('timeline').value=p;
-    $('time').textContent=elapsed.toFixed(2)+' / '+len.toFixed(2)+' s   ·   '+Math.round(elapsed*60)+' / '+Math.round(len*60)+' 帧';
+    $('time').textContent=elapsed.toFixed(2)+' / '+len.toFixed(2)+' s   ·   '+Math.round(elapsed*60)+' / '+Math.round(len*60)+(window.DKU112.lang==='zh'?' 帧':' frames');
     statsUpdate(result,test,now);
     if(snapshot){
       const file=snapshot;snapshot='';
@@ -399,6 +401,10 @@ async function boot(){
   choose($('avatar'),data.avatars,initial);
   lab=await stage($('render'),data);
   all={...data.cast.clips,...lab.clips};
+  // Extend the lab's own bilingual dictionary after optional styles load.
+  const labels=[...wardrobe.moods,...wardrobe.fields.flatMap(f=>[f.label,...f.names]),
+   ...Object.values(all).map(v=>v.label)].filter(v=>Array.isArray(v)&&v[0]&&v[1]);
+  window.DKU112?.labLabels(labels);
   doc=draft(initial);
   storage();playback();change(doc.preview.clip);commit();controls(true);
   $('loading').hidden=true;

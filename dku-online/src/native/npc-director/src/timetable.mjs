@@ -80,7 +80,7 @@ export function createTimetable({director,text,language,title,findGuide,canGuide
     item.append(value,forget);memories.append(item);
    }
    const clear=button(text('Clear memory','清空记忆'),()=>{
-    if(confirm(text('Forget every saved fact and visit with ','确认清除与这位向导的所有记忆和对话次数？ ')+name+'?'))edit('clear');
+    if(confirm(text('Forget every saved fact and visit with '+name+'?', '确认清除与'+name+'的全部记忆和对话次数？')))edit('clear');
    });
    memories.append(clear);
   }
@@ -98,6 +98,23 @@ export function createTimetable({director,text,language,title,findGuide,canGuide
   details.append(el('summary',text('Route coordinates and speeds','路线坐标与速度')),current);
   const editor=el('a',text('Open NPC Studio ↗','打开 NPC 编辑器 ↗'));
   editor.target='_blank';editor.rel='noopener';
+  // A route audit walks every scheduled leg. Browsing guides or advancing
+  // time never needs it until the user expands the coordinate inspector.
+  function drawLegs(){
+   const r=director.get(picker.value);if(!r)return;
+   const [x,y]=director.coordinate(r.frame.position,r.scene);
+   current.replaceChildren(el('code',r.n.cast+' / '+r.scene+' ('+Math.round(x)+', '+Math.round(y)+')'));
+   try{
+    for(const leg of director.validateNpc(r.n))if(leg.meters>0)
+     current.append(el('code',leg.at+'   '+Math.round(leg.meters)+' m   '+leg.minutes+text(' campus min',' 校园分钟')));
+   }catch(error){current.append(el('div',error.message));}
+   for(const item of r.n.profile?.schedule??[]){
+    const dest=item.destination;
+    const point=dest==='home'?r.home.map:dest;
+    if(point)current.append(el('code',item.at+'  '+point.scene+' ('+Math.round(point.x)+', '+Math.round(point.y)+')  '+(item.speed??r.n.movement?.speed??1.15)+' m/s'));
+   }
+  }
+  details.ontoggle=()=>{if(details.open)drawLegs();};
   function draw(){
    const r=director.get(picker.value);if(!r)return;
    selected=r.n.id;showMemory(r);
@@ -116,19 +133,12 @@ export function createTimetable({director,text,language,title,findGuide,canGuide
    if(r.waiting&&r.stop===stop)location.append(el('span',text(' (waiting for space)','（等待通行）')));
    if(r.retry&&r.stop===stop)location.append(el('span',text(' (waiting for a path)','（等待路线）')));
    face.replaceChildren(portrait(r.n.cast));
-   editor.href='npc-director/editor.html?guide='+encodeURIComponent(selected);
-   const [x,y]=director.coordinate(r.frame.position,r.scene);
-   current.replaceChildren(el('code',r.n.cast+' / '+r.scene+' ('+Math.round(x)+', '+Math.round(y)+')'));
-   try{
-    for(const leg of director.validateNpc(r.n))if(leg.meters>0)
-     current.append(el('code',leg.at+'   '+Math.round(leg.meters)+' m   '+leg.minutes+text(' campus min',' 校园分钟')));
-   }catch(error){current.append(el('div',error.message));}
+   editor.href='npc-director/editor.html?guide='+encodeURIComponent(selected)+'&lang='+(language()==='zh'?'zh':'en');
+   if(details.open)drawLegs();
    list.replaceChildren();
    for(const item of schedule){
-    const entry=el('li'),info=el('div'),dest=item.destination,place=destination(item);
+    const entry=el('li'),info=el('div'),place=destination(item);
     if(item===routine.now)entry.setAttribute('aria-current','time');
-    const point=dest==='home'?r.home.map:dest;
-    if(point)current.append(el('code',item.at+'  '+point.scene+' ('+Math.round(point.x)+', '+Math.round(point.y)+')  '+(item.speed??r.n.movement?.speed??1.15)+' m/s'));
     info.append(el('span',words(item.activity)));
     if(place)info.append(el('small',place));
     entry.append(el('time',item.at),info);list.append(entry);
@@ -170,7 +180,7 @@ export function createTimetable({director,text,language,title,findGuide,canGuide
   }
   if(recovery.raw)files.append(button(text('Download original saved roster','下载原始存档'),()=>download(recovery.raw,'npc-recovery.json')));
   const point=director.playerPoint();
-  if(point.scene!=='academic-building'){
+  if(director.supportsScene(point.scene)){
    const marker=el('details'),code=el('code',JSON.stringify(point));
    marker.append(el('summary',text('Use my position as a destination','把当前位置用作目的地')),code);
    if(navigator.clipboard)marker.append(button(text('Copy position','复制位置'),async()=>{

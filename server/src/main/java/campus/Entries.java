@@ -86,8 +86,8 @@ class Entries {
             args.add(term);
             args.add(term);
         }
-        if (state.equals("open")) sql += " and e.kind='QUESTION' and e.accepted_id is null ";
-        if (state.equals("solved")) sql += " and e.kind='QUESTION' and e.accepted_id is not null ";
+        if (state.equals("open")) sql += " and e.kind='QUESTION' and e.accepted_id is null and not e.resolved and not e.locked ";
+        if (state.equals("solved")) sql += " and e.kind='QUESTION' and (e.accepted_id is not null or e.resolved) ";
         String order = chat ? (after > 0 ? "e.id" : "e.id desc") : "e.pinned desc,e.id desc";
         var rows = s.db.queryForList(sql + " order by " + order + " limit 50", args.toArray());
         if (chat && after == 0) Collections.reverse(rows);
@@ -134,6 +134,10 @@ class Entries {
         s.login(p);
         if(b.containsKey("expectedPublic")&&!java.util.Objects.equals(b.get("expectedPublic"),s.one("select public_read from room where id=?",rid).get("public_read")))
             throw error(409,"公开范围已改变，请重新确认");
+        if (b.containsKey("account") && number(b,"account")!=p.id()) throw error(409,"Session changed");
+        if (b.containsKey("channelPublic") && !Objects.equals(b.get("channelPublic"),
+                s.one("select public_read from channel where id=?",a.channel()).get("public_read")))
+            throw error(409,"Channel audience changed");
         UUID token = UUID.fromString(field(b, "clientId", 36, true));
         Long parent = b.get("parent") == null ? null : number(b, "parent");
         s.write(a, p, parent == null || !a.kind().equals("TOPIC"));
@@ -157,6 +161,11 @@ class Entries {
             }
         } else if (kind.equals("TOPIC") && Boolean.TRUE.equals(b.get("question")))
             kind = "QUESTION";
+        String tag = field(b,"topic",16,false);
+        if(!tag.isEmpty() && (!"QUESTION".equals(kind) ||
+                !Set.of("ASK","STUDY","TEAM","LOST","FOUND","LIFE").contains(tag)))
+            throw error(400,"Invalid topic");
+        if (tag.isEmpty()) tag="ASK";
         String title = field(b, "title", 120, parent == null && !kind.equals("CHAT"));
         String body = field(b, "body", kind.equals("CHAT") ? 2000 : 8000, true);
         String place = field(b, "place", 100, false);
@@ -170,8 +179,8 @@ class Entries {
         long id =
                 s.insert(
                         "insert into"
-                            + " entry(room_id,author_id,client_id,parent_id,root_id,kind,title,body,place_id,event_id)"
-                            + " values(?,?,?,?,?,?,?,?,?,?)",
+                            + " entry(room_id,author_id,client_id,parent_id,root_id,kind,title,body,place_id,event_id,topic_tag)"
+                            + " values(?,?,?,?,?,?,?,?,?,?,?)",
                         rid,
                         p.id(),
                         token,
@@ -181,7 +190,7 @@ class Entries {
                         title,
                         body,
                         place.isEmpty() ? null : place,
-                        event);
+                        event,tag);
         String notice=field(b,"notice",120,false);
         if(!notice.isEmpty()){
             var original=notices.get(p,notice,false);
@@ -240,6 +249,7 @@ class Entries {
         var a = s.room(rid, p, true);
         s.login(p);
         var e = raw(id);
+        if (b.containsKey("account") && number(b,"account")!=p.id()) throw error(409,"Session changed");
         String op = field(b, "action", 20, true);
         if (op.equals("report")) {
             readable(e, p);
@@ -291,6 +301,14 @@ class Entries {
                                 id);
                     }
                 }
+                case "resolve" -> {
+                    if(id(e,"author_id")!=p.id() || !"QUESTION".equals(e.get("kind")))
+                        throw error(403,"Only the question author can change the status");
+                    if(!(b.get("value") instanceof Boolean done))throw error(400,"Invalid status");
+                    if((boolean)e.get("locked") || e.get("accepted_id")!=null)
+                        throw error(409,"This thread is locked or already has an accepted answer");
+                    s.db.update("update entry set resolved=? where id=?",done,id);
+                }
                 case "accept" -> {
                     if (id(e, "author_id") != p.id() || !"QUESTION".equals(e.get("kind")))
                         throw error(403, "只有提问者可采纳");
@@ -304,7 +322,7 @@ class Entries {
                                 id);
                     if(Objects.equals(answer,e.get("accepted_id")))return;
                     s.db.update("delete from guide_answer where question=?",id);
-                    s.db.update("update entry set accepted_id=? where id=?", answer, id);
+                    s.db.update("update entry set accepted_id=?,resolved=false where id=?", answer, id);
                 }
                 case "like", "emoji", "save" -> {
                     s.db.update(

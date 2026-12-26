@@ -8,8 +8,14 @@ const root=path.resolve('dku-online/native');
 const url=process.env.TABLET_URL||'http://127.0.0.1:8104/native/';
 async function exercise(browser){
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1050,height:700},locale:'en-US'});
- const errors=[],requests=[];
- page.on('pageerror',e=>errors.push(e.message));
+ const errors=[],requests=[],masks=[];
+ const t0=Date.now();
+ const phase=label=>console.log('NPC UI',label,Date.now()-t0,'ms');
+ page.on('pageerror',e=>{errors.push(e.message);console.error('Page error',e.message);});
+ page.on('request',r=>{
+  const p=new URL(r.url()).pathname;
+  if(p.endsWith('.stand')||p.endsWith('/arrival116.bin'))masks.push(p);
+ });
  page.setDefaultTimeout(30000);
  page.on('request',r=>{if(r.method()==='POST'||r.url().includes('Kai'))requests.push(r.url());});
  const data=require(path.join(root,'pack/campus.json'));
@@ -24,17 +30,27 @@ async function exercise(browser){
   localStorage.setItem('wj.lang','en');localStorage.setItem(mainKey,JSON.stringify(j));
  },{mainKey,j});
  await page.goto(url,{waitUntil:'domcontentloaded'});
- await page.locator('[data-semantic=start]').click();
+ if(await page.locator('.welcome112 [data-lang=en]').count())await page.locator('.welcome112 [data-lang=en]').click();
+ await page.locator('.put-away').click();
  await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&document.querySelector('#world').width>320,null,{timeout:120000});
- await page.waitForFunction(()=>document.querySelector('#head')?.textContent.includes('Mei'),null,{timeout:30000});
+ // A software WebGL driver can finish canvas setup well before first arrival.
+ // Wait for the playable prompt before pressing the interaction key.
+ phase('canvas');
+ await page.waitForFunction(()=>document.querySelector('#head')?.textContent.includes('Mei')&&
+   !document.querySelector('dialog[open]'),null,{timeout:150000,polling:300})
+   .catch(async e=>{throw Error(e.message+' '+errors.join(' | ')+' '+(await page.locator('body').innerText()).slice(0,300))});
+ phase('guide');
  await page.keyboard.press('q');
  const hud=page.locator('#npcDialogueHud');
- await hud.locator('.npc-talk-choice').first().waitFor();
+ await hud.locator('.npc-talk-choice').first().waitFor({timeout:90000})
+   .catch(async e=>{throw Error(e.message+' '+errors.join(' | ')+' '+(await page.locator('body').innerText()).slice(0,350))});
+ phase('in conversation');
  await page.context().setOffline(true);
  await hud.getByText('Photo walk',{exact:true}).click();
  await hud.getByText('Rainy days?',{exact:true}).click();
  await hud.locator('p').filter({hasText:'puddle'}).waitFor();
  await hud.getByText('Back',{exact:true}).click();
+ phase('dialogue branch');
  await hud.locator('.npc-chat-switch').click();
  await hud.getByText('Best angle?',{exact:true}).click();
  await hud.locator('.npc-log p').filter({hasText:'arrow'}).waitFor();
@@ -55,10 +71,15 @@ async function exercise(browser){
  await hud.locator('.npc-chat-switch').click();await hud.locator('.npc-chat-switch').click();
  assert.equal(await input.inputValue(),'Unsent message');
  assert(await hud.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().bottom<=innerHeight));
+ phase('offline dialogue');
  await page.context().setOffline(false);
  await input.press('Escape');await hud.waitFor({state:'hidden'});
+ // Return from the mobile conversation at the same viewport before resizing.
+ // The first software-rendered frame after a pause can take several seconds.
+ await page.locator('#os-wake').click({timeout:90000});
+ await page.locator('#tablet.raised').waitFor();
+ phase('tablet resumed');
  await page.setViewportSize({width:1050,height:700});
- await page.locator('#os-wake').click();
  await page.locator('[data-launch=guides]').click();
  const select=page.locator('#director-building'),board=page.locator('.director-timetable');
  assert.equal(await select.locator('option').count(),26);
@@ -87,8 +108,12 @@ async function exercise(browser){
  assert.equal(studio.searchParams.get('guide'),mei.id);
  // Verify Studio also works with a fresh profile and no previous imports.
  await page.evaluate(()=>localStorage.removeItem('dku-npc-authoring-v1'));
+ assert.equal(studio.searchParams.get('lang'),'en');
+ masks.length=0;
+ phase('timetable');
  await page.goto(studio.href);
  await page.waitForFunction(()=>document.querySelector('#modelStatus')?.dataset.label==='ready');
+ assert.deepEqual(masks,['/native/pack/arrival116.bin']);
  assert.match(await page.locator('#name').innerText(),/Mei/);
  assert.equal(await page.locator('#guide-schedule time').count(),5);
  await page.locator('#search').fill('Mei');
@@ -96,6 +121,8 @@ async function exercise(browser){
  await page.locator('#search').fill('');
  await page.locator('.npc-custom-choices button').first().click();
  await page.locator('#language').click();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('wj.lang')),'zh');
+ assert.match(await page.locator('#guide-schedule').innerText(),/每日行程/);
  await page.locator('#line').filter({hasText:mei.profile.greeting.zh}).waitFor();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.locator('.npc-picker button').last().click();
@@ -107,9 +134,9 @@ async function exercise(browser){
  await form.waitFor({state:'hidden'});
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dku-npc-authoring-v1')).npcs[0].id),mei.id);
  assert.deepEqual(errors,[]);
- console.log('PASS local chat without networking, mobile chat, timetable, JSON import and bilingual Studio');
+ console.log('PASS local chat without networking, mobile chat, timetable, JSON import and bilingual Studio with one walk mask request');
 }
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage','--mute-audio']});
  try{await exercise(browser);}finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

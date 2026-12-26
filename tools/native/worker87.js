@@ -80,7 +80,7 @@ async function preview(request,url){
   if(asset)cached=await caches.match(url,{cacheName:name}).catch(()=>null);
   try{
     const tag=cached&&cached.headers.get('ETag');
-    if(tag&&tag.startsWith('W/"dku85-')){
+    if(tag&&(tag.startsWith('W/"dku85-')||/^"[a-f0-9]{64}"$/.test(tag))){
       const headers=new Headers(request.headers);
       headers.set('If-None-Match',tag);
       const fresh=await fetch(request,{headers,cache:'no-store'});

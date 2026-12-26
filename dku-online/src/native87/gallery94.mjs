@@ -1,10 +1,15 @@
+import {ninthButton} from './ninth113.mjs';
+import {annexClear,inAnnex,westPoint} from './annex108.mjs';
+import {stellaLit,stellaStory} from './stella108.mjs';
 import {art} from './public-assets.mjs';
+import {identities} from './names110.mjs';
 
+const F=identities.F;
 export const galleryScene='gallery-15f';
 export const westDoor='door:undergraduate-student-residence-courtyard-iii-west-1fsd4b3';
 export const sections=[[0,5,2.7,3.2],[5,23,3.6,4.6],[23,41,3.6,5.2],[41,47,5,5.2],[47,65,3.6,4.6],[65,70,2.7,3.5],[70,84,6,6.6]];
 const segment=z=>sections.find(row=>z<=row[1])||sections[6];
-export function clearHall(x,z){
+function wasClear(x,z){
   if(!Number.isFinite(x+z)||z<.25||z>83.37)return false;
   const half=Math.min(segment(z+.29)[2],segment(z-.29)[2]);
   if(Math.abs(x)>half-.46)return false;
@@ -12,6 +17,38 @@ export function clearHall(x,z){
   if((Math.abs(z-53)<1.8||Math.abs(z-59)<1.8)&&Math.abs(x)>2.53)return false;
   if(z>79.7&&x< -4.65||z>82.04&&x>2.76)return false;
   return (x-3.65)**2+(z-81.8)**2>.42;
+}
+
+// Metres, in hall space. The two chairs are parallel to the display; their
+// legs, bases and contacts rotate around the same anchor as the seat.
+export const windowYaw=-Math.PI/2+.436;
+export const gallerySeats=[
+  ...[-3.11,3.11].flatMap(x=>[[x,53,0],[x,59,0]]),
+  ...[42.86,45.12].map(z=>[3.32+(44-z)*Math.tan(.436),z,.436]),
+  [4.85,83.04,0]
+];
+const fixtures=[
+  [-2.31,2.73,.57,1.5,0,1.03],[2.31,1.05,.51,.51,0,1.34],
+  [-4.29,44,1.12,1.48,0,1.09],[3.84,44,4.97,.23,windowYaw,3.91],
+  ...[65.14,69.83].flatMap(z=>[-2.45,2.45].map(x=>[x,z,.52,.32,0,3.48])),
+  ...gallerySeats.map(([x,z,yaw])=>[x,z,.62,1.62,yaw,.57]),
+  [4.475,82.34,.96,.32,0,1.91],[4.6,83.05,.6,.4,0,.95]
+].map(([x,z,w,d,yaw,top])=>({x,z,w:w/2,d:d/2,c:Math.cos(yaw),s:Math.sin(yaw),range:(w+d)/2,top}));
+function hallContact(x,z,pad,y){
+  for(let i=0;i<fixtures.length;i++){
+    const f=fixtures[i],v=z-f.z;
+    if(Math.abs(v)>f.range+pad||y>f.top+pad)continue;
+    const u=x-f.x;
+    const a=Math.max(0,Math.abs(u*f.c+v*f.s)-f.w),b=Math.max(0,Math.abs(v*f.c-u*f.s)-f.d);
+    if(a*a+b*b<=pad*pad)return true;
+  }
+  return y<=1.91+pad&&(x-3.65)**2+(z-81.8)**2<=(.39+pad)**2;
+}
+export function clearHall(x,z){
+  if(!Number.isFinite(x+z)||z<.25||z>83.37)return false;
+  if(inAnnex(x,z))return annexClear(x,z,.26,0);
+  const half=Math.min(segment(z+.35)[2],segment(z-.35)[2]);
+  return Math.abs(x)<=half-.46&&!hallContact(x,z,.26,0);
 }
 
 const award=/^gallery94\/([012])\/(\d{4}-\d{2}-\d{2})\/([01])$/;
@@ -66,11 +103,12 @@ const style=`
 #beyond94 small{display:block;color:#dfcba6;font-size:13px}
 #beyond94 nav,#beyond94 footer{display:flex;gap:7px;flex-wrap:wrap}
 #beyond94 nav{position:absolute;top:12%;right:3%;justify-content:flex-end}
-#beyond94 .target{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#131e30eb;color:#ffde9d}
+#beyond94 .target{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;white-space:normal;text-wrap:balance;background:#131e30eb;color:#ffde9d}
 #beyond94 .reticle{position:absolute;left:50%;top:50%;width:5px;height:5px;box-shadow:0 1px 3px #000;border:1px solid #fffe;border-radius:50%}
 #beyond94 section{padding:clamp(14px,2vw,28px);position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:min(790px,92vw);max-height:89dvh;overflow:auto;box-sizing:border-box;box-shadow:0 12px 64px #0005}
 #beyond94 .story{width:min(710px,94vw);max-height:92dvh;bottom:max(3dvh,env(safe-area-inset-bottom));padding:clamp(14px,2.2vw,25px);background:linear-gradient(110deg,#101c30fa,#16293ef7);border:1px solid #dfbe8359;overscroll-behavior:contain;display:block}
 #beyond94 .story .byline,#beyond94 .story .badge{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#beyond94 .locale110{font:650 13px/1.3 system-ui;color:#ffe1a7;min-height:34px;padding:6px 12px}
 #beyond94 .story h2{font-size:clamp(18px,2.1vw,23px);margin:0;color:#ffe1a7}
 #beyond94 .story .lines{font:500 clamp(16px,1.75vw,19px)/1.72 Georgia,'Songti SC','Noto Serif CJK SC',serif;letter-spacing:.025em;color:#fff8e8;margin:14px 0 17px}
 #beyond94 .story .memory{color:#a6c7df;margin-top:12px}
@@ -84,6 +122,15 @@ const style=`
 #beyond94 .story button:focus-visible{outline:2px solid #f4d18d;outline-offset:2px}
 @media(max-width:620px){#beyond94 .story .choices{grid-template-columns:1fr}#beyond94 .story .lines{margin:12px 0;line-height:1.6}#beyond94 .story footer button{padding:8px;min-height:44px}#beyond94 .story .choices button{min-height:44px;padding:7px 10px}}
 @media(max-height:520px){#beyond94 .story{padding:10px 13px}#beyond94 .story .lines{margin:8px 0;font-size:15px;line-height:1.4}#beyond94 .story footer{margin-top:8px}}
+#beyond94 .story[data-scene^="stella"]{border-color:#e0b583;background:linear-gradient(118deg,#281f31fa,#13283efc 76%);box-shadow:0 8px 55px #070b20a8}
+#beyond94 .story[data-scene^="stella"] h2{font:italic 600 27px Georgia,serif;letter-spacing:.045em}
+#beyond94 .story[data-scene^="stella"] .byline{padding-bottom:8px;border-bottom:1px solid #ecc57c44}
+#beyond94 .trace108{border-left:3px solid #d5aa74;background:#ecce9910;padding:10px 14px;margin:12px 0;color:#ffdfa1}
+#beyond94 .trace108 small{color:#e0e8f4;line-height:1.65}
+#beyond94 .wing108{display:grid;grid-template-columns:repeat(auto-fit,minmax(154px,1fr));gap:6px;margin:7px 0 14px}
+#beyond94 .wing108 button{text-align:left;line-height:1.4;min-width:0}
+#beyond94 .wing108 small{color:#aabecf;margin-top:3px}
+#beyond94 button[data-stella="travel"]{color:#142134;background:#f4d18d}
 #beyond94 .lens{width:min(1140px,96vw);padding:16px 22px}
 #beyond94 .stage{display:grid;place-items:center;height:52dvh;overflow:hidden;touch-action:none;cursor:grab;background:#081224}
 #beyond94 .stage img{max-width:100%;max-height:52dvh;user-select:none;pointer-events:none}
@@ -93,24 +140,42 @@ const style=`
 @media(prefers-reduced-motion:no-preference){#beyond94 section{animation:reveal94 .22s ease-out}@keyframes reveal94{from{opacity:0}}}`;
 
 export function installGallery(s){
-  const k=s.data.meterScale,door=s.doors[westDoor],active=()=>s.scene===galleryScene;
-  let host,root,panel,nav,target,reticle,mode='',focus=null,selection=0,nearText='',visited='',time=0;
+  const k=s.data.meterScale,active=()=>s.scene===galleryScene;
+  const entryId=()=>active()&&s.last===s.dorm?.fronts?.F?.id?s.last:westDoor;
+  let host,root,panel,nav,target,reticle,mode='',focus=null,selection=0,nearText='',refreshArt,time=0;
   const touch=matchMedia('(pointer:coarse)');
-  let unsaved=false,skyFailed=false;
+  let unsaved=false,skyFailed=false,stella;
   let catalogue=null,loading=null,fail=false,viewer=null,revision=0,lastNav='',first=false;
   const t=(a,b)=>host.j.lang==='zh'?a:b;
+  const painterName=()=>F.keeper+'  ·  '+t('守夜的画家','The Night Painter');
   const owned=()=>reward(host.j);
   const position=()=>[s.x/k,-s.y/k];
-  const state={active,door:westDoor,scene:galleryScene,position,valid:(x,y)=>clearHall(x/k,-y/k),
+  const state={active,wasClear,door:westDoor,scene:galleryScene,position,valid:(x,y)=>clearHall(x/k,-y/k),
     get modal(){return !!mode;},get catalogue(){return catalogue;},get performance(){return mode==='reveal'&&time<6?{selection,time}:null;},
-    get owned(){return !!owned();},boom,enter,advance,bind,frame,handle,key,toggle,close,assetError,
+    get stellaShot(){return mode==='stella'?stella.shot:'';},
+    get stellaLit(){return !!host&&stellaLit(host.j);},get owned(){return !!owned();},boom,enter,advance,bind,frame,handle,key,toggle,close,assetError,
     pick(value){if(value&&active()&&!mode){focus=value;interact();}},
     disable(){if(s.starry93)change(false);},
-    restore(){close();unsaved=skyFailed=false;s.starry93=owned()?.[3]==='1';if(active())face(0);}
+    restore(){
+      close();stella?.reset();unsaved=skyFailed=false;s.starry93=owned()?.[3]==='1';
+      if(!active())return;
+      const [x,z]=position();
+      let yaw=0;
+      if(inAnnex(x,z)){
+        if(Math.hypot(x+9,z-66.1)<=2.6)yaw=Math.atan2(x+9,66.1-z);
+        else if(x< -54.5)yaw=Math.PI/2;
+        else if(z<65.3||z>69.7)yaw=z<67.5?Math.PI:0;
+        else yaw=Math.PI/2;
+      }else if(z>5&&z<65&&Math.abs(x)>1.3)yaw=x<0?Math.PI/2:-Math.PI/2;
+      face(yaw);
+    }
   };
   s.gallery=state;
   function btn(parent,text,fn,cls=''){
     const b=make('button',parent,text,cls);b.type='button';b.onclick=e=>{e.stopPropagation();if(b.isConnected)fn();};return b;
+  }
+  function localeButton(parent){
+    if(host.changeLanguage)return btn(parent,t('English','ZH'),host.changeLanguage,'locale110');
   }
   function bind(h){
     host=h;const sheet=make('style',document.head,style);
@@ -119,12 +184,16 @@ export function installGallery(s){
     target=btn(root,'',interact,'target');panel=make('section',root);
     panel.setAttribute('role','dialog');panel.tabIndex=-1;
     panel.hidden=nav.hidden=target.hidden=true;
+    stella=stellaStory({s,j:h.j,t,open,close,make,btn,localeButton,panel,save:saveProgress,room:reserveAward});
     state.restore();
   }
   function load(){
     if(catalogue||loading||fail)return;
     loading=art('gallery94/catalog.json').then(res=>res.json()).then(rows=>{
-      if(rows?.length!==19||!rows.every(p=>p.w>0&&p.h>0&&/^[0-9]{2}\.webp$/.test(p.file)))throw Error();
+      if(rows?.length!==35||new Set(rows.map(p=>p.id)).size!==35||
+        rows.filter(p=>p.side==='W').length!==16||
+        !rows.every(p=>p.w>0&&p.h>0&&/^[0-9]{2}\.webp$/.test(p.file)&&p.small===p.file.replace('.webp','-s.webp')&&
+          (p.side==='W'?/^W(0[1-9]|1[0-6])$/.test(p.id):/^([LR]0[1-9]|END)$/.test(p.id))))throw Error();
       catalogue=rows;
     }).catch(()=>{fail=true;assetError();}).finally(()=>loading=null);
   }
@@ -138,45 +207,61 @@ export function installGallery(s){
     Object.assign(host.steering.orbit,{goal:yaw,yaw,tilt:0,pitch:0});
     s.facing=[-Math.sin(yaw),-Math.cos(yaw)];s.loopJump=true;
   }
-  function move(z,yaw){
-    host.clear();s.travel.reset();s.scene=galleryScene;s.x=0;s.y=-z*k;s.lock=s.last=westDoor;
+  function move(z,yaw,id=entryId(),x=0){
+    host.clear();s.travel.reset();s.scene=galleryScene;s.x=x*k;s.y=-z*k;s.lock=s.last=id;
     s.returnVia=null;s.portal=false;focus=null;face(yaw);
   }
-  function enter(){
-    fail=false;load();move(3.35,0);host.j.marker='';s.path=[];
+  function enter(id=westDoor){
+    if(id!==westDoor&&id!==s.dorm?.fronts?.F?.id)return '';
+    fail=false;load();move(3.35,0,id);host.j.marker='';s.path=[];
     if(!host.j.quiet&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
       host.canvas.animate?.([{opacity:.28},{opacity:1}],{duration:360});
-    return westDoor;
+    return id;
   }
   function exit(){
-    close();const p=door.outside;
-    if(!s.clear(p.x,p.y,'campus')){assetError();return '';}
-    Object.assign(s,{scene:'campus',x:p.x,y:p.y,last:westDoor,lock:westDoor,portal:false});
-    s.travel.reset();face(Math.atan2(-door.dx,-door.dy));host.save();return westDoor;
+    return leave(false);
+  }
+  function leave(commons){
+    const id=entryId(),door=s.doors[id],p=commons?door.inside:door.outside;
+    const scene=commons?door.scene:'campus';
+    if(!s.clear(p.x,p.y,scene)){assetError();return '';}
+    close();
+    Object.assign(s,{scene,x:p.x,y:p.y,last:id,lock:id,portal:false});
+    s.travel.reset();face(Math.atan2(-door.dx,-door.dy)+(commons?Math.PI:0));host.save();return id;
   }
   function advance(dx,dy){
     if(mode)return '';
-    if(s.y+dy>=-.52*k&&Math.abs(s.x)<1.12*k&&dy>0)return exit();
-    if(state.valid(s.x+dx,s.y))s.x+=dx;
-    if(state.valid(s.x,s.y+dy))s.y+=dy;
+    const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(.12*k)));
+    dx/=n;dy/=n;
+    for(let i=0;i<n;i++){
+      if(s.y+dy>=-.52*k&&Math.abs(s.x)<1.12*k&&dy>0)return exit();
+      if(state.valid(s.x+dx,s.y))s.x+=dx;
+      if(state.valid(s.x,s.y+dy))s.y+=dy;
+    }
     return '';
   }
   function boom(a,sin,cos,angle,length){
     const m=Math.cos(angle),v=Math.sin(angle);
     for(let d=.1;d<=length;d+=.1){
       const z=-a.z-d*cos*m,x=a.x+d*sin*m,seg=segment(z),h=a.y+d*v;
-      if(h<.21||h>seg[3]-.23||Math.abs(x)>seg[2]-.29||z<.25||z>83.67)return d-.1;
+      if(inAnnex(x,z)){
+        if(h<.21||!annexClear(x,z,.09,h))return d-.1;
+        continue;
+      }
+      if(h<.21||h>seg[3]-.23||Math.abs(x)>seg[2]-.29||z<.25||z>83.67||hallContact(x,z,.09,h))return d-.1;
     }
     return length;
   }
   function close(){
-    mode='';viewer=null;revision++;focus=null;lastNav='';
+    mode='';viewer=refreshArt=null;revision++;focus=null;lastNav='';
     if(panel){panel.hidden=true;panel.replaceChildren();host.clear();host.canvas.focus({preventScroll:true});}
   }
   function open(next,heading){
-    close();host.clear();mode=next;panel.className=next==='art'?'lens':['talk','reveal'].includes(next)?'story':'';
+    close();host.clear();mode=next;panel.className=next==='art'?'lens':['talk','reveal','stella'].includes(next)?'story':'';
     panel.hidden=false;nav.hidden=target.hidden=reticle.hidden=true;
-    make('h2',panel,heading);panel.setAttribute('aria-label',heading);panel.focus({preventScroll:true});
+    panel.setAttribute('data-scene',next);panel.setAttribute('data-page','');
+    const title=make('h2',panel,heading);panel.setAttribute('aria-label',heading);panel.focus({preventScroll:true});
+    return title;
   }
   function saveProgress(){
     try{unsaved=host.save()===false;}catch{unsaved=true;}
@@ -204,53 +289,92 @@ export function installGallery(s){
     const prefix='gallery94/views/';
     return host.j.progress.some(v=>v==='gallery94/'+id||v.startsWith(prefix)&&v.slice(prefix.length).split(',').includes(id));
   }
-  function reserveAward(){
+  function reserveAward(limit=500){
     const rows=host.j.progress;
-    if(rows.length<500)return true;
-    const seen=rows.filter(v=>/^gallery94\/([LR]0[1-9]|END)$/.test(v));
-    if(seen.length<2)return false;
-    const keep=rows.filter(v=>!seen.includes(v));
-    rows.splice(0,rows.length,...keep,'gallery94/views/'+[...new Set(seen.map(v=>v.slice(10)))].join(','));
-    return rows.length<500;
+    if(rows.length<limit)return true;
+    const valid=/^([LR]0[1-9]|W(?:0[1-9]|1[0-6])|END)$/;
+    const ids=new Set(),keep=[];
+    for(const r of rows){
+      const values=r.startsWith('gallery94/views/')?r.slice(16).split(','):r.startsWith('gallery94/')?[r.slice(10)]:[];
+      if(!values.length||!values.every(id=>valid.test(id)))keep.push(r);
+      else for(const id of values)ids.add(id);
+    }
+    if(ids.size&&keep.length+1<rows.length)rows.splice(0,rows.length,...keep,'gallery94/views/'+[...ids].join(','));
+    return rows.length<limit;
   }
   function album(){
-    open('map',t('画框之外   /   15F','Beyond the Frame   /   15F'));
-    const z=position()[1];
-    make('small',panel,t('西门　 ·　 白昼　　 ·　 风和水　　 ·　 休息窗　　 ·　 黄昏　　 ·　 终厅','West door  ·  Daylight  ·  Wind & water  ·  Window  ·  Dusk  ·  Last room'));
-    const bar=make('div',panel,'','track');make('i',bar,'','dot').style.left=(z/84*98)+'%';
-    make('p',panel,t('当前位置 ','You are ')+z.toFixed(1)+t(' 米　·　斜窗 44 米　·　终厅 70–84 米',' m in   ·   Window 44 m   ·   Final hall 70–84 m'));
-    const menu=make('footer',panel);btn(menu,t('继续参观','Keep walking'),close);
-    if(z>=70)btn(menu,t('回到门厅','Back to foyer'),()=>{close();move(3.35,Math.PI);host.save();});
+    open('map',F.hall+'  ·  '+t('画框之外',F.main)+'   /   15F');
+    const [x,z]=position(),west=inAnnex(x,z);
+    make('small',panel,(entryId()===westDoor?t('西门','West door'):t('北正门','North entrance'))+
+      t('　 ·　 白昼　　 ·　 风和水　　 ·　 休息窗　　 ·　 黄昏　　 ·　 终厅','  ·  Daylight  ·  Wind & Water  ·  Window  ·  Dusk  ·  Final hall'));
+    const bar=make('div',panel,'','track');make('i',bar,'','dot').style.left=((west?-x/58:z/84)*98)+'%';
+    if(west)make('p',panel,t('西翼  ·  由红门向西 ','West wing  ·  From the red doors  ')+(-x).toFixed(1)+t(' 米　·　16 幅作品',' m   ·   16 works'));
+    else make('p',panel,t('当前位置 ','You are ')+z.toFixed(1)+t(' 米　·　斜窗 44 米　·　终厅 70–84 米',' m in   ·   Window 44 m   ·   Final hall 70–84 m'));
+    const menu=make('footer',panel);btn(menu,t('继续参观','Keep walking'),close);localeButton(menu);
+    function visit(x,z,yaw){
+      if(!clearHall(x,z))return;
+      close();move(z,yaw,entryId(),x);saveProgress();
+    }
+    btn(menu,t('西翼 · 找 Stella','West wing · Find Stella'),()=>visit(-8.08,68.15,Math.PI-.085)).setAttribute('data-stella','travel');
+    ninthButton(menu,panel,'F',host);
+    if(west)btn(menu,t('回到红门','Red doors'),()=>visit(0,67.5,Math.PI)).setAttribute('data-stella','crossing');
+    if(west||z>=70)btn(menu,t('回到门厅','Back to foyer'),()=>{close();move(3.35,Math.PI);host.save();});
     btn(menu,t('回到校园','Return to campus'),exit);
+    btn(menu,t('进入公共大厅','Enter shared lobby'),()=>leave(true));
+    stella.note(panel);
+    host.relay?.banner(panel,'F',close);
     if(fail)btn(menu,t('重新载入','Retry'),()=>{fail=false;load();close();});
     const r=owned();
     if(r){
       const a=story.answers[+r[1]];
-      make('h2',panel,t('纪念卡 · 画框之外','Beyond the Frame · Keepsake'));
+      make('h2',panel,t('纪念卡 · 画框之外',F.main+' · Keepsake'));
       make('small',panel,r[2]+'   ·   '+t(a[0],a[1]));make('p',panel,trans(story.reply[+r[1]][2]));
       make('small',panel,skyLabel());
       btn(menu,s.starry93?t('恢复原光影','Restore lighting'):t('开启星月夜','Turn on Starry Night'),()=>{change(!s.starry93);album();});
       if(unsaved)make('small',panel,t('更改尚未保存','Changes not yet saved'));
-    }else if(z>=70){
-      make('p',panel,t('终画右侧有一位守夜的画家。靠近后面向他，按 ','Approach the painter to the right of the last painting and press ')+s.prefs.bind+t(' 交谈。',' to talk.'));
+    }else if(!west&&z>=70){
+      make('p',panel,t('终画右侧是守夜的画家 '+F.keeper+'。靠近后面向他，按 ','Approach '+F.keeper+', the painter to the right of the last painting, and press ')+s.prefs.bind+t(' 交谈。',' to talk.'));
     }
     const seen=catalogue?.filter(p=>viewed(p.id))||[];
-    if(seen.length)make('p',panel,t('私人手记','Private notes')+(seen.filter(p=>p.id!=='END').length===18?'   ✧ 15F':''));
+    const westRows=catalogue?.filter(p=>p.side==='W')||[];
+    if(westRows.length){
+      const count=westRows.filter(p=>viewed(p.id)).length;
+      make('h2',panel,t('西翼  ·  十六扇窗','West wing  ·  Sixteen Windows')+'　'+count+' / 16');
+      make('small',panel,t('点选作品可直接前往展位。站在画前，按 '+s.prefs.bind+' 端详。','Select a work to visit its wall. Press '+s.prefs.bind+' to inspect it.'));
+      const wall=make('div',panel,'','wing108');
+      for(const row of westRows){
+        const [u,v]=westPoint(row.id);
+        const item=btn(wall,row.id+'  '+t(row.zh,row.en)+(viewed(row.id)?'  ✓':''),()=>visit(u,v<67.5?v+1.72:v-1.72,v<67.5?Math.PI:0));
+        item.setAttribute('data-work',row.id);
+        make('small',item,t(row.author,row.artist)+' · '+row.year);
+      }
+    }
+    if(seen.length)make('p',panel,t('私人手记','Private notes')+'  '+seen.length+' / 35'+(seen.filter(p=>p.side!=='W'&&p.id!=='END').length===18?'   ✧ 15F':''));
     const list=make('footer',panel);
     for(const p of seen)btn(list,t(p.zh,p.en),()=>inspect(p,true));
   }
   function inspect(p,fromAlbum=false){
     const id='gallery94/'+p.id;
-    if(!viewed(p.id)&&host.j.progress.length<494){host.j.progress.push(id);host.save();}
-    open('art',p.id+'    '+p.zh+'   /   '+p.en);
+    const heading=()=>p.id+'    '+t(p.zh+'   /   '+p.en,p.en);
+    const title=open('art',heading());
     const key=revision,stage=make('div',panel,'','stage'),im=make('img',stage);
-    im.alt=p.en;
+    let error,refreshTrace;
+    function unavailable(){
+      if(revision===key){error=make('p',stage);refreshArt();}
+    }
     art('gallery94/'+p.file).then(r=>{if(!r.ok)throw Error();return r.blob();}).then(blob=>{
       if(revision!==key)return;
-      const url=URL.createObjectURL(blob);im.onload=im.onerror=()=>URL.revokeObjectURL(url);im.src=url;
-    }).catch(()=>{if(revision===key)make('p',stage,t('请关闭重试','Close and retry'));});
-    make('small',panel,p.author+'   /   '+p.artist+'   ·   '+p.year+'   ·   '+p.museum+(p.id==='END'?t('  ·  放大展示','  ·  Enlarged'):''));
-    make('p',panel,t(p.hint,p.hintEn));
+      const url=URL.createObjectURL(blob);
+      im.onerror=()=>{URL.revokeObjectURL(url);unavailable();};
+      im.onload=()=>{
+        URL.revokeObjectURL(url);
+        if(revision!==key||fromAlbum||!active())return;
+        if(!viewed(p.id)&&reserveAward(494)){host.j.progress.push(id);saveProgress();}
+        refreshTrace=stella.trace(p.id);
+      };
+      im.src=url;
+    }).catch(unavailable);
+    const credit=make('small',panel),hint=make('p',panel);
     let scale=1,x=0,y=0,drag;
     viewer=(ds,dx=0,dy=0)=>{
       scale=Math.min(6,Math.max(1,scale+ds));
@@ -262,11 +386,25 @@ export function installGallery(s){
     stage.onlostpointercapture=()=>drag=null;
     stage.onwheel=e=>{e.preventDefault();viewer(-Math.sign(e.deltaY)*.4);};
     const foot=make('footer',panel);
-    btn(foot,'−',()=>viewer(-.5));btn(foot,'＋',()=>viewer(.5));
-    btn(foot,t('复位','Reset'),()=>viewer(-10));btn(foot,t('返回','Back'),fromAlbum?album:close);
+    const less=btn(foot,'−',()=>viewer(-.5)),more=btn(foot,'＋',()=>viewer(.5));
+    const reset=btn(foot,'',()=>viewer(-10)),back=btn(foot,'',fromAlbum?album:close);
+    const language=localeButton(foot);
+    // Language changes must not reload the image, reset a zoom, or advance a clue.
+    refreshArt=()=>{
+      title.textContent=heading();panel.setAttribute('aria-label',title.textContent);
+      if(language)language.textContent=t('English','ZH');
+      im.alt=t(p.zh,p.en);
+      credit.textContent=t(p.author+'   /   '+p.artist,p.artist)+'   ·   '+p.year+'   ·   '+p.museum+(p.id==='END'?t('  ·  放大展示','  ·  Enlarged'):'');
+      hint.textContent=t(p.hint,p.hintEn);
+      less.setAttribute('aria-label',t('缩小','Zoom out'));more.setAttribute('aria-label',t('放大','Zoom in'));
+      reset.textContent=t('复位','Reset');back.textContent=t('返回','Back');
+      if(error)error.textContent=t('加载失败，请关闭重试','Artwork unavailable. Close and retry.');
+      refreshTrace?.();
+    };
+    refreshArt();
   }
   // Page turns belong to the player. Only the light animation has a clock.
-  let page=0,warning='',intro=story.first;
+  let page=0,journalFull=false,intro=story.first;
   function control(parent,id,text,fn,primary=false){
     const b=btn(parent,text,fn,primary?'primary':'');
     b.setAttribute('data-painter',id);return b;
@@ -274,8 +412,8 @@ export function installGallery(s){
   const trans=row=>t(row[0],row[1]);
   function speak(){
     first=!owned();intro=first?story.first:story.returning;
-    page=0;warning='';
-    open('talk',t('守夜的画家','The Night Painter'));
+    page=0;journalFull=false;
+    open('talk',painterName());
     paint();
   }
   function turn(to){
@@ -290,8 +428,10 @@ export function installGallery(s){
     panel.replaceChildren();panel.scrollTop=0;
     panel.setAttribute('data-scene',reply?'reply':asked?'question':'story');
     const head=make('div',panel,'','byline');
-    make('h2',head,t('守夜的画家','The Night Painter'));
+    panel.setAttribute('aria-label',painterName());
+    make('h2',head,painterName());
     make('small',head,(reply?t('回声','Reply'):first?t('初遇','First visit'):t('重逢','Reunion'))+'   '+(page+1)+' / '+text.length);
+    localeButton(head);
     if(reply||(!first&&page===0)){
       const choice=reply?selection:Number(row[1]);
       make('small',panel,(reply?t('你说　','You said  '):t('第一次的回答　','Your first answer  '))+trans(story.answers[choice]),'memory');
@@ -310,12 +450,14 @@ export function installGallery(s){
       if(page===text.length-1)make('small',panel,t('回头看看。','Look back.'),'last');
       if(skyFailed)make('p',panel,t('夜空暂未载入。解锁已保留，可以再试一次。','The sky could not load. Your unlock remains available. Try turning it on again.'),'warning');
     }
-    if(warning)make('p',panel,warning,'warning');
+    if(journalFull)make('p',panel,t('手记已满，暂时无法记录回答。请整理手记后重试。','The journal is full. Free up space and try again.'),'warning');
     if(unsaved){
       const retry=make('div',panel,'','badge warning');
       make('small',retry,t('当前进度仅本次有效。请检查浏览器存储后重试。','This progress is only available in this session. Check browser storage and retry.'));
       control(retry,'retry',t('重试保存','Retry save'),()=>{saveProgress();paint();});
     }
+    if(!reply&&page===0&&host.relay)
+      control(panel,'relay',host.relay.label('F'),()=>{close();host.relay.talk('F');});
     const footer=make('footer',panel);
     if(page>0)control(footer,'prev',t('上一页','Back'),()=>turn(page-1));
     if(!reply){
@@ -333,7 +475,7 @@ export function installGallery(s){
     selection=i;time=0;first=!owned();
     if(first){
       if(!reserveAward()){
-        warning=t('手记已满，暂时无法记录回答。请整理手记后重试。','The journal is full. Free up space and try again.');
+        journalFull=true;
         paint();return;
       }
       const d=new Date();
@@ -341,8 +483,8 @@ export function installGallery(s){
       host.j.progress.push('gallery94/'+i+'/'+date+'/1');
       change(true);
     }
-    page=0;warning='';
-    open('reveal',t('守夜的画家','The Night Painter'));
+    page=0;journalFull=false;
+    open('reveal',painterName());
     if(host.j.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches)time=6;
     paint();
   }
@@ -360,21 +502,31 @@ export function installGallery(s){
       if(dot>score){score=dot;winner=value;}
     };
     for(const p of catalogue||[]){
+      if(p.side==='W'){
+        if(x< -6)point(...westPoint(p.id),2.6,p);
+        continue;
+      }
       if(Math.abs(z-p.s)>3)continue;
       point(p.side==='L'?-3.49:p.side==='R'?3.49:0,p.s,p.id==='END'?3.15:2.26,p);
+    }
+    if(x< -6){
+      point(...westPoint('stella'),2.6,'stella');
+      point(...westPoint('empty'),3.4,'empty');
     }
     point(3.65,81.8,2.45,'talk');point(-4.6,44,2.5,'book');point(0,0,2.5,'exit');
     return winner;
   }
   function interact(){
     if(mode)return;
+    if(focus==='stella'){stella.begin();return;}
+    if(focus==='empty'){stella.frame();return;}
     if(focus==='talk')speak();else if(focus==='book')album();else if(focus==='exit')exit();else if(focus)inspect(focus);
   }
   function handle(k){
     if(!active())return false;
     if(k==='interact'){
       focus=find(...position(),host.steering.orbit.yaw);
-      if(!focus&&position()[1]>=70)host.toast(t('朝向终画右侧的画家，再走近一点。','Face the painter to the right of the canvas and move closer.'));
+      if(!focus&&!inAnnex(...position())&&position()[1]>=70)host.toast(t('朝向终画右侧的画家 '+F.keeper+'，再走近一点。','Face '+F.keeper+' to the right of the canvas and move closer.'));
       interact();return true;
     }
     if(k==='map'){if(!mode)album();return true;}
@@ -386,6 +538,7 @@ export function installGallery(s){
     if(e.code==='Tab')return false;
     if(e.target?.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return !!e.repeat;
     if(e.code==='Escape'||mode==='map'&&e.code==='KeyM'){if(!e.repeat)mode==='reveal'?finish():close();}
+    else if(mode==='stella')stella.key(e);
     else if(mode==='talk'||mode==='reveal'){
       if(e.repeat)return true;
       if(mode==='reveal'&&e.code==='KeyX'&&(s.prefs.bind==='X'?e.shiftKey:!e.shiftKey)){
@@ -411,14 +564,23 @@ export function installGallery(s){
     const show=hall||!!owned();
     const hide=!show||!visible&&!mode;if(root.hidden!==hide)root.hidden=hide;
     if(hide)return;
+    if(root.lang!==host.j.lang){
+      root.lang=host.j.lang;
+      nav.setAttribute('aria-label',t('画廊导览',F.hall));
+      if(mode==='map')album();
+      else if(mode==='stella')stella.refresh();
+      else if(mode==='talk'||mode==='reveal')paint();
+      else if(mode==='art')refreshArt();
+    }
     if(hall)load();
     const [x,z]=position();
-    const id=[hall,!!owned(),s.starry93,host.j.lang,z>=70,mode,fail].join('/');
+    const west=hall&&inAnnex(x,z);
+    const id=[hall,!!owned(),s.starry93,host.j.lang,z>=70,mode,fail,west].join('/');
     if(lastNav!==id){
       nav.replaceChildren();lastNav=id;
-      if(hall)btn(nav,t('15F · 展册','15F · Map'),album);
+      if(hall)btn(nav,west?t('西翼 · 展册','West · Map'):t('15F · 展册','15F · Map'),album);
       if(owned())btn(nav,s.starry93?t('原光影','Restore'):t('星月夜','Starry Night'),toggle);
-      if(hall&&(z>=70||fail))btn(nav,t('回到校园','Campus'),exit);
+      if(hall&&(west||z>=70||fail))btn(nav,t('回到校园','Campus'),exit);
     }
     if(nav.hidden!==!!mode)nav.hidden=!!mode;
     if(reticle.hidden!==(!!mode||!hall))reticle.hidden=!!mode||!hall;
@@ -426,7 +588,13 @@ export function installGallery(s){
     if(hall&&!mode){
       focus=find(x,z,host.steering.orbit.yaw);
       if(focus){
-        const label=s.prefs.bind+'  ·  '+(focus==='talk'?t('和画家说话','Talk to the painter'):focus==='book'?t('翻开展册','Read album'):focus==='exit'?t('回到校园','Return outside'):t('端详  ','Inspect  ')+t(focus.zh,focus.en));
+        const label=s.prefs.bind+'  ·  '+(
+          focus==='stella'?t('与 '+F.guest+' 交谈','Talk to '+F.guest):
+          focus==='empty'?(state.stellaLit?t('对岸',F.prize):t('查看空画框','Look inside the empty frame')):
+          focus==='talk'?t('和画家 '+F.keeper+' 说话','Talk to '+F.keeper+', the painter'):
+          focus==='book'?t('翻开展册','Open album'):
+          focus==='exit'?t('回到校园','Return to campus'):
+          t('端详  ','Inspect  ')+t(focus.zh,focus.en));
         if(label!==nearText)target.textContent=nearText=label;
         pointVisible=true;
       }

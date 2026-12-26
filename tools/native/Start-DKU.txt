@@ -1,4 +1,11 @@
-DKU Online  ·  校园漫步 105  /  Campus Walk
+DKU Online  ·  校园漫步 117  /  Campus Walk
+V112  Enter the Sports Complex in solo play. Find Ivy Park and Miles Shaw on Level 1 and Nora Wells on Level 4.
+正常开局选择简体中文或 English。游戏内通过语言菜单随时切换。
+Choose English or 简体中文 at launch. Use the language menu to switch as you play.
+V112  单人模式进入综合体育馆，一层找 Ivy Park 和 Miles Shaw，四层羽毛球场找 Nora Wells。详见 PLAY112.md。
+V112  Select English and open Explore residence halls. M opens the floor plan. Press Q to interact. See PLAY112.md.
+V112  在 A 栋银杏邮局找老邵，按 Q 开始《放映前的十一秒》。A/C/E/G 走南正门，B/D/F/H 走北正门。
+A–E、G、H 新增人物和彩蛋。进楼后按 M 前往星形标记，按 Q 交谈。G 栋按 M 可直接玩 24 点或《借光》。
 独立网页体验  /  Local Web edition
 单独查资源可直接打开 DKU-Resources-91.html，目录和收藏不需要连接校园游戏服务器。
 V105  打开 DKU OS 查看地图、日历和活动，收起平板后继续校园漫步。详见 PLAY105.md。

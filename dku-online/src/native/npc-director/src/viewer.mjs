@@ -29,7 +29,27 @@ export function createViewer(el,onState=()=>{}){
  renderer.domElement.onpointerdown=e=>{turnToPlayer=false;drag=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)};
  renderer.domElement.onpointermove=e=>{if(drag===null)return;yaw+=(e.clientX-drag)*.013;drag=e.clientX;if(holder)holder.rotation.y=yaw};
  renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null};
- renderer.setAnimationLoop(now=>{const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!document.hidden){if(holder&&turnToPlayer){const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw));yaw=reduce.matches?0:angle*Math.exp(-dt*9);holder.rotation.y=yaw;if(Math.abs(yaw)<.006)turnToPlayer=false;}conversation?.restore();mixer?.update(dt);const cue=conversation?.apply(dt,reduce.matches,stageMotion==='Bench idle'?.52:1)||'';if(cue!==lastCue){lastCue=cue;onState(cue)}}renderer.render(scene,camera)});
+ // The portrait can scroll entirely out of view on small screens. Suspend
+ // GPU work while reading a long schedule and resume without a time jump.
+ let inView=true;
+ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+  inView=entries.at(-1).isIntersecting;
+ }).observe(el);
+ renderer.setAnimationLoop(now=>{
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));
+  last=now;
+  if(document.hidden||!inView)return;
+  if(holder&&turnToPlayer){
+   const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+   yaw=reduce.matches?0:angle*Math.exp(-dt*9);holder.rotation.y=yaw;
+   if(Math.abs(yaw)<.006)turnToPlayer=false;
+  }
+  conversation?.restore();
+  mixer?.update(dt);
+  const cue=conversation?.apply(dt,reduce.matches,stageMotion==='Bench idle'?.52:1)||'';
+  if(cue!==lastCue){lastCue=cue;onState(cue);}
+  renderer.render(scene,camera);
+ });
  function dispose(object){const done=new Set();const drop=x=>{if(x&&!done.has(x)){done.add(x);x.dispose?.()}};
   object.traverse(o=>{if(!o.isMesh)return;drop(o.geometry);drop(o.skeleton?.boneTexture);for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v?.isTexture){if(v.source?.data?.close&&!done.has(v.source.data)){done.add(v.source.data);v.source.data.close()}drop(v)}drop(m)}});
  }

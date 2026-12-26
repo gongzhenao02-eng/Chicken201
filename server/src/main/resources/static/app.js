@@ -203,16 +203,16 @@ function composer(r, parent = null, replyTarget = null, context = {}) {
     el(
       "h3",
       chat
-        ? CampusLocale.t("online.295e9ea41")
+        ? CampusLocale.word("online.295e9ea41")
         : parent
-          ? CampusLocale.t("online.f88b7243c")
+          ? CampusLocale.word("online.f88b7243c")
           : r.kind === "NOTICE"
-            ? CampusLocale.t("online.86b25cd48")
-            : CampusLocale.t("online.8adc75aad"),
+            ? CampusLocale.word("online.86b25cd48")
+            : CampusLocale.word("online.8adc75aad"),
     ),
   );
   if (!chat && !parent) input(f, CampusLocale.word("online.c3405f8c7"), "title");
-  const body = input(f, chat ? CampusLocale.t("online.4da199fae") : CampusLocale.t("online.d661c3d96"), "body", "", "textarea");
+  const body = input(f, chat ? CampusLocale.word("online.4da199fae") : CampusLocale.word("online.d661c3d96"), "body", "", "textarea");
   body.required = true;
   body.maxLength = chat ? 2000 : 8000;
   if (!chat && !parent && r.kind === "TOPIC") {
@@ -224,7 +224,7 @@ function composer(r, parent = null, replyTarget = null, context = {}) {
   if (r.kind === "TOPIC") {
     const file = input(f, CampusLocale.word("online.7835b4770"), "attachment", "", "file");
     file.accept = "image/png,image/jpeg";
-    input(f,L("alt"),"alt");
+    input(f,CampusLocale.word("campus.alt"),"alt");
   }
   const { key, value, store } = preserve(f, path());
   if(Number.isInteger(value.caret))requestAnimationFrame(()=>{body.focus();body.setSelectionRange(value.caret,value.caret);delete value.caret;});
@@ -232,7 +232,7 @@ function composer(r, parent = null, replyTarget = null, context = {}) {
   ready.catch((err) => say(err.message));
   const b = el(
     "button",
-    me.id ? (chat ? CampusLocale.t("online.edecf0ae6") : parent ? CampusLocale.t("online.cf945e21d") : CampusLocale.t("online.b61f333b9")) : CampusLocale.t("online.cdfd0860e"),
+    me.id ? (chat ? CampusLocale.word("online.edecf0ae6") : parent ? CampusLocale.word("online.cf945e21d") : CampusLocale.word("online.b61f333b9")) : CampusLocale.word("online.cdfd0860e"),
     "primary",
   );
   f.append(b);
@@ -318,7 +318,7 @@ function card(e) {
     link(e.title || e.body.slice(0, 65), "entry/" + e.id),
     el("p", e.nickname + " · " + date(e.edited_at), "meta"),
   );
-  if (e.kind === "QUESTION") n.append(el("small", e.accepted_id ? CampusLocale.t("online.b7aae49b5") : CampusLocale.t("online.916bc753a")));
+  if (e.kind === "QUESTION") n.append(el("small", e.accepted_id ? CampusLocale.word("online.b7aae49b5") : CampusLocale.word("online.916bc753a")));
   return n;
 }
 function controls(e, room, refresh, extra = []) {
@@ -334,12 +334,12 @@ function controls(e, room, refresh, extra = []) {
           : login(),
       ),
     );
-  op(e.my_like ? CampusLocale.t("online.341f41d64") : CampusLocale.t("online.019775423") + e.likes, () => action(e.id, "like", { value: !e.my_like }));
-  op(e.my_save ? CampusLocale.t("online.dca60869e") : CampusLocale.t("online.60a53514e"), () => action(e.id, "save", { value: !e.my_save }));
+  op({readCopy:()=>e.my_like ? CampusLocale.t("online.341f41d64") : CampusLocale.t("online.019775423") + e.likes}, () => action(e.id, "like", { value: !e.my_like }));
+  op(e.my_save ? CampusLocale.word("online.dca60869e") : CampusLocale.word("online.60a53514e"), () => action(e.id, "save", { value: !e.my_save }));
   const emoji = el("select");
-  emoji.setAttribute("aria-label", CampusLocale.t("online.afde10458"));
+  CampusLocale.bind(emoji, "online.afde10458", "aria-label");
   for (const v of ["", "🌱", "❤️", "👍", "🎉"]) {
-    const o = el("option", v || CampusLocale.t("online.10f8ae2c8"));
+    const o = el("option", v || CampusLocale.word("online.10f8ae2c8"));
     o.value = v;
     emoji.append(o);
   }
@@ -358,28 +358,28 @@ function controls(e, room, refresh, extra = []) {
   };
   ops.append(emoji);
   if (me.id === e.author_id) {
-    op(CampusLocale.t("online.051836569"), () => {
+    op(CampusLocale.word("online.051836569"), () => {
       const body = prompt(CampusLocale.t("online.2746d275e"), e.body);
       return body === null ? null : action(e.id, "edit", { body });
     });
-    op(CampusLocale.t("online.6b5819895"), () => confirm(CampusLocale.t("online.4647d4bb2")) && action(e.id, "withdraw"));
+    op(CampusLocale.word("online.6b5819895"), () => confirm(CampusLocale.t("online.4647d4bb2")) && action(e.id, "withdraw"));
   }
   if (room.govern) {
     for (const [label, name, value] of [
-      [e.locked ? CampusLocale.t("online.70fba17ff") : CampusLocale.t("online.ff9872a02"), "lock", !e.locked],
-      [e.pinned ? CampusLocale.t("online.c92179b74") : CampusLocale.t("online.173f88d28"), "pin", !e.pinned],
-      [CampusLocale.t("online.145219e72"), "hide", true],
+      [e.locked ? CampusLocale.word("online.70fba17ff") : CampusLocale.word("online.ff9872a02"), "lock", !e.locked],
+      [e.pinned ? CampusLocale.word("online.c92179b74") : CampusLocale.word("online.173f88d28"), "pin", !e.pinned],
+      [CampusLocale.word("online.145219e72"), "hide", true],
     ])
       op(label, () => {
         const reason = prompt(CampusLocale.t("online.2cd3e6acb"));
         return reason && action(e.id, name, { reason, value });
       });
   }
-  op(CampusLocale.t("online.d2433b5ad"), () => {
+  op(CampusLocale.word("online.d2433b5ad"), () => {
     return report(e.id);
   });
   if (me.id !== e.author_id)
-    op(CampusLocale.t("online.2cb429cc1"), () => api("blocks/" + e.author_id, "PUT", { blocked: true }));
+    op(CampusLocale.word("online.2cb429cc1"), () => api("blocks/" + e.author_id, "PUT", { blocked: true }));
   return ops;
 }
 function locationNotes(description) {
@@ -475,13 +475,13 @@ async function render() {
           const n = el("article");
           n.append(
             link(c.name, "channel/" + c.id),
-            el("p", c.intro || CampusLocale.t("online.6dc38f52d")),
-            el("small", c.archived ? CampusLocale.t("online.82395d423") : c.public_read ? CampusLocale.t("online.0af2b6673") : CampusLocale.t("online.fb76becbe")),
+            el("p", c.intro || CampusLocale.word("online.6dc38f52d")),
+            el("small", c.archived ? CampusLocale.word("online.82395d423") : c.public_read ? CampusLocale.word("online.0af2b6673") : CampusLocale.word("online.fb76becbe")),
           );
           list.append(n);
         }
         if (!list.children.length)
-          list.append(el("p", all.length ? CampusLocale.t("online.7c80f3e75") : CampusLocale.t("online.a11353c4d")));
+          list.append(el("p", all.length ? CampusLocale.word("online.7c80f3e75") : CampusLocale.word("online.a11353c4d")));
       }
       search.oninput = filter;
       filter();
@@ -495,15 +495,15 @@ async function render() {
           el(
             "small",
             c.archived
-              ? CampusLocale.t("online.aa939410f")
+              ? CampusLocale.word("online.aa939410f")
               : c.govern
-                ? CampusLocale.t("online.8d1a569ec")
+                ? CampusLocale.word("online.8d1a569ec")
                 : c.joined
-                  ? CampusLocale.t("online.4ac953404")
-                  : CampusLocale.t("online.aa98b7bc2"),
+                  ? CampusLocale.word("online.4ac953404")
+                  : CampusLocale.word("online.aa98b7bc2"),
           ),
           button(
-            c.joined ? CampusLocale.t("online.f017828ab") : CampusLocale.t("online.484f8a427"),
+            c.joined ? CampusLocale.word("online.f017828ab") : CampusLocale.word("online.484f8a427"),
             guarded(async () => {
               await api("channels/" + id + "/" + (c.joined ? "leave" : "join"), "POST");
               await render();
@@ -521,7 +521,7 @@ async function render() {
         view.append(
           row(
             link(r.name, "room/" + r.id),
-            el("small", { NOTICE: CampusLocale.t("online.069c0ecbf"), CHAT: CampusLocale.t("online.e5a0235f1"), TOPIC: CampusLocale.t("online.9309faf89") }[r.kind]),
+            el("small", { NOTICE: CampusLocale.word("online.069c0ecbf"), CHAT: CampusLocale.word("online.e5a0235f1"), TOPIC: CampusLocale.word("online.9309faf89") }[r.kind]),
           ),
         );
       }
@@ -533,7 +533,7 @@ async function render() {
       const r = await api("rooms/" + id);
       view.append(
         link(CampusLocale.word("online.fb6b14687"), "channel/" + r.channel_id),
-        cover(r.name, r.archived ? CampusLocale.t("online.916b26b34") : ""),
+        cover(r.name, r.archived ? CampusLocale.word("online.916b26b34") : ""),
       );
       const list = el("section");
       if (r.kind === "CHAT") {
@@ -647,11 +647,11 @@ async function render() {
       } else {
         const q = input(view, CampusLocale.word("online.e7d9341c0"), "search", "", "search");
         const state = el("select");
-        state.setAttribute("aria-label", CampusLocale.t("online.e7f92463c"));
+        CampusLocale.bind(state, "online.e7f92463c", "aria-label");
         for (const [v, t] of [
-          ["", CampusLocale.t("online.f8f34225a")],
-          ["open", CampusLocale.t("online.916bc753a")],
-          ["solved", CampusLocale.t("online.b7aae49b5")],
+          ["", CampusLocale.word("online.f8f34225a")],
+          ["open", CampusLocale.word("online.916bc753a")],
+          ["solved", CampusLocale.word("online.b7aae49b5")],
         ]) {
           const o = el("option", t);
           o.value = v;
@@ -729,7 +729,7 @@ async function render() {
         if (x.has_image) photo(box, x.id, "entries", x.alt_text||CampusLocale.t("online.b015041b3"));
         if (e.kind === "QUESTION" && me.id === e.author_id)
           ex.push(
-            button(e.accepted_id === x.id ? CampusLocale.t("online.f18368c59") : CampusLocale.t("online.8f6eb9ec5"), async () => {
+            button(e.accepted_id === x.id ? CampusLocale.word("online.f18368c59") : CampusLocale.word("online.8f6eb9ec5"), async () => {
               await action(id, "accept", {
                 answer: e.accepted_id === x.id ? null : x.id,
               });
@@ -792,13 +792,13 @@ async function render() {
       if (me.id) await archive(view, current.split("/").slice(1).join("/"), render);
       else
         view.append(
-          cover(CampusLocale.word("online.06331cdd2"), CampusLocale.t("online.79f265b9a")),
+          cover(CampusLocale.word("online.06331cdd2"), CampusLocale.word("online.79f265b9a")),
           button(CampusLocale.word("online.1e2df9c30"), () => login()),
         );
     } else if (type === "work") {
       if (!me.id) {
         view.append(
-          cover(CampusLocale.word("online.5b2580e61"), CampusLocale.t("online.9efd6ed2b")),
+          cover(CampusLocale.word("online.5b2580e61"), CampusLocale.word("online.9efd6ed2b")),
           button(CampusLocale.word("online.33f81f55b"), () => login()),
         );
       } else if (!["ADMIN", "DEVELOPER"].includes(me.role))
@@ -810,7 +810,7 @@ async function render() {
     } else if (type === "confirm") {
       if (!me.id) {
         view.append(
-          cover(CampusLocale.word("online.ed1629be9"), CampusLocale.t("online.8652b2acf")),
+          cover(CampusLocale.word("online.ed1629be9"), CampusLocale.word("online.8652b2acf")),
           button(CampusLocale.word("online.33f81f55b"), () => login()),
         );
       } else {
@@ -818,8 +818,8 @@ async function render() {
         view.append(cover(CampusLocale.word("online.4d7ffa2e4"), CampusLocale.t("online.e0631b3fb") + draft.version + " · " + draft.state));
         const compare = el("div", "", "list");
         for (const [label, fields] of [
-          [CampusLocale.t("online.837bc9576"), draft.before],
-          [CampusLocale.t("online.0d5ace080"), draft.after],
+          [CampusLocale.word("online.837bc9576"), draft.before],
+          [CampusLocale.word("online.0d5ace080"), draft.after],
         ]) {
           const a = el("article");
           a.append(el("small", label), el("h2", fields.title), el("p", fields.body, "body"));
@@ -876,15 +876,15 @@ async function render() {
       const heading = cover(CampusLocale.word("online.ca587d98e"), a.nickname, "club");
       view.append(link(CampusLocale.word("online.bdd1977b2"), "profile/" + me.id));
       if (a.has_avatar) photo(heading, a.id, "accounts", a.nickname + CampusLocale.t("online.a72c14d9a"));
-      view.append(heading, el("p", a.bio || CampusLocale.t("online.7c931afbe")));
+      view.append(heading, el("p", a.bio || CampusLocale.word("online.7c931afbe")));
       if (a.id === me.id) {
         const profile = form(
           CampusLocale.word("online.d22631ac5"),
           [
-            [CampusLocale.t("online.7a1e2b964"), "nickname", a.nickname],
-            [CampusLocale.t("online.8131eafd0"), "bio", a.bio, "textarea"],
+            [CampusLocale.word("online.7a1e2b964"), "nickname", a.nickname],
+            [CampusLocale.word("online.8131eafd0"), "bio", a.bio, "textarea"],
           ],
-          CampusLocale.t("online.a3030bf8f"),
+          CampusLocale.word("online.a3030bf8f"),
           async (d) => {
             await api("me", "PUT", d);
             if (d.avatar?.size)

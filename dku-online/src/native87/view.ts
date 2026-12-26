@@ -1,3 +1,6 @@
+import {sampleEdges118,renderQueue118,backdrop118,pixelBudget118,pressure113,softwareRasterizer,parkTransforms113} from './pacing113.mjs';
+import {fieldHouse} from './arena111.mjs';
+import {publicInterior,publicBoom} from './hallways107.mjs';
 import {rooms101} from './rooms101.mjs';
 import {hall94} from './hall94.mjs';
 import {profiler94} from './profile94.mjs';
@@ -19,6 +22,7 @@ import {art,mapTexture} from './public-assets.mjs';
 import {address} from './passage.mjs';
 import {elements} from './elements.mjs';
 import {architecture,court,removeLegacyGroves} from './iris.mjs';
+import {warmLeaves117} from './leaf117.mjs';
 import {surfaces,primeArrival} from './surface.mjs';
 import {environment,crispRatio93} from './climate.mjs';
 import {thresholds} from './doors.mjs';
@@ -71,10 +75,21 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Thin slats, handrails and mullions need edge samples even with the
   // entry shader. Keep the low-cost framebuffer on mobile / safe launches.
   const edgeSampling=!safe&&!['mobile','low'].includes(s.prefs.quality);
-  const r=new T.WebGLRenderer({canvas,antialias:edgeSampling,alpha:false});
+  const antialias=sampleEdges118(edgeSampling,()=>document.createElement('canvas'));
+  const r=new T.WebGLRenderer({canvas,antialias,alpha:false});
   const perf94=profiler94(s);
   perf94?.attach(r);
   const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
+  const software=softwareRasterizer(gl),pressure=pressure113(software);
+  document.documentElement.toggleAttribute('data-software118',software);
+  const queue118=renderQueue118(gl),hold118=backdrop118();
+  // Pick a stable shader family before the first compile. A transient
+  // slow frame must not flip thousands of meshes to a new GPU program.
+  const cpuAuto=()=>software&&s.prefs.quality==='dynamic'&&!wantsDetail();
+  const stressed=()=>pressure.emergency&&!wantsDetail()&&s.prefs.resolution==='auto'&&
+    (s.prefs.quality==='dynamic'||s.prefs.quality==='mobile')&&!s.sight&&!s.closeup&&!s.ab?.active();
+  const compact=()=>safe||cpuAuto()||stressed()||s.prefs.quality==='mobile'||s.prefs.quality==='low';
+  const softWalk=()=>(software&&compact()||stressed())&&!s.sight&&!s.closeup;
   const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
@@ -83,9 +98,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const exhibition=s.gallery?hall94(world,s,j):null;
   const residences=s.dorm?rooms101(world,s,j):null;
   const night93=createStarry93(s.data);
-  Object.assign(outdoor.fields,night93.fields);
+  const walk118={value:softWalk()&&!s.ab?.active()};
+  Object.assign(outdoor.fields,night93.fields,{walk118});
   world.add(night93.lamps);
-  const sunlight=sunlight92(s.data,outdoor.fields,()=>safe||s.prefs.quality==='mobile'||s.prefs.quality==='low');
+  const sunlight=sunlight92(s.data,outdoor.fields,compact);
   const aperture=aperture92(world,outdoor.fields);
   const air={...outdoor.fields,zenith:{value:new T.Vector3()},horizon:{value:new T.Vector3()},sunAxis:{value:new T.Vector3()}};
   const dome=new T.Mesh(new T.SphereGeometry(336,24,12),new T.ShaderMaterial({
@@ -133,6 +149,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   fill.position.set(-80,95,-65);world.add(ambient,key,fill);
   // Overlap the shared region table with the independent indexed campus.
   const point86=s.scene==='campus'?s.world(s.x,s.y):s.world(s.data.spawn.x,s.data.spawn.y,'campus');
+  const leavesReady=warmLeaves117(art);
   const prepared=campusLibrary(s.data,point86).then(lib=>{
     if(s.scene==='campus'&&j.view===4&&!s.closeup&&!s.sight&&!s.ab?.active())
       lib.stream.prime(s.data.iris.campus,orbit.yaw,orbit.elevation(j.view),innerWidth/Math.max(1,innerHeight));
@@ -141,7 +158,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   prepared.catch(()=>{}); // rethrown by court, including early request failures
   // Submit the shared entry programs while geometry is in flight.
   // On synchronous drivers use the single ordinary compilation pass.
-  const releasePrime=!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome):null;
+  const releasePrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome):null;
   const releaseMarks=releasePrime?primeLandmarks(r,chase,world,skySource93):null;
   await MeshoptDecoder.ready;
   MeshoptDecoder.useWorkers(2);
@@ -175,7 +192,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // library pivot and scale once, before addressPanes46 and the path survey.
   removeLegacyGroves(model);
   world.add(model);
-  const climate=environment(T,model,s,j);let scale=0,boost=false;
+  const climate=environment(T,model,s,j,software);let scale=0,boost=false;
   const cover84={value:null};
   const lakeLayer=3,plazaLayer=4,fountainLayer=5,readingLayer=6,visitorLayer=7,canalLayer=8,galleryLayer=9;
   // The reeds and stone returns use Lambert materials. Their lights must
@@ -188,8 +205,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields,skySource93).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
-  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared),surfaces(world,asset,s.data,r,outdoor.fields,()=>s.prefs.quality==='mobile'||s.prefs.quality==='low')]);
-  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
+  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),surfaces(world,asset,s.data,r,outdoor.fields,compact)]);
+  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,walking:()=>walk118.value}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
   cover84.value=finishes.relief57.value;
@@ -347,7 +364,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(safe||!model.visible||!cam.isPerspectiveCamera||s.ab?.active())return 0;
     const eye=cam.position;
     if(eye.y<.09||eye.y>53)return 0;
-    const secondary=mirrorReady&&!['mobile','low'].includes(s.prefs.quality);
+    const secondary=mirrorReady&&!compact();
     // F599–622. The south glass reflects the actual stone cheek, trees
     // and arches. Only one reflector can be active in a frame.
     if(secondary&&eye.z>136.356&&eye.y<12.5&&visitorBounds.distanceToPoint(eye)<27.&&
@@ -379,7 +396,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
-    const layer=waterLayer(cam);
+    const layer=walk118.value?0:waterLayer(cam);
     if(lastLayer!==layer){then47=-1;lastLayer=layer;}
     fields47.live47.value=layer===layer47;
     if(layer===0||layer===layer47)unsetMirror();
@@ -387,7 +404,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.reproject47.value=false;
     if(!layer){then47=-1;return;}
     r.getDrawingBufferSize(buffer47);
-    const cap=s.prefs.quality==='high'?1120:s.prefs.quality==='mobile'?384:s.prefs.quality==='low'?480:768;
+    const capped=s.prefs.quality==='dynamic'&&pressure.limited&&!s.sight&&!s.closeup;
+    const cap=capped?(pressure.severe?352:480):s.prefs.quality==='high'?1120:s.prefs.quality==='mobile'?384:s.prefs.quality==='low'?480:768;
     const ratio=Math.min(1,cap/Math.max(1,buffer47.x));
     buffer47.multiplyScalar(ratio).round();
     cam.getWorldDirection(forward47);
@@ -396,7 +414,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     // last frame longer. A cut, turn, lens change or close-up still refreshes.
     const cover=layer===layer47?coverage47(cam):1;
     sparse47=cover<(sparse47?.04:.02);
-    const step=sameView&&sparse47&&!s.sight&&!j.quiet&&!weatherMotion.matches?1.:sameView?(j.quiet||weatherMotion.matches?1.5:scale<.8?.8:.43):s.prefs.quality==='high'?.05:s.prefs.quality==='mobile'?.14:s.prefs.quality==='low'?.1:.067;
+    const step=sameView&&sparse47&&!s.sight&&!j.quiet&&!weatherMotion.matches?1.:sameView?(j.quiet||weatherMotion.matches?1.5:scale<.8?.8:.43):capped?(pressure.severe?.18:.11):s.prefs.quality==='high'?.05:s.prefs.quality==='mobile'?.14:s.prefs.quality==='low'?.1:.067;
     // Large turns, camera cuts and lens changes need a fresh image even
     // within one interval. Static shots use the original, exact projection.
     if(then47>=0&&clock-then47<step&&cam.aspect===lastAspect47&&
@@ -452,7 +470,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const updatePools=installPools(model,finishes);
   installWaterways(model,finishes);
   installApproaches(T,model,finishes);
-  const occlude=campusOcclusion(model,flowers.courtBatches);
+  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true);
+  parkTransforms113(model);
   // Register reflection layers after batching. Keep the ground, people,
   // optional interiors and all sampler-bearing water sheets out of the pass.
   for(const layer of [lakeLayer,plazaLayer,fountainLayer,readingLayer,visitorLayer,canalLayer,galleryLayer])dome.layers.enable(layer);
@@ -499,7 +518,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     },180);
     else message.hidden=true;
   }
-  const trimSurvey=surveyTrimmer(flowers.courtBatches);
+  const trimSurvey=surveyTrimmer(flowers.courtBatches,flowers.active86);
   const doors=thresholds(world,s,cast,npcDirector);
   // Render the original skinned mesh against a single still illustration.
   // Keep the illustrated paving at the bottom even on ultrawide screens.
@@ -592,7 +611,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let detailTimer=0,requestedDetail=false,detailIdle=0,lastTurn=0;
   let initialTimer=0,requestedExterior=false;
   let warmTimer=0,queuedCampus=!!parallel&&initialAB.active();
-  if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
+  // Lazy link on CPU rasterizers. Compiling every material up front
+  // also visits hidden districts, while the player is waiting at the gate.
+  if(softWalk()&&!initialAB?.active())queuedCampus=false;
+  else if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
   else{
     initialAB.warming=true;
     if(!queuedCampus){
@@ -614,30 +636,40 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Retain at most three detached layouts. Account for matrices on both
   // sides of the GPU boundary, with an allowance for material and mesh state.
   const recentRooms=new Map();
-  let recentBytes=0,currentLayout=null;
+  let recentBytes=0,currentLayout=null,shell107=null;
   function discardRoom(parts){
     for(const part of parts){part.material.dispose();part.dispose();}
   }
   function furnish(layout,interior){
     if(layout===currentLayout)return;
+    shell107=null;
     if(currentLayout&&furniture.children.length){
       const parts=furniture.children.slice();
       furniture.clear();
-      const bytes=parts.reduce((v,p)=>v+4096+2*p.instanceMatrix.array.byteLength,0);
+      const bytes=parts.reduce((v,p)=>v+4096+2*p.instanceMatrix.array.byteLength+(p.userData.roomBytes||0),0);
       recentRooms.set(currentLayout,{parts,bytes});recentBytes+=bytes;
     }
     currentLayout=layout;
     const saved=recentRooms.get(layout);
     if(saved){
       recentRooms.delete(layout);recentBytes-=saved.bytes;
-      for(const part of saved.parts)furniture.add(part);
+      for(const part of saved.parts){furniture.add(part);if(part.userData.roomBytes)shell107=part;}
     }
     while(recentBytes>6*1024*1024||recentRooms.size>3){
       const key=recentRooms.keys().next().value,entry=recentRooms.get(key);
       recentRooms.delete(key);recentBytes-=entry.bytes;discardRoom(entry.parts);
     }
     if(saved||!layout)return;
+    if(s.field111?.active()){
+      shell107=fieldHouse(T,cube,s,j);furniture.add(shell107);return;
+    }
+    if(interior){
+      shell107=publicInterior(T,cube,s,s.scene,j);
+      furniture.add(shell107);
+    }
     for(const [color,boxes] of Object.entries(layout)){
+      // The public shell supersedes the old floor, rails and free-standing gate.
+      if(interior&&['ebdabc','226864','cf995f','fae4b4','173e4a','4ae4c0'].includes(color))continue;
       const mat=finishes.furnishing(color,interior);
       const mesh=new T.InstancedMesh(cube,mat,boxes.length);
       boxes.forEach(([a,b,c,u,v,t],i)=>mesh.setMatrixAt(i,m.makeScale(u,v,t).setPosition(a,b,c)));
@@ -652,16 +684,23 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const aim=new T.Vector3(),focus=new T.Vector3(),follow=new T.Vector3(),offset=new T.Vector3();
   let scene='',time=0,light=-1,w=0,h=0,dpr=0,quality='',resolution='',target=0;
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let scarce=false;
   let frozen=false,prior='',wasInAB=false;
   if(s.ab?.active())await loadAB();
   stage(3);
   const projectTag=new T.Vector3();
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
-  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
+  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y,covered=false,capture=false){
+    const now=performance.now();
+    const guard=software||pressure.severe;
+    const changed=capture||!guard||!pumpPending||streaming||scene!==s.scene||wasInAB!==!!s.ab?.active()||
+      !!s.sight||s.closeup||s.focus||s.loopJump||quality!==s.prefs.quality||resolution!==s.prefs.resolution;
+    if(hold118(now,covered,changed,moving||Math.abs(orbit.yaw-orbit.goal)>.001||Math.abs(orbit.pitch-orbit.tilt)>.001))return;
+    if(!queue118.available(now,!changed&&dt>0&&!s.ab?.snap))return;
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
     const pause=dt===0&&(document.querySelector('dialog[aria-labelledby=heading]')?.open||document.body.classList.contains('using-tablet'))&&!streaming&&!s.focus&&!s.peers?.size;
-    if(frozen&&pause&&resolution===s.prefs.resolution&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
+    if(!capture&&frozen&&pause&&resolution===s.prefs.resolution&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
     frozen=pause;
     const [x,z]=s.world(displayX,displayY);
     if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
@@ -689,14 +728,19 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
     follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
     if(swapped||inAB&&s.ab.snap||s.loopJump){focus.copy(follow);offset.setScalar(0);s.loopJump=false;}
-    if(scene!==s.scene||wasInAB!==inAB){
+    if(scene!==s.scene||wasInAB!==inAB||s.scene==='sports-complex'&&currentLayout!==(s.field111?.layout||s.data.scenes[s.scene].boxes)){
       wasInAB=inAB;
       scene=s.scene;
       model.visible=scene==='campus';
-      furnish(inAB||inHall?null:scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes,scene!=='campus');
+      furnish(inAB||inHall?null:s.field111?.layout|| (scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes),scene!=='campus');
       focus.copy(follow);offset.set(0,0,0);
     }
+    pressure.sample(performance.now(),model.visible&&dt>0&&!document.hidden&&!streaming&&!s.closeup&&!s.sight);
     const weather=climate(dt);
+    const ease=s.prefs.quality==='dynamic'&&pressure.limited&&!s.sight&&!s.closeup&&model.visible;
+    walk118.value=!capture&&softWalk()&&model.visible&&!inAB&&third;
+    weather.walk118=walk118.value;
+    if((software&&ease)||walk118.value){weather.scale=Math.min(weather.scale,.70);weather.boost=false;}
     if(s.starry93&&!night93.fields.astral93.value&&!s.pending93){
       const progress=j.progress;
       const pending=night93.ensure().catch(()=>{
@@ -717,13 +761,18 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const outside=automatic&&model.visible&&!s.closeup;
     const adaptive=adapt(performance.now(),outside&&dt>0&&!document.hidden&&!streaming);
     const heightPx=outside?adaptive:Number(s.prefs.resolution)||0;
-    if(boost!==weather.boost||resolution!==s.prefs.resolution||target!==heightPx||quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
+    const severe=!capture&&pressure.severe&&s.prefs.quality==='dynamic'&&model.visible&&!s.closeup&&!s.sight&&!wantsDetail()&&!software;
+    const tight=(severe||walk118.value)&&s.prefs.resolution==='auto';
+    if(scarce!==tight||boost!==weather.boost||resolution!==s.prefs.resolution||target!==heightPx||quality!==s.prefs.quality||scale!==weather.scale||w!==innerWidth||h!==innerHeight||dpr!==devicePixelRatio){
       w=innerWidth;h=innerHeight;dpr=devicePixelRatio;
       if(pumpPending&&quality!==s.prefs.quality)sunlight.start();
       scale=weather.scale;quality=s.prefs.quality;boost=weather.boost;
       resolution=s.prefs.resolution;target=heightPx;
-      const ratio=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):
-        target?targetRatio(w,h,target,limit):crispRatio93(w,h,dpr,scale,quality,boost);
+      scarce=tight;
+      const preferred=safe?Math.min(scale,Math.sqrt(2600000/Math.max(1,w*h))):
+        target?targetRatio(w,h,target,limit):
+        crispRatio93(w,h,dpr,scale,quality,boost);
+      const ratio=tight?pixelBudget118(w,h,preferred,software,severe):preferred;
       // A promotion at the pixel cap must not reallocate the same framebuffer.
       if(r.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
         r.setDrawingBufferSize(w,h,ratio);
@@ -771,7 +820,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
     prior=scene;
-    const angle=eye?T.MathUtils.clamp(orbit.tilt,-1.31,1.27):inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=sight?.yaw??(s.closeup?0:orbit.yaw);
+    // A direct dialogue cut keeps the speaker and the lit canvas clear of
+    // the player's shoulders. Preserve orbit, distance and the walk position.
+    const guest=room&&!sight?s.dorm.visitor:null;
+    const shot=guest?'visitor':inHall&&!room&&!sight?s.gallery?.stellaShot:'';
+    const angle=shot?0:eye?T.MathUtils.clamp(orbit.tilt,-1.31,1.27):inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:s.field111?.active()&&third?T.MathUtils.clamp(orbit.tilt+.063,-1.095,1.21):stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=guest?guest[2]:shot==='curator'?Math.PI+.135:shot==='frame'?Math.PI/2:sight?.yaw??(s.closeup?0:orbit.yaw);
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     let reach=inAB?2.15:500;
     nearEye=false;
@@ -801,6 +854,26 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       // eastern skyline. Do not cut a vertical wedge out of its far end.
       chase.far=1500+480*T.MathUtils.smoothstep(altitude,48,95);
       if(!sight.overview)half=reach*Math.tan(chase.fov*Math.PI/360);
+    }else if(shot){
+      const portrait=shot==='curator';
+      chase.near=.038;chase.aspect=w/h;chase.fov=portrait?42:55;
+      nearEye=true;
+      if(guest){
+        // Leave the original orbit alone. Frame the speaker beside the text
+        // on wide screens, or above it when the dialogue docks at the bottom.
+        const [gx,gz]=guest,side=w>=740&&w/h>=1.15;
+        reach=side?1.77:Math.max(2.12,1.10/chase.aspect);
+        chase.fov=side?44:49;
+        const dx=side?.505*reach*Math.tan(chase.fov*Math.PI/360)*chase.aspect:0;
+        aim.set(gx+cos*dx,s.dorm.elevation(gx,gz)+(side?1.256:.928),-gz-sin*dx);
+      }else if(portrait){
+        aim.set(-9,chase.aspect<.85?1.20:1.295,-66.1);
+        reach=chase.aspect<.85?2.28:1.92;
+      }else{
+        aim.set(-57.79,1.24,-67.5);
+        reach=Math.min(12.1,Math.max(6.75,6.45/chase.aspect));
+      }
+      half=reach*Math.tan(chase.fov*Math.PI/360);
     }else if(third){
       if(eye){
         // Match the AB lens and keep the player's own mesh behind the near plane.
@@ -830,6 +903,19 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         chase.near=.038;chase.aspect=w/h;
         chase.fov=T.MathUtils.clamp((nearEye?72:room?71:62)+Math.max(0,1.28-chase.aspect)*25+(nearEye?0:Math.max(0,2.79-distance)*7)-(first?Math.log2(j.zoom)*13:0),39,98);
         half=Math.max(.91,reach*Math.tan(chase.fov*Math.PI/360));
+      }else if(shell107){
+        if(!s.clear(aim.x*s.data.meterScale,aim.z*s.data.meterScale)){
+          aim.x=x;aim.z=z;
+        }
+        const wanted=T.MathUtils.clamp(4.8/Math.pow(j.zoom,.72),2.65,8);
+        const limit=publicBoom(s,aim,sin,cos,angle,wanted);
+        distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*8)));
+        nearEye=distance<1.08;
+        if(nearEye){aim.x=x;aim.z=z;aim.y=1.62+t.height;}
+        reach=nearEye?.001:distance;
+        chase.near=.036;chase.aspect=w/h;
+        chase.fov=nearEye?73:T.MathUtils.clamp(56+Math.max(0,3.5-distance)*12+Math.max(0,1.24-chase.aspect)*23,56,92);
+        half=Math.max(.9,distance*Math.tan(chase.fov*Math.PI/360));
       }else{
         const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
         // Sweep the boom across the same stand grid as the player. Contract
@@ -851,6 +937,12 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       aim.add(offset);
       ortho.top=half;ortho.bottom=-half;ortho.left=-half*w/h;ortho.right=-ortho.left;
     }
+    if(shell107){
+      shell107.userData.sync?.();
+      const u=shell107.material.uniforms;
+      u.night.value=mode==='night'?1:0;u.stars.value=stars?1:0;
+      u.cut.value=third&&!s.closeup?0:1;u.player.value.set(x,z);
+    }
     cam.position.set(sin*Math.cos(angle),Math.sin(angle),cos*Math.cos(angle)).multiplyScalar(reach).add(aim);
     cam.lookAt(aim);
     updatePools(x,z);
@@ -861,6 +953,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       cam.translateX(half*s.dress29.x/h);
       cam.translateY(-half*s.dress29.y/h);
     }
+    if(cam===chase&&!sight)cam.far=walk118.value?72:1500;
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     perf94?.mark('cameraMs');
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
@@ -874,11 +967,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       garden.position.set(0,span-half,-3).applyQuaternion(cam.quaternion).add(aim);
     }else{
       if(model.visible)cull(aim.x,aim.y,aim.z,half*w/h,half,Math.sin(angle),Math.cos(angle),sin,cos,third?frustum:null,cam.position,
-        sight||s.prefs?.quality==='high'?1.63:s.prefs?.quality==='mobile'?.86:s.prefs?.quality==='low'?.76:1);
+        sight||s.prefs?.quality==='high'?1.63:s.prefs?.quality==='mobile'?.86:s.prefs?.quality==='low'?.76:severe?.75:ease?.84:1,walk118.value);
       // The airborne views approach several roofs from the outside
       // of the site. Keep their articulated edges and rooftop plant.
       const airborne=sight&&cam.position.y>33&&!safe&&!['mobile','low'].includes(s.prefs.quality);
-      const limit=airborne?424:sight||s.prefs.quality==='high'?217:s.prefs.quality==='mobile'?105:s.prefs.quality==='low'?86:134;
+      const limit=airborne?424:sight||s.prefs.quality==='high'?217:s.prefs.quality==='mobile'?105:s.prefs.quality==='low'?86:severe?84:ease?100:134;
       adjustDistricts(cam.position,third&&model.visible?limit:0,frustum);
       if(model.visible)drawBlocks(frustum);
       flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam));
@@ -896,7 +989,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
     perf94?.mark('npcMs');
     const floor=cast.ground(x,z);
-    if(cast.people.has(j.avatar)&&(sight||inAB||inHall||eye))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
+    if(cast.people.has(j.avatar)&&(sight||inAB||inHall||eye||shell107))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
@@ -939,11 +1032,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
     perf94?.pass('main');
     try{r.render(world,cam);}finally{occlude.restore();perf94?.pass(null);}
+    queue118.mark(performance.now(),guard&&!s.closeup&&!s.sight);
     perf94?.submitted(displayX,displayY,yaw);
     if(!pumpPending){
       pumpPending=true;
       // First display has priority over prefetch and offline assembly.
-      setTimeout(()=>{if(!disposed){regions.start();sunlight.start();}},240);
+      setTimeout(()=>{
+        if(disposed)return;
+        if(!document.documentElement.hasAttribute('data-stream115'))regions.start();
+        sunlight.start();
+      },240);
     }
     // The boot menu may be covering the campus while an AB visit is being
     // prepared. Do not start the expensive outdoor program for that visit.
@@ -951,17 +1049,21 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     // Show the interactive first frame before moving heavier wall, water
     // and terrain shading onto the asynchronous compiler. A direct visit
     // to the academic building never needs the exterior program indoors.
-    if(!requestedExterior&&!safe&&!inAB&&model.visible&&!pause&&s.prefs.quality!=='mobile'&&s.prefs.quality!=='low'){
+    // Delay elective shader upgrades until navigation and streaming settle.
+    // An explicit high setting or a survey capture always takes priority.
+    const upgradeReady=()=>!compact()&&(s.prefs.quality!=='dynamic'||s.sight||wantsDetail()||
+      (!pressure.limited&&pressure.ready&&performance.now()-lastTurn>300));
+    if(!requestedExterior&&!streaming&&!inAB&&model.visible&&!pause&&upgradeReady()){
       requestedExterior=true;
       initialTimer=setTimeout(()=>{
         if(disposed)return;
-        if(s.ab?.active()||document.hidden){requestedExterior=false;return;}
+        if(s.ab?.active()||document.hidden||streaming||!upgradeReady()){requestedExterior=false;return;}
         finishes.enrich(chase).then(ok=>{
           if(ok&&!disposed)frozen=false;
         }).catch(err=>console.warn('Keeping first-frame outdoor materials',err));
       },320);
     }
-    if(!requestedDetail&&!inAB&&model.visible&&!pause&&!safe&&wantsDetail()&&finishes.enhanced){
+    if(!requestedDetail&&!inAB&&model.visible&&!pause&&!safe&&!streaming&&wantsDetail()&&finishes.enhanced){
       requestedDetail=true;
       const queuedAt=performance.now();
       function detailWhenSettled(){
@@ -1029,6 +1131,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }
   function dispose(){
     perf94?.detach();
+    queue118.clear();
     regions.dispose();clearTimeout(notice);message.remove();
     disposed=true;clearTimeout(initialTimer);clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
     for(const o of mirrorProxies.children){
@@ -1058,6 +1161,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     return address(s.data,ray.ray.origin,ray.ray.direction,sites?.pick(ray));
   }
   // Re-render from the same 3D camera. No resampling of the gameplay bitmap.
+  function capture(){
+    // Rebuild visibility before raising the output resolution. A walk
+    // frame can omit the horizon even if the framebuffer is enlarged.
+    return draw(0,false,false,s.x,s.y,false,true);
+  }
   function print(){
     const old=r.getPixelRatio(),cap=Math.min(4096,r.capabilities.maxTextureSize);
     const pixels=safe||s.prefs.quality==='mobile'?2600000:8294400;
@@ -1074,5 +1182,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);r.render(world,cam);}
   }
-  return {draw,zoom,regions,apple,safe,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,capture,zoom,regions,apple,safe,software,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

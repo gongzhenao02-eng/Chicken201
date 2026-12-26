@@ -4,7 +4,7 @@ html[data-tablet=original] .h-top {position:static;background:transparent;border
 html[data-tablet=original] .h-top .h-bar {height:auto;min-height:0;display:block;padding-block:10px 0}
 html[data-tablet=original] .h-actions .h-find {display:flex;flex:1;max-width:none;background:#e5eaf2;color:#354563;border:0}
 html[data-tablet=original] #page.h-wrap {padding-top:15px}
-html[data-tablet=original] [data-tab=space] {display:none!important}
+html[data-tablet]:not([data-tablet=original]) [data-locale112=community] {display:none!important}
 html[data-tablet]:not([data-skin]) #main .dm-tagbar button {background:#e1e8f2!important;color:#132c4b!important}
 html[data-tablet]:not([data-skin]) #main .dm-tagbar button[aria-pressed=true] {background:#1466d9!important;color:white!important}
 html[data-tablet] body {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}

@@ -50,8 +50,8 @@ class Security {
                 // Only the matching bundled page may run its pinned inline script.
                 if(page.startsWith("/native/") || page.equals("/DKU-Resources-91.html")) {
                     String script=switch(page) {
-                        case "/native/community.html" -> "";
                         case "/native/npc-director/editor.html" -> "'wasm-unsafe-eval' 'sha256-bJLFtnsNsFXaLlhzahSX+vOx+KMfDCcnRZTQ+QBpXA8='";
+                        case "/native/community.html" -> "";
                         case "/DKU-Resources-91.html" -> "'sha256-BRQ18TZJnMzhUqWA6ZFWMoDMkCEoxwn7d68I1c3jdHY='";
                         default -> "'wasm-unsafe-eval' 'sha256-himuDWmHJj9k7NqZPO91aLforE+939ndLhAWdZKgCrc='";
                     };

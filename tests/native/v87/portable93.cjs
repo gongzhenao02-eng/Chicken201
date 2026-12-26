@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
+const relayTest=process.argv.includes('--front105');
 async function check(browser,room,journal=null){
   const ctx=await browser.newContext({offline:true,viewport:{width:750,height:470},locale:'zh-CN',reducedMotion:room?'no-preference':'reduce'});
   const p=await ctx.newPage(),errors=[];
@@ -10,12 +11,16 @@ async function check(browser,room,journal=null){
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,640))});
   // Start by the artist in an unawarded guest journal. The subsequent AB
   // session is restored from the actual dialogue reward of the first session.
-  await p.addInitScript(journal=>{
+  await p.addInitScript(({journal,relayTest})=>{
     if(location.pathname.endsWith('/native/index.html')){
       const guest={version:2,owner:'guest',scene:'gallery-15f',x:3.65*2.0902826968889388,y:-80*2.0902826968889388,
         last:'door:undergraduate-student-residence-courtyard-iii-west-1fsd4b3',
         avatar:'01-qinghe',lang:'zh',sky:0,zoom:1,view:4,quiet:false,music:false,marker:'',
         progress:[],saved:[],seen:[],plans:[],stamps:[]};
+      if(relayTest){
+        guest.last='door:undergraduate-student-residence-courtyard-iii-north-1h74caa';
+        guest.progress.push('relay105/6/0');
+      }
       localStorage.setItem('dku.native.v2.guest',journal||JSON.stringify(guest));
     }
     localStorage.setItem('dku.pond21.prefs',JSON.stringify({mute:true,quality:'low',mode:'gold'}));
@@ -23,7 +28,7 @@ async function check(browser,room,journal=null){
     new MutationObserver(events=>{
       for(const event of events)if(event.target.nodeName==='OUTPUT')messages.push(event.target.textContent);
     }).observe(document,{childList:true,subtree:true});
-  },journal);
+  },{journal,relayTest});
   p.setDefaultTimeout(180000);
   try{
     const url=pathToFileURL(path.resolve(process.argv[2],'index.html'));
@@ -86,6 +91,14 @@ async function check(browser,room,journal=null){
       await p.keyboard.press('End');await control('reply3').click();
       await control('finish').waitFor();assert.deepEqual(await records(),awarded);
       await p.keyboard.press('Escape');
+      if(relayTest){
+        const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dku.native.v2.guest')));
+        assert(saved.progress.includes('relay105/6/0'));
+        assert.equal(saved.last,'door:undergraduate-student-residence-courtyard-iii-north-1h74caa');
+        assert.deepEqual(errors,[]);
+        console.log('PASS north F, active relay, starry choice, 7250 ms reading, replay, unique award and both journal records');
+        return;
+      }
       await p.locator('#beyond94 nav').getByText('回到校园').click();
       assert.deepEqual(await records(),awarded);
       console.log('PASS first choice, 7250 ms reduced-motion persistence, replay and identical reward');
@@ -122,5 +135,5 @@ async function check(browser,room,journal=null){
 (async()=>{
   const b=await chromium.launch({headless:true,executablePath:process.env.CHROME,
     args:['--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
-  try{const journal=await check(b,false);await check(b,true,journal);}finally{await b.close();}
+  try{const journal=await check(b,false);if(!relayTest)await check(b,true,journal);}finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

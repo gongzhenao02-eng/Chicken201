@@ -2,7 +2,7 @@
 // node order and local bounds up front so all scene and placement IDs survive
 // streaming, including the objects with off-centre pivots.
 import * as T from 'three';
-import {decodeRegion88} from './region-codec88.mjs';
+import {decodeRegion88,yieldRegion88} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 
 // The portable packer embeds the self-contained worker module here.
@@ -80,7 +80,14 @@ function decoder(){
       const id=++sequence;
       pending.set(id,{resolve,reject,times,timer:setTimeout(stop,30000)});
       try{worker.postMessage({id,wire,meta:{file,bytes,encoding,wireBytes,sha256},runs},Array.isArray(wire)?[]:[wire]);}
-      catch{stop();}
+      catch(error){
+        // A synchronous failure normally leaves the transfer attached.
+        // Reuse it instead of stalling for another fetch of the same page.
+        clearTimeout(pending.get(id)?.timer);pending.delete(id);stop();
+        if(!Array.isArray(wire)&&!wire.byteLength){reject(error);return;}
+        times.worker=false;
+        resolve(decodeRegion88(wire,c,runs,times,true));
+      }
     });
   }
   return {get,stop};
@@ -143,7 +150,14 @@ async function assemble(m,pages,point,shared,decode,places){
     g.userData.waiting86=0;
   }
   const transform=new T.Matrix4(),scale=new T.Vector3(),placed=new T.Box3();
+  let setupDeadline=performance.now()+2;
   for(const [i,node] of doc.nodes.entries()){
+    // Creating all shared buffers and placement boxes can block the loading
+    // screen for a full frame on mobile. No geometry is exposed until done.
+    if(i&&i%32===0&&performance.now()>=setupDeadline){
+      await yieldRegion88();
+      setupDeadline=performance.now()+2;
+    }
     const page=pages[m.nodes[i]],g=new T.BufferGeometry(),p=doc.meshes[node.mesh].primitives[0];
     const a=doc.accessors[p.attributes.POSITION];
     g.boundingBox=new T.Box3(new T.Vector3().fromArray(a.min),new T.Vector3().fromArray(a.max));
@@ -167,12 +181,13 @@ async function assemble(m,pages,point,shared,decode,places){
   const complete=new Promise(done=>{resolve=done});
   // Two concurrent responses at most. Explicit travel can jump the queue,
   // even while offline staging is working through distant map regions.
-  const width=navigator.connection?.saveData?1:2;
+  const saver=globalThis.document?.documentElement?.hasAttribute?.('data-stream115')??navigator.connection?.saveData;
+  const width=saver?1:2;
   let priming=false,stagedBytes=0,peakStagedBytes=0,blockedAt=0,blockedMs=0;
   let wakeBind;
   const bound=new Promise(resolve=>{wakeBind=resolve;});
   let tick=0,heading=0,routeStart=null,routeEnd=null,routePath=null,routeCursor=-1;
-  let backgroundTimer=0;
+  let backgroundTimer=0,quietUntil=0,idleDeadline=0;
   const cold=[0];
   const stamp=()=>performance.now();
   function hold(p,idle){
@@ -286,15 +301,28 @@ async function assemble(m,pages,point,shared,decode,places){
       p.hidden.clear();
     }
     p.state=2;remaining--;
-    if(!remaining){decode.stop();clearTimeout(backgroundTimer);resolve(true);}
+    if(!remaining){globalThis.document?.removeEventListener?.('visibilitychange',pump);decode.stop();clearTimeout(backgroundTimer);resolve(true);}
   }
   function pump(){
     if(disposed)return;
+    // Background staging may resume on visibilitychange. Urgent geometry
+    // still gates movement and door jumps, including across a tab switch.
+    let idleAllowed=background&&!globalThis.document?.hidden&&!backgroundTimer;
+    if(idleAllowed&&!workers&&remaining){
+      // Give a burst of motion time to reveal its actual destination. Never
+      // defer visible requests, and keep offline staging moving on long walks.
+      const now=stamp();
+      if(!idleDeadline)idleDeadline=now+500;
+      const delay=Math.min(quietUntil,idleDeadline)-now;
+      if(delay>0){
+        idleAllowed=false;
+        backgroundTimer=setTimeout(()=>{backgroundTimer=0;pump();},Math.ceil(delay));
+      }
+    }
     while(workers<width){
       let best=null,value=Infinity;
       for(const p of zones){
-        if(p.state||(!p.urgent&&!p.onscreen&&!background))continue;
-        if(!p.onscreen&&!p.urgent&&backgroundTimer)continue;
+        if(p.state||(!p.urgent&&!p.onscreen&&!idleAllowed))continue;
         const score=(p.onscreen||p.urgent?nearest(p,x,z):p.hint??distance(p,x,z))
           +p.bytes/8192-(p.onscreen?2e8:p.urgent?1e8:0);
         if(score<value){value=score;best=p;}
@@ -302,6 +330,7 @@ async function assemble(m,pages,point,shared,decode,places){
       // Reserve the second slot for a turn or a map jump instead of
       // letting two far-away requests delay the new point of interest.
       if(!best||(!best.urgent&&!best.onscreen&&workers))break;
+      if(!best.urgent&&!best.onscreen)idleDeadline=0;
       work(best);
     }
   }
@@ -309,7 +338,7 @@ async function assemble(m,pages,point,shared,decode,places){
   // the pages that intersect its forward cone while other models and shaders
   // are being prepared. These are hints, never a substitute for visible().
   function prime(places,yaw,angle,aspect){
-    if(disposed||navigator.connection?.saveData)return;
+    if(disposed||saver)return;
     priming=true;
     const bound=new T.Sphere();
     const sin=Math.sin(yaw),cos=Math.cos(yaw),ca=Math.cos(angle),sa=Math.sin(angle);
@@ -337,6 +366,7 @@ async function assemble(m,pages,point,shared,decode,places){
   function predict(yaw,speed){
     if(!Number.isFinite(yaw)||width===1)return;
     const now=stamp(),elapsed=now-tick,turn=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading));
+    if(Math.abs(speed)>.15||tick&&Math.abs(turn)>.04)quietUntil=now+160;
     if(tick&&elapsed<130&&Math.abs(turn)<.18)return;
     const angle=yaw+(tick?Math.max(-.8,Math.min(.8,turn*180/Math.max(elapsed,32))):0);
     heading=yaw;tick=now;
@@ -443,6 +473,7 @@ async function assemble(m,pages,point,shared,decode,places){
     start(){
       if(!background&&!disposed){
         background=true;
+        if(remaining)globalThis.document?.addEventListener?.('visibilitychange',pump);
         // Headless consumers can request the full scene without materials.
         if(priming&&!cut){priming=false;wakeBind();}
         for(const p of zones)if(!p.state)p.queued??=stamp();
@@ -451,7 +482,7 @@ async function assemble(m,pages,point,shared,decode,places){
       return complete;
     },
     dispose(){
-      disposed=true;decode.stop();wakeBind();clearTimeout(backgroundTimer);
+      globalThis.document?.removeEventListener?.('visibilitychange',pump);disposed=true;decode.stop();wakeBind();clearTimeout(backgroundTimer);
       for(const p of zones){p.resume?.();p.hidden?.clear();}
       earlyBounds.length=0;earlyIndices.clear();
       resolve(false);

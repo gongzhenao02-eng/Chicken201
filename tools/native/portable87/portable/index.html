@@ -1,16 +1,25 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DKU Online · V105</title><style>body{background:#f3f6f3;color:#173b42;font:16px/1.75 system-ui,sans-serif;margin:14vh auto;max-width:32rem;padding:0 2rem}small{letter-spacing:.14em}a{color:white;background:#165058;border-radius:12px;padding:12px 22px;display:inline-block;text-decoration:none}h1{letter-spacing:-.04em;line-height:1.25}p{margin:1em 0 2em}strong{color:#086a67}</style></head>
-<body><small>DKU ONLINE · V105</small><h1 id="title">正在打开校园…</h1><p id="tips">请保留 index.html 和 native 文件夹的相对位置。</p><a id="open" href="native/index.html">进入校园 →</a>
+<title>DKU Online · V118</title><style>body{background:#f3f6f3;color:#173b42;font:16px/1.75 system-ui,sans-serif;margin:14vh auto;max-width:32rem;padding:0 2rem}small{letter-spacing:.14em}a[hidden]{display:none}a{color:white;background:#165058;border-radius:12px;padding:12px 22px;display:inline-block;text-decoration:none}h1{letter-spacing:-.04em;line-height:1.25}p{margin:1em 0 2em}strong{color:#086a67}</style></head>
+<body><small>DKU ONLINE · V118</small><h1 id="title">正在打开校园 · Opening DKU Online</h1><p id="tips">请保留 index.html 和 native 文件夹的相对位置。</p><a id="open" href="native/index.html">进入校园 →</a>
 <script>
  const file=document.getElementById("open"),dest=new URL(file.href);
  dest.search=location.search;dest.hash=location.hash;file.href=dest.href;
+ let preferred;
+ try{preferred=localStorage.getItem('wj.lang');}catch{}
+ const zh=/^zh/i.test(dest.searchParams.get('lang')||preferred||navigator.language);
+ if(!zh){
+  document.documentElement.lang='en';
+  document.getElementById('title').textContent='Opening DKU Online · 正在打开校园';
+  document.getElementById('tips').textContent='Keep index.html and the native folder together.';
+  file.textContent='Enter campus →';
+ }
  const probe=new Image();
- function explain(text){document.getElementById('title').textContent='还差一步';document.getElementById('tips').textContent=text}
- if(!('DecompressionStream' in window)){explain('请使用最新版桌面 Chrome 或 Edge 浏览器打开这个文件。');file.hidden=true;}
+ function explain(text){document.getElementById('title').textContent=zh?'还差一步':'One more step';document.getElementById('tips').textContent=text}
+ if(!('DecompressionStream' in window)){explain(zh?'请使用最新版桌面 Chrome 或 Edge 浏览器打开这个文件。':'Open this file in a recent desktop version of Chrome or Edge.');file.hidden=true;}
  else if(location.protocol!=='file:')location.replace(dest.href);
  else {
   probe.onload=()=>location.replace(dest.href);
-  probe.onerror=()=>explain('请先把 ZIP 完整解压，确认 native 文件夹与 index.html 在一起，再双击 index.html。请勿在压缩包里直接打开。');
+  probe.onerror=()=>explain(zh?'请先把 ZIP 完整解压，确认 native 文件夹与 index.html 在一起，再双击 index.html。请勿在压缩包里直接打开。':'Extract the full ZIP. Place the native folder beside index.html and open index.html again.');
   probe.src='native/pack/atlas.png';
  }
 </script></body></html>

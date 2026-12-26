@@ -21,12 +21,12 @@ s.terrain=terrain(s,sites);s.grids.campus=s.terrain.bits;
 s.fair=false;
 const nav=router(data,s.terrain.graph),pilot=new Passage(s);
 const halls=new Map(),letters='ABCDEFGH';
-for(let i=0;i<8;i++){
- const prefix='door:undergraduate-student-residence-courtyard-'+['i','ii','iii','iv'][i>>1]+'-'+(i%2?'west':'east')+'-';
+for(let i=0;i<8;i++)for(const side of i%2?['west','north']:['east','south']){
+ const prefix='door:undergraduate-student-residence-courtyard-'+['i','ii','iii','iv'][i>>1]+'-'+side+'-';
  const d=data.doors.find(q=>q.active&&q.id.startsWith(prefix));
  assert(d);halls.set(d.id,letters[i]);
 }
-assert.equal(halls.size,8);
+assert.equal(halls.size,16);
 const active=data.doors.filter(d=>d.active);
 const rows=[],errors=[];
 function check(row,test,pass){
@@ -110,7 +110,7 @@ function record(d,pass){
 }
 for(const d of data.doors)record(d);
 for(const p of data.commons55.passages)record(s.doors[p.id],p);
-// Repeat the eight shared courtyard thresholds with their real room hooks
+// Repeat the eight fronts and eight original shortcuts with their room hooks
 // installed. A private scene must not inherit ordinary indoor door prompts.
 class El {
   style={setProperty(){}};dataset={};isConnected=true;

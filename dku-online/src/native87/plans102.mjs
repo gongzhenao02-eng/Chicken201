@@ -8,20 +8,30 @@ function shape(q){
   if(shapeData.has(q))return shapeData.get(q);
   const [x,z,w,d,angle=0]=q,c=Math.cos(angle),s=Math.sin(angle),r=d==null;
   const dx=r?w:(Math.abs(c*w)+Math.abs(s*d))*.5,dz=r?w:(Math.abs(s*w)+Math.abs(c*d))*.5;
-  const v={x,z,w:r?w:w*.5,d:r?w:d*.5,c,s,r,dx,dz};
+  const v={x,z,top:q[5]??Infinity,w:r?w:w*.5,d:r?w:d*.5,c,s,r,dx,dz};
   shapeData.set(q,v);
   return v;
 }
-function contains(q,x,z,pad){
+function contains(q,x,z,pad,legacy=false){
   const u=x-q.x,v=z-q.z;
   if(Math.abs(u)>q.dx+Math.abs(pad)||Math.abs(v)>q.dz+Math.abs(pad))return false;
   if(q.r)return u*u+v*v<=(q.w+pad)**2;
-  return Math.abs(u*q.c+v*q.s)<=q.w+pad&&Math.abs(v*q.c-u*q.s)<=q.d+pad;
+  const a=Math.abs(u*q.c+v*q.s)-q.w,b=Math.abs(v*q.c-u*q.s)-q.d;
+  // A circular player touches the nearest point of the oriented footprint.
+  // Padding both axes independently leaves solid air at the four corners.
+  if(pad<=0||legacy||a<=0||b<=0)return a<=pad&&b<=pad;
+  return a*a+b*b<=pad*pad;
 }
 for(const plan of Object.values(plans)){
-  const floors=plan.floor.map(shape),obstacles=plan.blocks.map(shape);
+  // Keep the V102–106 footprints only for exact validation of old journals.
+  const priorFloors=plan.floor.map(shape),prior=plan.blocks.map(shape);
+  if(plan.vestibule)plan.floor=[...plan.floor.slice(0,-1),plan.vestibule];
+  const floors=plan.floor.map(shape);
+  plan.blocks=plan.contacts;
+  const obstacles=plan.blocks.map(shape);
   const [tx,tz]=plan.points.talk;
-  obstacles.push(shape([tx,tz,.38]));
+  const npc=shape([tx,tz,.38]);obstacles.push(npc);prior.push(npc);
+  plan.wasClear=(x,z)=>priorFloors.some(q=>contains(q,x,z,-.26,true))&&!prior.some(q=>contains(q,x,z,.26,true));
   const bounds=[Math.min(...floors.map(a=>a.x-a.dx)),Math.min(...floors.map(a=>a.z-a.dz)),Math.max(...floors.map(a=>a.x+a.dx)),Math.max(...floors.map(a=>a.z+a.dz))];
   plan.bounds=bounds;
   plan.level=plan.height||(()=>0);
@@ -31,9 +41,18 @@ for(const plan of Object.values(plans)){
     for(let i=0;i<floors.length;i++)if(contains(floors[i],x,z,-r))return true;
     return false;
   };
-  plan.clear=(x,z,r=.26)=>{
+  // V107/108 journals can stand on the site of a new student. Recover
+  // these positions using the exact prior footprints, including the stairs.
+  const [gx,gz]=plan.points.guest,guest=shape([gx,gz,.39,null,0,1.92]);
+  const priorClear=plan.wasClear;
+  plan.wasClear=(x,z)=>priorClear(x,z)||(contains(guest,x,z,.26)&&plan.outline(x,z)&&!obstacles.some(q=>contains(q,x,z,.26)));
+  plan.clear=(x,z,r=.26,altitude=0)=>{
+    if(altitude<=guest.top+r&&contains(guest,x,z,r))return false;
     if(!Number.isFinite(x+z)||!plan.outline(x,z,r))return false;
-    for(let i=0;i<obstacles.length;i++)if(contains(obstacles[i],x,z,r))return false;
+    for(let i=0;i<obstacles.length;i++){
+      const q=obstacles[i];
+      if(altitude<=q.top+r&&contains(q,x,z,r))return false;
+    }
     return true;
   };
 }
@@ -48,12 +67,12 @@ export function targetAt(a,x,z,yaw,pick=''){
   for(const [id,[u,v]] of plan.faces){
     if(pick&&id!==pick)continue;
     const dx=u-x,dz=v-z,d=Math.hypot(dx,dz);
-    if(d>(id==='exit'?1.94:id==='talk'?2.65:2.95))continue;
+    if(d>(id==='exit'?1.94:id==='talk'||id==='guest'?2.65:2.95))continue;
     if(Math.abs(plan.level(x,z)-plan.level(u,v))>.85)continue;
     const facing=(dz*cy-dx*sy)/Math.max(.001,d);
     if(!pick&&d>1.18&&facing<-.2)continue;
     // A short ray to the near side prevents reaching a prop through a wall.
-    const len=d-(id==='talk'?.65:1.26);
+    const len=d-(id==='talk'||id==='guest'?.66:1.26);
     let blocked=false;
     for(let step=.24;step<len;step+=.19)if(!plan.clear(x+dx*step/d,z+dz*step/d,.02)){blocked=true;break;}
     if(blocked)continue;
@@ -67,7 +86,8 @@ export function blocksView(a,aim,sin,cos,angle,length){
   // The boom stays over the same floor, including the tiered cinema and tower.
   for(let d=.1;d<=length;d+=.1){
     const x=aim.x+d*m*sin,z=-aim.z-d*m*cos,y=aim.y+d*v;
-    if(!plan.clear(x,z,.08)||y<plan.level(x,z)+.2||y>plan.ceiling-.2)return d-.1;
+    const h=y-plan.level(x,z);
+    if(h<.2||y>plan.ceiling-.2||!plan.clear(x,z,.08,h))return d-.1;
   }
   return length;
 }
@@ -106,7 +126,7 @@ export function findPath(a,start,point){
   const queue=new Int32Array(nodes.length),prev=new Int32Array(nodes.length);prev.fill(-1);
   queue[0]=from;prev[from]=from;
   let best=-1,score=Infinity;
-  const reach=point==='exit'?1:point==='talk'?1.66:1.88;
+  const reach=point==='exit'?1:point==='talk'||point==='guest'?1.66:1.88;
   const tx=u+reach*Math.sin(r),tz=v-reach*Math.cos(r);
   for(let j=0,end=1;j<end;j++){
     const n=queue[j],[px,pz]=pos(n),dd=(tx-px)**2+(tz-pz)**2;

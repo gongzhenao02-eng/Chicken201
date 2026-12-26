@@ -123,12 +123,12 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
 
 // Budget elapsed time, not refreshes. One slow upload or a background tab
 // cannot repeatedly resize the framebuffer. Leave explicit presets untouched.
-export function frameBudget(){
+export function frameBudget(software=false){
  // Keep touch and desktop history independent. Leave isolated stalls
  // alone and wait for sustained headroom before moving back up.
  const phone=[.55,.63,.71,.78,.90];
  let tier=3,busy=0,free=0,settle=0;
- let slow=0,fast=0,hold=0,level=5,blocked=false,ceiling=0;
+ let slow=0,fast=0,hold=0,level=software?2:5,blocked=false,ceiling=0;
  // Only enter the two emergency tiers under sustained load. A long
  // blocking frame does not by itself trade detail for speed.
  const scales=[.53,.61,.70,.79,.92,1,1.18];
@@ -147,7 +147,9 @@ export function frameBudget(){
      return phone[tier];
    }
    busy=free=settle=0;
-   if(quality!=='dynamic'||!active||dt<=0||dt>2500){
+   // Sustained software rendering stalls can exceed 2.5 s on every
+   // frame. Count consecutive stalls, never a long hidden-tab interval.
+   if(quality!=='dynamic'||!active||dt<=0||dt>12000){
      slow=fast=hold=ceiling=0;blocked=false;
      return quality==='high'?1.5:quality==='low'?.68:scales[level];
    }
@@ -214,9 +216,9 @@ export function crispRatio93(w,h,dpr,scale,quality,boost){
  return Math.max(normal,Math.min(Math.max(1.38,density),Math.sqrt(5760000/Math.max(1,w*h))));
 }
 
-export function environment(T,model,s,j){
+export function environment(T,model,s,j,software=false){
  const d=s.data.pond,windows=new Set();
- const budget=frameBudget(),detail=detailBudget93();
+ const budget=frameBudget(software),detail=detailBudget93();
  let last=0,clock=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  model.updateMatrixWorld(true);

@@ -379,11 +379,12 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
       if(crossed)stride.play('door');
       id=j.avatar;scene=s.scene;px=x;pz=z;stride.phase=0;stride.wasMoving=false;
       spawn(id);
-      if(crossed||s.ab?.active()||s.dorm?.active()||s.gallery?.active())stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
-    }else if(s.ab?.snap&&s.ab.active()){
+      if(crossed||s.field111?.active()||s.ab?.active()||s.dorm?.active()||s.gallery?.active())stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
+    }else if(s.ab?.snap&&s.ab.active()||s.field111?.active()&&s.field111.reorient){
       px=x;pz=z;stride.wasMoving=false;stride.phase=0;
       stride.yaw=Math.atan2(s.facing[0],s.facing[1]);
     }
+    if(s.field111?.reorient)s.field111.reorient=false;
     const obj=people.get(id);
     if(obj.enhanced&&(pending||s.reloadStudent)){usePreset(obj);s.reloadStudent=false;}
     if(options.lab&&s.lab){
@@ -488,7 +489,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     for(const [key,recipe] of locals){
       if(catShow&&key==='cat-0')continue;
       const pt=s.data.targets[key];
-      if(!pt||pt.scene!==scene||pt.directory&&!pt.live)continue;
+      if(!pt||pt.scene!==scene||s.field111?.active()&&s.field111.level!==1||pt.directory&&!pt.live)continue;
       let [a,b]=s.world(pt.live?.x??pt.x,pt.live?.y??pt.y);
       const d=Math.hypot(x-a,z-b);
       if(d>Math.max(25,Math.min(115,760/Math.max(pixels,1)*3.4)))continue;

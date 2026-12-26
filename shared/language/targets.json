@@ -1,7 +1,7 @@
 {
   "club:a-cappella": {
     "title": [
-      "DKU A Cappella Club",
+      "阿卡贝拉社",
       "DKU A Cappella Club"
     ],
     "aliases": [
@@ -14,7 +14,7 @@
   },
   "club:acg": {
     "title": [
-      "DKU ACG Club",
+      "动漫游戏社",
       "DKU ACG Club"
     ],
     "aliases": [
@@ -27,7 +27,7 @@
   },
   "club:acoustic-guitar": {
     "title": [
-      "DKU Acoustic Guitar Club",
+      "原声吉他社",
       "DKU Acoustic Guitar Club"
     ],
     "aliases": [
@@ -40,7 +40,7 @@
   },
   "club:ai": {
     "title": [
-      "DKU AI Club",
+      "人工智能社",
       "DKU AI Club"
     ],
     "aliases": [
@@ -53,7 +53,7 @@
   },
   "club:animal-protection": {
     "title": [
-      "DKU Animal Protection Academy",
+      "动物保护协会",
       "DKU Animal Protection Academy"
     ],
     "aliases": [
@@ -66,7 +66,7 @@
   },
   "club:astronomy": {
     "title": [
-      "DKU Astronomy Club",
+      "天文社",
       "DKU Astronomy Club"
     ],
     "aliases": [
@@ -79,7 +79,7 @@
   },
   "club:badminton": {
     "title": [
-      "DKU Badminton Club",
+      "羽毛球社",
       "DKU Badminton Club"
     ],
     "aliases": [
@@ -92,7 +92,7 @@
   },
   "club:bakery": {
     "title": [
-      "DKU Bakery Club",
+      "烘焙社",
       "DKU Bakery Club"
     ],
     "aliases": [
@@ -105,7 +105,7 @@
   },
   "club:ballet": {
     "title": [
-      "DKU Ballet Club",
+      "芭蕾舞社",
       "DKU Ballet Club"
     ],
     "aliases": [
@@ -131,7 +131,7 @@
   },
   "club:computer-science": {
     "title": [
-      "DKU Computer Science Club",
+      "计算机科学社",
       "DKU Computer Science Club"
     ],
     "aliases": [
@@ -144,7 +144,7 @@
   },
   "club:consulting": {
     "title": [
-      "DKU Consulting Club",
+      "咨询社",
       "DKU Consulting Club"
     ],
     "aliases": [
@@ -157,7 +157,7 @@
   },
   "club:cooking": {
     "title": [
-      "DKU Cooking Club",
+      "烹饪社",
       "DKU Cooking Club"
     ],
     "aliases": [
@@ -170,7 +170,7 @@
   },
   "club:curtain-call": {
     "title": [
-      "DKU Curtain Call Drama Club",
+      "谢幕戏剧社",
       "DKU Curtain Call Drama Club"
     ],
     "aliases": [
@@ -183,7 +183,7 @@
   },
   "club:digital-illustration": {
     "title": [
-      "DKU Digital Illustration Club",
+      "数字绘画社",
       "DKU Digital Illustration Club"
     ],
     "aliases": [
@@ -196,7 +196,7 @@
   },
   "club:fantasy-athletics": {
     "title": [
-      "DKU Fantasy Athletic Community",
+      "梦幻体育社群",
       "DKU Fantasy Athletic Community"
     ],
     "aliases": [
@@ -209,7 +209,7 @@
   },
   "club:fencing": {
     "title": [
-      "DKU fencing club",
+      "击剑社",
       "DKU fencing club"
     ],
     "aliases": [
@@ -222,7 +222,7 @@
   },
   "club:finance": {
     "title": [
-      "DKU Finance Club",
+      "金融社",
       "DKU Finance Club"
     ],
     "aliases": [
@@ -235,7 +235,7 @@
   },
   "club:folk-music": {
     "title": [
-      "DKU Chinese Folk Music Club",
+      "中国民乐社",
       "DKU Chinese Folk Music Club"
     ],
     "aliases": [
@@ -248,7 +248,7 @@
   },
   "club:football": {
     "title": [
-      "DKU Football Club",
+      "足球社",
       "DKU Football Club"
     ],
     "aliases": [
@@ -261,7 +261,7 @@
   },
   "club:glorys": {
     "title": [
-      "Duke China-US Global Health Research Association （GLORYS）",
+      "全球健康研究协会",
       "Duke China-US Global Health Research Association （GLORYS）"
     ],
     "aliases": [
@@ -274,7 +274,7 @@
   },
   "club:hand-x-hand": {
     "title": [
-      "DKU Hand x Hand crafting club",
+      "手工社",
       "DKU Hand x Hand crafting club"
     ],
     "aliases": [
@@ -287,7 +287,7 @@
   },
   "club:heart": {
     "title": [
-      "HEART- DKU clinical psychology club",
+      "临床心理社",
       "HEART- DKU clinical psychology club"
     ],
     "aliases": [
@@ -300,7 +300,7 @@
   },
   "club:ios": {
     "title": [
-      "DKU iOS Club",
+      "iOS 社",
       "DKU iOS Club"
     ],
     "aliases": [
@@ -313,7 +313,7 @@
   },
   "club:jazz": {
     "title": [
-      "DKU Jazz Club",
+      "爵士乐社",
       "DKU Jazz Club"
     ],
     "aliases": [
@@ -339,7 +339,7 @@
   },
   "club:kunqu": {
     "title": [
-      "DKU Kunqu Club",
+      "昆曲社",
       "DKU Kunqu Club"
     ],
     "aliases": [
@@ -352,7 +352,7 @@
   },
   "club:medic-mindset": {
     "title": [
-      "DKU Medic Mindset",
+      "医学探索社",
       "DKU Medic Mindset"
     ],
     "aliases": [
@@ -365,7 +365,7 @@
   },
   "club:muddy-water": {
     "title": [
-      "Muddy Water",
+      "咖啡与农业社",
       "Muddy Water"
     ],
     "aliases": [
@@ -378,7 +378,7 @@
   },
   "club:original-music": {
     "title": [
-      "DKU Original Music Club",
+      "原创音乐社",
       "DKU Original Music Club"
     ],
     "aliases": [
@@ -391,7 +391,7 @@
   },
   "club:peer-for-you": {
     "title": [
-      "DKU-Peer For You Club",
+      "同伴支持社",
       "DKU-Peer For You Club"
     ],
     "aliases": [
@@ -404,7 +404,7 @@
   },
   "club:physics-journal": {
     "title": [
-      "Physics Journal Club",
+      "物理论文读书会",
       "Physics Journal Club"
     ],
     "aliases": [
@@ -417,7 +417,7 @@
   },
   "club:piano": {
     "title": [
-      "DKU Piano Society",
+      "钢琴社",
       "DKU Piano Society"
     ],
     "aliases": [
@@ -430,7 +430,7 @@
   },
   "club:pop-music": {
     "title": [
-      "DKU Pop Music Club",
+      "流行音乐社",
       "DKU Pop Music Club"
     ],
     "aliases": [
@@ -443,7 +443,7 @@
   },
   "club:reach": {
     "title": [
-      "DKU REACH Club",
+      "REACH 公益社",
       "DKU REACH Club"
     ],
     "aliases": [
@@ -456,7 +456,7 @@
   },
   "club:running": {
     "title": [
-      "DKU Running Club",
+      "跑步社",
       "DKU Running Club"
     ],
     "aliases": [
@@ -469,7 +469,7 @@
   },
   "club:skating": {
     "title": [
-      "DKU Skating Club",
+      "滑行运动社",
       "DKU Skating Club"
     ],
     "aliases": [
@@ -482,7 +482,7 @@
   },
   "club:stock": {
     "title": [
-      "DKU Stock Group",
+      "金融市场研究小组",
       "DKU Stock Group"
     ],
     "aliases": [
@@ -495,7 +495,7 @@
   },
   "club:street-dance": {
     "title": [
-      "DKU Street Dance Club",
+      "街舞社",
       "DKU Street Dance Club"
     ],
     "aliases": [
@@ -508,7 +508,7 @@
   },
   "club:swimming": {
     "title": [
-      "DKU Swimming Club",
+      "游泳社",
       "DKU Swimming Club"
     ],
     "aliases": [
@@ -521,7 +521,7 @@
   },
   "club:table-tennis": {
     "title": [
-      "DKU table tennis club",
+      "乒乓球社",
       "DKU table tennis club"
     ],
     "aliases": [
@@ -534,7 +534,7 @@
   },
   "club:taichi": {
     "title": [
-      "DKU Taichi Club",
+      "太极社",
       "DKU Taichi Club"
     ],
     "aliases": [
@@ -547,7 +547,7 @@
   },
   "club:tennis": {
     "title": [
-      "DKU Tennis Club",
+      "网球社",
       "DKU Tennis Club"
     ],
     "aliases": [
@@ -560,7 +560,7 @@
   },
   "club:volleyball": {
     "title": [
-      "DKU Volleyball Club",
+      "排球社",
       "DKU Volleyball Club"
     ],
     "aliases": [
@@ -573,7 +573,7 @@
   },
   "club:wildlife": {
     "title": [
-      "Wildlife Observers Society",
+      "野生动物观察社",
       "Wildlife Observers Society"
     ],
     "aliases": [
@@ -586,7 +586,7 @@
   },
   "club:youngsters": {
     "title": [
-      "DKU Youngsters",
+      "青年公益社",
       "DKU Youngsters"
     ],
     "aliases": [

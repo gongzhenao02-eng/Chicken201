@@ -111,6 +111,9 @@ def build(web, source, support, output, engine):
             dest = name if name.endswith('.stand') else name + '.bytes'
             shutil.copyfile(src, pack / dest)
         gallery94(pack, assets)
+        relay = Path('shared/gallery94/relay105.json')
+        shutil.copyfile(relay, pack / relay.name)
+        assets[relay.name] = record(relay)
         # The panorama is an on-demand Web asset, outside the ordinary pack.
         # Keep identical image bytes in the native export and its checksum list.
         sky = web / 'src' / 'native87' / 'starry93.webp'

@@ -73,6 +73,88 @@ const vertexShader=`
     gl_Position=projectionMatrix*viewPos;
   }
 `;
+// Share the exact openings with the single-sample walking renderer.
+const opening118=`
+    // IMG_5134. Leave the recessed grate at the foot of the slope.
+    // Only the raised northeastern sector obscures the radial brickwork.
+    if(profile26.x==24. && profile26.w==2. && coord26.x> -235.93)discard;
+    // Cut through only the ground skin. The visible below-grade walls and
+    // treads are authored geometry, separate from the unwalkable pit rim.
+    if(coord26.y>-.166 && coord26.y<.031 && (profile26.x==0.||profile26.x==1.||profile26.x==11.)){
+        vec2 pos=coord26.xz;
+        bool opening=(${poolCut}) || bankOpening(pos) || (pos.x>344.35 && pos.x<376.265 && abs(pos.y+54.171)<3.86)
+            || (abs(pos.x-369.041)<2.666 && abs(pos.y+69.002)<1.264)
+            || (pos.x>370.876 && pos.x<376.914 && pos.y> -205.821 && pos.y< -202.77)
+            || (abs(pos.x-382.196)<1.264 && abs(pos.y+124.483)<4.66)
+            || (abs(pos.x-268.862)<1.264 && abs(pos.y+71.435)<2.666)
+            || (abs(pos.x-278.716)<1.264 && abs(pos.y+217.172)<2.666);
+        if(opening)discard;
+    }
+    if(cameraPosition.y<.607 && coord26.y<.606 && abs(coord26.x+66.)<23. && abs(coord26.z-30.)<68.)discard;
+`;
+
+// Software rasterizers execute shader branches in SIMD groups on the CPU.
+// Keep the expensive ring test out of all but the three base ground rows.
+// Positions, local ramps, player cutouts, water levels and the painted site
+// mask are shared with the full program. Colours here are display-referred.
+function walkShader118(ground){
+  return `
+  precision highp float;
+  precision highp int;
+  uniform vec3 cameraPosition,pigment26;
+  uniform vec4 profile26,sun28,cloud28,rim28,cap28,campus_light26,campus_eye26;
+  uniform float starry93;
+  uniform sampler2D site57;
+  in vec3 swatch36,coord26,face26,sight26;
+  in vec2 base26;
+  in float depthJade;
+  layout(location=0) out vec4 surfaceColor;
+  ${ground?waterCuts:''}
+  void main(){
+    ${ground?opening118:''}
+    float kind=profile26.x;
+    if(kind==24.&&profile26.w==2.&&coord26.x> -235.93)discard;
+    vec3 c=pigment26;
+    if(kind==22.){kind=floor(base26.x+.5);c=swatch36;}
+    else if(kind>=23.)c=pow(max(vec3(0.),swatch36),vec3(1./2.2));
+    float radius=campus_eye26.w;
+    if(radius>0.&&kind!=12.&&kind!=60.&&coord26.y>max(.135,campus_eye26.y-.774)&&sight26.z>-.035){
+      vec2 l=sight26.xy*vec2(1.,.875);
+      if(dot(l,l)<radius*radius)discard;
+    }
+    vec3 n=face26;
+    if(!gl_FrontFacing)n=-n;
+    float sun=max(0.,dot(n,normalize(sun28.xyz)));
+    if((kind==1.||kind==2.)&&coord26.y<1.35&&abs(n.y)>.67){
+      vec2 f=texture(site57,coord26.xz*vec2(2.5/2048.,2.5/1536.)+.5).rg;
+      vec2 tile=abs(fract(coord26.xz*vec2(1.27,2.54))-.5);
+      vec3 stone=vec3(.731,.737,.716)*(1.-.09*step(.483,max(tile.x,tile.y))*(1.-smoothstep(3.,12.,depthJade)));
+      c=mix(stone,vec3(.417,.58,.326),kind==2.?1.:smoothstep(.47,.53,f.r));
+      c=mix(c,vec3(.275,.283,.289),smoothstep(.48,.54,f.g));
+    }
+    float night=campus_light26.w;
+    float sky=smoothstep(.04,.63,abs(n.y));
+    float foot=mix(.80,1.,smoothstep(.0,1.58,coord26.y));
+    c*=mix(foot,.99,sky)*(.81+.31*sun)*(1.-.14*cloud28.x)*campus_light26.rgb;
+    if(kind==9.||kind==21.||kind==42.){
+      vec3 r=reflect(normalize(coord26-cameraPosition),n);
+      vec3 skyColor=mix(rim28.rgb,cap28.rgb,smoothstep(.0,.6,r.y));
+      vec3 pane=mix(vec3(.105,.21,.25),skyColor,.28+.45*smoothstep(-.16,.21,r.y));
+      if(kind==9.)pane=mix(pane,vec3(.99,.721,.354),night*.66);
+      c=mix(c,pane,.8);
+    }
+    vec3 fog=rim28.rgb;
+    if(starry93>.5){
+      float value=clamp(dot(c,vec3(.43,1.74,.57)),.0,1.);
+      c=mix(vec3(.013,.063,.225),vec3(.09,.498,.73),value);
+      if(kind==9.||kind==10.)c=vec3(1.,.742,.314);
+      fog=vec3(.08,.17,.37);
+    }
+    surfaceColor=vec4(mix(c,fog,smoothstep(39.,71.8,depthJade)),1.);
+  }`;
+}
+const walkGround118=walkShader118(true),walkSolid118=walkShader118(false);
+
 const fragmentShader=`
   precision highp float;
   precision highp int;
@@ -783,22 +865,7 @@ const fragmentShader=`
     return mist28(water*(.68+.32*rim),depthJade);
   }
   void main(){
-    // IMG_5134. Leave the recessed grate at the foot of the slope.
-    // Only the raised northeastern sector obscures the radial brickwork.
-    if(profile26.x==24. && profile26.w==2. && coord26.x> -235.93)discard;
-    // Cut through only the ground skin. The visible below-grade walls and
-    // treads are authored geometry, separate from the unwalkable pit rim.
-    if(coord26.y>-.166 && coord26.y<.031 && (profile26.x==0.||profile26.x==1.||profile26.x==11.)){
-        vec2 pos=coord26.xz;
-        bool opening=(${poolCut}) || bankOpening(pos) || (pos.x>344.35 && pos.x<376.265 && abs(pos.y+54.171)<3.86)
-            || (abs(pos.x-369.041)<2.666 && abs(pos.y+69.002)<1.264)
-            || (pos.x>370.876 && pos.x<376.914 && pos.y> -205.821 && pos.y< -202.77)
-            || (abs(pos.x-382.196)<1.264 && abs(pos.y+124.483)<4.66)
-            || (abs(pos.x-268.862)<1.264 && abs(pos.y+71.435)<2.666)
-            || (abs(pos.x-278.716)<1.264 && abs(pos.y+217.172)<2.666);
-        if(opening)discard;
-    }
-    if(cameraPosition.y<.607 && coord26.y<.606 && abs(coord26.x+66.)<23. && abs(coord26.z-30.)<68.)discard;
+${opening118}
     vec3 dye=pigment26;
     vec2 uv0=profile26.z>.5?detail26:base26;
     if(profile26.y>.5)dye*=.91+.18*fbm56(uv0*2.7);
@@ -1513,6 +1580,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   let ready=false,enhanced=false,pin=null;
   const lightweight=()=>safe||!parallel||mobile()||outdoor.starry93?.value>.5;
   function programFor(kind){
+    if(outdoor.walk118?.value)return kind===0||kind===1||kind===11?walkGround118:walkSolid118;
     if(safe||mobile())return mobileShader;
     if(ready)return fragmentShader;
     if(enhanced)return calibratedShader(kind);

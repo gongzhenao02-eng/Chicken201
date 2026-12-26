@@ -30,8 +30,8 @@ export function thresholds(world,s,cast,director=null){
       cells.clear();
       panels=s.data.scenes[scene].doors.map(id=>{
         const d=s.doors[id],out=scene==='campus',p=out?d.trigger:d.inside;
-        const [x,z]=s.world(p.x,p.y),y=(out?cast.ground(x,z):0)+.064,u=d.width/s.data.meterScale/2;
-        const base=new T.Matrix4().makeRotationY(Math.atan2(d.dx,d.dy)).scale(scale.set(u*.95,1,1));
+        const [x,z]=s.world(p.x,p.y),y=out?cast.ground(x,z)+.064:.006,u=d.width/s.data.meterScale/2;
+        const base=new T.Matrix4().makeRotationY(Math.atan2(d.dx,d.dy)).scale(scale.set(u*.95,out?1:.16,out?1:.36));
         const panel={id,d,p,x,y,z,u,base,nearest:100};
         for(let a=cell(x-10/k);a<=cell(x+10/k);a++)for(let b=cell(z-10/k);b<=cell(z+10/k);b++){
           const key=a+65536*b;

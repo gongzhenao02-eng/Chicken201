@@ -1,6 +1,6 @@
 """Rebuild from source against the dependency layers of an existing Maven boot jar."""
 from pathlib import Path
-import os,subprocess,zipfile,tempfile
+import gzip,hashlib,os,subprocess,zipfile,tempfile
 root=Path(os.environ.get('JOURNAL_OUTPUT','build/letters'))
 root.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-campus-1.0.0.jar') as base:
@@ -29,11 +29,37 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
                 'campus.css', 'gestures.js', 'forum/index.html', 'forum/styles.css', 'forum/market.js',
                 'forum/assets/hero.jpg', 'DKU-Resources-91.html',
             }
+            # Reserve sidecars for public, compressible resources. Never index
+            # dynamic endpoints, student uploads or the private server classpath.
+            mime = {'js':'text/javascript', 'mjs':'text/javascript', 'css':'text/css',
+                    'bin':'application/octet-stream', 'glb':'model/gltf-binary',
+                    'html':'text/html', 'json':'application/json', 'svg':'image/svg+xml',
+                    'wasm':'application/wasm'}
+            indexed, blobs = [], set()
             with zipfile.ZipFile(os.environ['INCLUDE_GAME']) as game:
                 tablet='native/tablet/entry.mjs' in game.namelist()
                 for name in game.namelist():
                     if (name.startswith(('native/','assets/','vendor/','design/','hub/')) or name in public) and '..' not in name.split('/'):
-                        z.writestr('BOOT-INF/classes/static/'+name,game.read(name))
+                        data = game.read(name)
+                        z.writestr('BOOT-INF/classes/static/'+name, data)
+                        if not data or not name.startswith(('native/','assets/','vendor/','design/','hub/','forum/')):
+                            continue
+                        if any(c in name for c in '\t\n\r') or Path('server/src/main/resources/static', name).exists():
+                            continue
+                        kind = mime.get(name.split('.')[-1])
+                        digest = hashlib.sha256(data).hexdigest()
+                        packed, size = '-', 0
+                        if kind and len(data) >= 800 and not name.endswith('.gz.bin'):
+                            compressed = gzip.compress(data, compresslevel=6, mtime=0)
+                            if len(compressed) < len(data)*0.85:
+                                packed = hashlib.sha256(compressed).hexdigest()
+                                size = len(compressed)
+                                if packed not in blobs:
+                                    z.writestr('BOOT-INF/classes/web115/'+packed+'.gz', compressed, zipfile.ZIP_STORED)
+                                    blobs.add(packed)
+                        indexed.append(f"{name}\t{digest}\t{packed}\t{size}\t{kind or 'binary'}\n")
+            z.writestr('BOOT-INF/classes/web115/assets.tsv', ''.join(indexed))
+            print('Indexed', len(indexed), 'public files with', len(blobs), 'distinct gzip streams')
         for folder in (out,Path('server/src/main/resources')):
             for f in folder.rglob('*'):
                 if not f.is_file():continue

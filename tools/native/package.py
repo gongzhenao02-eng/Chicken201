@@ -30,7 +30,7 @@ for path in resources:
     if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
-requested=next((v for v in (105,104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
+requested=next((v for v in (*range(118,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
 if requested and requested>=91:
     from services92 import FILES, catalog
     catalog()
@@ -48,6 +48,9 @@ for key in [*files,'sw.js']:
 redirect=r/'walk.html'
 redirect.write_text('<!doctype html><meta charset=utf-8><title>DKU Online</title><a href="./native/">DKU Online</a><script>location.replace("./native/"+location.search+location.hash)</script>')
 webpaths[Path('walk.html')]=redirect
+if requested and requested>=116:
+    from desk116 import desk_worker
+    desk_worker(webpaths,r)
 manifest=r/'campus-files.json'
 manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest

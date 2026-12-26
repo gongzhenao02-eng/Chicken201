@@ -1,0 +1,65 @@
+DKU Online Web V118
+Choose Campus today on the welcome screen or open hub/index.html for daily tools. Search for buildings, entrances or halls such as 15F. The map is for the virtual campus.
+首屏可选简体中文或 English。便携版中文说明见「打开方法.txt」。
+中英文完整玩法见 PLAY118.md。
+
+OPEN THE GAME
+
+Portable edition
+Extract the entire ZIP, then open the outer index.html in desktop Chrome or
+Edge. Keep all folders together. The 3D campus needs WebGL 2. Choose English
+or 简体中文 at launch. The in-game language menu keeps your current save.
+
+Server edition
+Extract to a writable folder with Java 21 and Python 3.10 or later installed.
+Run python3 launch.py start on macOS or Linux, or py -3 launch.py start
+on Windows. Open http://127.0.0.1:18091/native/ on the same computer.
+Use the same command with stop instead of start to exit. Keep this folder
+to retain the local server database.
+
+TWO WAYS TO EXPLORE WITHOUT LOADING THE 3D CAMPUS
+
+Where on Campus?
+Choose it on the language screen or open native/finder113.html in the
+portable folder. Each of four chapters has five scenes from the game.
+Press 1, 2 or 3 to answer, H for a hint and Enter to continue.
+A correct first try without a hint earns one point. The quiz runs offline.
+Find all 20 views to compare four seasons at the fountain court.
+Chapter bests stay in this browser.
+
+Campus trails
+Open Campus services, then Trails. In the portable edition you can also
+open hub/index.html. Filter eight themed trails by interest or time.
+Each has three stops. In My club crawl, pick three of the 46 clubs.
+Links open in a new tab. Return to check off stops and download your notes.
+The service home page can resume your latest unfinished trail.
+External sites require internet access. A room request needs confirmation.
+
+IN THE 3D CAMPUS
+
+Use WASD to walk, drag to look around and press M for the map. Press Q to
+talk or enter. When someone is near a door, use Shift + Q to go through.
+Use your assigned interaction key if you changed it.
+
+In solo play, enter any residence hall A through H. Press M and choose
+The Ninth Frame. Solve each hall’s puzzle, then select Develop this frame.
+H gives a hint and Z undoes a puzzle move. Collect all eight, open the
+contact sheet and choose Develop in order. The photos span midnight.
+There are two endings. You can try the other after your first choice.
+
+For other stories, press M and look for a star. Start Eleven Seconds Before
+the Show with Felix in A. Find Stella in F’s west wing. Play Make 24 or
+Borrowed Light in G. In the Sports Complex, meet Ivy and Miles on Level 1
+and Nora on Level 4. See PLAY118.md for puzzles, sports and gallery controls.
+
+GRAPHICS AND SAVES
+
+Use Dynamic quality and Auto resolution to adapt to load. High quality
+and manual resolutions remain available. Shift + P shows performance.
+The portable game decodes campus regions in a background worker where
+supported. If blocked, it falls back to local decoding on the main thread.
+The first visit or a distant jump may take a moment.
+
+Keep the same browser profile and folder for portable saves. Local notes
+and scores do not sync across devices. Multiplayer and sign-in require
+the server edition.

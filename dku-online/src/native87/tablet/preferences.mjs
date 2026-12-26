@@ -1,4 +1,4 @@
-import {AppRegistry} from './registry.mjs';
+import {AppRegistry,localize,label} from './registry.mjs';
 import {icon} from './icons.mjs';
 import {dockState,togglePin} from './shell.mjs';
 
@@ -43,6 +43,7 @@ export function preferences(shell,{launch,resume,live}){
       <button class="os-button pin-control" role="switch" aria-checked="${!!pinned}" ${app.dockOnly||(!pinned&&full)?'disabled':''}>Show in Dock<span></span></button>
       <p role="status">${app.dockOnly?'Always available in the Dock.':!pinned&&full?'Remove another app to make room in the Dock.':''}</p>
       <h3>Open directly</h3><div class="section-list">${tabs}</div>`;
+    localize(detail);
     side.querySelector('[data-app="'+app.id+'"]').setAttribute('aria-current','page');
     detail.querySelector('.detail-back').focus({preventScroll:true});
     detail.querySelector('.open-app').onclick=()=>resume(app);
@@ -58,6 +59,7 @@ export function preferences(shell,{launch,resume,live}){
     button.className='os-button';
     button.dataset.app=app.id;
     button.setAttribute('aria-label',app.name);
+    button.dataset.keywords=app.name;
     button.innerHTML=icon(app.id)+'<span>'+app.name+'</span>';
     button.onclick=()=>select(app);
     return button;
@@ -66,6 +68,7 @@ export function preferences(shell,{launch,resume,live}){
     side.querySelector('.app-list').append(item(app,describe));
     switcher.append(item(app,resume));
   }
+  localize(side);localize(switcher);
   function filter(){
     const q=search.value.toLowerCase().trim();
     for(const btn of side.querySelectorAll('button')){
@@ -94,7 +97,7 @@ export function preferences(shell,{launch,resume,live}){
     if(settings){
       side.querySelector('.preference-groups').append(tabs);
       tabs.querySelectorAll('button').forEach(btn=>{
-        const tab=app.tabs.find(t=>t.name===btn.textContent);
+        const tab=app.tabs.find(t=>label(t.name)===btn.textContent);
         btn.insertAdjacentHTML('afterbegin',icon(tab.icon));
         btn.dataset.keywords=tab.keywords||'';
       });

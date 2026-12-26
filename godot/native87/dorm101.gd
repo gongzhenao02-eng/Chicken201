@@ -4,6 +4,11 @@ extends RefCounted
 const Room=preload("res://dorm_space101.gd")
 const SUFFIX=["i-east-1biof3v","i-west-1bk3dx4","ii-east-16t0bhr","ii-west-16s5jzg",
     "iii-east-1ft7vte","iii-west-1fsd4b3","iv-east-1jg9ohs","iv-west-1jfewzh"]
+# Keep the V101 east/west doors for old markers and saves. The additional
+# entrances are the actual north and south door IDs from the campus survey.
+const FRONTS=["i-south-1h6ymxn","i-north-1h6ylej","ii-south-1h9g13j","ii-north-1h9fzkf",
+    "iii-south-1h74dte","iii-north-1h74caa","iv-south-1ib6674","iv-north-1ib64o0"]
+const PREFIX="door:undergraduate-student-residence-courtyard-"
 const TITLE=[["银杏邮局","Autumn Post"],["深海水族馆","Below the Lake"],["时光电影院","Screen Nine"],
     ["颠倒钟楼","Eleven Seconds"],["午夜食堂","11:59 Café"],["世界艺术长廊","Art Gallery"],
     ["霓虹游戏厅","Neon Arcade"],["云端车站","Homebound"]]
@@ -60,28 +65,43 @@ var clues={}
 var endings=0
 var dial
 var stage=0
+var doors={}
+var fronts={}
+var relay=preload("res://relay105.gd").new()
 
 func install(hall):
     h=hall
     g=h.game
+    relay.install(self)
     for i in 8:
-        if i==5:continue
-        var d=g.s.doors[key(i)]
-        var p=g.s.world(d.trigger.x,d.trigger.y,"campus")
-        p.y=g.world.actor.ground(p.x,p.z)+3.55
-        var marker=Label3D.new()
-        marker.text="15"+char(65+i)
-        marker.font=preload("res://journal.tres").default_font
-        marker.font_size=54
-        marker.pixel_size=.008
-        marker.modulate=Color("ffe1a0")
-        marker.outline_size=4
-        g.world.stage.add_child(marker)
-        marker.position=p+Vector3(d.dx*.62,0,0)
-        marker.rotation.y=d.dx*PI*.5
+        for id in [front(i),key(i)]:
+            doors[id]=i
+            var primary=id==front(i)
+            if primary:fronts[id]=true
+            if id==h.DOOR:continue # The west gallery portal has its own frame.
+            var d=g.s.doors[id]
+            var p=g.s.world(d.trigger.x,d.trigger.y,"campus")
+            p.y=g.world.actor.ground(p.x,p.z)+(3.74 if primary else 3.55)
+            var marker=Label3D.new()
+            marker.text="15"+char(65+i)+("   ·   LOBBY" if primary else "")
+            marker.font=preload("res://journal.tres").default_font
+            marker.font_size=54
+            marker.pixel_size=.008
+            marker.modulate=Color("ffe1a0")
+            marker.outline_size=6
+            marker.visibility_range_end=65.
+            g.world.stage.add_child(marker)
+            marker.position=p+Vector3(d.dx*.62,0,d.dy*.62)
+            marker.rotation.y=atan2(d.dx,d.dy)
 
 func key(i):
-    return "door:undergraduate-student-residence-courtyard-"+SUFFIX[i]
+    return PREFIX+SUFFIX[i]
+
+func front(i):
+    return PREFIX+FRONTS[i]
+
+func matches(i,id):
+    return doors.get(id,-1)==i
 
 func title(i):
     return "15"+char(65+i)+"   ·   "+g.local(TITLE[i])
@@ -92,6 +112,7 @@ func restore(r):
     decisions={}
     clues={}
     endings=0
+    relay.restore()
     if not r is Dictionary:return
     var answers=r.get("answers",{})
     var items=r.get("items",{})
@@ -102,7 +123,7 @@ func restore(r):
         if answers is Dictionary and typeof(answers.get(k)) in [TYPE_INT,TYPE_FLOAT] and (answers[k]==0 or answers[k]==1):
             decisions[k]=int(answers[k])
             clues[k]=true
-        if r.get("inside")==k and g.s.last==key(i) and g.s.scene==g.s.doors[key(i)].scene:pending=i
+        if r.get("inside")==k and matches(i,g.s.last) and g.s.scene==g.s.doors[g.s.last].scene:pending=i
     if count()==8 and typeof(r.get("endings")) in [TYPE_INT,TYPE_FLOAT]:
         endings=clampi(int(r.endings),0,7)
 
@@ -113,32 +134,31 @@ func count():
     return decisions.size()+int(h.choice>=0)
 
 func arrive(id):
-    if current>=0 or g.pond.room!="" or g.s.scene=="campus":return
-    for i in 8:
-        if i!=5 and id==key(i) and g.s.scene==g.s.doors[id].scene:
-            pending=i
-            h.queued="dorm"
-            return
+    if current>=0 or h.room or g.pond.room!="" or g.s.scene=="campus":return
+    if not doors.has(id) or g.s.last!=id or g.s.scene!=g.s.doors[id].scene:return
+    pending=doors[id]
+    h.queued="dorm"
 
 func list_rooms():
+    relay.list_task()
     g.line(h.tr2("往右一点   ·   八栋宿舍","A Little to the Right   ·   Lobbies")+"   %d / 8"%count(),21)
     for i in 8:
         var label=("✓  " if (h.choice>=0 if i==5 else decisions.has(str(i))) else "")+title(i)
         if g.s.scene=="campus" and not g.pond.room:
-            g.button(label+"   ·   "+h.tr2("步行到门口","Walk to entrance"),g.passage.walk.bind(key(i)))
-        elif g.s.last==key(i) and i!=5 and g.s.scene==g.s.doors[key(i)].scene and not g.pond.room:
-            g.button(label+"   ·   "+h.tr2("回到主题厅","Visit lobby"),reopen.bind(i))
+            g.button(label+"   ·   "+h.tr2("步行到正门","Walk to front door"),g.passage.walk.bind(front(i)))
+        elif matches(i,g.s.last) and g.s.scene==g.s.doors[g.s.last].scene and not g.pond.room:
+            g.button(label+"   ·   "+h.tr2("回到主题厅","Visit lobby"),reopen)
         else:g.line(label,16)
     if count()==8:g.line(h.tr2("八枚章已集齐。回 H 栋找小纪。","All eight seals collected. Return to Ji in H."))
 
-func reopen(i):
+func reopen():
     g.resume()
-    arrive(key(i))
+    arrive(g.s.last)
 
 func build():
     var id=pending
     pending=-1
-    if id<0 or g.s.last!=key(id) or g.s.scene!=g.s.doors[key(id)].scene:return null
+    if id<0 or id==5 or not matches(id,g.s.last) or g.s.scene!=g.s.doors[g.s.last].scene:return null
     current=id
     var n=Room.new()
     h.add_child(n)
@@ -173,7 +193,7 @@ func frame(dt):
         prompt=g.local(OBJECT[current])
     elif h.pos.distance_to(n.clerk)<2.32:
         h.nearest="host"
-        prompt=g.local(NAMES[current])
+        prompt=g.local(NAMES[current])+("   ◆" if relay.active_at(current) else "")
     h.pointer.visible=h.nearest!=""
     if h.pointer.visible:h.pointer.text=g.climate.p.bind+"   ·   "+prompt
 
@@ -195,6 +215,7 @@ func explain():
     var bar=HBoxContainer.new()
     pane.add_child(bar)
     h.button(bar,h.tr2("继续探索","Continue"),h.close)
+    relay.map_link(bar)
     h.button(bar,h.tr2("进入原宿舍","Original residence"),h.leave.bind(true,true))
     h.button(bar,h.tr2("回到校园","Return to campus"),h.leave)
 
@@ -270,7 +291,7 @@ func reveal():
 
 func speak():
     var k=str(current)
-    var pane=h.popup("host",772,268,true)
+    var pane=h.popup("host",844,366,true)
     h.label(pane,g.local(NAMES[current]),22)
     if not clues.has(k):
         h.label(pane,h.tr2("按 M 查看位置，请先调查","Press M for the map. First examine ")+g.local(OBJECT[current]))
@@ -283,6 +304,7 @@ func speak():
         var row=HBoxContainer.new()
         pane.add_child(row)
         for i in 2:h.button(row,str(i+1)+"   "+g.local(OPTIONS[current][i]),pick.bind(i))
+    relay.invite(pane,current)
     h.button(pane,h.tr2("暂别","Leave"),h.close)
 
 func pick(i):

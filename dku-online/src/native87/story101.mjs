@@ -1,15 +1,16 @@
+import {identities} from './names110.mjs';
 // Stories share their choices, unlocks and endings with the journal. Only
 // physical-room steps and the ordinary train line need a separate entry.
 const letters='ABCDEFGH';
 const steps=/^rooms101\/([0-3]{5}0[0-3]{2})\/([0-5])$/;
 const spots={
- A:[['退件台','Returns'],['灯箱','Light box'],['银杏邮槽','Ginkgo chute'],['老邵','Shao']],
- B:[['搪瓷杯','Enamel mug'],['铜闸','Brass valves'],['倒影亭','Pavilion reflection'],['阿潜','Qian']],
- C:[['第九排座椅','Row nine'],['放映机','Projector'],['七秒银幕','Seven seconds'],['孟姐','Meng']],
- D:[['黄铜手柄','Brass lever'],['微缩钟楼','Clock model'],['十一秒钟面','Clock face'],['陆师傅','Mr Lu']],
- E:[['双碗托盘','Noodle tray'],['旧电脑与橘猫','Laptop and cat'],['出餐口','Serving hatch'],['梅姨','Aunt Mei']],
- G:[['排球机','Volleyball cabinet'],['G-00','G-00'],['观赛屏','Scoreboard'],['小唐','Tang']],
- H:[['售票机','Ticket machine'],['一号车窗座','Car 01 · Window'],['翻页牌','Departure board'],['小纪','Ji']]
+ A:[['退件台','Returns'],['灯箱','Light box'],['银杏邮槽','Ginkgo chute'],[identities.A.keeper+' · 老邵',identities.A.keeper]],
+ B:[['搪瓷杯','Enamel mug'],['铜闸','Brass valves'],['倒影亭','Pavilion reflection'],[identities.B.keeper+' · 阿潜',identities.B.keeper]],
+ C:[['第九排座椅','Row nine'],['放映机','Projector'],['七秒银幕','Seven seconds'],[identities.C.keeper+' · 孟姐',identities.C.keeper]],
+ D:[['黄铜手柄','Brass lever'],['微缩钟楼','Clock model'],['十一秒钟面','Clock face'],[identities.D.keeper+' · 陆师傅',identities.D.keeper]],
+ E:[['双碗托盘','Noodle tray'],['旧电脑与橘猫','Laptop and cat'],['出餐口','Serving hatch'],[identities.E.keeper+' · 梅姨',identities.E.keeper]],
+ G:[['排球机','Volleyball cabinet'],['G-00','G-00'],['观赛屏','Scoreboard'],[identities.G.keeper+' · 小唐',identities.G.keeper]],
+ H:[['售票机','Ticket machine'],['一号车窗座','Car 01 · Window'],['翻页牌','Departure board'],[identities.H.keeper+' · 小纪',identities.H.keeper]]
 };
 const lines=[
  ['春','Spring','雨落在樱树上。隔着一层玻璃，很难分清哪一滴在往上走。','Rain falls through the cherry tree. One drop appears to climb up the window.','#81707f','#edc9bd'],
@@ -23,23 +24,23 @@ const lines=[
 const text={
  A:[
   ['“这封信寄给右边那位。我往右走了一圈，又绕回这张桌子。”','“It’s addressed to the one on the right. I went right until I came back to my desk.”'],
-  ['你问寄信人坐在哪儿。老邵用笔朝左边的空椅子点了点。','You ask where the sender sat. Shao points his pen at the empty chair on the left.'],
+  ['你问寄信人坐在哪儿。老邵用笔朝左边的空椅子点了点。','You ask where the sender sat. Felix points his pen at the empty chair on the left.'],
   ['七枚退件戳叠在同一格。第七枚歪了一点，背面粘着半片银杏叶。','Seven postmarks overlap. The last one sits at an angle. Half a leaf sticks to the back.'],
   ['取下退件','Take the returned envelope'],
   ['灯光从空白纸页里透出一句方字，旁边有人用圆笔把“一个”划了两道线。','A line of square handwriting shows through. A different hand has underlined “one” twice.'],
   ['“后来我发现，两个人写的‘我到了’，横线都往上翘。”','“When they write ‘I’m here’, the last stroke tilts up. Both of them.”']
  ],
  B:[
-  ['玻璃那边，阿潜举起一块“请勿敲击”的牌子。','Through the glass Qian holds up a sign. “Please do not tap.”'],
+  ['玻璃那边，阿潜举起一块“请勿敲击”的牌子。','Through the glass Nico holds up a sign. “Please do not tap.”'],
   ['扳手碰了扶手两短一长。他把牌子转过来，背面写着“我在上班”。','He taps the rail twice briefly, then once longer. The other side of his sign reads “I’m on duty.”'],
   ['第三次反光掠过杯底，水里多出了一段桥。三股水流正好挡住桥面。','On the third flash a bridge appears beneath the mug. Three currents obscure the planks.'],
   ['记下反光的位置','Mark the reflection'],
   ['鞋跟停在第三块木板上。倒影里，鞋旁边的圆圈独自往前挪了一步。','A heel rests on plank three. A ring beside it moves one step ahead, on its own.'],
-  ['玻璃上多了一条用手指画的小鱼。你退后一步，才看见阿潜的签名。','A fish has been drawn in the condensation. Only from a step back can you read Qian’s signature.']
+  ['玻璃上多了一条用手指画的小鱼。你退后一步，才看见阿潜的签名。','A fish has been drawn in the condensation. Only from a step back can you read Nico’s signature.']
  ],
  C:[
   ['“学院展映只给了七秒。评委说右边留得太多。”','“We had seven seconds for the screening. The jury said there was too much space on the right.”'],
-  ['孟姐把裁切尺搁在放映机上。“剪掉那一截，伞下面的人就说不通了。”','Meng puts the framing ruler down. “After the crop you couldn’t explain the person under the umbrella.”'],
+  ['孟姐把裁切尺搁在放映机上。“剪掉那一截，伞下面的人就说不通了。”','Vera puts the framing ruler down. “After the crop you couldn’t explain the person under the umbrella.”'],
   ['第九排过道边，座垫下面贴着一张代用票。背面铅笔写着“放映窗，17”。','A ticket is taped under the aisle seat in row nine. A pencil note reads “Projection booth, 17.”'],
   ['揭下代用票','Peel off the ticket'],
   ['书包还在往前晃，伞却已经折返。画面右边的小箭头戳了两下反光条。','The bag swings forward as the umbrella doubles back. A pointer nudges the reflective strip twice.'],
@@ -47,7 +48,7 @@ const text={
  ],
  D:[
   ['“我把他每次停下来的时间都剪掉了。快了十一秒。”','“I cut out every moment he stood still. Eleven seconds faster.”'],
-  ['你指向桥下的那条路。陆师傅说，修完才发现，那个人每次都在同一个地方回头。','You point to the lower path. Lu says it took finishing the repair to notice where the walker always turned back.'],
+  ['你指向桥下的那条路。陆师傅说，修完才发现，那个人每次都在同一个地方回头。','You point to the lower path. Arthur says it took finishing the repair to notice where the walker always turned back.'],
   ['铜柄连着一座桌面模型。转过四分之一圈，原来立在墙上的刻度就能读了。','A lever turns the tabletop model. A quarter turn brings the wall markings into view.'],
   ['转动模型 90°','Turn the model 90°'],
   ['一张旧工单夹在表圈下面。“等一下，我卡桥缝里了。”“我鞋带也正好松了。”','An old slip under the dial reads “Wait, I’m stuck.” Underneath, “Good timing. My lace came undone.”'],
@@ -55,27 +56,27 @@ const text={
  ],
  E:[
   ['“这两个人天天抢这张桌子。吵得最凶那天，谁也没动对方的蛋。”','“Those two always wanted this table. The day of the big argument neither touched the other’s egg.”'],
-  ['你问她怎么知道是吵架。梅姨把筷子放下。“平常，端上来就没了。”','You ask how she knew. Mei sets down the chopsticks. “Usually the eggs were gone before I let go.”'],
+  ['你问她怎么知道是吵架。梅姨把筷子放下。“平常，端上来就没了。”','You ask how she knew. June sets down the chopsticks. “Usually the eggs were gone before I let go.”'],
   ['两碗清汤面，葱另放。桌面只留了两圈杯印，旁边叠着三本教材。','Two bowls, scallions on the side. There are two cup rings on the table and a stack of textbooks.'],
   ['端起两碗面','Pick up both bowls'],
-  ['油印朝窗一照，隐约读得出两个名字。左边是阿屿，右边是小满。','Light through the grease stain reveals two names. Ayu on the left, Xiaoman on the right.'],
+  ['油印朝窗一照，隐约读得出两个名字。左边是阿屿，右边是小满。','Light through the grease stain reveals two names. Theo on the left, Molly on the right.'],
   ['“靠窗那里，给人坐的。猫已经有自己的椅子了。”','“The window seat is for people. That cat already has a chair.”']
  ],
  G:[
   ['“这台机器能自己打出满分了。来玩的人倒是越来越少。”','“The machine can get a perfect score by itself now. Fewer people come to play.”'],
-  ['小唐抬起防尘板。左手负责走，右手负责伞。右边摇杆上的封条还没撕。','Tang lifts the panel. The left hand walks, the right carries the umbrella. The seal on the right stick is intact.'],
-  ['排球落下之前，隔壁的黑屏里先闪过一颗白点。回一次球，小唐就能找到断线。','A dot flashes in the dark cabinet just before the ball lands. Return it so Tang can trace the cable.'],
+  ['小唐抬起防尘板。左手负责走，右手负责伞。右边摇杆上的封条还没撕。','Dex lifts the panel. The left hand walks, the right carries the umbrella. The seal on the right stick is intact.'],
+  ['排球落下之前，隔壁的黑屏里先闪过一颗白点。回一次球，小唐就能找到断线。','A dot flashes in the dark cabinet just before the ball lands. Return it so Dex can trace the cable.'],
   ['向右垫回去','Volley to the right'],
   ['背板下面两张便签贴反了。“手酸就歇会儿。”“那我回来按哪个键？”','Two notes on the back are reversed. “Rest your hand a bit.” “Which key do I use when I come back?”'],
   ['观赛屏的第二栏改成了“各自跑偏的距离”。没人给这一栏设上限。','The second column now measures how far each person wandered off. There is no maximum.']
  ],
  H:[
   ['“他问我能不能买半张票。我说，有人坐就得留一个位子。”','“He asked for half a ticket. I said every passenger gets a seat.”'],
-  ['小纪翻到售票簿最后一页。“他说，放得下一只手就行。还问能不能靠窗。”','Ji turns to the last page. “Room for one hand would do, he said. Could it be by the window?”'],
+  ['小纪翻到售票簿最后一页。“他说，放得下一只手就行。还问能不能靠窗。”','Silas turns to the last page. “Room for one hand would do, he said. Could it be by the window?”'],
   ['六条常规线路，任选一条看窗景。票面时间只在故事里使用。','Choose any of six routes for a window view. The timetable belongs to the story.'],
   ['取票，前往 01 车厢','Take a ticket for car 01'],
   ['半张票写着“有人坐，请勿收走”。车票背面盖着两行字，第二行只剩“我在”。','“Seat taken. Please leave this here.” All that remains of the second line on the back is “I’m here.”'],
-  ['小纪用指甲拨动最下面那根轴。六条线的下面还藏着一行。','Ji turns the bottom spindle. A seventh line hides beneath the other six.']
+  ['小纪用指甲拨动最下面那根轴。六条线的下面还藏着一行。','Silas turns the bottom spindle. A seventh line hides beneath the other six.']
  ]
 };
 // Each direction is relative to the entrance, independent of the player's yaw.
@@ -189,7 +190,7 @@ function lineWindow(line,stage){
  (stage>0?'<path d="M137 117H343L378 161H102Z" fill="#deb677"/><path d="M251 149l49-18l3 7l-41 19" fill="#fbf0c6"/>':'')+
  (stage>1?'<ellipse cx="236" cy="137" rx="25" ry="8" fill="none" stroke="#a26d48" stroke-width="3"/><path d="M167 102h36l-5 37h-26" fill="#f4eede"/>':''),'#1c3441');
 }
-export function renderRoom101({letter,point,room,say,pick,action,el,page,root,photo,stop,slider,chapter,choose,home,train}){
+export function renderRoom101({letter,point,room,relay,secrets,say,pick,action,el,page,root,photo,stop,slider,chapter,choose,home,train}){
  const i=letters.indexOf(letter),index=pointIndex[point],st=room.status(letter),data=text[letter];
  const name=k=>room.label(letter,k),here=spots[letter],location=pick(here[index]);
  const recipient=pick(here[3]),heading=pick(chapter[0]);
@@ -224,8 +225,12 @@ export function renderRoom101({letter,point,room,say,pick,action,el,page,root,ph
   conclude();button('resume',say('收起，回到室内','Return to the room'),stop);
  }
  if(!st.visited)room.advance(letter,1);
+ secrets?.offer(section,letter,point);
  if(index>=2){
-  if(index===3){note(pick(data[0]),'callout');note(pick(data[1]));}
+  if(index===3){
+   if(relay)button('relay105',relay.label(letter),()=>relay.talk(letter));
+   note(pick(data[0]),'callout');note(pick(data[1]));
+  }
   else note(pick(data[st.solved||st.done?4:0]),'callout');
   if(st.done){
    note(pick(data[5]));
@@ -262,7 +267,7 @@ export function renderRoom101({letter,point,room,say,pick,action,el,page,root,ph
   const collect=()=>{
    if(!room.advance(letter,2,letter==='H'?route:undefined))return;
    section.replaceChildren();
-   if(letter==='G')note(say('白点落在二号手柄下。小唐接回球，合上电闸。','The dot drops beneath player two’s control. Tang returns the ball and restores power.'));
+   if(letter==='G')note(say('白点落在二号手柄下。小唐接回球，合上电闸。','The dot drops beneath player two’s control. Dex returns the ball and restores power.'));
    if(letter==='D')note(say('第三格刻着四道短痕，栏杆旁边还有七道。','Four marks at plank three. Seven more by the rail.'));
    if(letter==='H')note('01   /   '+pick(lines[route]));
    if(letter==='C')note(say('票上还有一行小字，“先别裁掉右边”。','On the back in small print, “Keep the right edge.”'));
@@ -350,7 +355,7 @@ export function renderRoom101({letter,point,room,say,pick,action,el,page,root,ph
     tray.remove();draw(lineWindow(st.line,1),say('桌板上有一道水痕。','A water mark crosses the tray.'));
     const cup=button('cup',say('把纸杯放在水痕旁边','Set down the paper cup'),()=>{
      cup.remove();draw(lineWindow(st.line,2),pick(data[4]));
-     if(room.advance(letter,3))hint(say('去翻页牌或找小纪，替半张票选一个座位。','Choose a seat for the half ticket at the board or with Ji.'));
+     if(room.advance(letter,3))hint(say('去翻页牌或找小纪，替半张票选一个座位。','Choose a seat for the half ticket at the board or with Silas.'));
     });
    });
   }

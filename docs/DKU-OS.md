@@ -1,4 +1,4 @@
-# DKU OS for the Chicken201 V105 Web campus
+# DKU OS for the Chicken201 V118 Web campus
 
 ## Inventory before migration
 
@@ -48,12 +48,12 @@ The tablet sources are under dku-online/src/native87/tablet. Add launcher entrie
 
 The community, posts, channels, market, hub and journal documents are created on demand. Returning to a document preserves its DOM, scroll, dialogs and drafts. Native tools share the world renderer and restore navigation, searches and scroll via the existing panel state. Identity changes clear the native history. No database migration is required.
 
-The packaged server uses the JDK that runs the packaging script. This build used Java 25. The Java source also compiles against Maven's declared Java 17 target. Start-DKU-OS.cmd launches the combined server on loopback port 8105. Its default file database lives in var/campus in this working directory. A different working directory or browser origin has separate data.
+The packaged server uses the JDK that runs the packaging script. V118 was built with Java 21. The Java source also compiles against Maven's declared Java 17 target. Start-DKU-OS.cmd launches the combined server on loopback port 8105. Its default file database lives in var/campus in this working directory. A different working directory or browser origin has separate data.
 
-Build with Python and Node using the repository's V105 prerequisites.
+Build with Python and Node using the repository's V118 prerequisites.
 
-    python tools/native/build.py --v105
-    python tools/native/package.py --v105 --web-only
+    python tools/native/build.py --v118
+    python tools/native/package.py --v118 --web-only
     node dku-online/server.mjs
 
 The Playwright test tests/native/tablet.cjs accepts TABLET_URL, CAPTURES and CHROME. Use a clean browser context when testing reservations and edits. For combined builds, package server/pom.xml, then run tests/letters/package.py with INCLUDE_GAME set to build/native/release/DKU-Web-105.zip, JOURNAL_OUTPUT set to build/native/release and JOURNAL_NAME set to DKU-Campus-105.jar. Run tests/native/v87/combined91.py to verify the JAR on an isolated H2 database.

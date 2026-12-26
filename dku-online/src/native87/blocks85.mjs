@@ -38,11 +38,34 @@ function eligible(node) {
     !(a[1]||a[2]||a[3]||a[4]||a[6]||a[7]||a[8]||a[9]||a[11]);
 }
 
+// The campus GLB uses tightly packed float attributes. Keep the normal
+// Three accessor path for interleaved, normalized or custom attributes.
+function plain(attribute){
+  return attribute?.array instanceof Float32Array&&!attribute.isInterleavedBufferAttribute&&
+    !attribute.normalized&&attribute.getX===T.BufferAttribute.prototype.getX&&
+    attribute.getY===T.BufferAttribute.prototype.getY&&attribute.getZ===T.BufferAttribute.prototype.getZ;
+}
+function copyUV(src,dst,offset,count){
+  if(!src)return;
+  if(plain(src)&&src.count===count){
+    dst.set(src.array,offset);
+    return;
+  }
+  for(let i=0;i<count;i++){
+    dst[offset++]=src.getX(i);
+    dst[offset++]=src.getY(i);
+  }
+}
+
 function pack(group,vertices,indices){
   const g=new T.BufferGeometry();
   const p=new Float32Array(3*vertices),n=new Float32Array(3*vertices);
   const uv=new Float32Array(2*vertices),detail=new Float32Array(2*vertices);
   const source=new Uint16Array(indices),visible=new Uint16Array(indices),entries=[];
+  // The accepted transforms are frozen. Keep world bounds adjacent in the
+  // hot loop, so a rejected sphere never needs to visit its Three.js node.
+  // Doubles and plane evaluation order match Frustum.intersectsSphere.
+  const bounds=new Float64Array(group.length*4);
   let v=0,k=0;
   for(const node of group){
     const geo=node.geometry,a=geo.attributes,x=a.position,normal=a.normal;
@@ -50,18 +73,31 @@ function pack(group,vertices,indices){
     const count=geo.index?geo.index.count:x.count;
     if(!geo.boundingSphere)geo.computeBoundingSphere();
     const sphere=geo.boundingSphere.clone().applyMatrix4(node.matrixWorld);
-    for(let i=0;i<x.count;i++){
-      const b=3*(i+v),c=2*(i+v);
-      // Reproduce the source uniform's float32 scale and translation. Normals
-      // need no inverse transpose because the accepted scale is uniform.
-      p[b]=x.getX(i)*scale+Math.fround(m[12]);
-      p[b+1]=x.getY(i)*scale+Math.fround(m[13]);
-      p[b+2]=x.getZ(i)*scale+Math.fround(m[14]);
+    // Reproduce the source uniform's float32 scale and translation. Normals
+    // need no inverse transpose because the accepted scale is uniform.
+    const tx=Math.fround(m[12]),ty=Math.fround(m[13]),tz=Math.fround(m[14]);
+    if(plain(x)&&plain(normal)&&normal.count===x.count){
+      const src=x.array,dst=3*v;
+      for(let i=0;i<src.length;i+=3){
+        p[dst+i]=src[i]*scale+tx;
+        p[dst+i+1]=src[i+1]*scale+ty;
+        p[dst+i+2]=src[i+2]*scale+tz;
+      }
+      if(scale===1)n.set(normal.array,dst);
+      else for(let i=0;i<normal.array.length;i++)n[dst+i]=normal.array[i]*scale;
+    }else for(let i=0;i<x.count;i++){
+      const b=3*(i+v);
+      p[b]=x.getX(i)*scale+tx;
+      p[b+1]=x.getY(i)*scale+ty;
+      p[b+2]=x.getZ(i)*scale+tz;
       n[b]=normal.getX(i)*scale;n[b+1]=normal.getY(i)*scale;n[b+2]=normal.getZ(i)*scale;
-      if(a.uv){uv[c]=a.uv.getX(i);uv[c+1]=a.uv.getY(i);}
-      if(a.detailUv26){detail[c]=a.detailUv26.getX(i);detail[c+1]=a.detailUv26.getY(i);}
     }
+    copyUV(a.uv,uv,v*2,x.count);
+    copyUV(a.detailUv26,detail,v*2,x.count);
     for(let i=0;i<count;i++)source[k+i]=v+(geo.index?geo.index.getX(i):i);
+    const j=entries.length*4;
+    sphere.center.toArray(bounds,j);
+    bounds[j+3]=-sphere.radius;
     entries.push({node,sphere,range:source.subarray(k,k+count),offset:-1});
     k+=count;v+=x.count;
   }
@@ -80,22 +116,59 @@ function pack(group,vertices,indices){
     node.layers.disableAll();
     node.userData.packed86=false;
   }
-  function select(frustum){
+  function outside(planes,j){
+    const x=bounds[j],y=bounds[j+1],z=bounds[j+2],limit=bounds[j+3];
+    for(let k=0;k<6;k++){
+      const plane=planes[k],n=plane.normal;
+      if(n.x*x+n.y*y+n.z*z+plane.constant<limit)return true;
+    }
+    return false;
+  }
+  // Reuse only the sphere shortlist. Keep checking every accepted node's
+  // current parent chain, since district visibility can switch at a fixed
+  // eye. Visit candidates in source order to preserve contiguous indices.
+  const admitted=new Uint32Array(Math.ceil(entries.length/32));
+  function select(frustum,same){
+    const planes=frustum.intersectsSphere===T.Frustum.prototype.intersectsSphere?frustum.planes:null;
     let used=0,start=Infinity,end=0;
-    for(let i=0;i<entries.length;i++){
-      const entry=entries[i],node=entry.node;
-      node.userData.packed86=false;
-      if(!node.visible||!frustum.intersectsSphere(entry.sphere)){entry.offset=-1;continue;}
-      let parent=node.parent;
-      while(parent&&parent.visible)parent=parent.parent;
-      if(parent){entry.offset=-1;continue;}
-      // Only use a wall as an occluder when its source indices actually made this pass.
-      node.userData.packed86=true;
-      if(entry.offset!==used){
-        entry.offset=used;
-        visible.set(entry.range,used);start=Math.min(start,used);end=used+entry.range.length;
+    for(let page=0;page<admitted.length;page++){
+      const first=page<<5;
+      let mask=admitted[page];
+      if(!same){
+        const stop=Math.min(first+32,entries.length);
+        let next=0;
+        for(let i=first;i<stop;i++){
+          if(planes?!outside(planes,i*4):frustum.intersectsSphere(entries[i].sphere))next|=1<<(i-first);
+        }
+        // Clear only nodes leaving the shortlist. Any rejected earlier
+        // already have offset -1, so inactive entries need no traversal.
+        for(let lost=mask&~next;lost;lost&=lost-1){
+          const entry=entries[first+31-Math.clz32(lost&-lost)];
+          if(entry.offset>=0){
+            entry.node.userData.packed86=false;
+            entry.offset=-1;
+          }
+        }
+        mask=admitted[page]=next;
       }
-      used+=entry.range.length;
+      for(;mask;mask&=mask-1){
+        const entry=entries[first+31-Math.clz32(mask&-mask)];
+        let parent=entry.node;
+        while(parent&&parent.visible)parent=parent.parent;
+        if(parent){
+          if(entry.offset>=0){
+            entry.node.userData.packed86=false;
+            entry.offset=-1;
+          }
+          continue;
+        }
+        if(entry.offset<0)entry.node.userData.packed86=true;
+        if(entry.offset!==used){
+          entry.offset=used;
+          visible.set(entry.range,used);start=Math.min(start,used);end=used+entry.range.length;
+        }
+        used+=entry.range.length;
+      }
     }
     mesh.visible=used!==0;
     g.setDrawRange(0,used);
@@ -126,7 +199,25 @@ export function campusBatches(model){
   }
   const layers=new T.Group();
   layers.name='Campus opaque finishes';
-  for(const {mesh} of packs)layers.add(mesh);
   model.add(layers);
-  return frustum=>{for(let i=0;i<packs.length;i++)packs[i].select(frustum)};
+  // The packed positions are already world-space. Only draw ranges and
+  // indices change. Let parkTransforms113 recognise this immutable group.
+  if(!model.matrixAutoUpdate&&!model.matrixWorldAutoUpdate){
+    layers.updateMatrixWorld(true);
+    layers.matrixAutoUpdate=layers.matrixWorldAutoUpdate=false;
+  }
+  for(const {mesh} of packs)layers.add(mesh);
+  const previous=new T.Frustum();
+  let valid=false;
+  return frustum=>{
+    let same=false;
+    if(frustum.intersectsSphere===T.Frustum.prototype.intersectsSphere){
+      let i=0;
+      if(valid)while(i<6&&previous.planes[i].equals(frustum.planes[i]))i++;
+      same=i===6;
+      if(!same)previous.copy(frustum);
+      valid=true;
+    }else valid=false;
+    for(let i=0;i<packs.length;i++)packs[i].select(frustum,same);
+  };
 }

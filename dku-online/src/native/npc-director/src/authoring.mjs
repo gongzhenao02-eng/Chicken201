@@ -180,6 +180,7 @@ export function mountNpcAuthoring({buildings,cast,storage,defaults=[],getPlace,l
   if(n===revision&&autoReply&&npc?.lines.length&&!npc.conversations?.length&&!npc.movement)return reply(npc,npc.lines[0]);
  }
  function open(npc){
+  sel('close').setAttribute('aria-label',tr('Close','关闭'));
   popup.querySelector('h2').textContent=npc?.id?tr('Edit NPC','编辑 NPC'):npc?tr('Copy default guide','复制默认向导'):tr('Add an NPC','添加 NPC');
   sel('help').textContent=tr('Choose a role and character, then write what the NPC says. One language is enough. Saving updates the campus in this browser.','选择角色和用途，再编写对话。可只填写一种语言。保存后本浏览器的校园会同步更新。');
   sel('status').textContent='';sel('more').textContent=tr('+ Add dialogue option','＋添加对话选项');sel('save').textContent=tr('Save and preview','保存并预览');sel('export').textContent=tr('Export NPCs','导出 NPC');sel('importLabel').querySelector('span').textContent=tr('Import NPCs','导入 NPC');sel('delete').textContent=tr('Delete this NPC','删除此 NPC');sel('delete').hidden=!store.get(npc?.id);

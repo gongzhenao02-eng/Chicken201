@@ -7,6 +7,53 @@ import {step88,clipBounds88} from './region-codec88.mjs';
 // Work with the same Float32 transform as the GPU. Three's drawRange is in
 // indices and does not affect material assignment or the collision grid.
 export const step=step88;
+// Keep the exact positive-corner order from Frustum.intersectsBox, without
+// constructing and reading back a temporary vector for each tested plane.
+function intersects(planes,box){
+  const a=box.min,b=box.max;
+  for(let i=0;i<6;i++){
+    const p=planes[i],n=p.normal;
+    if(n.x*(n.x>0?b.x:a.x)+n.y*(n.y>0?b.y:a.y)+n.z*(n.z>0?b.z:a.z)+p.constant<0)return false;
+  }
+  return true;
+}
+
+// The frustum object is mutated in place. A stamp is valid only for the
+// exact six planes last submitted to this trimmer. An entry that disappeared
+// from the active list and returns under a new lens must be tested anew.
+function lensStamp(){
+  const previous=new T.Frustum();
+  let revision=0;
+  return f=>{
+    if(f.intersectsBox!==T.Frustum.prototype.intersectsBox)return 0;
+    if(revision){
+      let i=0;
+      while(i<6&&previous.planes[i].equals(f.planes[i]))i++;
+      if(i===6)return revision;
+    }
+    previous.copy(f);
+    return ++revision;
+  };
+}
+// Three tests eight corners for a general transform. For the campus'
+// affine poses each axis has just two extrema. Keep the order of the
+// three products and translation identical to Vector3.applyMatrix4.
+function worldBox(data,i,m){
+  const box=new T.Box3(),a=box.min,b=box.max;
+  const x=data[i],y=data[i+1],z=data[i+2],X=data[i+3],Y=data[i+4],Z=data[i+5];
+  const e=m.elements;
+  if(e[3]||e[7]||e[11]||e[15]!==1||x>X||y>Y||z>Z){
+    a.set(x,y,z);b.set(X,Y,Z);
+    return box.applyMatrix4(m).expandByScalar(.12);
+  }
+  for(let j=0;j<3;j++){
+    const p=e[j],q=e[j+4],r=e[j+8],t=e[j+12];
+    a.setComponent(j,p*(p<0?X:x)+q*(q<0?Y:y)+r*(r<0?Z:z)+t-.12);
+    b.setComponent(j,p*(p<0?x:X)+q*(q<0?y:Y)+r*(r<0?z:Z)+t+.12);
+  }
+  return box;
+}
+
 // A matrix or the first visit can invalidate thousands of run boxes.
 // Build in tiles. The old draw range and occluders must not leak across
 // transforms, and incomplete work is never used to exclude triangles.
@@ -19,15 +66,20 @@ function prepare(o,row,deadline){
     row.data=g.userData.clipBounds88||new Float32Array(6*n);
     delete g.userData.clipBounds88;
     row.boxes=new Array(n);row.next=0;
+    // One enclosing box per 16 consecutive runs. Build them in the same
+    // slices as the run boxes, never in a large pass at publication time.
+    row.blocks=n>=32?[]:null;
   }
-  const {data,boxes,matrix}=row;
+  const {data,boxes,blocks,matrix}=row;
   do{
     const end=Math.min(row.next+48,boxes.length);
     if(row.local)clipBounds88(g.index.array,g.attributes.position.array,data,row.next,end);
     for(let i=row.next;i<end;i++){
-      const b=boxes[i]=new T.Box3();
-      b.min.fromArray(data,6*i);b.max.fromArray(data,6*i+3);
-      b.applyMatrix4(matrix).expandByScalar(.12);
+      const b=boxes[i]=worldBox(data,6*i,matrix);
+      if(blocks){
+        if(i%16===0)blocks.push(b.clone());
+        else blocks[i>>>4].union(b);
+      }
     }
     row.next=end;
   }while(row.next<boxes.length&&performance.now()<deadline);
@@ -42,25 +94,47 @@ function eligible(o){
     p?.itemSize===3&&p.array instanceof Float32Array&&!p.isInterleavedBufferAttribute&&
     !o.material.transparent&&o.material.depthWrite;
 }
-function narrow(o,frustum,m,cache,deadline){
+function narrow(o,frustum,m,cache,deadline,view,row){
   const g=o.geometry;
-  let row=cache.get(o);
-  if(!row||!row.matrix.equals(m)){
+  if(!row||row.geometry!==g||row.index!==g.index||!row.matrix.equals(m)){
     if(!row&&(g.drawRange.start||g.drawRange.count!==Infinity))return;
     if(row){
       g.setDrawRange(0,Infinity);
       delete o.userData.trim86;
     }
-    row={matrix:m.clone(),ready:false};cache.set(o,row);
+    row={matrix:m.clone(),ready:false,geometry:g,index:g.index};cache.set(o,row);
   }
   if(!row.ready&&!prepare(o,row,deadline))return;
-  const boxes=row.boxes;
+  if(view&&row.view===view){
+    g.setDrawRange(row.start,row.count);
+    return;
+  }
+  const {boxes,blocks}=row;
   let l=0,h=boxes.length;
-  while(l<h&&!frustum.intersectsBox(boxes[l]))l++;
-  while(h>l&&!frustum.intersectsBox(boxes[h-1]))h--;
-  g.setDrawRange(l*step,Math.max(0,Math.min(h*step,g.index.count)-l*step));
+  if(view){
+    const planes=frustum.planes;
+    if(blocks){
+      let left=0,right=blocks.length;
+      while(left<right&&!intersects(planes,blocks[left]))left++;
+      while(right>left&&!intersects(planes,blocks[right-1]))right--;
+      l=left*16;h=Math.min(h,right*16);
+    }
+    while(l<h&&!intersects(planes,boxes[l]))l++;
+    // An intersecting union may still contain no visible run. An empty
+    // range must retain the same start as a full forward scan.
+    if(l>=h)l=h=boxes.length;
+    while(h>l&&!intersects(planes,boxes[h-1]))h--;
+  }else{
+    while(l<h&&!frustum.intersectsBox(boxes[l]))l++;
+    while(h>l&&!frustum.intersectsBox(boxes[h-1]))h--;
+  }
+  row.view=view;row.start=l*step;row.count=Math.max(0,Math.min(h*step,g.index.count)-row.start);
+  g.setDrawRange(row.start,row.count);
 }
-export function surveyTrimmer(batches){
+export function surveyTrimmer(batches,active){
+  // Iris already compacts the visible batches each frame. Keep the full
+  // list as a fallback for tools and standalone callers without that list.
+  // null is an eligible row awaiting geometry. undefined is not a candidate.
   const cache=new WeakMap(),matrix=new T.Matrix4(),rows=[];
   const shared=new Set(),seen=new Set();
   for(const o of Object.values(batches)){
@@ -69,22 +143,30 @@ export function surveyTrimmer(batches){
   }
   for(const o of Object.values(batches)){
     if(o.instanceMatrix.count===1&&o.material.name==='Relief'&&(o.geometry.userData.waiting86||eligible(o))&&
-      !shared.has(o.geometry)&&o.geometry.boundingSphere?.radius>6)rows.push(o);
+      !shared.has(o.geometry)&&o.geometry.boundingSphere?.radius>6){
+      cache.set(o,null);
+      if(!active)rows.push(o);
+    }
   }
+  const stamp=lensStamp();
   return frustum=>{
-    const deadline=performance.now()+.85;
-    for(let i=0;i<rows.length;i++){
-      const o=rows[i];
+    const deadline=performance.now()+.85,view=stamp(frustum);
+    const list=active||rows;
+    for(let i=0;i<list.length;i++){
+      const o=list[i];
+      const row=cache.get(o);
+      if(row===undefined)continue;
       if(!o.visible||o.count!==1||o.geometry.userData.waiting86||!eligible(o))continue;
       o.getMatrixAt(0,matrix);
-      narrow(o,frustum,matrix,cache,deadline);
+      narrow(o,frustum,matrix,cache,deadline,view,row);
     }
   };
 }
 export function staticTrimmer(objects){
   const cache=new WeakMap(),rows=objects.filter(eligible);
+  const stamp=lensStamp();
   return frustum=>{
-    const deadline=performance.now()+.85;
-    for(const o of rows)if(o.visible)narrow(o,frustum,o.matrixWorld,cache,deadline);
+    const deadline=performance.now()+.85,view=stamp(frustum);
+    for(const o of rows)if(o.visible)narrow(o,frustum,o.matrixWorld,cache,deadline,view,cache.get(o));
   };
 }

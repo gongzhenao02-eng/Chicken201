@@ -1,6 +1,7 @@
 // Run on the assembled web files, before hashing the service worker inputs.
 const fs=require('node:fs'),path=require('node:path');
 const native=path.resolve(__dirname,'../../../dku-online/native');
+require('./bake107.cjs')(native);
 const read=p=>fs.readFileSync(path.join(native,p),'utf8');
 const save=(p,v)=>fs.writeFileSync(path.join(native,p),v);
 // A journal may be restored before the model is ready. Generate a compact

@@ -9,10 +9,14 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
   const monthStart=d=>d.slice(0,7)+'-01';
   const valid=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&shifted(d,0)===d;
   const list=key=>{try{const a=JSON.parse(localStorage.getItem(key));return Array.isArray(a)?a:[]}catch{return []}};
-  const overlap=(a,b)=>a.id!==b.id&&a.date===b.date&&a.start<b.end&&b.start<a.end;
   let view='Month',journal=[],generation=0,live=false,notice='',items=[];
+  // A suspended or unresolved account must never fall back to another
+  // student's cached data. The empty suffix is the Hub's guest namespace.
+  let owner=null,controller=null;
+  const byDay=new Map();
   function rooms(){
-    return list('dku.hub.roomPlans.v1').filter(p=>p&&valid(p.day)&&Number.isInteger(p.start)&&Number.isInteger(p.end)
+    if(owner===null)return [];
+    return list('dku.hub.roomPlans.v1'+owner).filter(p=>p&&valid(p.day)&&Number.isInteger(p.start)&&Number.isInteger(p.end)
       &&p.start>=0&&p.end>p.start&&p.end<=1440&&/^lib-(?:\d+|open-tables)$/.test(p.room)).map(p=>({
         id:'room:'+p.day+':'+p.room+':'+p.start,date:p.day,start:p.start,end:p.end,source:'room',room:p.room,
         name:p.room==='lib-open-tables'?'Open tables':p.room.replace('lib-','LIB '),place:'Library · Room plan'
@@ -20,15 +24,21 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
   }
   // Convert server instants to local calendar days, splitting overnight items at midnight.
   function journalDays(rows,from,to){
-    const result=[];
+    const result=[],day=86400000,begin=Date.parse(from+'T00:00:00+08:00'),end=Date.parse(to+'T00:00:00+08:00');
+    const seen=new Set();
     for(const x of rows){
-      if(!x||x.removed||x.cancelled||x.state==='CANCELLED')continue;
+      if(!x||x.removed||x.cancelled||x.state==='CANCELLED'||typeof x.title!=='string')continue;
       const a=Date.parse(x.starts_at),b=x.ends_at?Date.parse(x.ends_at):a+60000;
-      if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)continue;
-      for(let date=from;date<to;date=shifted(date,1)){
-        const midnight=Date.parse(date+'T00:00:00+08:00');
-        if(b<=midnight||a>=midnight+86400000)continue;
-        result.push({id:'journal:'+x.target_key+':'+date,source:'journal',date,allDay:x.all_day,
+      if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||b<=begin||a>=end)continue;
+      const key=x.target_key??x.id??[a,b,x.title,x.place].join('|');
+      // Intersect only the covered days. An end exactly at midnight
+      // is exclusive and can't generate a second zero-height entry.
+      for(let i=Math.max(0,Math.floor((a-begin)/day));begin+i*day<Math.min(b,end);i++){
+        const date=shifted(from,i),midnight=begin+i*day;
+        const id='journal:'+key+':'+date;
+        if(seen.has(id))continue;
+        seen.add(id);
+        result.push({id,source:'journal',date,guest:owner==='',allDay:x.all_day,
           start:Math.max(0,Math.floor((a-midnight)/60000)),end:Math.min(1440,Math.ceil((b-midnight)/60000)),
           name:x.title,place:x.place||x.gate||({WAIT:'Waitlist',IN:'Registered'})[x.state]||'Journal'});
       }
@@ -38,28 +48,59 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
   async function refresh(connected=live){
     live=connected;
     const ticket=++generation,from=monday(monthStart(getDate())),to=shifted(from,42);
-    journal=[];notice='';
-    if(!live){render();return}
+    controller?.abort();
+    journal=[];notice='';owner=null;
+    if(!live){
+      // Local bundles have no account API. HTTP guests on a connected
+      // server use the same key after /me confirms the account.
+      owner='';
+      journal=journalDays(list('dku.agenda15.guest'),from,to);
+      render();return;
+    }
+    render();
+    const pending=controller=new AbortController();
+    const timer=setTimeout(()=>pending.abort(),6500);
     try{
       const get=async path=>{
-        const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(6000)});
+        const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',signal:pending.signal});
         if(!r.ok)throw Error('Journal unavailable');
         return r.json();
       };
       const me=await get('me');
+      if(ticket!==generation)return;
+      if(!me||me.id!=null&&(!Number.isSafeInteger(me.id)||me.id<0))throw Error('Journal unavailable');
+      owner=me.id?'.'+me.id:'';
       const data=me.id?await get('agenda?from='+from+'&to='+to):{plans:list('dku.agenda15.guest'),events:[]};
       if(ticket!==generation)return;
-      journal=journalDays([...data.plans,...data.events],from,to);
+      journal=journalDays([...data.plans.map(x=>x&&({...x,target_key:x.target_key??(x.id!=null?'p:'+x.id:null)})),
+        ...data.events.map(x=>x&&({...x,target_key:x.target_key??(x.id!=null?'e:'+x.id:null)}))],from,to);
     }catch{
       if(ticket!==generation)return;
       notice='Journal unavailable';
-    }
+    }finally{clearTimeout(timer);if(controller===pending)controller=null;}
     render();
   }
   function collected(){
     const timed=[...local().map(o=>({...o,source:o.enrolled?'event':'personal'})),...rooms(),...journal];
-    return [...timed.map(o=>({...o,clash:timed.some(other=>overlap(o,other))})),...tasks()]
-      .filter(o=>valid(o.date)&&!excluded.has(o.source)).sort((a,b)=>a.date.localeCompare(b.date)||(a.start??-1)-(b.start??-1));
+    // A sorted scan is sufficient: any previous interval that overlaps a
+    // later one either owns the furthest end or is already marked. Filters
+    // hide rows only after conflicts with hidden calendars have been marked.
+    const sorted=timed.filter(o=>valid(o.date)).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
+    let longest=null;
+    for(const o of sorted){
+      o.clash=false;
+      if(!longest||o.date!==longest.date){longest=o;continue;}
+      if(o.start<longest.end&&o.end>longest.start&&o.id!==longest.id)o.clash=longest.clash=true;
+      if(o.end>longest.end)longest=o;
+    }
+    const visible=[...sorted,...tasks().filter(o=>valid(o.date))].filter(o=>!excluded.has(o.source))
+      .sort((a,b)=>a.date.localeCompare(b.date)||(a.start??-1)-(b.start??-1));
+    byDay.clear();
+    for(const o of visible){
+      if(!byDay.has(o.date))byDay.set(o.date,[]);
+      byDay.get(o.date).push(o);
+    }
+    return visible;
   }
   const time=o=>o.source==='task'?'Due':o.allDay?'All day':timeLabel(o.start)+'–'+timeLabel(o.end);
   function card(o,compact=false){
@@ -67,7 +108,7 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
       ${compact?'':'<small>'+time(o)+'</small>'}<b>${o.clash?'<i aria-label="Time conflict">!</i> ':''}${esc(o.name)}</b>
       ${!compact&&o.place?'<span>'+esc(o.place)+'</span>':''}</button>`;
   }
-  const on=d=>items.filter(o=>o.date===d);
+  const on=d=>byDay.get(d)||[];
   const number=d=>Number(d.slice(-2));
   function render(){
     if(!main.querySelector('.calendar-app'))return;
@@ -92,7 +133,7 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
     const dayView=`<div class="cal-day"><h2>${namedDay(date,{weekday:'long',month:'long',day:'numeric'})}</h2>
       ${chosen.map(o=>'<div><time>'+time(o)+'</time>'+card(o)+'</div>').join('')||'<p>No plans for this day.</p>'}
       ${bar('+ Add a plan','agenda-add')}</div>`;
-    const sidebar=`<aside class="cal-side"><h2>Calendars</h2>${Object.entries(sources).filter(([s])=>s!=='journal'||live).map(([s,label])=>
+    const sidebar=`<aside class="cal-side"><h2>Calendars</h2>${Object.entries(sources).filter(([s])=>s!=='journal'||live||journal.length).map(([s,label])=>
       `<button class="cal-source ${s}" ${act('cal-source',s)} aria-pressed="${!excluded.has(s)}"><i>${excluded.has(s)?'':'✓'}</i>${label}</button>`).join('')}
       <div class="cal-links">${bar('Browse events ↗','nav','events')}${live?bar('Journal agenda ↗','cal-journal',date):''}</div>
       <h3>${dayLabel(date)}</h3>${chosen.map(o=>card(o)).join('')||'<p>No plans for this day.</p>'}
@@ -126,7 +167,7 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
         const last=shifted(monthStart(shifted(start,32)),-1);
         return jump(shifted(start,Math.min(number(d),number(last))-1));
       }
-      case 'cal-journal':return visit('journal',{date:id});
+      case 'cal-journal':return visit('journal',{date:id,guest:owner===''});
       case 'cal-item':{
         const o=items.find(item=>item.id===id);if(!o)return;
         jump(o.date);
@@ -134,11 +175,11 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
         if(o.source==='event')return details(id);
         if(o.source==='room')return visit('rooms',{room:o.room});
         if(o.source==='task')return visit('projects',{project:o.project,task:o.task});
-        if(o.source==='journal')return visit('journal',{date:o.date});
+        if(o.source==='journal')return visit('journal',{date:o.date,guest:o.guest});
         return;
       }
     }
     render();
   }
-  return {render,refresh,jump,select,rooms,records:()=>journal,clear(){++generation;journal=[];render()}};
+  return {render,refresh,jump,select,rooms,records:()=>journal,clear(){++generation;controller?.abort();owner=null;journal=[];render()}};
 };

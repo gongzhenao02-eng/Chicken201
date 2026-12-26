@@ -130,6 +130,11 @@ design/bamboo.svg
 design/bell.svg
 design/book.svg
 design/bridge.svg
+design/bridge112.css
+design/bridge112.js
+design/community112.js
+design/lab112.js
+design/social112.js
 design/chrysanthemum.svg
 design/clasp.svg
 design/date.svg

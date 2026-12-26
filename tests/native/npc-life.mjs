@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {installCourt} from '../../dku-online/native/playbook111.mjs';
 import {Motion} from '../../dku-online/native/motion.mjs';
 import {installGallery} from '../../dku-online/native/gallery94.mjs';
 import {installResidences} from '../../dku-online/native/residences101.mjs';
@@ -34,6 +35,7 @@ assert(portraits.length<512*1024);
 const raw=gunzipSync(read('landmarks.bin'));
 const site=terrain(motion,JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12))).scenes[0].extras);
 motion.terrain=site;motion.grids.campus=site.bits;
+const floor=installCourt(motion);
 const files=new Map();
 const storage={getItem:key=>files.get(key),setItem:(key,v)=>files.set(key,v)};
 const make=()=>{
@@ -154,7 +156,30 @@ const day=createWorldDirector({motion,defaults,cast});
 globalThis.matchMedia=()=>({matches:false});
 const gallery=installGallery(motion),dorm=installResidences(motion);
 const exclusive=id=>id===gallery.door||!!dorm.gate(id);
+import {privatePortal} from '../../dku-online/native/npc-director/src/studio-routes.mjs';
+for(const door of data.doors)assert.equal(privatePortal(door.id),exclusive(door.id),door.id);
 const nav=router(data,site.graph,exclusive);
+{
+ const roster=JSON.parse(readFileSync('shared/campus/npc/characters.json'));
+ const verifier=createWorldDirector({motion,defaults,cast});
+ verifier.setPlanner(nav.guides);
+ assert.equal(verifier.import(roster).count,26);
+ const stop=roster.characters.find(n=>n.id==='guide-north-gate').profile.schedule.find(t=>t.at==='08:05');
+ assert.equal(stop.destination.x,310);
+ assert.equal(motion.clear(327,59,'sports-complex'),false);
+ stop.destination.x=327;
+ for(const level of [2,3,4,5,1]){
+  floor.select(level);
+  const activeMask=motion.grids['sports-complex'];
+  assert.equal(verifier.import(roster).count,26);
+  const point=verifier.get('guide-north-gate').n.profile.schedule.find(t=>t.at==='08:05').destination;
+  assert.equal(point.x,310);assert.equal(point.y,59);
+  assert.equal(floor.level,level);assert.equal(motion.grids['sports-complex'],activeMask);
+ }
+ stop.destination.x=-5;
+ assert.throws(()=>verifier.import(roster));
+ console.log('PASS full team JSON, legacy gym stop, five levels, original player mask and invalid custom destination rejection');
+}
 const crossed=new Set();
 day.setPlanner({plan(actor,goal){
   const path=nav.guides.plan(actor,goal);
@@ -231,6 +256,28 @@ for(const n of day.export().npcs){
   const original=defaults.find(entry=>entry.id===n.id);
   assert.deepEqual(n.profile.schedule,original.profile.schedule);
   assert.equal(n.cast,original.cast);
+}
+
+// A timetable change made before terrain is ready must survive the deferred
+// restore, without replacing saved conversations with the temporary roster.
+{
+ const ownerKey='dku.npc.life.v1.guest',sessions=new Map();
+ const saved=JSON.stringify({version:1,minutes:501,people:{[id]:{visits:4,preference:'quiet'}}});
+ sessions.set(ownerKey,saved);
+ const io={getItem:k=>motion.pendingSites?null:sessions.get(k),setItem:(k,v)=>sessions.set(k,v)};
+ motion.pendingSites=true;
+ const boot=createWorldDirector({motion,defaults,cast,storage:io});
+ boot.advanceTo('08:03');boot.advanceTo('08:05');boot.saveLife();
+ assert.equal(sessions.get(ownerKey),saved);
+ motion.pendingSites=false;boot.loadLife('guest');
+ assert.equal(boot.clock(),'08:05');boot.saveLife();
+ const actual=JSON.parse(sessions.get(ownerKey));
+ assert.equal(actual.minutes,485);assert.equal(actual.people[id].visits,4);
+ motion.pendingSites=true;boot.advanceTo('16:00');boot.saveLife();
+ motion.pendingSites=false;boot.loadLife('other');
+ assert.equal(boot.clock(),'08:00');
+ boot.loadLife('guest');assert.equal(boot.clock(),'08:05');
+ console.log('PASS deferred timetable edits, guarded guest restore, existing visits and profile isolation');
 }
 
 // Validate every leg with the real terrain and reject a day that cannot fit.

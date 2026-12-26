@@ -144,3 +144,9 @@
   .nt-fields, .nt-options { padding: 16px; }
   .nt-body { line-height: 1.9; }
 }
+
+.nt-translation {border-top:1px solid var(--nt-line);padding-top:18px;margin-top:20px}
+.nt-translation summary {cursor:pointer;font-size:14px;color:var(--nt-blue);font-weight:650}
+.nt-translation[open] summary {margin-bottom:15px}
+.nt-translation-note {font-size:13px;color:var(--nt-quiet);margin:10px 0 18px}
+.nt-translation .nt-field small {white-space:nowrap}

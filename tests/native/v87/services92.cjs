@@ -54,15 +54,29 @@ async function suite(browser) {
   await p.click('[data-tab="全部"]');
   const match={quad:'general',activities:'events',study:'study-lounge',studio:'playtesting',rally:'rally',map:'campus-map'};
   const ids=await p.locator('a[data-board]').evaluateAll(as=>as.map(a=>a.dataset.board));
-  assert.equal(ids.length,9);
+  assert.equal(ids.length,10);
+  assert(ids.includes('projects')&&ids.includes('space'));
   for(const id of ids){
     const [dest]=await Promise.all([ctx.waitForEvent('page'),p.click('a[data-board="'+id+'"]')]);
     await dest.waitForLoadState();
     await dest.waitForTimeout(160);
     if(match[id])assert.equal(await dest.getAttribute('.channel-link[aria-current=true]','data-room'),match[id]);
+    else if(id==='projects'){
+      assert.equal(new URL(dest.url()).searchParams.get('app'),'projects');
+      await dest.waitForSelector('#prProject');
+      await dest.locator('[data-action=pr-view][data-id=files]').click();
+      await dest.locator('#prUpload').waitFor({state:'attached'});
+      await dest.locator('[data-action=pr-view][data-id=members]').click();
+      await dest.waitForSelector('.prk-member');
+    }
     else if(id==='market')await dest.locator('#listing-form').waitFor({state:'attached'});
     else await dest.locator('[data-tab="'+id+'"][aria-current=page]').first().waitFor({state:'attached'});
     assert.equal(await dest.locator('.campus-return,.campus-back,.home-link').first().evaluate(el=>el.href),home+'#forums');
+    if(id==='projects'){
+      await dest.locator('.campus-return').click();
+      await dest.waitForSelector('a[data-board=projects]');
+      assert.equal(dest.url(),home+'#forums');
+    }
     console.log(id,await dest.title());
     await dest.close();
   }
@@ -70,7 +84,7 @@ async function suite(browser) {
   await p.click('[data-tab=收藏]');
   assert.equal(await p.locator('[data-board]').count(),1);
   await p.click('[data-tab=最近访问]');
-  assert.equal(await p.locator('[data-board]').count(),9);
+  assert.equal(await p.locator('[data-board]').count(),10);
   await p.click('.f-add');
   await p.fill('.f-dialog input[name=title]','Example');
   await p.fill('.f-dialog input[name=url]','http://example.com/');
@@ -90,7 +104,7 @@ async function suite(browser) {
   }
   assert.deepEqual(errors,[]);
   await ctx.close();
-  console.log('PASS booking, export, local publication, cross-page search, clubs, 9 boards, saved links, 35 layout checks');
+  console.log('PASS booking, export, local publication, cross-page search, clubs, 10 boards including Projects, saved links, 35 layout checks');
 }
 
 (async()=>{

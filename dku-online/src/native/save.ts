@@ -36,7 +36,7 @@ export function valid(s:Motion,v:Journal){
     Object.entries(schema).every(([k,val])=>typeof v[k]===typeof val) &&
     v.version===2 && v.owner==='guest' && ['zh','en'].includes(v.lang) && Object.hasOwn(s.data.avatars,v.avatar) &&
     Number.isInteger(v.view)&&v.view>=0&&v.view<=4&&Number.isInteger(v.sky)&&v.sky>=0&&v.sky<=3 && v.zoom>=.5 && v.zoom<=4 &&
-    Object.hasOwn(s.data.scenes,v.scene) && (v.scene==='academic-building'&&s.ab?!!s.ab.decode(v):s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
+    Object.hasOwn(s.data.scenes,v.scene) && (v.scene==='academic-building'&&s.ab?!!s.ab.decode(v):v.scene==='sports-complex'&&s.field111?s.field111.valid(v):s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
     (!v.last?v.scene==='campus':Object.hasOwn(s.doors,v.last)&&(v.scene==='campus'||v.scene===s.doors[v.last].scene||s.dorm?.matches(v.scene,v.last)||!!s.gallery&&v.scene===s.gallery.scene&&v.last===s.gallery.door)) &&
     (!v.marker||v.marker==='track'||Object.hasOwn(s.data.targets,v.marker)||Object.hasOwn(s.data.moments||{},v.marker)) &&
     [v.progress,v.plans,v.seen,v.saved,v.stamps].every(a=>Array.isArray(a)&&a.length<=500&&a.every(i=>typeof i==='string'&&i.length<=512)) &&

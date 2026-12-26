@@ -15,7 +15,14 @@ registerHooks({resolve(id,context,next){
 globalThis.self=globalThis;
 globalThis.document={getElementById:()=>({classList:{toggle(){}},style:{}})};
 globalThis.matchMedia=()=>({matches:false});
-globalThis.createImageBitmap=async()=>({width:256,height:256,close(){}});
+let previews=0,closed=0,walking=!!process.env.DKU_TEST_WALK118;
+globalThis.createImageBitmap=async(source,opts)=>{
+ if(opts?.resizeWidth){
+  previews++;
+  return {width:opts.resizeWidth,height:opts.resizeHeight,close(){closed++;}};
+ }
+ return walking?{width:1280,height:720,close(){}}:{width:256,height:256,close(){}};
+};
 const T=await import('three');
 const {GLTFLoader}=await import(new URL('vendor/GLTFLoader.js',web));
 const {npcActors}=await import(new URL('actors.mjs',actors));
@@ -41,7 +48,7 @@ const make=(id,look=0,x=3)=>({scene:'campus',n:{id,cast:cast[look].id},
  frame:{position:[x,0,0],heading:0,moving:false}});
 const director={all:()=>guides,get:id=>guides.find(r=>r.n.id===id),current:()=>null};
 const world=new T.Scene(),s={world:()=>[0,0],scene:'campus',travel:{vx:0,vz:0}};
-const api=npcActors({world,s,director,ground:()=>0,cast,canvas:{}});
+const api=npcActors({world,s,director,ground:()=>0,cast,canvas:{},walking:()=>walking});
 const draw=()=>api.update(new T.PerspectiveCamera(),.05);
 async function until(test){
  const end=performance.now()+6000;
@@ -59,6 +66,16 @@ assert.equal(left.geometry,right.geometry);
 assert.notEqual(left.skeleton,right.skeleton);
 assert.notEqual(left.skeleton.bones[0],right.skeleton.bones[0]);
 assert.notEqual(left.material,right.material);
+if(walking){
+ const full=left.material.map;
+ left.material.onBeforeRender();right.material.onBeforeRender();
+ const small=left.material.map;
+ assert.equal(small,right.material.map);
+ assert.equal(full.image.width,1280);assert.equal(small.image.width,768);
+ assert.equal(small.image.height,432);assert(!small.generateMipmaps);
+ walking=false;left.material.onBeforeRender();assert.equal(left.material.map,full);
+ walking=true;left.material.onBeforeRender();assert.equal(left.material.map,small);
+}
 let releases=0;left.geometry.addEventListener('dispose',()=>releases++);
 first.frame.moving=true;
 for(let i=0;i<10;i++){first.frame.position[0]+=.17;draw();}
@@ -90,4 +107,5 @@ assert.equal(world.children.length,0);
 assert.equal(api.diagnostics().templates,0);
 assert.equal(api.diagnostics().queued,0);
 assert.equal(releases,1);
+if(walking){assert(previews>0);assert.equal(closed,previews);console.log('Shared preview textures restored and released',closed);}
 console.log('Guide sharing, independent poses, hysteresis, appearance switch, eviction and late disposal passed.',stats);

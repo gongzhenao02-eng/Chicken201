@@ -1,4 +1,7 @@
 {
+  "shell.services112": ["校园服务", "Campus services"],
+  "shell.journal112": ["校园手记", "Campus journal"],
+  "shell.meet112": ["在 AB 见 · Meet in AB", "Meet in AB"],
   "revision.number": ["第 {number} 版", "Version {number}"],
   "reading.quiet": ["减动效", "Reduce motion"],
   "reading.contrast": ["高对比", "High contrast"],

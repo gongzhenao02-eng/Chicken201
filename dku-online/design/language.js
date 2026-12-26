@@ -418,6 +418,11 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
   let storage;try{storage=localStorage;}catch{}
   const abVisit=document.currentScript?.dataset.mode==='native'&&new URLSearchParams(location.search).get('ab')==='visit';
   const state=preference(storage,abVisit?'zh-CN':navigator.language);
+  const entryParams=new URLSearchParams(location.search);
+  const requested112=entryParams.get('lang');
+  const directed112=['zh','en'].includes(requested112);
+  if(directed112)state.choose(requested112);
+
   const words=global.CampusWords;
   const root=document.documentElement;
   // Synchronous panel rendering only. Navigation always uses the saved locale.
@@ -433,7 +438,10 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
   const script=value=>state.lang==='zh-Hant'?hant(value):value;
   const currentScript=document.currentScript;
   const mode=currentScript.dataset.mode;
+  root.dataset.localeHost=mode;
   const publicPage=mode==='public'||(mode==='server'&&!!intent(location.hash));
+  // Preserve direct links to tours and multiplayer invitations.
+  const gate112=(mode==='native'||mode==='server'||mode==='home')&&!publicPage&&!abVisit&&!entryParams.has('meet')&&!directed112;
   let done,composing=false,pending=null,started=false;
   const ready=new Promise(resolve=>done=resolve);
   const subscriptions=new Set();
@@ -446,7 +454,12 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
   };
   function choose(l){
     if(composing){pending=l;return;}
-    state.choose(l);setLocale();
+    state.choose(l);
+    // Explicit links select once. Do not let a stale query override the next choice.
+    if(new URLSearchParams(location.search).has('lang')){
+      try{const url=new URL(location.href);url.searchParams.delete('lang');history.replaceState(history.state,'',url);}catch{}
+    }
+    setLocale();
   }
   const word=wjKey=>({wjKey,toString:()=>t(wjKey)});
   function watch(node,apply,slot='content'){
@@ -511,10 +524,82 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
         dlg.append(alt);
       }
     }
-    if(state.read(0)||publicPage||abVisit){launch();return;}
+    if(gate112){entrance112(launch);return;}
+    if(state.read(0)||publicPage||abVisit||directed112||entryParams.has('meet')){launch();return;}
     picker(true,launch);
   }
-  function picker(initial,launch){
+  function entrance112(launch){
+    const gate=document.createElement('dialog');
+    gate.className='wj-gate welcome112';
+    gate.setAttribute('aria-labelledby','welcomeTitle112');
+    gate.dir='ltr';
+    const block=document.createElement('section');block.className='welcome-panel';
+    function tag(parent,kind,label,css){
+      const n=document.createElement(kind);if(css)n.className=css;
+      n.textContent=label;parent.append(n);return n;
+    }
+    const edition=preferred(),zh=tag(block,'small','昆山杜克大学   /   DUKE KUNSHAN UNIVERSITY','uni112');
+    zh.lang='zh-CN';
+    const heading=tag(block,'h1','DKU Online');heading.id='welcomeTitle112';heading.lang='en';
+    const desk=tag(block,'div','','desk114');
+    for(const [code,label] of [['zh','今日校园'],['en','Campus today']]){
+      const entry=tag(desk,'a',label);
+      entry.lang=code==='zh'?'zh-CN':'en';
+      entry.href=(mode==='native'?'../':mode==='server'?'/':'')+'hub/index.html?lang='+code+'#home';
+    }
+    const prompt=tag(block,'div',mode==='native'?'3D 校园   /   3D campus':'进入社区   /   Community','prompt112');
+    prompt.id='select112';gate.setAttribute('aria-describedby',prompt.id);
+    const actions=tag(block,'div','','options112');
+    const previous=state.read(0);
+    function startIn(l){
+      gate.close();gate.remove();choose(l);launch();
+    }
+    const options=['zh','en'].map(code=>{
+      const bt=tag(actions,'button',baseLanguages[code]);bt.type='button';bt.lang=locale(code);
+      bt.dataset.lang=code;
+      bt.setAttribute('aria-pressed',String(previous===code));
+      bt.onclick=()=>startIn(code);
+      return bt;
+    });
+    const more=tag(block,'button','其他语言   /   More languages','more112');more.type='button';
+    more.onclick=()=>{gate.close();gate.remove();picker(true,launch,true);};
+    if(mode==='native'){
+      const mini=tag(block,'a','看图猜校园  /  Where on Campus?','finder113');
+      mini.href='finder113.html?lang='+(edition==='zh'?'zh':'en');
+      mini.lang='en';
+      if (/^https?:$/.test(location.protocol)) {
+        const label=tag(block,'label','','stream115');
+        const toggle=document.createElement('input');
+        toggle.type='checkbox';
+        toggle.checked=!!navigator.connection?.saveData;
+        try{
+          const pref=sessionStorage.getItem('dku.stream115');
+          if(pref!==null)toggle.checked=pref==='1';
+        }catch{}
+        function applyStream(){
+          document.documentElement.dataset.streamChoice115=toggle.checked?'1':'0';
+        }
+        toggle.onchange=()=>{
+          applyStream();
+          try{sessionStorage.setItem('dku.stream115',toggle.checked?'1':'0');}catch{}
+        };
+        applyStream();
+        label.append(toggle);
+        tag(label,'span','按需加载  /  Data saver');
+        label.title='仅加载附近和可见区域，暂停新建完整离线包。 / Load nearby and visible areas. Skip a new full offline download.';
+      }
+    }
+    gate.oncancel=e=>e.preventDefault();
+    gate.onkeydown=e=>{
+      if(e.isComposing||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(e.key))return;
+      const choices=[...desk.children,...options,more,...block.querySelectorAll('.finder113,.stream115 input')];
+      const step=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
+      choices[(choices.indexOf(document.activeElement)+choices.length+step)%choices.length].focus();e.preventDefault();
+    };
+    gate.append(block);document.body.prepend(gate);
+    gate.showModal();(edition==='zh'?options[0]:edition==='en'?options[1]:more).focus({preventScroll:true});
+  }
+  function picker(initial,launch,fromGate=false){
     if(document.querySelector('dialog.wj-gate[open]'))return;
     const current=preferred();
     const gate=document.createElement('dialog');
@@ -562,7 +647,13 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
       if(typeof next!=='number')return;
       e.preventDefault();choices[(next+choices.length)%choices.length].focus();
     };
-    if(initial)gate.oncancel=e=>e.preventDefault();
+    if(fromGate){
+      const back=document.createElement('button');back.type='button';back.className='locale-close';
+      back.textContent='×';back.setAttribute('aria-label','返回 / Back');
+      back.onclick=()=>{gate.close();gate.remove();entrance112(launch);};
+      gate.oncancel=e=>{e.preventDefault();back.click();};
+      gate.append(back);
+    }else if(initial)gate.oncancel=e=>e.preventDefault();
     else{
       gate.onclose=()=>gate.remove();
       const close=document.createElement('button');close.className='locale-close';close.type='button';
@@ -583,7 +674,7 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
     date(value){return t('clock.campus',{time:campusDate(value,state.lang)});},
     countdown(value,now=Date.now()){const count=Math.ceil((Date.parse(value)-now)/60000);return count>0?t(count===1?'clock.one':'clock.other',{count}):t('clock.now');}
   });
-  if(!publicPage&&!state.read(0))root.dataset.languagePending='';
+  if(gate112||!publicPage&&!state.read(0)&&!directed112&&!abVisit&&!entryParams.has('meet'))root.dataset.languagePending='';
   setLocale();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);

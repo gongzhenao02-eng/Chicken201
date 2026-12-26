@@ -36,7 +36,7 @@ export function external(label, source) {
   try {
     const u = new URL(source);
     if (u.protocol !== "https:" || u.username || u.password) return "";
-    return Object.assign(el("a", label + " ↗ " + u.hostname), {
+    return Object.assign(el("a", {readCopy:()=>label + " ↗ " + u.hostname}), {
       href: u.href,
       target: "_blank",
       rel: "noopener noreferrer",
@@ -156,7 +156,7 @@ export function preserve(f, route) {
   const value = drafts.get(key) || { clientId: crypto.randomUUID() };
   const status = el(
     "small",
-    value.touched ? CampusLocale.t("online.4d2425a1c") : CampusLocale.t("online.c2a8b1139"),
+    CampusLocale.word(value.touched ? "online.4d2425a1c" : "online.c2a8b1139"),
     "draft",
   );
   status.setAttribute("role", "status");
@@ -173,7 +173,8 @@ export function preserve(f, route) {
         value[i.name] = i.type === "checkbox" ? (i.checked ? i.value : "") : i.value;
     value.touched = true;
     drafts.set(key, value);
-    status.textContent = CampusLocale.t("online.5cbf19266");
+    status.replaceChildren();
+    CampusLocale.bind(status,"online.5cbf19266");
   };
   f.addEventListener("input", store);
   f.addEventListener("change", store);
@@ -182,7 +183,9 @@ export function preserve(f, route) {
 
 export function picker(parent, label, name, choices, value = "", required = false) {
   const wrap = box("picker"),
-    q = input(wrap, CampusLocale.t("online.44ce7ae90") + label, "", "", "search");
+    q = input(wrap, "", "", "", "search");
+  const caption = el("span", {readCopy:()=>CampusLocale.t("online.44ce7ae90") + label});
+  q.before(caption);
   CampusLocale.bind(q,"online.1d48db175","placeholder");
   const list = options(wrap, label, name, [], value),
     preview = box("picked");
@@ -203,7 +206,9 @@ export function picker(parent, label, name, choices, value = "", required = fals
     items = rows;
     const order = read(recent) || [];
     const score = (x) => (order.includes(String(x.id)) ? order.indexOf(String(x.id)) : 99);
-    list.replaceChildren(new Option(required ? CampusLocale.t("online.da590a8fe") + label : CampusLocale.t("online.f2d5f8ca6") + label, ""));
+    const empty = el("option", {readCopy:()=>CampusLocale.t(required ? "online.da590a8fe" : "online.f2d5f8ca6") + label});
+    empty.value = "";
+    list.replaceChildren(empty);
     const counts = new Map();
     for (const item of [...rows].sort((a, b) => score(a) - score(b))) {
       const text = item.text || title(item);
@@ -331,7 +336,7 @@ export async function hydrate(view, channel) {
     }
     const select = picker(
       wrap,
-      node.dataset.choose,
+      node.dataset.chooseKey ? CampusLocale.word(node.dataset.chooseKey) : node.dataset.choose,
       name,
       choices,
       node.value,
@@ -352,7 +357,7 @@ export function more(parent, path, params, count, size) {
     controls.append(nav(CampusLocale.word("online.8a8542f69"), pageLink(path, { ...params, offset: offset + size })));
   if (controls.children.length) parent.append(controls);
 }
-export function searchForm(parent, route, params = {}, label = CampusLocale.t("online.f68a15f08")) {
+export function searchForm(parent, route, params = {}, label = CampusLocale.word("online.f68a15f08")) {
   const f = el("form", "", "search"),
     q = input(f, label, "q", params.q || "", "search");
   q.maxLength = 120;
@@ -384,11 +389,11 @@ export function threadLine(parent, t) {
     parent,
     t.question || t.title || t.excerpt,
     "entry/" + (t.root_id || t.id) + (t.root_id ? "/" + t.id : ""),
-    [t.nickname, t.room_name, date(t.created_at), t.root_id ? t.excerpt : ""]
+    {readCopy:()=>[t.nickname, t.room_name, date(t.created_at), t.root_id ? t.excerpt : ""]
       .filter(Boolean)
-      .join(" · "),
+      .join(" · ")},
     "",
-    t.accepted_id ? CampusLocale.t("online.b7aae49b5") : t.kind === "QUESTION" ? CampusLocale.t("online.916bc753a") : "",
+    t.accepted_id ? CampusLocale.word("online.b7aae49b5") : t.kind === "QUESTION" ? CampusLocale.word("online.916bc753a") : "",
   );
 }
 export async function library() {
@@ -396,7 +401,7 @@ export async function library() {
 }
 export function toggle(ctx, target, saved, subscribe = false) {
   return button(
-    subscribe ? (saved ? CampusLocale.t("online.6af7023b9") : CampusLocale.t("online.cf8efc450")) : saved ? CampusLocale.t("online.dca60869e") : CampusLocale.t("online.60a53514e"),
+    subscribe ? (saved ? CampusLocale.word("online.6af7023b9") : CampusLocale.word("online.cf8efc450")) : saved ? CampusLocale.word("online.dca60869e") : CampusLocale.word("online.60a53514e"),
     ctx.guarded(async () => {
       await api("library", "PUT", { target, saved: !saved, subscribe });
       await ctx.render();

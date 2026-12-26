@@ -7,7 +7,7 @@ const base=web?new URL('./',import.meta.url).href:'';
 const name='dku-entry:'+base;
 let pack=null,open=true;
 function canStage(){
-  try{return web&&open&&!!navigator.serviceWorker&&!navigator.serviceWorker.controller&&!!window.caches;}
+  try{return web&&open&&!document.documentElement?.hasAttribute?.('data-stream115')&&!!navigator.serviceWorker&&!navigator.serviceWorker.controller&&!!window.caches;}
   catch{return false;}
 }
 export async function art(path:string){
@@ -46,7 +46,7 @@ function activated(worker){
 }
 export async function prepareOffline(){
   open=false;
-  if(!web||!('serviceWorker' in navigator))return false;
+  if(!web||!('serviceWorker' in navigator)||document.documentElement?.hasAttribute?.('data-stream115'))return false;
   await Promise.all([...tasks]);
   try{
     const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';

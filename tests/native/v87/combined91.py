@@ -1,4 +1,4 @@
-"""Smoke-test the combined V105 jar and its real HTTP routes in a disposable H2 profile."""
+"""Smoke-test the combined V118 jar and its real HTTP routes in a disposable H2 profile."""
 import os
 import base64
 import hashlib
@@ -13,9 +13,9 @@ import urllib.request
 from zipfile import ZipFile
 
 release = Path('build/native/release')
-jar = Path(os.environ.get('DKU_TEST_JAR',release/'DKU-Campus-105.jar')).resolve()
+jar = Path(os.environ.get('DKU_TEST_JAR',release/'DKU-Campus-118.jar')).resolve()
 static = 'BOOT-INF/classes/static/'
-with ZipFile(jar) as bundled, ZipFile(release/'DKU-Web-105.zip') as web:
+with ZipFile(jar) as bundled, ZipFile(release/'DKU-Web-118.zip') as web:
     pack = json.loads(web.read('native/pack/campus.json'))
     assert pack['contentRevision'] == json.loads(bundled.read('BOOT-INF/classes/geometry/pond.json'))['contentRevision']
     for path in web.namelist():
