@@ -79,41 +79,37 @@ export function compass(s,j,open,pilot){
   const image=new Image(),paper=document.createElement('canvas');
   image.src='pack/atlas.png';paper.width=paper.height=256;
   const ctx=paper.getContext('2d');
-  // Cull the complete path only when none of its spans reach the dial.
-  // Keeping the original closed stroke preserves joins and antialiasing.
-  const road=new Path2D(),spans=[],path=s.data.loop83.path;
-  if(path.length){
-    const [gx,gy]=path.at(-1);
-    let [a,b]=s.world(gx,gy,'campus'),span;
-    for(let i=0;i<path.length;i++){
-      const [x,z]=s.world(path[i][0],path[i][1],'campus');
-      if(i%48===0){
-        span={left:a,right:a,top:b,bottom:b};spans.push(span);
-      }
-      span.left=Math.min(span.left,x);span.right=Math.max(span.right,x);
-      span.top=Math.min(span.top,z);span.bottom=Math.max(span.bottom,z);
-      road.lineTo(2*x,2*z);a=x;b=z;
-    }
-    road.closePath();
+  const road=new Path2D();
+  for(const [gx,gy] of s.data.loop83.path){
+    const [x,z]=s.world(gx,gy,'campus');road.lineTo(2*x,2*z);
   }
+  road.closePath();
   map.append(paper);map.onclick=open;stop.onclick=()=>pilot.cancel();stop.hidden=true;
   pilot.changed=active=>{stop.hidden=!active;};
   tray.append(map,toggle,stop);document.body.append(tray);
   let prev=-Infinity,language='',lastRoute,lastCursor=-1,px=NaN,pz=NaN,heading=NaN;
   toggle.onclick=()=>{map.hidden=!map.hidden;prev=-Infinity;language='';};
-  // The dial is north-up. During a turn only the arrow moves. Save its
-  // opaque underlay on the first turn, so walking never needs a canvas copy.
-  const patch=document.createElement('canvas');patch.width=patch.height=80;
-  let saved=false;
-  function paint(x,z,route,cursor){
+  return (visible,route,active,yaw,now,cursor=0)=>{
+    if(tray.hidden===visible)tray.hidden=!visible;
+    if(stop.hidden===active)stop.hidden=!active;
+    if(!visible||now-prev<90)return;
+    prev=now;
+    if(language!==window.CampusLocale.state.lang){
+      language=window.CampusLocale.state.lang;
+      const text=window.CampusLocale.text;
+      stop.textContent=text('Stop walk');
+      toggle.textContent=map.hidden?text('Mini map'):'−';
+      toggle.ariaLabel=map.hidden?toggle.textContent:text('Fold map');
+      map.ariaLabel=text('Open campus map');
+    }
+    if(map.hidden||!image.naturalWidth)return;
+    const [x,z]=s.world(s.x,s.y);
+    if(x===px&&z===pz&&yaw===heading&&lastRoute===route&&lastCursor===cursor)return;
+    px=x;pz=z;heading=yaw;lastRoute=route;lastCursor=cursor;
     ctx.fillStyle='#0f4146';ctx.fillRect(0,0,256,256);
     ctx.drawImage(image,-722-2*x,-432-2*z);
     ctx.save();ctx.translate(128-2*x,128-2*z);
-    // 64 m from centre to edge plus 12 m for stroke width and miters.
-    for(const span of spans){
-      if(x+76<span.left||x-76>span.right||z+76<span.top||z-76>span.bottom)continue;
-      ctx.strokeStyle='#125e5f';ctx.lineWidth=3.7;ctx.stroke(road);break;
-    }
+    ctx.strokeStyle='#125e5f';ctx.lineWidth=3.7;ctx.stroke(road);
     for(const q of s.data.loop83.sites){
       const [a,b]=q.p;if(Math.abs(x-a)>65||Math.abs(z-b)>65)continue;
       ctx.beginPath();ctx.arc(2*a,2*b,5,0,Math.PI*2);
@@ -131,33 +127,9 @@ export function compass(s,j,open,pilot){
       ctx.strokeStyle='#fff2cd';ctx.lineWidth=10;ctx.stroke();
       ctx.strokeStyle='#bc502f';ctx.lineWidth=6;ctx.stroke();
     }
-    ctx.font='bold 20px sans-serif';ctx.fillStyle='#0c414a';ctx.fillText('N',120,29);
-  }
-  return (visible,route,active,yaw,now,cursor=0)=>{
-    if(tray.hidden===visible)tray.hidden=!visible;
-    if(stop.hidden===active)stop.hidden=!active;
-    if(!visible||now-prev<90)return;
-    prev=now;
-    if(language!==window.CampusLocale.state.lang){
-      language=window.CampusLocale.state.lang;
-      const text=window.CampusLocale.text;
-      stop.textContent=text('Stop walk');
-      toggle.textContent=map.hidden?text('Mini map'):'−';
-      toggle.ariaLabel=map.hidden?toggle.textContent:text('Fold map');
-      map.ariaLabel=text('Open campus map');
-    }
-    if(map.hidden||!image.naturalWidth)return;
-    const [x,z]=s.world(s.x,s.y);
-    const turning=x===px&&z===pz&&lastRoute===route&&lastCursor===cursor;
-    if(turning&&yaw===heading)return;
-    px=x;pz=z;heading=yaw;lastRoute=route;lastCursor=cursor;
-    if(turning&&saved)ctx.drawImage(patch,88,88);
-    else{
-      paint(x,z,route,cursor);saved=turning;
-      if(turning)patch.getContext('2d').drawImage(paper,88,88,80,80,0,0,80,80);
-    }
     ctx.save();ctx.translate(128,128);ctx.rotate(-yaw);
     ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(14,15);ctx.lineTo(0,10);ctx.lineTo(-14,15);ctx.closePath();
     ctx.strokeStyle='white';ctx.lineWidth=6;ctx.stroke();ctx.fillStyle='#103e53';ctx.fill();ctx.restore();
+    ctx.font='bold 20px sans-serif';ctx.fillStyle='#0c414a';ctx.fillText('N',120,29);
   };
 }

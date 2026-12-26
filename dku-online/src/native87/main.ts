@@ -291,7 +291,7 @@ async function start(){
     pick,card(id){scenes.leave();show(id);},walk(id){scenes.leave();walk(id);},
     lang:()=>L.toggle(),
     photo(hd=false){
-      if((hd?camera.capture():camera.draw(0,false))===false)return;
+      camera.draw(0,false);
       const sheet=hd?camera.print():canvas;
       sheet.toBlob(blob=>{
         if(!blob)return;
@@ -1740,7 +1740,7 @@ async function start(){
       case 'music':j.music=!j.music;sound();stop();break;
       case 'reset':s.travel.reset();steering.reset();Object.assign(s,{x:data.spawn.x,y:data.spawn.y,scene:'campus',last:'',lock:'',portal:false});stop();sound();break;
       case 'picture':if(camera){
-        stop();if(camera.capture()===false)break;
+        stop();if(camera.draw(0,false)===false)break;
         camera.print().toBlob(blob=>{
         if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='DKU-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
       });}break;
@@ -1970,8 +1970,7 @@ async function start(){
     const disabled=!!(arena.active()&&arena.level!==1||privateSpace()||s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
     perf94?.mark('stateMs');
     npcDirector?.tick(dt,{paused:!active,disabled});
-    // Reuse the host target above when the guide checks interaction priority.
-    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby(undefined,near):null;
+    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby():null;
     if(npcNear)near='';
     showDoor(active&&!hidden?currentDoor():null);
     perf94?.mark('npcMs');
@@ -2006,8 +2005,7 @@ async function start(){
       const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
         ?1-acc*60:0;
       const freeze=coveredByTablet||dialog.open&&!s.focus&&!s.npcContext.active;
-      const backdrop=(freeze||talking)&&!arrival.open&&!studio.active()&&!camera.streaming;
-      camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend,backdrop);
+      camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);
       if(camera.streaming&&shownDoor)showDoor(null);
       if(meter.enabled&&!camera.streaming)meter.sample(now,camera.stats85,active&&!hidden&&!talking);
       if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;}

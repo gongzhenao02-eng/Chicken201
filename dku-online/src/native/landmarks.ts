@@ -214,62 +214,11 @@ function incline(model,grade,material){
   }
 }
 
-// Software walking uses the same stitched mesh, animated silk, campus
-// lettering and camera clearance without the multioctave granite pass.
-const marker118=vary+`
-uniform vec4 sun28,cloud28,cap28,rim28,campus_eye26,campus_light26;
-uniform sampler2D silk,engraving;
-uniform float starry93;
-void main(){
-  vec3 p=role.x>=28.99?worldPos-vec3(166.1,0.,172.39):localPos;
-  vec3 n=normalize(face);
-  vec3 v=normalize(cameraPosition-worldPos);
-  float k=floor(role.x+.01);
-  bool entry=worldPos.z>156.&&worldPos.x>0.;
-  if(campus_eye26.w>0.&&(k<1.5||(k>7.5&&k<10.5)||
-    (entry&&((k>18.5&&k<23.5&&abs(p.z)<.51)||(k>30.5&&k<33.5))))){
-    vec3 look=normalize(cameraPosition-campus_eye26.xyz);
-    vec3 rel=worldPos-campus_eye26.xyz;
-    float along=dot(rel,look);
-    if(along>.025&&length(rel-along*look)<1.05)discard;
-  }
-  vec3 c=tint;
-  vec3 ray=reflect(-v,n);
-  vec3 sky=mix(rim28.rgb,cap28.rgb,smoothstep(.0,.75,ray.y));
-  if(k==25.||k==36.){
-    vec2 at=vec2((role.x-k)*2.,role.y);
-    if(k==36.)at.y=(at.y-.5)*1.85+.5;
-    c=mix(k==25.?c*vec3(.346,.553,.926):c,vec3(.88,.905,.98),texture2D(silk,at).r);
-  }else if(k==18.&&worldPos.x>0.&&worldPos.z<156.){
-    c*=mix(.19,1.,texture2D(engraving,vec2(2.*(role.x-18.),role.y)).r);
-  }else if(k==27.){
-    c=mix(vec3(.18,.273,.30),sky,.16+.29*(1.-abs(dot(n,v))));
-  }else if(k==24.||k<1.5||k==31.){
-    c=mix(c,mix(vec3(.133,.167,.217),sky,smoothstep(-.21,.19,ray.y)),.59);
-    c+=vec3(.33,.27,.18)*pow(max(0.,dot(ray,normalize(sun28.xyz))),18.);
-  }
-  c*=(.76+.32*abs(dot(n,normalize(sun28.xyz))))*(1.-.14*cloud28.x)*campus_light26.rgb;
-  if(k==6.||k==7.||k==21.)c=mix(c,vec3(1.,.834,.57),cap28.w);
-  vec3 fog=rim28.rgb;
-  if(starry93>.5){
-    fog=vec3(.08,.17,.37);
-    c=k==21.||k==6.||k==7.?vec3(1.,.695,.204):vec3(.012,.063,.193)+c*vec3(.45,1.32,1.72);
-  }
-  float depth=-(viewMatrix*vec4(worldPos,1.)).z;
-  gl_FragColor=vec4(mix(c,fog,smoothstep(41.,71.8,depth)),1.);
-}`;
-
 function markMaterial(uniforms,steel,skySource=''){
-  const full=landmarkShader(skySource);
-  const material=new T.ShaderMaterial({
+  return new T.ShaderMaterial({
     name:steel?'Gate steel':'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
-    defines:{DKU_GATE_STEEL:steel?1:0},uniforms,vertexShader,fragmentShader:uniforms.walk118?.value?marker118:full
+    defines:{DKU_GATE_STEEL:steel?1:0},uniforms,vertexShader,fragmentShader:landmarkShader(skySource)
   });
-  if(uniforms.walk118)material.onBeforeRender=function(){
-    const next=uniforms.walk118.value?marker118:full;
-    if(this.fragmentShader!==next){this.fragmentShader=next;this.needsUpdate=true;}
-  };
-  return material;
 }
 // Submit the two programs with the initial sky, while geometry is still
 // being decoded. The exported relief uses four-component vertex colours.

@@ -1,7 +1,7 @@
-DKU Online Web V119
+DKU Online Web V117
 Choose Campus today on the welcome screen or open hub/index.html for daily tools. Search for buildings, entrances or halls such as 15F. The map is for the virtual campus.
 首屏可选简体中文或 English。便携版中文说明见「打开方法.txt」。
-中英文完整玩法见 PLAY119.md。
+中英文完整玩法见 PLAY117.md。
 
 OPEN THE GAME
 
@@ -50,7 +50,7 @@ There are two endings. You can try the other after your first choice.
 For other stories, press M and look for a star. Start Eleven Seconds Before
 the Show with Felix in A. Find Stella in F’s west wing. Play Make 24 or
 Borrowed Light in G. In the Sports Complex, meet Ivy and Miles on Level 1
-and Nora on Level 4. See PLAY119.md for puzzles, sports and gallery controls.
+and Nora on Level 4. See PLAY117.md for puzzles, sports and gallery controls.
 
 GRAPHICS AND SAVES
 

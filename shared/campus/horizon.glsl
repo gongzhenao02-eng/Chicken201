@@ -67,45 +67,35 @@ vec3 daylight(vec3 rayIn,vec3 highColor,vec3 lowColor,vec3 lightDirection){
         float disk=(1.-smoothstep(.0062,.0108,d))*step(.95,mu);
         sky+=vec3(1.,.74,.28)*(.72*exp(-14.*d)*step(.7,mu)+1.4*disk);
     }
+    float time=era28.x;
+    // The old sky used repeating image UVs. Metre-independent cloud cells
+    // need a wider range and a nonzero offset to avoid a vacant blue disc.
+    vec2 uv=v.xz/(height+.151)*vec2(1.67,1.99);
+    vec2 uv1=uv+vec2(6.31,-9.27)+vec2(-time*.0098,time*.0031);
+    float vapor=fbm56(uv1);
+    float erode=fbm56(uv*3.23-vec2(.018,.009)*time);
+    float value=vapor-.204*(erode-.5)-.124*(noise56(uv1*.747)-.5);
+    float level=.571-.312*cloud+.209*clear92;
     // Grazing sunlight makes the high, broken cloud over the west
     // end of the pitch visible. Keep the clear-weather zenith deep blue.
     float west92=smoothstep(.182,.574,-axis.x)*lowSun92;
     float veil92=west92*smoothstep(.29,.77,mu);
+    level-=.154*veil92;
+    float depth=smoothstep(level-.093,level+.099,value);
+    vec2 towards=normalize(axis.xz)*.158;
+    float rim=smoothstep(.0,.223,vapor-fbm56(uv1+towards));
+    vec3 base=mix(vec3(.579,.692,.797),vec3(.626,.453,.531),dusk);
+    vec3 crown=mix(vec3(1.,.994,.95),vec3(1.,.807,.583),dusk);
+    vec3 cotton=mix(base,crown,clamp(.57+rim*.67-(value-level)*1.14,.0,1.));
+    cotton=mix(cotton,mix(vec3(.327,.427,.554),vec3(.799,.857,.909),.6+rim*.29-vapor*.67),smoothstep(.45,1.13,cloud));
+    cotton=mix(cotton,vec3(.117,.178,.302)*(.68+vapor*.41+rim*.57+pow(mu,12.)),night);
     float edge=smoothstep(.004,.098,height)*(1.-.661*clear92);
+    float lipSun=smoothstep(.11,.38,rim)*(1.-smoothstep(.54,.91,depth));
+    cotton+=mix(vec3(.15,.19,.19),vec3(.47,.29,.104),dusk)*lipSun*(1.-night)*(1.-cloud);
     sky+=vec3(.098,.077,.029)*gold33*(1.-smoothstep(.0,.38,height));
-    // At eye level a ray can miss both cloud layers. Keep the stellar
-    // band and westward haze when either still needs a density sample.
-    float vapor=0.,erode=0.,depth=0.;
-    if(edge>0.||night>0.||veil92>0.){
-        float time=era28.x;
-        // The old sky used repeating image UVs. Metre-independent cloud cells
-        // need a wider range and a nonzero offset to avoid a vacant blue disc.
-        vec2 uv=v.xz/(height+.151)*vec2(1.67,1.99);
-        vec2 uv1=uv+vec2(6.31,-9.27)+vec2(-time*.0098,time*.0031);
-        vapor=fbm56(uv1);
-        erode=fbm56(uv*3.23-vec2(.018,.009)*time);
-        float value=vapor-.204*(erode-.5)-.124*(noise56(uv1*.747)-.5);
-        float level=.571-.312*cloud+.209*clear92;
-        level-=.154*veil92;
-        depth=smoothstep(level-.093,level+.099,value);
-        vec3 crown=mix(vec3(1.,.994,.95),vec3(1.,.807,.583),dusk);
-        if(edge>0.&&night<1.){
-            float cirrus=smoothstep(.51,.81,fbm56(uv*vec2(.79,3.27)-time*.006));
-            sky=mix(sky,crown,.139*cirrus*edge*(1.-night));
-        }
-        // A transparent cumulus layer has no lit edge or self-shadow.
-        if(depth*edge>0.){
-            vec2 towards=normalize(axis.xz)*.158;
-            float rim=smoothstep(.0,.223,vapor-fbm56(uv1+towards));
-            vec3 base=mix(vec3(.579,.692,.797),vec3(.626,.453,.531),dusk);
-            vec3 cotton=mix(base,crown,clamp(.57+rim*.67-(value-level)*1.14,.0,1.));
-            cotton=mix(cotton,mix(vec3(.327,.427,.554),vec3(.799,.857,.909),.6+rim*.29-vapor*.67),smoothstep(.45,1.13,cloud));
-            cotton=mix(cotton,vec3(.117,.178,.302)*(.68+vapor*.41+rim*.57+pow(mu,12.)),night);
-            float lipSun=smoothstep(.11,.38,rim)*(1.-smoothstep(.54,.91,depth));
-            cotton+=mix(vec3(.15,.19,.19),vec3(.47,.29,.104),dusk)*lipSun*(1.-night)*(1.-cloud);
-            sky=mix(sky,cotton,depth*edge*(.91-.49*night));
-        }
-    }
+    float cirrus=smoothstep(.51,.81,fbm56(uv*vec2(.79,3.27)-time*.006));
+    sky=mix(sky,crown,.139*cirrus*edge*(1.-night));
+    sky=mix(sky,cotton,depth*edge*(.91-.49*night));
     sky+=vec3(.081,.123,.204)*night*pow(1.-height,3.);
     // Fine stellar dust in a slanted ribbon. No skyboards or full-screen pass.
     if(night>.0){

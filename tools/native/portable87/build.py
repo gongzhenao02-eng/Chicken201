@@ -12,7 +12,7 @@ here=Path(__file__).resolve().parent
 release=here.parents[2]/'build/native/release'
 with tempfile.TemporaryDirectory(dir=release) as temp:
     root=Path(temp)
-    with zipfile.ZipFile(release/'DKU-Web-119.zip') as archive:
+    with zipfile.ZipFile(release/'DKU-Web-117.zip') as archive:
         archive.extractall(root)
     # The file adapter already compresses four-MiB slices. Keep them
     # independently decodable instead of inflating each full region twice.
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(dir=release) as temp:
     subprocess.run(['node',here/'buildtools/build.cjs'],cwd=workspace,check=True)
     dest = workspace / 'portable'
     shutil.copy(root/'DKU-Resources-91.html',dest)
-    shutil.copy(root/'PLAY119.md',dest)
+    shutil.copy(root/'PLAY117.md',dest)
     for part in ('finder113.html','finder113.js','finder113.css'):
         shutil.copy(root/'native'/part,dest/'native')
     shutil.copy(root/'native/gallery94/catalog.json',dest/'gallery-credits.json')
@@ -48,5 +48,5 @@ with tempfile.TemporaryDirectory(dir=release) as temp:
                  'rooms.html channels.js channels.css workspace.css ocean.css reef.css current.css tides.css sky.css '
                  'campus-space.css campus-space.js space-directory.js space-bodies.css').split():
         shutil.copy(root / name, dest)
-    shutil.make_archive(str(release/'DKU-V119-Portable'),'zip',root_dir=workspace/'portable')
-    print('Ready',release/'DKU-V119-Portable.zip')
+    shutil.make_archive(str(release/'DKU-V117-Portable'),'zip',root_dir=workspace/'portable')
+    print('Ready',release/'DKU-V117-Portable.zip')

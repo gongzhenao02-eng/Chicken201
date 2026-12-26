@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 if [[ "${1:-}" != --built ]]; then
-  python3 tools/native/build.py --v119
+  python3 tools/native/build.py --v117
 fi
 python3 tools/native/regions86.py verify
 python3 -B tests/native/v87/resource_catalog88.py
@@ -20,8 +20,6 @@ for check in budget86 resolution program86 ab-appearance approaches ib-pools wat
 done
 node tests/native/v87/ninth113.cjs
 node tests/native/v87/pacing113.mjs
-node tests/native/v87/pacing118.mjs
-DKU_TEST_WALK118=1 node tests/native/v87/npc94.mjs
 node tests/native/v87/scene113.mjs
 node tests/native/v87/indoor113.mjs
 node --check dku-online/native/finder113.js
@@ -33,15 +31,6 @@ done
 node tests/native/v87/stream115.mjs
 node tests/native/v87/visibility116.mjs
 node tests/native/v87/visibility117.mjs
-node tests/native/v87/visibility118.mjs
-node tests/native/v87/visibility119.mjs
-node tests/native/v87/packed119.mjs
-# A checkout from a source archive or a shallow clone may lack V118.
-if git cat-file -e 92e2767ab0fd564e5f0ff837e72c7534099d82c1^{tree} 2>/dev/null; then
-  node tests/native/v87/guides119.mjs
-else
-  echo 'Skipping guide A/B comparison because the V118 tree is unavailable.'
-fi
 node tests/native/v87/sun117.mjs
 node tests/native/v87/schedule117.mjs
 node tests/native/npc-crowd117.mjs

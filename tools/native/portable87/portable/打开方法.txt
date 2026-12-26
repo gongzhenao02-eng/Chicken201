@@ -1,7 +1,7 @@
-DKU Online 网页版 V119
+DKU Online 网页版 V117
 双击 index.html，从首屏进入「今日校园」，或直接打开 hub/index.html。地图可搜楼名、入口和宿舍，例如 15F。所有路线仅供游戏内探索。
 
-英文快速说明见 START-HERE.txt。中英文详细玩法见 PLAY119.md。
+英文快速说明见 START-HERE.txt。中英文详细玩法见 PLAY117.md。
 
 一、先打开想玩的内容
 

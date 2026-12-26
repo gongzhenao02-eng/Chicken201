@@ -4,18 +4,18 @@
 set -euo pipefail
 here=tests/native/v87
 out=build/native/release
-jar=$out/DKU-Campus-119.jar
+jar=$out/DKU-Campus-117.jar
 test -f "$jar"
-test -f "$out/DKU-V119-Portable.zip"
+test -f "$out/DKU-V117-Portable.zip"
 python3 tools/native/portable87/light114.py
 python3 tools/native/portable87/pocket116.py
-node "$here/pocket116.cjs" "$out/DKU-V119-Pocket.html"
+node "$here/pocket116.cjs" "$out/DKU-V117-Pocket.html"
 node "$here/update116.cjs"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for kind in Portable Campus; do
   root="$tmp/$kind"
-  unzip -q "$out/DKU-V119-$kind.zip" -d "$root"
+  unzip -q "$out/DKU-V117-$kind.zip" -d "$root"
   for page in today114 meetup114 events114 clubs115 exchange115 lazy115 preference116 agenda116; do
     node "$here/$page.cjs" "$root/hub"
   done

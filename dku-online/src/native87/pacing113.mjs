@@ -12,35 +12,19 @@ export function softwareRasterizer(gl){
 // replace a cheap linked shader with the full outdoor variant during that burst.
 // Closing a dialog or resuming a tab restarts measurement, not the simulation.
 export function pressure113(software=false){
-  let severe=false,overload=0,recovery=0;
-  let emergency=false,blocked=0,headroom=0;
   let pressure=software,good=0,slow=0,last=-1,settled=0;
   return {
     sample(now,enabled){
       const elapsed=last<0?0:now-last;
       last=enabled?now:-1;
-      if(!enabled||elapsed<=0||elapsed>12000){blocked=headroom=overload=recovery=slow=good=settled=0;return;}
+      if(!enabled||elapsed<=0||elapsed>12000){slow=good=settled=0;return;}
       const ms=Math.min(elapsed,100);
-      // Distinguish sustained sub-18-fps walking from occasional GC,
-      // streaming pauses and slower but stable 30 Hz displays.
-      overload=elapsed>=56?overload+ms:Math.max(0,overload-2*ms);
-      recovery=elapsed<31?recovery+ms:Math.max(0,recovery-4*ms);
-      if(!severe&&overload>=650){severe=true;recovery=0;}
-      if(severe&&recovery>=3600){severe=false;overload=0;}
-      // Reserve the reduced-material path for devices still below
-      // ~13 fps after the resolution and reflection budgets have settled.
-      blocked=severe&&elapsed>=75?blocked+ms:Math.max(0,blocked-3*ms);
-      headroom=elapsed<24?headroom+ms:Math.max(0,headroom-6*ms);
-      if(!emergency&&blocked>=850){emergency=true;headroom=0;}
-      if(emergency&&headroom>=10000){emergency=false;blocked=0;}
       slow=elapsed>=44?slow+ms:Math.max(0,slow-ms*2);
       good=elapsed<27?good+ms:Math.max(0,good-ms*6);
       settled=elapsed<23?settled+ms:Math.max(0,settled-ms*5);
       if(!pressure&&slow>=420){pressure=true;settled=good=0;}
       if(!software&&pressure&&good>=4500){pressure=false;good=slow=0;}
     },
-    get emergency(){return emergency;},
-    get severe(){return severe||emergency;},
     get limited(){return pressure;},
     get ready(){return !pressure&&settled>=2200;}
   };
@@ -111,74 +95,4 @@ export function conversationFrames117(){
     last=now;
     return elapsed;
   };
-}
-
-// Limit outstanding frames on a congested GPU without blocking the event
-// loop. Sync objects belong to this renderer only. A lost driver or failed
-// fence must never keep a later frame, portal or context restore waiting.
-export function renderQueue118(gl){
-  let fence=null,submitted=0,broken=typeof gl.fenceSync!=='function';
-  function clear(){
-    if(!fence)return;
-    try{gl.deleteSync(fence);}catch{broken=true;}
-    fence=null;
-  }
-  function available(now,enabled){
-    if(!enabled||broken){clear();return true;}
-    if(!fence)return true;
-    try{
-      const state=gl.clientWaitSync(fence,0,0);
-      if(state===gl.TIMEOUT_EXPIRED&&now>=submitted&&now-submitted<750)return false;
-      if(state===gl.WAIT_FAILED||state===gl.TIMEOUT_EXPIRED)broken=true;
-    }catch{broken=true;}
-    clear();return true;
-  }
-  function mark(now,enabled){
-    clear();
-    if(!enabled||broken)return;
-    try{
-      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-      submitted=now;
-      if(!fence)broken=true;
-      // The browser flushes WebGL on presentation. Never finish or read
-      // pixels here, including when the document loses focus.
-    }catch{broken=true;}
-  }
-  return {available,mark,clear};
-}
-
-// A dialog can reuse the last complete frame even across CSS resizes.
-// Real scene transitions and live previews always bypass the hold.
-export function backdrop118(){
-  let held=false,until=-1;
-  return (now,covered,changed,control)=>{
-    if(changed){held=false;until=-1;return false;}
-    if(covered){held=true;return true;}
-    if(held){until=now+240;held=false;}
-    if(control)until=-1;
-    return now<until;
-  };
-}
-
-export function pixelBudget118(w,h,ratio,software,severe){
-  if(!software&&!severe)return ratio;
-  const cap=software?280000:720000;
-  return Math.min(ratio,software?.68:.84,Math.sqrt(cap/Math.max(1,w*h)));
-}
-
-// On ANGLE, even a CPU renderer can accept failIfMajorPerformanceCaveat
-// and lock a canvas to 4x MSAA. Query the same WebGL2 backend before
-// allocating the full-size buffer. Release the 1x1 context immediately.
-export function sampleEdges118(enabled,create){
-  if(!enabled)return false;
-  let gl=null;
-  try{
-    const probe=create();
-    probe.width=probe.height=1;
-    gl=probe.getContext('webgl2',{antialias:false,depth:false,stencil:false});
-    return !gl||!softwareRasterizer(gl);
-  }catch{return true;}
-  finally{
-    try{gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch{}
-  }
 }

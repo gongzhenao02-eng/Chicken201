@@ -175,33 +175,6 @@ function upload(attr,gpu){
   assert(!obj(1).geometry.index,'disposed staged page cannot publish');
 }
 {
-  const {stream,requests,obj}=await scene();
-  assert.equal(stream.visible([],eye,true,0,7),true);
-  const done=stream.start();
-  assert.deepEqual(requests,[0],'a walking burst must defer discretionary reads');
-  stream.visible([obj(3)],eye,true,.5,7);
-  assert.deepEqual(requests,[0,3],'frustum promotions bypass the idle delay');
-  stream.nearby(400,0);
-  assert.deepEqual(requests,[0,3,4],'a map jump can take the other slot immediately');
-  assert.equal(await done,true,'all remaining pages must load once the burst ends');
-  assert.deepEqual(requests.slice().sort(),[0,1,2,3,4]);
-  stream.dispose();
-}
-{
-  let stopped=0;
-  globalThis.Worker=class {
-    postMessage(){throw Error('Transfer denied');}
-    terminate(){stopped++;}
-  };
-  const {stream,requests}=await scene();
-  assert.equal(stopped,1);
-  assert.deepEqual(requests,[0],'failed postMessage must reuse a still-attached response');
-  assert.equal(stream.diagnostics().pages[0].worker,false);
-  assert.equal(await stream.start(),true);
-  assert.deepEqual(requests.slice().sort(),[0,1,2,3,4]);
-  stream.dispose();
-}
-{
   const g=new T.BufferGeometry(),n=step*600;
   g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
   const ix=new Uint16Array(n);for(let i=0;i<n;i++)ix[i]=i%3;

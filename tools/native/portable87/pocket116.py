@@ -118,4 +118,4 @@ document.addEventListener('click',e=>{
 
 
 if __name__=='__main__':
-    pocket(out/'DKU-V119-Campus.zip',Path(sys.argv[1]) if len(sys.argv)>1 else out/'DKU-V119-Pocket.html')
+    pocket(out/'DKU-V117-Campus.zip',Path(sys.argv[1]) if len(sys.argv)>1 else out/'DKU-V117-Pocket.html')

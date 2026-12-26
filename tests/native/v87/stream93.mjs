@@ -47,32 +47,4 @@ await assert.rejects(decodeRegion88([wire[0],[false,'AA==']],meta,runs),/Invalid
 await assert.rejects(decodeRegion88([wire[0],wire[0]],meta,runs),/Invalid region length/);
 await assert.rejects(decodeRegion88(wire,{...meta,sha256:'0'.repeat(64)},runs),/revision mismatch/);
 await assert.rejects(packedRegion('campus.json'),/Missing offline region/);
-
-// Under CSP both wire formats have to let the main thread run while
-// unpacking. Force the time budget to expire without relying on timer speed.
-{
-  const bytes=Buffer.alloc(512*1024+1,177),zip=gzipSync(bytes,{level:0});
-  const common={file:'budget.bin',bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
-  const gzip={...common,wireBytes:zip.length,encoding:'gzip'};
-  const oldScheduler=globalThis.scheduler;
-  let yields=0,clock=0;
-  Object.defineProperty(performance,'now',{value:()=>clock+=2,configurable:true});
-  globalThis.scheduler={async postTask(task){yields++;task();}};
-  try{
-    for(const [wire,meta] of [[zip,gzip],[[[false,bytes.toString('base64')]],common],[[[true,zip.toString('base64')]],common]]){
-      yields=0;
-      const decoded=await decodeRegion88(wire,meta,[],{},true);
-      assert.deepEqual(Buffer.from(decoded.buffer),bytes);
-      assert(yields>1,'fallback decoding should yield during unpack, even without index runs');
-      yields=0;
-      assert.deepEqual(await decodeRegion88(wire,meta,[]),decoded);
-      assert.equal(yields,0,'the dedicated worker does not need main-thread yields');
-    }
-    await assert.rejects(decodeRegion88(zip,{...gzip,bytes:bytes.length-1},[],null,true),/Invalid region length/);
-    await assert.rejects(decodeRegion88([[false,bytes.toString('base64')]],{...common,bytes:bytes.length+1},[],null,true),/Invalid region length/);
-  }finally{
-    delete performance.now;
-    globalThis.scheduler=oldScheduler;
-  }
-}
 console.log('Portable region fragments, concurrent fallback, compact indices, clipping and integrity passed.');

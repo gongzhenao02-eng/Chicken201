@@ -64,55 +64,7 @@ function modelBytes(fit,clips){
  return total;
 }
 
-// Guide templates retain the original textures for photos and high quality.
-// On CPU WebGL a 2K mip chain can otherwise monopolize the first frame in
-// which a guide becomes visible. Each cached model owns its small copies.
-async function walkingMaps118(base,valid){
- const maps=base.walkingMaps=new Map();
- if(typeof globalThis.createImageBitmap!=='function')return;
- const sources=new Set();
- base.fit.traverse(o=>{
-  if(!o.isMesh)return;
-  for(const m of [].concat(o.material||[])){
-   const map=m?.map,img=map?.image;
-   if(img&&Math.max(img.width,img.height)>1024&&!map.isCompressedTexture&&!map.flipY)sources.add(map);
-  }
- });
- for(const src of sources){
-  if(!valid())return;
-  const {width,height}=src.image,ratio=768/Math.max(width,height);
-  let image;
-  try{
-   image=await createImageBitmap(src.image,{resizeWidth:Math.max(1,Math.round(width*ratio)),
-    resizeHeight:Math.max(1,Math.round(height*ratio)),resizeQuality:'medium',
-    premultiplyAlpha:'none',colorSpaceConversion:'none'});
-   if(!valid()||image.width>=width){image.close();continue;}
-   const preview=src.clone();
-   preview.source=new T.Source(image);preview.mipmaps=[];
-   preview.generateMipmaps=false;preview.minFilter=T.LinearFilter;
-   preview.needsUpdate=true;
-   maps.set(src,preview);base.bytes+=4*image.width*image.height;
-  }catch{image?.close?.();}
- }
-}
-function clearWalkingMaps118(base){
- if(!base?.walkingMaps)return;
- for(const t of base.walkingMaps.values()){t.dispose();t.image.close?.();}
- base.walkingMaps.clear();
-}
-function bindWalkingMaps118(root,template,walking){
- if(!template.walkingMaps?.size)return;
- root.traverse(o=>{
-  if(!o.isMesh)return;
-  for(const m of [].concat(o.material||[])){
-   if(!m?.isMeshToonMaterial)continue;
-   const full=m.map,small=template.walkingMaps.get(full);
-   if(small)m.onBeforeRender=()=>{m.map=walking()?small:full;};
-  }
- });
-}
-
-export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false}) {
+export function npcActors({world,canvas,cast,s,director,ground}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
  const bubble=document.getElementById('npcWorldBubble');
  const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
@@ -144,7 +96,7 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
   }
   for(const e of idle){
    if(!disposed&&bytes<=idleLimit&&idle.length-statsInPass<=3)break;
-   bytes-=e.model.bytes;cache.delete(e.key);clearWalkingMaps118(e.model);disposeModel(e.model.fit);
+   bytes-=e.model.bytes;cache.delete(e.key);disposeModel(e.model.fit);
    e.model=null;stats.evictions++;statsInPass++;
   }
  }
@@ -202,10 +154,6 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
    }
    if(disposed||!valid())return null;
    base.bytes=modelBytes(base.fit,base.clips);
-   if(walking()){
-    await walkingMaps118(base,()=>!disposed&&valid());
-    if(disposed||!valid()){clearWalkingMaps118(base);return null;}
-   }
    saved=true;entry.model=base;
    return base;
   }finally{if(!saved)disposeModel(g.scene);}
@@ -261,7 +209,6 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
    return stage(valid,()=>{
     const {fit,scene,actor,clips,rigs}=copyGuide(template);
     x.holder.add(fit);x.rigs=rigs;x.look=applyBrightAnime(scene);
-    bindWalkingMaps118(scene,template,walking);
     if(clips.length){
      x.mixer=new T.AnimationMixer(scene);x.gaits=template.gaits;
      x.actions=new Map(clips.map(c=>[c.name,x.mixer.clipAction(c)]));play(x,'Idle');
@@ -273,47 +220,36 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
  }
  const bounds3=new T.Sphere(new T.Vector3(),2.45);
  const q=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const visible=[],priority=[];
- function hideBubble(){if(!bubble.hidden)bubble.hidden=true;}
- let bubbleLeft,bubbleTop;
+ const visible=[],keep=new Set();
  function update(cam,dt,{frustum,show=true,near,language,active,voice=false}={}){
   if(disposed)return;
-  layer.visible=show;if(!show){hideBubble();return;}
+  layer.visible=show;if(!show){bubble.hidden=true;return;}
   const [px,pz]=s.world(s.x,s.y);
-  const roster=director.roster?.()??director.all();
-  // Keep just the nearest seven in stable roster order, with speakers
-  // first. Reuse the slots instead of copying and sorting the crowd.
-  let count=0;
+  const roster=director.all();
+  visible.length=0;keep.clear();
   for(const r of roster){
    if(r.scene!==s.scene)continue;
    const d=(r.frame.position[0]-px)**2+(r.frame.position[2]-pz)**2;
-   if(!(d<34*34||r===active))continue;
-   const rank=r===active?-2:r===near?-1:d;
-   if(count===7&&rank>=priority[6])continue;
-   let i=Math.min(count,6);
-   while(i>0&&priority[i-1]>rank){
-    priority[i]=priority[i-1];visible[i]=visible[i-1];i--;
-   }
-   visible[i]=r;priority[i]=rank;
-   if(count<7)count++;
+   if(d<34*34||r===active)visible.push({r,d:r===active?-2:r===near?-1:d});
   }
-  visible.length=count;
+  visible.sort((a,b)=>a.d-b.d);
+  if(visible.length>7)visible.length=7;
+  for(const {r} of visible)keep.add(r.n.id);
   // Leave a small buffer at the load boundary to avoid decoding the same
   // mesh repeatedly when a walker straddles the 34 m radius.
-  let retained=0,allLoaded=true;
+  let retained=0;
   for(const [id,x] of entries){
    if(x.rec!==director.get(id)||x.rec.n.cast!==x.lease.key){destroy(x);entries.delete(id);continue;}
-   if(visible.includes(x.rec))continue;
+   if(keep.has(id))continue;
    const [u,,v]=x.rec.frame.position;
    if(x.rec.scene===s.scene&&retained<2&&Math.hypot(u-px,v-pz)<39){
-    x.holder.visible=false;retained++;if(!x.loaded)allLoaded=false;
+    x.holder.visible=false;retained++;
    }else{destroy(x);entries.delete(id);}
   }
-  for(const r of visible){
+  for(const {r} of visible){
    const id=r.n.id,[px3,,pz3]=r.frame.position;
    if(!entries.has(id))load(r);
-   const a=entries.get(id);if(!a)continue;
-   if(!a.loaded){allLoaded=false;continue;}
+   const a=entries.get(id);if(!a||!a.loaded)continue;
    a.holder.position.set(px3,s.scene==='campus'?ground(px3,pz3):0,pz3);
    bounds3.center.copy(a.holder.position);bounds3.center.y+=.9;
    const speaking=id===active?.n.id||id===near?.n.id;
@@ -350,7 +286,7 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
   // waiting for preparation. Save-data clients keep the 34 m demand path.
   if(!preload&&!queue.length&&!globalThis.navigator?.connection?.saveData){
    const vx=s.travel?.vx||0,vz=s.travel?.vz||0,speed=Math.hypot(vx,vz);
-   if(speed>1&&allLoaded){
+   if(speed>1&&Array.from(entries.values()).every(x=>x.loaded)){
     for(const r of roster){
      if(r.scene!==s.scene||cache.has(r.n.cast))continue;
      const dx=r.frame.position[0]-px,dz=r.frame.position[2]-pz,d=Math.hypot(dx,dz);
@@ -363,18 +299,16 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
    }
   }
   const picked=active??near,b=picked&&entries.get(picked.n.id);
-  if(!b?.loaded){hideBubble();return;}
-  const {x,y,z}=b.holder.position;
+  if(!b?.loaded){bubble.hidden=true;return;}
+  const [x,y,z]=b.holder.position.toArray();
   const v=q.set(x,y+(rows.get(picked.n.cast)?.skinned?1.97:1.04),z).project(cam);
   const text=active?npcWords(director.performance()?.hint,language):(language==='zh'?'聊一聊':'Talk');
-  if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){hideBubble();return;}
+  if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){bubble.hidden=true;return;}
   const bounds=canvas.getBoundingClientRect();
   if(bubble.textContent!==text)bubble.textContent=text;
   bubble.classList.toggle('conversation',Boolean(active));
-  const left=bounds.left+(v.x*.5+.5)*bounds.width,top=bounds.top+(.5-v.y*.5)*bounds.height;
-  if(left!==bubbleLeft){bubbleLeft=left;bubble.style.left=left+'px';}
-  if(top!==bubbleTop){bubbleTop=top;bubble.style.top=top+'px';}
-  if(bubble.hidden)bubble.hidden=false;
+  bubble.style.left=(bounds.left+(v.x*.5+.5)*bounds.width)+'px';
+  bubble.style.top=(bounds.top+(.5-v.y*.5)*bounds.height)+'px';bubble.hidden=false;
  }
  return {update,
   diagnostics(){

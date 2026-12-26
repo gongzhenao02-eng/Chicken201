@@ -379,7 +379,7 @@ const campusBuildings=[
 ];
 const fromId=id=>campusBuildings.find(b=>b.id===id);
 const buildingEvents=b=>opportunities.filter(o=>o.building===b.id&&o.date>=today).sort((a,c)=>a.date.localeCompare(c.date)||a.start-c.start);
-let releaseMap=null,selectedBuilding='',placing=false,viewport={x:0,z:0,zoom:1},mapRender=null,mapControls=null;
+let releaseMap=null,dragPreview=null,selectedBuilding='',placing=false,viewport={x:0,z:0,zoom:1},mapRender=null,mapControls=null;
 const miniPos=(x,z)=>[50+x*.475,45+z*.65];
 function miniSvg(){const p=state.avatarAtV11,xy=p?miniPos(p.x,p.z):[0,0];return `<svg viewBox="0 0 100 90" aria-hidden="true"><image width="100" height="90" href="data:image/webp;base64,UklGRpgMAABXRUJQVlA4IIwMAACwPgCdASq0AKIAPmEqkUWkIqGV2oYwQAYEsoBonlXWS8+UdPO+PluFfWHy/+Z60f8n6WnRT8znnE+mboqPWJ3bPCZ+6F/I9srY8m8v6rvfldvxPOrj88M37dzzmlZ+kR6dd0iPbJLpcb/RKBSlpBcDHlVR2mpZwEO9Ec4LNG9wqT9SC/2q4+70V08CYlFf93lGDpORqEjWB6Gz8fMrLuR9Ip+7H9ifPVE10xIz6A5s5GRa+VS+4O2ueqRQ0IEWXfKkQKsT2xPFlQ9ceZFp/pg9qos9BQIolz0/vcvM9LkVpMjdvQx0Cb/gXH5s4kg6Ezv+YWFYoZ2iaEt1z4eL2TBwbpRx0i+z5IkRTK5IZs2m6LjdIBtHip4Lj7JTJ9aILmTXM3fLgDO2T9NDtjIAdG2tq9kSVEX8cPpdcGA953g+uyoRQ68dO7oZOnCJbvKDpTqJXj3ZRBohIS8cPtXE80vb8uYkxjoq76rpLb+DOJFQV/S4772WzoiKUYVqkDXPwQOLidq56qGtUu7ZiPst88NHszzxsbh3jPLbLhw7qj8LdYd6rkb5qxceSBGETEr7C9Mt/49u/O8JqcuAN3GlCcRVEL/hmtoxdBI5Zgbh+Id0RydZ9MgbZpPUV4Nb+S9S7g/C5Cju7NYAu0XsUoHcWB+NY1MSDgV3ukY1NU9eBLAA/vs3Z/MKTikEtUgCNlyxHRi0nVNlj1Jo8wfvr0BF1Bao+j3dnIhXFVofrpMpIYDJ3MYdbc/6mDwLZRifw9W8Y1bacZfP5O4m3B2JgcsZn4H4C9TNIfOUvyPEg1udJH+qOCGhhJvBsVfxcVVTYxs0WKrZBfwuc+wONqGIfS7mhX995k8CEz0mvFJ+wLjeTtU/YgoL4CV1quJHAPfBvEygemPMOJGgOrAJ7aopCR6KMW/W525vJsqd8kJAhXhICznjFWhC93EIU8en4esNAlrjWOhJM7ngX3UYY/yQMpDwXC0TXshHAvs+xkoAJl15p3w08CN+EZi/l+lYqMThwSOTnM10nEEqhnEUMM9I9E1OyLkPQp/cmYfvarG6qt5mt0pqP2v3jBPvP2o3x6dHByKMh6QHGA7IpTbHQydRrO3EBF26hJjE+7shdBrVcTP5vQnUt+rv/kbZQVq9n7Wauox+23HlOjm+H1ab3AlVJLHqMnPLMV3JtsyY4/fqdPDGn/h9b5FyASbKXlAlCZTwgF4lcpVthTYyovmDmAD6c37fskrPk2m0GqG6s0UjmCqXJO99n4MdEjRJkwChDvbwntlUxVA6nUWYOsVK2tP57XyFevuNktfi77/EUm6nuzurUGKuPmNa0nPN7CdWJbUylyFGTE1YCvoR6QImTRtNNVjHRTTgpYITG0a/NX4t8mvpDRyAUJEJHmnYEZS8Ye2K5RIuWqC1v0ptpasjIO/EBfkNwbjOsCCVyeA6DFRmyMyaumTWpNkHtVt8YMvkNFLtCekAIJRyGAFPr8pHLnrnWgU41gMtM9VPWZCqwdM1cw+osHXEv1UNQKtPhOl1o4/9iI0S3p/TTBpsRBzEn4zlHHaGvjXWNx/YioQ2nb5SI68sPXCWdJj6W11+xZ63yRbZ0G2eBLTem6J3tfT4KOk9efiVgs5ih/qqeqOu9xe6vzaM96acvrhF9QCGm8tqJMIUycAGwDVMy4jUnPdZ+1M4JEqoX4gXDfX721AlNxGEPJWTF8UHThRvNF2aWvnOoQO6tRj6YjCHO0pqKBuNGa1us7djU6K553EcjoOn/mtU3JNCDQk7XHz9U4tZUGM6ZO61oDn4xLHfrF6RS34hhk3Qcqj1r4PPeMnZ4E/h25cKYmzM7G9m4rr+vy3+Zr8ZXT2d8S2pTzCs0TnyRIQiHTYZOf4ujomRnaC/bJbSYGuKOa4yv0jnhw01awt2KJ5wqpceVfvkEDrGWSdbqzEu01+TybkGY3sDumvELh/RlFXlmR1oQmgo7H4HuVDkH1UTDCIUlfPq6whrRQnPO2PxKwyabQPplWcqZi8K+AV/XHY5KzUQcSTlOKQmZEpwyoCeh35imIiMONm0PjDwI6t64Se61tm0NwVQdl7YwmrkmFw3ERslim6DgajdAvmcgv2nj30rFzBWlBxnwm2J3ep0ycKm/U7Yi086pR40dZiFCLz/8E6GBXvPfFAfB19U4eSxZAFk9Ys8DQPjxjx0xD57/zG2SployjCmUKa4M9C/kfEc8BV63QzSa3ub3NEs9b67JaVL11KAr6Kw+c2RXjV1czx6GSdOwZ7AkAoufXc187QJZGZY9gwzHPv0WaCBeTXnAc+tNOTcY9Neg2eVy1CHXKZndFNVlU4ApLZRsNBarzwdXJbm/nlIhz84XOkXBrlPdFZyK3m9IvRrglmbGZq09VvlXQDU+rg2za2DqdB0V/42/3QS54REGWhZxa1lhUSUzux4lXnz+Dpbef76YdDQJOr1reY56538RYK5xQCVFR9ih3waaMs9azJjHQIrFasTDmUKw8ckEO1JXjEyfSq0f7wK9m/9dihcRXdHyxlg/W75NgY5rJc6THZqjh8rJoSov/+ER7UP3DvWPTGKHz4MlGz6QiGeeRJ0FrseMTlh6n8HkK3Sried+NCH001BZOyjA7m6grOjtcYJoVfixmUtWhAltti49NjZ/UrSvCByqxyg/h8v5G9oDBAWtLZzLMp6y/Dn5DG8MrXe9WTJfxQ0PfPB/YmC27gWUxPa3yGtmsfRJufaCOlNTYIq+nXOEP1/t9qnaXUBWtuQpgw6U1OBqxF74MAVljX+zfQZAGTI0XHSMwjlm97eAhFsbfkWNIdXaHqiiNW/EPkyc9Z+gZfu95noykF3RG/fGk1TdunKTYGij3SK8SUsMMABkmGqpYG4HxfDMImH3ENTRo8LufbP0FPWHFiGSgeS5WC+6wzDK0eQTnjAIMNfygkxO2yLLVBQcp3fTvpAg4aYMCOBguguEzFHlI1gPHdK29Fb5RKu4P81TPZaRzGiNScHmTaR1aazs0XuTBbUwH0g8VZbYRbFkJ0DzOFud0vjq+gseadhBSJP1M6cj+OSedcLMi9Ae8NUDvWFcptZJyvgRjW+NA4VeB6xBuQXdZBiK2X+In8jazJK5QmCZhaGAQWcwNmIcKNyJTorxooXb0RIG0vo8uOkoRFYo33tCl7uszDixhbhb9Eg2H/uJQC770agjUCyedataAYT2lX+loHaqtsz/fKIZUk9b0ywUE8NPKPHyy8BLgKC8vl3CwAsFsMksU+it4URsFiHgS0QUId26ZTjvAF8/eHMGpdAksaV24H5AWY4ITAx/1YB2C3NQRR8Gm511+pLfeYCTKDGnQHslh4h4PkyChHskIbIuQrY0xRKMIYymgT4CDdPkRpFj0NfXiaobemDcQi5CMdPtDR6u/FD7UJhcO5XxXiOariL573XYvk70XlRkQCk96T3/7gAVH6i3wkYWOatKVHHvtXxq/HYj8UJis7xzBossWKDBQt/ru+6V5i8TPF1QdzcuzC6tq79P6nFRnzPYeKcq5PlbLkmepKPB7WEBARB6utKmqmqd1st0xQsF/pX4H4IiSMQPdJkHVJP/mk5eqwaAAoGgfOmwFcrDmu0YBndb90hTXy2el1L0skX62/kkmJyTzHyk4joY8s+DAsMeoo+f7iL0rBMiiylrJDjYbkISICFJBYRl5cwohCyDnamEUQaL4vw4O1sbyq+N7vZk5eyfEytt7CQXQcM7uYHtZ06CBpgH2AUjecNFoJVq1e93btUYlF53zZkYQSSFga7CF296Y/7foljBhsDnDGD78cPX2xCIm/16COULNQdId/imB3Zwm5/WHHdClWxFP7jCtAKvEgUNkV6HW41r5jafWly5OoE2dWOohG4tTWSq4ieVC7K9WfejZ2idGkOdXhNy5ct5BeGz2qv4emlXAuHyASgLfhR53vLQtXiifmp2H8H3H/HZIj+CAorQdfwCT+IJtEMA0RzUX5ei8IYU/xneOedOwMg1yvHLs8u1g/gK75LQAAKCVt8SLzvrmQY63UOdudxaLBdGwH6l2lhkChW6/TaDFcaI1clJwk8MSvvI+sqPW8j3AOOIjxaJFabm6LbaGAAJ1/rSxEJB3g/dh4o+xfHxalckXoF1V8RZhzJPkDJ+H3WiAHqblWocw0mkFFZQUPK/eyZ70VmWic/uJEP27bcVB/aJmnYjOoAkKAHOGrCz95DZi3+PuvJEBtyTUaXemDwi9q1G0yGyQAkrZduqJKTS+6BZO+O82U6JiuwRfwrwsPTNEk4AAAAAAAAAAAAAA=="/>${p?`<circle cx="${xy[0]}" cy="${xy[1]}" r="3" fill="#ee8047" stroke="white"/>`:''}<text x="91" y="12" text-anchor="middle" fill="#335a70" font-size="8" font-weight="700">N</text></svg>`;}
 function campusContext(){
@@ -414,7 +414,6 @@ function mountCampus(){
  const canvas=$('#campusCanvas'),stage=$('#mapStage'),ctx=canvas.getContext('2d'),pins=campusBuildings.map(b=>$('#pin-'+b.id));
  let W=0,H=0,center={...viewport}, frame=0, drag=null,moved=false,scale=1;
  const theta=.18,c=Math.cos(theta),s=Math.sin(theta), tilt=.64;
- const pinAnchors=new Map();
  function project(x,z,y=0){const u=x-center.x,v=z-center.z;return [W*.5+(u*c-v*s)*scale,H*.50+((u*s+v*c)*tilt-y*.86)*scale]}
  function unproject(x,y){const u=(x-W*.5)/scale,v=(y-H*.50)/scale/tilt;return {x:center.x+u*c+v*s,z:center.z-u*s+v*c}}
  const {pts,inds,colors,palette}=campusMesh;
@@ -456,21 +455,13 @@ function mountCampus(){
   ctx.strokeStyle=col;ctx.stroke();
  }
  }
- // Keep one transparent map layer up to 16 MiB. At rest, the complete
- // map is on the original canvas, including its exact native-density
- // rendering. During movement, composite the cached mesh by translation
- // and scale over the stationary grid, instead of copying every pixel.
- let layer=null,sprite=null,paperOnly=false;
+ // Keep one transparent map layer up to 16 MiB. The grid, avatar and pins
+ // stay live. While zooming, reuse the previous layer and redraw at the
+ // exact target scale on settle. Huge displays fall back to the vector path.
+ let layer=null;
  function releaseLayer(){
-  if(sprite){sprite.remove();sprite=null;}
   if(!layer)return;
-  layer.canvas.remove();layer.canvas.width=0;layer.canvas.height=0;layer=null;
- }
- function decorate(node,w,h){
-  node.setAttribute('aria-hidden','true');
-  Object.assign(node.style,{pointerEvents:'none',inset:'0 auto auto 0',
-    width:w+'px',height:h+'px',maxWidth:'none',maxHeight:'none',
-    transformOrigin:'0 0',willChange:'transform'});
+  layer.canvas.width=0;layer.canvas.height=0;layer=null;
  }
  function landscape(D,moving){
   const pixelScale=scale*D;
@@ -478,91 +469,46 @@ function mountCampus(){
   const originY=D*H*.5-(center.x*s+center.z*c)*tilt*pixelScale;
   if(layer&&layer.ctx.isContextLost?.())releaseLayer();
   if(!layer||(!moving&&(layer.pixelScale!==pixelScale||layer.dpr!==D))){
-   const pad=2;
+   const pad=2,px=Math.floor(originX+left*pixelScale)-pad,py=Math.floor(originY+top*pixelScale)-pad;
    const width=Math.ceil((right-left)*pixelScale)+2*pad+1;
    const height=Math.ceil((bottom-top)*pixelScale)+2*pad+1;
-   const huge=width*height>4194304||width>8192||height>8192;
-   if(huge&&!moving){
-    layer?.canvas.remove();
+   if(width*height>4194304||width>8192||height>8192){
     paintMesh(ctx,true);
-    return false;
+    return;
    }
-   // A very large display may start above the texture budget. Clamp only
-   // the temporary moving preview. Repaint vectors on release as before.
-   const factor=huge?Math.min(8187/width,8187/height,Math.sqrt(4100000/(width*height))):1;
-   const px=Math.floor((originX+left*pixelScale)*factor)-pad;
-   const py=Math.floor((originY+top*pixelScale)*factor)-pad;
    releaseLayer();
    const bitmap=document.createElement('canvas');
-   bitmap.width=huge?Math.ceil((right-left)*pixelScale*factor)+2*pad+1:width;
-   bitmap.height=huge?Math.ceil((bottom-top)*pixelScale*factor)+2*pad+1:height;
+   bitmap.width=width;bitmap.height=height;
    const surface=bitmap.getContext('2d');
-   if(!surface){paintMesh(ctx,true);return false;}
-   surface.setTransform(D*factor,0,0,D*factor,-px,-py);
+   if(!surface){paintMesh(ctx,true);return;}
+   surface.setTransform(D,0,0,D,-px,-py);
    paintMesh(surface,false);
-   decorate(bitmap,bitmap.width,bitmap.height);
-   layer={canvas:bitmap,ctx:surface,pixelScale:pixelScale*factor,dpr:D,dx:originX*factor-px,dy:originY*factor-py};
+   layer={canvas:bitmap,ctx:surface,pixelScale,dpr:D,dx:originX-px,dy:originY-py};
   }
   const ratio=pixelScale/layer.pixelScale;
-  const x=Math.round(originX-layer.dx*ratio),y=Math.round(originY-layer.dy*ratio);
-  const mesh=layer.canvas;
-  if(moving){
-   if(!mesh.isConnected)canvas.after(mesh);
-   mesh.style.transform='translate3d('+x/D+'px,'+y/D+'px,0) scale('+ratio/D+')';
-   return true;
-  }
-  mesh.remove();
   ctx.save();
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.drawImage(mesh,x,y,mesh.width*ratio,mesh.height*ratio);
+  // Whole-pixel panning avoids filtering textural edges at a stable zoom.
+  ctx.drawImage(layer.canvas,Math.round(originX-layer.dx*ratio),Math.round(originY-layer.dy*ratio),
+    layer.canvas.width*ratio,layer.canvas.height*ratio);
   ctx.restore();
-  return false;
  }
- function character(target,x,y){
-  target.lineWidth=.46;
-  target.beginPath();target.ellipse(x,y,6,3,0,0,Math.PI*2);target.fillStyle='#19417b55';target.fill();
-  target.fillStyle='#e77c45';target.fillRect(x-4,y-13,8,12);
-  target.beginPath();target.arc(x,y-17,5,0,Math.PI*2);target.fillStyle='#fff0cf';target.fill();
-  target.strokeStyle='#384f68';target.stroke();
- }
- function background(){
+ function draw(moving=false){
+ if(!canvas.isConnected||window.frameElement?.inert)return;
+ const rect=canvas.getBoundingClientRect(),D=Math.min(devicePixelRatio,2);W=rect.width;H=rect.height;if(!W||!H)return;
+ if(canvas.width!==Math.round(W*D)||canvas.height!==Math.round(H*D)){canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);}
+ ctx.setTransform(D,0,0,D,0,0);
+ scale=Math.min(W/(W<540?222:221),H/105)*center.zoom;
  const g=ctx.createLinearGradient(0,0,W,H);const skin=getComputedStyle(document.documentElement);g.addColorStop(0,skin.getPropertyValue('--dku-map-paper').trim()||skin.getPropertyValue('--skin-soft').trim()||'#eff5ee');g.addColorStop(1,skin.getPropertyValue('--dku-map-wash').trim()||skin.getPropertyValue('--skin-line').trim()||'#cce2e6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.save();ctx.strokeStyle='#29534411';ctx.lineWidth=1;ctx.beginPath();
  for(let x=0;x<W;x+=48){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
  for(let y=0;y<H;y+=48){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
  ctx.stroke();ctx.restore();
 
- }
- function draw(moving=false){
- if(!canvas.isConnected||window.frameElement?.inert)return;
- // Read the untransformed layout size. Opening DKU OS animates its
- // ancestors, but the underlying map resolution stays fixed.
- const D=Math.min(devicePixelRatio,2);
- W=canvas.clientWidth;H=canvas.clientHeight;
- if(!W||!H)return;
- if(canvas.width!==Math.round(W*D)||canvas.height!==Math.round(H*D)){
-  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
-  paperOnly=false;
- }
- ctx.setTransform(D,0,0,D,0,0);
- scale=Math.min(W/(W<540?222:221),H/105)*center.zoom;
- if(!paperOnly||!moving)background();
- paperOnly=landscape(D,moving);
- if(!paperOnly)sprite?.remove();
- if(state.avatarAtV11){
-  const p=state.avatarAtV11,[x,y]=project(p.x,p.z);
-  if(paperOnly){
-   if(!sprite){
-    sprite=document.createElement('canvas');
-    sprite.width=32;sprite.height=60;
-    const icon=sprite.getContext('2d');
-    icon.scale(2,2);character(icon,8,25);
-    decorate(sprite,16,30);
-   }
-   if(!sprite.isConnected)layer.canvas.after(sprite);
-   sprite.style.transform='translate3d('+(x-8)+'px,'+(y-25)+'px,0)';
-  }else character(ctx,x,y);
- }
+ landscape(D,moving);
+ ctx.lineWidth=.46;
+ if(state.avatarAtV11){const p=state.avatarAtV11,[x,y]=project(p.x,p.z);ctx.beginPath();ctx.ellipse(x,y,6,3,0,0,Math.PI*2);ctx.fillStyle='#19417b55';ctx.fill();ctx.fillStyle='#e77c45';ctx.fillRect(x-4,y-13,8,12);ctx.beginPath();ctx.arc(x,y-17,5,0,Math.PI*2);ctx.fillStyle='#fff0cf';ctx.fill();ctx.strokeStyle='#384f68';ctx.stroke();}
+ if(dragPreview){const [x,y]=project(dragPreview.x,dragPreview.z);ctx.save();ctx.strokeStyle=dragPreview.ok?'#006f3f':'#a93131';ctx.fillStyle=dragPreview.ok?'#cef1d4b5':'#ffd6d6bf';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,15,8,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
  // Batch the dimensions before moving any pin. Interleaving offsets and
  // style changes forced a layout pass for each successive building.
  const sizes=pins.map(p=>p&&[p.offsetWidth||86,p.offsetHeight||22]);
@@ -570,8 +516,7 @@ function mountCampus(){
  campusBuildings.map((b,i)=>[b,i]).sort(([a],[b])=>Number(b.id===selectedBuilding)-Number(a.id===selectedBuilding)).forEach(([b,i])=>{
   const [x,y]=project(b.x,b.z,b.h+2.5),p=pins[i];if(!p)return;const [w,h]=sizes[i];
 
-  const expanded=String(selectedBuilding===b.id);
-  if(p.getAttribute('aria-expanded')!==expanded)p.setAttribute('aria-expanded',expanded);
+  p.setAttribute('aria-expanded',String(selectedBuilding===b.id));
   if(x<14||x>W-14||y<36||y>H-16){p.style.visibility='hidden';return;}
   const sx=Math.max(w/2+4,Math.min(W-w/2-4,x+b.nx));let sy=y+b.ny;
   for(let n=0;n<5;n++){
@@ -579,15 +524,7 @@ function mountCampus(){
    if(!prior)break;
    sy=prior.y-prior.h-5;
   }
-  sy=Math.max(82,sy);p.style.visibility='visible';
-  // Keep the original anchor as the origin of the pin's pop animation.
-  // Subsequent panning only changes its compositor translation.
-  let anchor=pinAnchors.get(p);
-  if(!anchor){
-   anchor={x:sx,y:sy};pinAnchors.set(p,anchor);
-   p.style.left=sx+'px';p.style.top=sy+'px';
-  }
-  p.style.transform='translate3d('+(sx-anchor.x)+'px,'+(sy-anchor.y)+'px,0) translate(-50%,-100%)';
+  sy=Math.max(82,sy);p.style.visibility='visible';p.style.left=sx+'px';p.style.top=sy+'px';
   p.style.setProperty('--pin-lead',Math.max(8,Math.round(y-sy+9))+'px');placed.push({x:sx,y:sy,w,h});
  });
  }
@@ -607,18 +544,16 @@ function mountCampus(){
   if(moving)frame=requestAnimationFrame(animate);
  }
  mapRender=()=>{if(!frame&&!window.frameElement?.inert)frame=requestAnimationFrame(animate);};
- function pointerPosition(e){const r=canvas.getBoundingClientRect(),raw=unproject((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);
+ function pointerPosition(e){const r=canvas.getBoundingClientRect(),raw=unproject(e.clientX-r.left,e.clientY-r.top);
  const outside=Math.abs(raw.x)>94||Math.abs(raw.z)>60;
  const occupied=campusBuildings.some(b=>Math.abs(raw.x-b.x)<b.w/2&&Math.abs(raw.z-b.z)<b.d/2)||raisedFootprints.some(f=>raw.x>=f[0]&&raw.x<=f[1]&&raw.z>=f[2]&&raw.z<=f[3]&&inside(raw.x,raw.z,f[4]));
  return {...raw,ok:!outside&&!occupied,outside};}
- mapControls={place:(e)=>{const raw=pointerPosition(e);draw();
+ mapControls={place:(e)=>{const raw=pointerPosition(e);dragPreview=null;draw();
  if(!raw.ok){info(raw.outside?'Drop your character inside the campus grounds.':'Choose an open path or lawn.');return;}
  storeAvatar({x:raw.x,z:raw.z});}};
  function suspendMap(){
    cancelAnimationFrame(frame);frame=0;drag=null;
-   clearAvatarDrag();
    releaseLayer();
-   paperOnly=false;
  }
  const ro=new ResizeObserver(()=>{
    if(!canvas.isConnected){ro.disconnect();return;}
@@ -649,12 +584,12 @@ function mountCampus(){
  avatar.addEventListener('pointercancel',clearAvatarDrag);
  avatar.addEventListener('lostpointercapture',clearAvatarDrag);
  avatar.addEventListener('click',e=>{if(suppressAvatarClick){e.preventDefault();e.stopImmediatePropagation();suppressAvatarClick=false;}},true);
- canvas.addEventListener('pointerdown',e=>{if(e.button!==0||placing||drag||!e.isPrimary)return;moved=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:viewport.x,oz:viewport.z};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;if(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;moved=true;const u=(drag.x-e.clientX)/scale,v=(drag.y-e.clientY)/scale/tilt;viewport.x=Math.max(-95,Math.min(95,drag.ox+u*c+v*s));viewport.z=Math.max(-120,Math.min(120,drag.oz-u*s+v*c));center={...viewport};mapRender();});
- for(const kind of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(kind,e=>{if(drag?.id!==e.pointerId)return;drag=null;if(moved)mapRender();});
+ canvas.addEventListener('pointerdown',e=>{moved=false;if(e.button!==0||placing)return;drag={x:e.clientX,y:e.clientY,ox:viewport.x,oz:viewport.z};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;moved=true;const u=(drag.x-e.clientX)/scale,v=(drag.y-e.clientY)/scale/tilt;viewport.x=Math.max(-95,Math.min(95,drag.ox+u*c+v*s));viewport.z=Math.max(-120,Math.min(120,drag.oz-u*s+v*c));center={...viewport};mapRender();});
+ for(const kind of ['pointerup','pointercancel'])canvas.addEventListener(kind,()=>{drag=null;if(moved)mapRender();});
  function inside(x,y,pts){let hit=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [a,b]=pts[i],[c,d]=pts[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit;}return hit;}
  canvas.addEventListener('click',e=>{if(placing){mapControls.place(e);return}if(moved)return;
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  const ordered=[...campusBuildings].sort((a,b)=>(b.x-a.x)*s+(b.z-a.z)*c);
  const b=ordered.find(b=>{const x0=b.x-b.w/2,x1=b.x+b.w/2,z0=b.z-b.d/2,z1=b.z+b.d/2,h=b.h+(['sports','residence','water'].includes(b.id)?0:2);
  const faces=[[[x0,z0,h],[x1,z0,h],[x1,z1,h],[x0,z1,h]],[[x0,z1,0],[x1,z1,0],[x1,z1,h],[x0,z1,h]],[[x1,z0,0],[x1,z1,0],[x1,z1,h],[x1,z0,h]]];return faces.some(q=>inside(x,y,q.map(([xx,zz,yy])=>project(xx,zz,yy))));});

@@ -1,4 +1,3 @@
-import {parseCampus119} from './geometry85.mjs';
 import {parkTransforms113} from './pacing113.mjs';
 import {shadows92} from './daylight.mjs';
 import {staticTrimmer} from './trim85.mjs';
@@ -622,7 +621,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
     if(hash!==expected.sha256)throw Error('Campus loop revision mismatch');
   }
-  const {scene}=await parseCampus119(loader,bytes);
+  const {scene}=await loader.parseAsync(bytes,'');
   const list=[],materials=new Map();
   scene.name='CampusLoop84';
   scene.traverse(o=>{
@@ -638,27 +637,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     if(!materials.has(input)){
       const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
         color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
-      if(!input.map&&!input.transparent){
-        // Fading the original vertex pigments is sufficient at walking
-        // resolution. Avoid compiling the full wet-pavement program until
-        // the player actually requests a higher-detail view.
-        let walk=!!air.walk118?.value;
-        mat.onBeforeRender=()=>{
-          const next=!!air.walk118?.value;
-          if(next!==walk){walk=next;mat.needsUpdate=true;}
-        };
-        mat.customProgramCacheKey=()=>walk?'LoopStoneWalk118':'LoopStone';
-        mat.onBeforeCompile=shader=>{
-          if(!walk)return weatherStone(shader,air,relief);
-          shader.uniforms.rim28=air.rim28;
-          shader.uniforms.starry93=air.starry93;
-          shader.fragmentShader='uniform vec4 rim28; uniform float starry93;\n'+
-            shader.fragmentShader.replace('#include <colorspace_fragment>',`
-              #include <colorspace_fragment>
-              vec3 fog118=starry93>.5?vec3(.08,.17,.37):rim28.rgb;
-              gl_FragColor.rgb=mix(gl_FragColor.rgb,fog118,smoothstep(39.,71.8,vViewPosition.z));`);
-        };
-      }
+      if(!input.map&&!input.transparent)mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
       materials.set(input,mat);
     }
     o.material=materials.get(input);

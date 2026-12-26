@@ -30,7 +30,7 @@ for path in resources:
     if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
-requested=next((v for v in (*range(119,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
+requested=next((v for v in (*range(117,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
 if requested and requested>=91:
     from services92 import FILES, catalog
     catalog()

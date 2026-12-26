@@ -289,12 +289,3 @@ body:has(#npcDialogueHud:not([hidden]),dialog:modal) #os-wake {display:none}
  #tablet .os-window:not(.split-settings) .os-tabs button {min-height:34px}
  #tablet .os-window .os-toolbar .os-mode:not(:empty){display:none}
 }
-
-/* Software WebGL already spends its frame budget on the world behind
-   the glass. Do not filter the full viewport again beneath an opaque app. */
-html[data-software118] #tablet::before {backdrop-filter:none}
-html[data-software118] #tablet .os-dock {backdrop-filter:none;background:#91accc8f}
-@media (prefers-reduced-transparency:reduce) {
-  #tablet::before {backdrop-filter:none;background:rgb(4 10 24 / .42)}
-  #tablet .os-dock {backdrop-filter:none;background:#5478a1}
-}

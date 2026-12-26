@@ -1,4 +1,3 @@
-import {parseCampus119} from './geometry85.mjs';
 import {approachLevel} from './approaches.mjs';
 import {art} from './public-assets.mjs';
 import {overlay} from './travel.mjs';
@@ -47,7 +46,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   await Promise.all(files.map(async filename=>{
     const res=await art('pack/'+filename);
     if(!res.ok)throw Error(filename);
-    const src=await parseCampus119(new GLTFLoader(),await res.arrayBuffer());
+    const src=await new GLTFLoader().parseAsync(await res.arrayBuffer(),'');
     src.scene.traverse(node=>{if(node.isSkinnedMesh){node.geometry.name=node.name;lib[node.name]=node;}});
   }));
   const student=await studentTask;

@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119))
+release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105,106,107,108,109,110,111,112,113,114,115,116,117))
 if release87:
     from services92 import catalog
     catalog()
@@ -496,7 +496,7 @@ if release87:
         'regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
         'objects109','journal109','secrets109','twentyfour109','arcade109','letters109','echoes109','prints109','tokens109','names110',
         'arena111','field111','playbook111','floor111','roof111','atrium111','players111','gym111','nets111','natatorium111','rally111','drills111'))
-    if any(v in sys.argv for v in ('--v116','--v117','--v118','--v119')):
+    if '--v116' in sys.argv or '--v117' in sys.argv:
         from fast116 import optimized
         inputs.extend(web/name for name in optimized(web))
     if len(set(inputs)) != len(inputs):

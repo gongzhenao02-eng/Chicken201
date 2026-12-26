@@ -1,12 +1,12 @@
-# DKU Online · V119 校园漫步 / Campus Walk
+# DKU Online · V117 校园漫步 / Campus Walk
 
-**[V119 双语使用指南 / Bilingual guide](tools/native/release87/PLAY119.md)**
+**[V117 双语使用指南 / Bilingual guide](tools/native/release87/PLAY117.md)**
 
 开局选择语言后，打开「校园地图 → 校园导览」进入宿舍、画廊或体育馆。收起平板可继续漫游。需要快速查询活动、教室或社团时，直接打开「今日校园」可跳过三维加载。用 `?menu=classic` 可进入原侧栏。
 
 Choose a language and open **Campus Map → Campus tours** to find residence halls, the gallery and the Sports Complex. Put the tablet away to walk. Open **Campus Today** for events, study plans or clubs without loading the 3D world. Use `?menu=classic` to open the previous sidebar.
 
-[V119 性能与画面验证 / Performance and visual checks](docs/performance119.md) · [V118 性能复测 / Performance replay](docs/performance118.md) · [V117 团队合并 / Team integration](docs/integration117.md)
+[团队合并与回归验证 / Merge and verification](docs/integration117.md)
 
 **Chicken201** · [启动校园](#启动校园) · [开发导航](docs/) · [NPC 编辑](docs/DKU-NPC-Director.md) · [V76 整合说明](docs/integration76.md) · [Chicken101](https://github.com/gongzhenao02-eng/Chicken101)
 
@@ -14,7 +14,7 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 
 从南门出发，在校园中与 26 位导览员互动。Web 端可巡视学术楼三层、换装和预览动作，还可以通过社区地图打开八个校园地点。沿校园环路可绕行天文台。[V77 水庭和环路](docs/model-calibration/west-court-77.md)与 [V78 中庭和桥前铺装](docs/model-calibration/courts-78.md)记录了实拍参照、模型估算和复查方法。完整入口与端别差异见 [V76 交接说明](docs/integration76.md)。
 
-**[V119 网页版](tools/native/release87/PLAY119.md)** 打开校园后，可在 [DKU OS](docs/DKU-OS.md) 的 15 个应用中查看地图、日历和活动。收起平板即可回到原来的校园位置。新版按[航拍资料](docs/model-calibration/aerial-92.md)调整了建筑外观、铺装、光照和水面反射，并更新了受地形影响的向导路线。
+**[V117 网页版](tools/native/release87/PLAY117.md)** 打开校园后，可在 [DKU OS](docs/DKU-OS.md) 的 15 个应用中查看地图、日历和活动。收起平板即可回到原来的校园位置。新版按[航拍资料](docs/model-calibration/aerial-92.md)调整了建筑外观、铺装、光照和水面反射，并更新了受地形影响的向导路线。
 
 **[V111 Sports Complex · 综合体育馆](tools/native/release87/PLAY111.md)** 单人探索四层体育馆。M 打开导览，Q 在旋梯换层或与 Ivy、Miles、Nora 交谈。完成排球、篮球、羽毛球三场练习，找出器材登记册背后的故事。
 
@@ -72,12 +72,12 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 | 网页版人物和动作 | 进入校园后按 U 换装，Y 选动作，F7 预览 | [人物工作台](http://127.0.0.1:8092/native/lab/) · [启动、兼容模式和测试](docs/web-characters.md) |
 | 社区预览 | 校园概览或校园社区 → 社区预览 | [地图与活动](http://127.0.0.1:8092/native/community.html) · 本机示例。点「原社区」进入原有页面 |
 | Godot 3D 应用 | `bash tools/native/launch.sh app` | 需 Godot 4.8 的 `godot` 命令，生成工程在 `build/native/app87/` |
-| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-119.jar` |
+| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-117.jar` |
 | 经典 Java 桌面版 | `java tools/Build.java --run` | JDK 17 或以上，[桌面端指南](desktop/) |
 
 已下载独立网页包时，解压后在包含 `Start-DKU.cjs` 的目录运行 `node Start-DKU.cjs`，访问终端显示的网址。已下载桌面 JAR 时，运行 `java -jar DKU-Online.jar`。账号、同步与多人功能另需配套服务端。
 
-要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-119.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-119.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
+要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-117.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-117.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
 
 ## 开发入口
 
@@ -99,7 +99,7 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 
 构建校园后运行 `node tests/native/v87/services92.cjs` 测试校园服务。需要 Playwright 与 Chromium，可用 `CHROME` 指定浏览器路径。只更改目录数据时运行 `python3 tools/native/services92.py` 重新生成数据文件。
 
-修改 V119 场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
+修改 V117 场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
 
 已有本次构建时可加 `--built` 复用。以下命令在仓库根目录执行，Godot 检查使用独立存档。合包检查会启动临时服务并验证入口、脚本与资源清单。
 

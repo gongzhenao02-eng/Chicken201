@@ -64,11 +64,8 @@ export function architecture(model,bands=[]){
     const center=box.getCenter(new T.Vector3()),half=box.getSize(new T.Vector3()).multiplyScalar(.5);
     const name=(o.parent?.userData.name||o.userData.name||o.name).toLowerCase().replaceAll('_',' ');
     const limit=bands.find(([,words])=>words.some(word=>name.includes(word)))?.[0]||0;
-    // The two thin stainless relief meshes alone contain 27,902 faces.
-    // Use the same hysteresis as the other details at low pixel coverage.
-    const small118=name.includes('raised stainless continents')||name.includes('fountain nozzle rows');
     extent.union(box);
-    blocks.push([o,center.x,center.y,center.z,half.x,half.y,half.z,box,limit,half.length(),true,small118]);
+    blocks.push([o,center.x,center.y,center.z,half.x,half.y,half.z,box,limit,half.length(),true]);
   });
   // Authoring order crosses the same campus block many times. Cull fixed
   // architecture in spatial cells, separating long roads from small props.
@@ -105,7 +102,7 @@ export function architecture(model,bands=[]){
   }
   const previous=new T.Frustum(),guarded=new T.Frustum(),origin=new T.Vector3();
   const margin=4;
-  let priorFactor=-1,priorWalk=false;
+  let priorFactor=-1;
   // A cached rejection remains safe only if no point in the campus could
   // have gained more signed distance than our guard on any clip plane.
   // The maximum of this linear difference is at a corner of the extent.
@@ -120,10 +117,10 @@ export function architecture(model,bands=[]){
     }
     return true;
   }
-  return (x,y,z,rx,ry,s,c,sin,cos,frustum=null,eye=null,factor=0,walk=false)=>{
+  return (x,y,z,rx,ry,s,c,sin,cos,frustum=null,eye=null,factor=0)=>{
     if(frustum){
-      if(priorWalk===walk&&priorFactor===factor&&(!factor||origin.distanceToSquared(eye)<.49)&&reusable(frustum))return;
-      previous.copy(frustum);priorFactor=factor;priorWalk=walk;
+      if(priorFactor===factor&&(!factor||origin.distanceToSquared(eye)<.49)&&reusable(frustum))return;
+      previous.copy(frustum);priorFactor=factor;
       if(eye)origin.copy(eye);
       guarded.copy(frustum);
       for(const plane of guarded.planes)plane.constant+=margin;
@@ -143,8 +140,8 @@ export function architecture(model,bands=[]){
         for(let j=0,p=first;j<rows.length;j++,p+=6){
           const block=rows[j],mesh=block[0];
           if(!intersects(guarded.planes,p)){mesh.visible=false;continue;}
-          if(factor&&(block[8]||walk&&block[11])){
-            const limit=block[9]+(walk&&block[11]?32:factor*block[8])+(block[10]?5:-5);
+          if(factor&&block[8]){
+            const limit=block[9]+factor*block[8]+(block[10]?5:-5);
             block[10]=(eye.x-block[1])**2+(eye.y-block[2])**2+(eye.z-block[3])**2<limit*limit;
             mesh.visible=block[10];
           }else mesh.visible=true;
@@ -219,81 +216,6 @@ export function eastWingBounds(geometry,pose){
 // identical vertex indices also guarantee identical UVs and wind motion.
 // Keep closed stems one-sided. Reject a whole mesh if its exporter shares
 // vertices between those two classes, so the flag never interpolates.
-// CPU WebGL walking pass. Preserve the authored leaf masks and wind, and
-// hand the original brushwork back to Starry Night, portraits and stills.
-const stem118=`
-  uniform vec4 era28,sun28,rim28,cloud28;
-  uniform vec3 season,wax86;
-  uniform vec2 breeze;
-  uniform float family41,botanical,bulb;
-  varying vec2 sprig;
-  varying vec3 dye;
-  #ifdef DKU_LEAF_CARDS
-    attribute float leafCard;
-    varying float reverse118;
-  #endif
-  void main(){
-    sprig=uv;
-    #ifdef DKU_LEAF_CARDS
-      reverse118=leafCard;
-    #endif
-    if(family41==4.&&uv.x>=32.&&uv.x<63.&&era28.y!=2.){
-      gl_Position=vec4(2.,2.,2.,1.);return;
-    }
-    vec4 p=instanceMatrix*vec4(position,1.);
-    if(botanical>.5&&breeze.y>.5)
-      p.x+=.022*breeze.y*clamp(position.y*.43,0.,1.)*sin(1.43*breeze.x+.57*p.z+.12*p.x);
-    vec4 v=viewMatrix*p;
-    gl_Position=projectionMatrix*v;
-    float warm=max(.0,dot(normalize(sun28.xyz),normalize(mat3(instanceMatrix)*normal+vec3(0.,.0001,0.))));
-    vec3 c=color.rgb*season*wax86*(.776+.36*warm)*(1.-.15*cloud28.x);
-    if(bulb>.5&&position.y>2.68&&season.g<.54&&color.g>.17)c=vec3(1.,.709,.331);
-    dye=mix(c,rim28.rgb*rim28.rgb,smoothstep(39.,71.8,-v.z));
-  }`;
-const spray118=`
-  uniform highp sampler2DArray masks92;
-  uniform float family41;
-  varying vec2 sprig;
-  varying vec3 dye;
-  #ifdef DKU_LEAF_CARDS
-    varying float reverse118;
-  #endif
-  void main(){
-    #ifdef DKU_LEAF_CARDS
-      if(!gl_FrontFacing&&reverse118<.5)discard;
-    #endif
-    vec3 c=dye;
-    if(sprig.x>63.){
-      float layer=floor(sprig.x)-64.;
-      if(family41==2.||family41==7.)layer+=4.;
-      if(family41==4.||family41==5.)layer+=8.;
-      vec2 mask=texture(masks92,vec3(fract(sprig.x),sprig.y,layer)).rg;
-      if(mask.g<.391)discard;
-      c*=1.597*mask.r/max(.426,mask.g);
-    }else if(sprig.x>.004){
-      vec2 q=vec2(fract(sprig.x)-.5,sprig.y-.5);
-      if(dot(q,q)>.26)discard;
-      c*=1.-.22*abs(q.x);
-    }
-    gl_FragColor=vec4(c,1.);
-    #include <colorspace_fragment>
-  }`;
-function leafPass118(material){
-  const u=material.uniforms;
-  if(!u.walk118)return material;
-  const {vertexShader,fragmentShader}=material;
-  material.onBeforeRender=function(){
-    const cheap=u.walk118.value&&u.starry93.value<.5;
-    const vertex=cheap?stem118:vertexShader;
-    if(this.vertexShader!==vertex){
-      this.vertexShader=vertex;
-      this.fragmentShader=cheap?spray118:fragmentShader;
-      this.needsUpdate=true;
-    }
-  };
-  return material;
-}
-
 function leafCards(g,material,variants){
   const ix=g.index?.array;
   if(!material.uniforms?.botanical?.value||!(ix instanceof Uint16Array)||
@@ -334,7 +256,7 @@ function leafCards(g,material,variants){
       uniforms:material.uniforms,vertexShader:material.vertexShader,fragmentShader:material.fragmentShader,
       vertexColors:true,toneMapped:false,side:T.DoubleSide,defines:{DKU_LEAF_CARDS:1}
     });
-    variants.set(material,leafPass118(variant));
+    variants.set(material,variant);
   }
   return variants.get(material);
 }
@@ -585,7 +507,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     new T.Vector3(1.138,1.059,.79),white,new T.Vector3(.722,.877,.868),new T.Vector3(.761,.898,.944),white];
   const masks92={value:leafMasks92(await leavesReady())};
   function lacquer(leaves,lantern=false,species=0,family41=0){
-    return leafPass118(new T.ShaderMaterial({
+    return new T.ShaderMaterial({
       vertexColors:true,toneMapped:false,
       uniforms:{...outdoor,starry93,masks92,
         interior86:{value:family41===4||family41===5?insideDye:family41===2?new T.Vector3(.94,1.025,1.06):white},
@@ -796,7 +718,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           gl_FragColor=vec4(dye,1.);
           #include <colorspace_fragment>
         }`
-    }));
+    });
   }
   const dyes=lacquer(false),leaves=lacquer(true),lights=lacquer(false,true),lotus=lacquer(false,false,0,9);
   const trees41=Array.from({length:8},(_,i)=>lacquer(true,false,0,i+1));
@@ -1074,12 +996,6 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         // form the silhouette of the entire dining hall against glass.
         dining:/^fw(?:62South|67WestShade|69WestShadeReturn|69DiningCorner)$/.test(kind),
         elevation:/^fw(?:47(?:Community|South)|48(?:East|West|North|Grid|Loggia|Quay)|49(?:WestWing|Turn|Canal|NorthGlass|LibraryBay|NorthCourt)|50Innovation|52Graduate|56(?:Academic|Innovation)|62(?:East|South|Link|West|Service|Bay15)|63(?:Admin|Library)|66(?:Lab|Lecture|WestEnd|Atrium|EastRecess)|67NorthWing|68(?:AB|Arrival|Reading)|69(?:CornerAD|DiningCorner|EastReturn|EastEnds|ShortWing)|79Hall|92Estate)/.test(kind),
-        // A software-rendered walk fades out at 72 m. Only authored
-        // low planting and small hardware have a shorter range. Include
-        // the full tile/instance radius below so a long bed never vanishes
-        // underfoot. Classify once instead of matching strings per frame.
-        walkLimit:shore||/Hedge|Shrub|Grass|Bed|BrookRow|Sedge|Tuft|Mondo|Verge|Reeds|rushes|^bed/.test(kind)?42:
-          /^(?:fw(?:Fine|Grate|Post)|bicycle|scooter|rack|planter|parcel)|Drain|Gravel/.test(kind)?32:72,
         fixed:!tree&&!shore&&!small&&!alternate&&!/^fw(Fine|8[12])/.test(kind)&&kind!=='lantern',
         batch:batches[kind],width:widths[kind]||0,
         ridge:tree?batches[kind.replace('canopy','ridge')]:null,horizon:tree?batches[kind.replace('canopy','horizon')]:null});
@@ -1220,9 +1136,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     let band=0;
     while(band<heights.length&&ry>heights[band])band++;
     const {fair,scene}=s,mode=weather.mode,sight=!!s.sight,wet=rainfall>.24;
-    const walk=!!weather.walk118&&scene==='campus'&&!!reach&&!sight&&!s.closeup;
     const shimmer=starry93.value>.5&&scene==='campus'&&!s.closeup&&ry<35;
-    if(last&&last.walk===walk&&last.shimmer===shimmer&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
+    if(last&&last.shimmer===shimmer&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
        last.clipped===!!frustum&&last.perspective===!!reach&&last.allowReflection===allowReflection&&
        last.eco===eco&&last.mode===mode&&last.wet===wet&&last.leaves===currentLeaves&&last.band===band&&
        Math.abs(yaw-last.yaw)+Math.abs(angle-last.angle)<.014&&
@@ -1230,7 +1145,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
        (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<.16&&
        (x-last.x)**2+(y-last.y)**2+(z-last.z)**2<.16&&
        (player.x-last.px)**2+(player.y-last.py)**2+(player.z-last.pz)**2<.16)return;
-    last={walk,full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
+    last={full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
       eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx,sy,angle,yaw,
       px:player.x,py:player.y,pz:player.z};
     glow.set(-angle,yaw,0,'YXZ');
@@ -1260,7 +1175,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     // Trees form an important mid-distance silhouette when the camera
     // is above the roofs. Only the coarsest crowns are admitted farther
     // away. Keep the existing pedestrian, low and map limits.
-    const treeRange=walk?72:sight&&!eco&&reach&&ey>19?Math.min(856,210+(ey-19)*9.1):210;
+    const treeRange=sight&&!eco&&reach&&ey>19?Math.min(856,210+(ey-19)*9.1):210;
     // The stand-alone ceramic frames in front of the main court
     // are visible from F004 and F035 (up to 406 m). Hiding just
     // these batches leaves a blank sheet of glass behind them.
@@ -1283,7 +1198,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         const right=Math.abs(u*cos-v*sin),up=Math.abs(t*ca-along*sa);
         if(right>maxRX*span+extent||up>maxRY*span+extent)continue;
         const entry=index.entries[i],group=entry.group;
-        const farLimit=walk?group.walkLimit:group.tree||group.dining?treeRange:group.elevation?frontRange:210;
+        const farLimit=group.tree||group.dining?treeRange:group.elevation?frontRange:210;
         if(reach&&depth>farLimit+radius)continue;
         const reflected=allowReflection&&group.batch.layers.isEnabled(2);
         const viewRX=reflected?maxRX:rx,viewRY=reflected?maxRY:ry;
@@ -1349,7 +1264,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
             continue;
           }
           if(rule.field&&reach&&!rule.shortRange){
-            const batch=alternate&&(ahead>rule.limits[level]||walk&&ahead>24+r)?alternate:base;
+            const batch=alternate&&ahead>rule.limits[level]?alternate:base;
             submit(batch,pose,shadow,outside);
             continue;
           }
@@ -1372,17 +1287,13 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           else if(tree)far=(!reach&&ry>(eco?17:29))||distance2>(eco?200:full?824:441)*crownScale87*crownScale87;
           else if(kind==='v41Skirt'&&k<.6)far=lod41>(eco?6:11);
           else far=(!reach&&ry>(eco?15:21))||distance2>(eco?184:286);
-          if(walk&&tree&&distance2>24*24)far=true;
           if(far&&(small||rule.fine))continue;
           if(shore&&distance2>4096)continue;
           // The long, open V84 avenues can expose hundreds of further crowns.
           // Use the existing second and third silhouettes beyond the foreground.
-          // Keep the nearest avenue intact and switch to the authored
-          // skyline silhouettes earlier as the software fog closes in.
-          const skyline=tree&&(walk?ahead>32:reach?ahead>(eco?39:full?82:63)*crownScale87:
-            !full&&(ry>(eco?33:52)||lod41>(eco?39:66)));
-          const shallow=shore&&((walk&&ahead>24)||!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16)));
-          const remote=skyline&&reach>0&&ahead>(walk?50:(eco?68:full?144:105)*crownScale87);
+          const skyline=tree&&(reach?ahead>(eco?39:full?82:63)*crownScale87:!full&&(ry>(eco?33:52)||lod41>(eco?39:66)));
+          const shallow=shore&&!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16));
+          const remote=skyline&&reach>0&&ahead>(eco?68:full?144:105)*crownScale87;
           let batch=skyline?(remote?ridge:horizon):
             (shore?shallow:far)&&alternate?alternate:base;
           if(currentLeaves===0&&bloom)batch=batches[remote?'ridgeblossom':skyline?'skyblossom':far?'farblossom':'blossom'];

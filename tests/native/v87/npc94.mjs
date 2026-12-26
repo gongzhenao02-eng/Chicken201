@@ -15,14 +15,7 @@ registerHooks({resolve(id,context,next){
 globalThis.self=globalThis;
 globalThis.document={getElementById:()=>({classList:{toggle(){}},style:{}})};
 globalThis.matchMedia=()=>({matches:false});
-let previews=0,closed=0,walking=!!process.env.DKU_TEST_WALK118;
-globalThis.createImageBitmap=async(source,opts)=>{
- if(opts?.resizeWidth){
-  previews++;
-  return {width:opts.resizeWidth,height:opts.resizeHeight,close(){closed++;}};
- }
- return walking?{width:1280,height:720,close(){}}:{width:256,height:256,close(){}};
-};
+globalThis.createImageBitmap=async()=>({width:256,height:256,close(){}});
 const T=await import('three');
 const {GLTFLoader}=await import(new URL('vendor/GLTFLoader.js',web));
 const {npcActors}=await import(new URL('actors.mjs',actors));
@@ -48,7 +41,7 @@ const make=(id,look=0,x=3)=>({scene:'campus',n:{id,cast:cast[look].id},
  frame:{position:[x,0,0],heading:0,moving:false}});
 const director={all:()=>guides,get:id=>guides.find(r=>r.n.id===id),current:()=>null};
 const world=new T.Scene(),s={world:()=>[0,0],scene:'campus',travel:{vx:0,vz:0}};
-const api=npcActors({world,s,director,ground:()=>0,cast,canvas:{},walking:()=>walking});
+const api=npcActors({world,s,director,ground:()=>0,cast,canvas:{}});
 const draw=()=>api.update(new T.PerspectiveCamera(),.05);
 async function until(test){
  const end=performance.now()+6000;
@@ -66,16 +59,6 @@ assert.equal(left.geometry,right.geometry);
 assert.notEqual(left.skeleton,right.skeleton);
 assert.notEqual(left.skeleton.bones[0],right.skeleton.bones[0]);
 assert.notEqual(left.material,right.material);
-if(walking){
- const full=left.material.map;
- left.material.onBeforeRender();right.material.onBeforeRender();
- const small=left.material.map;
- assert.equal(small,right.material.map);
- assert.equal(full.image.width,1280);assert.equal(small.image.width,768);
- assert.equal(small.image.height,432);assert(!small.generateMipmaps);
- walking=false;left.material.onBeforeRender();assert.equal(left.material.map,full);
- walking=true;left.material.onBeforeRender();assert.equal(left.material.map,small);
-}
 let releases=0;left.geometry.addEventListener('dispose',()=>releases++);
 first.frame.moving=true;
 for(let i=0;i<10;i++){first.frame.position[0]+=.17;draw();}
@@ -107,27 +90,4 @@ assert.equal(world.children.length,0);
 assert.equal(api.diagnostics().templates,0);
 assert.equal(api.diagnostics().queued,0);
 assert.equal(releases,1);
-if(walking){assert(previews>0);assert.equal(closed,previews);console.log('Shared preview textures restored and released',closed);}
 console.log('Guide sharing, independent poses, hysteresis, appearance switch, eviction and late disposal passed.',stats);
-
-// The two speakers win, ties at the seventh slot retain roster order, and
-// an off-screen bubble should not invalidate layout every animation frame.
-{
- const roster=[9,5,2,1,-2,4,-5,3,33,45].map((x,i)=>make('guide'+i,0,x));
- const director={roster:()=>roster,get:id=>roster.find(r=>r.n.id===id),performance:()=>null};
- let hidden=false,writes=0;
- const bubble={get hidden(){return hidden;},set hidden(v){writes++;hidden=v;}};
- globalThis.document.getElementById=()=>bubble;
- const check=npcActors({world,s,director,ground:()=>0,cast,canvas:{},walking:()=>walking});
- const camera=new T.PerspectiveCamera(),context={active:roster[9],near:roster[8]};
- const render=()=>check.update(camera,.016,context);
- render();await until(()=>check.diagnostics().loaded===7);render();
- const shown=()=>world.children[0].children.filter(g=>g.visible).map(g=>g.position.x);
- assert.deepEqual(shown(),[45,33,1,2,-2,3,4]);
- render();assert.equal(writes,1);
- context.near=null;
- render();await until(()=>check.diagnostics().loaded===8);render();
- assert.deepEqual(shown(),[45,1,2,-2,3,4,5]);
- check.dispose();
- console.log('Guide speaker priority, roster order at cutoff and single bubble hide passed.');
-}

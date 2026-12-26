@@ -9,7 +9,7 @@ parser.add_argument('command',choices=['start','stop','build'],nargs='?',default
 parser.add_argument('--port',type=int,default=18091)
 parser.add_argument('--jar',type=Path)
 args=parser.parse_args()
-built=HERE/'DKU-Campus-119.jar'
+built=HERE/'DKU-Campus-117.jar'
 home=HERE/'.meet-local'
 signal=home/'stop'
 if args.command=='stop':
@@ -23,10 +23,10 @@ if not (v:=re.search(r'version "(\d+)',version.stderr)) or int(v[1])<21:raise Sy
 if args.command=='build':
     root=HERE.parents[1]
     if not (root/'tools/native/build.py').exists():raise SystemExit('Run build from the complete source checkout.')
-    for cmd in (['node','tests/meet/geometry.mjs'],[sys.executable,'tools/native/build.py','--v119'],[sys.executable,'tools/native/package.py','--v119']):
+    for cmd in (['node','tests/meet/geometry.mjs'],[sys.executable,'tools/native/build.py','--v117'],[sys.executable,'tools/native/package.py','--v117']):
         subprocess.run(cmd,check=True,cwd=root)
     subprocess.run([sys.executable,'tests/letters/package.py'],check=True,cwd=root,
-       env=dict(os.environ,INCLUDE_GAME='build/native/release/DKU-Web-119.zip',JOURNAL_NAME=built.name,JOURNAL_OUTPUT=str(HERE)))
+       env=dict(os.environ,INCLUDE_GAME='build/native/release/DKU-Web-117.zip',JOURNAL_NAME=built.name,JOURNAL_OUTPUT=str(HERE)))
 jars=list(HERE.glob('*.jar'))
 jar=args.jar.resolve() if args.jar else built if built.exists() else jars[0] if len(jars)==1 else None
 if not jar or not jar.is_file():raise SystemExit('Place the combined jar by launch.py or specify --jar.')

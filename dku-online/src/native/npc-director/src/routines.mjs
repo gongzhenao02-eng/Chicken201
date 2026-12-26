@@ -90,7 +90,8 @@ export function createRoutines(s,storage,coordinate,supportsScene=scene=>scene!=
     r.frame={position:[u,0,v],heading,moving};
   }
   function plan(r,goal) {
-    const route=segment(s,planner,{x:r.cx,y:r.cy,scene:r.scene},r.spot??goal);
+    const [x,y]=coordinate(r.frame.position,r.scene);
+    const route=segment(s,planner,{x,y,scene:r.scene},r.spot??goal);
     if(route)route.goal=goal;
     return route;
   }
@@ -117,8 +118,7 @@ export function createRoutines(s,storage,coordinate,supportsScene=scene=>scene!=
       }
     }
     let budget=dt*(stop.speed??r.n.movement?.speed??1.15)*s.data.meterScale;
-    // crowd.begin projected this frame before the first routine advanced.
-    let x=r.cx,y=r.cy;
+    let [x,y]=coordinate(r.frame.position,r.scene);
     // At most a quarter tile between collision probes, even on slow devices.
     while(budget>0&&route.index<route.points.length){
       const [tx,ty]=route.points[route.index],dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);

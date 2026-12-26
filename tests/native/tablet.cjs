@@ -1,4 +1,4 @@
-// Run with Playwright, against the built V119 Web campus. All writes use a disposable profile.
+// Run with Playwright, against the built V117 Web campus. All writes use a disposable profile.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');

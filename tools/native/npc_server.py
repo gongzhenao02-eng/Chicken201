@@ -199,7 +199,7 @@ def serve(WEB):
 def main():
     # The combined edition carries the same native Web files in its jar.
     # Serve only that static tree, never .meet-local or user configuration.
-    jar = HERE/'DKU-Campus-119.jar'
+    jar = HERE/'DKU-Campus-117.jar'
     if not jar.is_file():
         return serve(WEB)
     from tempfile import TemporaryDirectory
