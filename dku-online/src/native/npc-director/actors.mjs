@@ -112,8 +112,15 @@ function bindWalkingMaps118(root,template,walking){
  });
 }
 
-export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false,stageTexture}) {
+// Hidden rigs are retained close to a visibility boundary. Their logical
+// position still advances in the director. Rebuild the whole transform chain
+// on the first visible render, before Three updates the skeleton texture.
+function updateVisibleRig(force){
+ if(this.visible)T.Group.prototype.updateMatrixWorld.call(this,force);
+}
+export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false,stageTexture,prepareGeometry,guideMotion}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
+ layer.updateMatrixWorld=updateVisibleRig;
  const bubble=document.getElementById('npcWorldBubble');
  const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -140,7 +147,7 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
  // invalidate requests between any two preparation stages.
  const cache=new Map(),queue=[];
  const idleLimit=32*1024*1024;
- const stats={requests:0,hits:0,evictions:0,stages:0,maxStageMs:0};
+ const stats={requests:0,hits:0,evictions:0,stages:0,maxStageMs:0,fitted:0,retargeted:0};
  let scheduled=false,preload=null;
  function trim(){
   const idle=[];let bytes=0,statsInPass=0;
@@ -178,19 +185,34 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
  }
  async function prepare(entry,row){
   const valid=()=>entry.refs>0&&cache.get(entry.key)===entry;
-  const [g,source,bank]=await Promise.all([loader.loadAsync(new URL(row.file,root).href),
-    row.skinned?fetchDonor():null,fetchGestures()]);
+  const [g,source,bank,bind]=await Promise.all([loader.loadAsync(new URL(row.file,root).href),
+    row.skinned&&!guideMotion?fetchDonor():null,fetchGestures(),row.skinned&&guideMotion?guideMotion(row):null]);
   let saved=false;
   try{
    if(disposed||!valid())return null;
    const base=await stage(valid,()=>{
     const actor=normalizedActor(g.scene,row.facing);
-    const box=new T.Box3().setFromObject(actor,true),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
-    if(!Number.isFinite(size.y)||size.y<.02)throw Error('Invalid guide bounds');
-    const fit=new T.Group();fit.scale.setScalar((row.skinned?1.72:.85)/size.y);
-    actor.position.sub(new T.Vector3(c.x,box.min.y,c.z));fit.add(actor);fit.updateMatrixWorld(true);
-    actor.traverse(v=>{if(v.isSkinnedMesh)v.frustumCulled=false;});
-    return {actor,fit,scene:g.scene,bank,gaits:{},clips:[]};
+    const fit=new T.Group();
+    // Fitted tracks are shipped only by editions that bake them. Binding
+    // validates the GLB node indices and names before touching the rig.
+    let baked=null;
+    if(bind)try{baked=bind(g);}catch{ /* use the runtime solver below */ }
+    if(baked){
+     fit.scale.setScalar(baked.scale);actor.position.fromArray(baked.position);
+     stats.fitted++;
+    }else{
+     const box=new T.Box3().setFromObject(actor,true),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
+     if(!Number.isFinite(size.y)||size.y<.02)throw Error('Invalid guide bounds');
+     fit.scale.setScalar((row.skinned?1.72:.85)/size.y);
+     actor.position.sub(new T.Vector3(c.x,box.min.y,c.z));
+    }
+    fit.add(actor);fit.updateMatrixWorld(true);
+    actor.traverse(v=>{
+      if(!v.isSkinnedMesh)return;
+      prepareGeometry?.(v.geometry);
+      v.frustumCulled=false;
+    });
+    return {actor,fit,scene:g.scene,bank,gaits:baked?.gaits||{},clips:baked?.clips||[]};
    });
    if(!base)return null;
    if(stageTexture&&!walking()){
@@ -207,11 +229,14 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
     }
     if(disposed||!valid())return null;
    }
-   if(source){
+   const rig=row.skinned&&!base.clips.length?(guideMotion?await fetchDonor():source):null;
+   if(disposed||!valid())return null;
+   if(rig){
+    stats.retargeted++;
     // World guides only use these locomotion actions. The editor and player
     // continue to use the complete authored set (including seated actions).
-    const motions=source.animations.filter(c=>['Idle','Walk forward','Run forward'].includes(c.name));
-    base.clips=await stage(valid,()=>makeActorClips(source.actor,base.actor,motions,{exactBind:!!row.exactBind}));
+    const motions=rig.animations.filter(c=>['Idle','Walk forward','Run forward'].includes(c.name));
+    base.clips=await stage(valid,()=>makeActorClips(rig.actor,base.actor,motions,{exactBind:!!row.exactBind}));
     if(!base.clips)return null;
     const mixer=new T.AnimationMixer(g.scene);
     for(const clip of base.clips)if(clip.name.endsWith(' forward')){
@@ -289,6 +314,7 @@ export function npcActors({world,canvas,cast,s,director,ground,walking=()=>false
  function load(rec){
   const row=rows.get(rec.n.cast);if(!row)return;
   const x={holder:new T.Group(),rec,lease:acquire(row),cue:'',phase:0};x.holder.visible=false;
+  x.holder.updateMatrixWorld=updateVisibleRig;
   entries.set(rec.n.id,x);layer.add(x.holder);
   const valid=()=>!x.dead&&director.get(rec.n.id)===rec&&rec.n.cast===row.id;
   x.lease.task.then(template=>{
