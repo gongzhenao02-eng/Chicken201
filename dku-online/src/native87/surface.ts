@@ -1552,13 +1552,18 @@ function calibratedShader(kind){
 }
 const sportShader=entryShader(fragmentShader,true);
 
+function surfaceProxy(fragmentShader){
+  return new T.Mesh(new T.BufferGeometry(),
+    new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader}));
+}
+
 // Share the same RawShaderMaterial program key with all entry surfaces.
 // Keep the warm-up reference alive until the real scene owns the program.
-export function primeArrival(renderer,camera,world,sky,finishes=null){
+export function primeArrival(renderer,camera,world,sky,finishes=null,warm=false){
+  const started=performance.now();
   const byKind=finishes&&arrivalPrograms(firstShader,finishes);
   const sources=byKind?[...new Set(byKind.values())]:[firstShader];
-  const proxies=sources.map(fragmentShader=>new T.Mesh(new T.BufferGeometry(),
-    new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader})));
+  const proxies=sources.map(surfaceProxy);
   renderer.compileAsync(sky,camera,world).catch(()=>{});
   const ready=Promise.allSettled(proxies.map(async mesh=>{
     await renderer.compileAsync(mesh,camera,world);
@@ -1566,9 +1571,22 @@ export function primeArrival(renderer,camera,world,sky,finishes=null){
     const gl=renderer.getContext(),program=renderer.properties.get(mesh.material).currentProgram?.program;
     return program&&!gl.isContextLost()&&gl.getProgramParameter(program,gl.LINK_STATUS);
   }));
+  const palette=byKind?ready.then(rows=>rows.every(r=>r.status==='fulfilled'&&r.value)?byKind:null):null;
+  // On rapid D3D11 reloads, importing cached programs can stall presentation
+  // twice during the first turn. Submit while decoding geometry. The time
+  // here is only a cache hint. Do not delay entry on the full shader links.
+  const exterior=warm&&palette?palette.then(ok=>{
+    if(!ok||performance.now()-started>=200)return null;
+    const variants=palettePrograms(calibratedShader,finishes);
+    if(!variants)return null;
+    const pins=[...new Set(variants.values())].map(surfaceProxy);
+    // prepare() will acquire each program, validate the link and reflect
+    // bindings as usual. No optional work here can publish a material.
+    void Promise.allSettled(pins.map(async mesh=>renderer.compileAsync(mesh,camera,world)));
+    return {variants,pins};
+  }).catch(()=>null):null;
   return {
-    // On failure let the normal scene compile use the original shader.
-    palette:byKind?ready.then(rows=>rows.every(r=>r.status==='fulfilled'&&r.value)?byKind:null):null,
+    palette,exterior,
     release:()=>ready.then(()=>{for(const mesh of proxies){mesh.geometry.dispose();mesh.material.dispose();}})
   };
 }
@@ -1630,7 +1648,7 @@ function bindFinishes(asset,data,material,materials){
   });
 }
 
-export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>false,entry=null,settleExterior=null){
+export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>false,entry=null,settleExterior=null,early=null){
   async function field57(name){
     const file=await art('pack/'+name+'.png');
     if(!file.ok)throw Error(name);
@@ -1666,6 +1684,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   const companions=[],lightPins=[];
   const canSpecialise=()=>/Windows/i.test(navigator.userAgent)&&!matchMedia('(pointer: coarse)').matches&&!query.has('noPalette');
   const initial=entry?await entry:null;
+  let staged=early?await early:null;
   // Keep the mainline's per-render dispatch, including mirror passes.
   // Select a ready family once per pass; individual instances can still
   // have different finish IDs. Creation outside render reads current state.
@@ -1703,13 +1722,11 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   let resumeExterior=null;
   async function prepare(camera,proxies,sources,driverTail=null){
     const gl=renderer.getContext();
-    // Bound simultaneous translations in ANGLE's GPU process. Six cold
+    // Bound simultaneous cold translations in ANGLE's GPU process. Six cold
     // programs at once contend with the game and don't finish sooner.
     let next=0,notBefore=0;
     async function link(fragmentShader){
-      const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,
-        toneMapped:false,vertexShader,fragmentShader});
-      const mesh=new T.Mesh(new T.BufferGeometry(),mat);
+      const mesh=surfaceProxy(fragmentShader),mat=mesh.material;
       proxies.push(mesh);
       const track=settleExterior&&fragmentShader===driverTail;
       const submitted=track?performance.now():0;
@@ -1773,13 +1790,14 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     if(closed||safe||!parallel||ready||companions.length)return false;
     const gl=renderer.getContext();
     if(gl.isContextLost())return false;
-    if(canSpecialise())calibratedByKind=palettePrograms(calibratedShader,data.finishes);
+    if(canSpecialise())calibratedByKind=staged?.variants||palettePrograms(calibratedShader,data.finishes);
     if(calibratedByKind){
       // Start the two longest programs (mixed facades and ornaments)
       // first. Retain all programs if a future palette adds groups.
       const order=[22,7,0,5,1,9].map(k=>calibratedByKind.get(k)).filter(Boolean);
       enhanced=await prepare(camera,companions,[...new Set([...order,...calibratedByKind.values()])],
         calibratedByKind.get(22));
+      if(staged){unpin(staged.pins);staged=null;}
       if(enhanced||closed||gl.isContextLost())return enhanced;
       unpin(companions);calibratedByKind=null;
       console.warn('Retrying with the general exterior materials');
@@ -1893,6 +1911,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     resumeExterior?.();
     if(pin){pin.geometry.dispose();pin.material.dispose();}
     unpin(lightPins);unpin(companions);
+    if(staged){unpin(staged.pins);staged=null;}
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }

@@ -13,6 +13,7 @@ export function adapterHints(gl,windows=false){
   return {
     software:/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver|lavapipe/i.test(label),
     paceTablet:intelD3D,
+    warmExterior:nvidiaD3D,
     regularCrowns:intelD3D,
     // The material handover and tablet pacing are independent. Only
     // drivers with a measured post-link stall get a handover budget.

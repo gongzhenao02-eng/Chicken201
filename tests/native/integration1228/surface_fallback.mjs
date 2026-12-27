@@ -130,6 +130,7 @@ for(const [label,win,hold] of [
 ]){
   const hints=adapterHints({getExtension:()=>null,getParameter:()=>label},win);
   assert.deepEqual(hints.settleExterior,hold,label);
+  assert.equal(hints.warmExterior,hold===nvidia,label);
   assert.equal(hints.paceTablet,hold===intel,label);
   assert.equal(hints.regularCrowns,hold===intel,label);
 }
@@ -283,3 +284,57 @@ for(const mode of ['reject','link']){
   await boundedExterior(2,1,1,mode,intel);
 }
 console.log('PASS bounded desktop links, atomic publication, retry, loss, cleanup and independent paving');
+
+// A successful fast arrival may seed links, never bypass the runtime checks.
+// Keep time local to this fake renderer. The full GPU cases use the real clock.
+async function warmLinks(mode){
+  const {primeArrival}=await import(url('native/surface.mjs'));
+  const properties=new Map(),seen=[],world=new T.Scene(),sky=new T.Scene();
+  let disposed=0,now=0;
+  const gl={isContextLost:()=>false,getProgramParameter:p=>p.ok};
+  const renderer={extensions:{has:()=>true},properties,getContext:()=>gl,
+    async compileAsync(mesh){
+      if(mesh===sky)return;
+      const mat=mesh.material;
+      seen.push(mat);
+      mat.addEventListener('dispose',()=>disposed++);
+      const program={ok:mode!=='badEntry'||seen.length!==1};
+      properties.set(mat,{currentProgram:{program,isReady:()=>true}});
+      if(mode==='slow')now=200;
+    }
+  };
+  const clock=Object.getOwnPropertyDescriptor(globalThis,'performance');
+  Object.defineProperty(globalThis,'performance',{value:{now:()=>now},configurable:true});
+  try{
+    const prime=primeArrival(renderer,camera,world,sky,finishes,mode!=='disabled');
+    const entryCount=seen.length;
+    const staged=await prime.exterior;
+    await prime.release();
+    assert.equal(disposed,entryCount);
+    if(['badEntry','slow','disabled'].includes(mode)){
+      assert.equal(staged,null);assert.equal(seen.length,entryCount);return;
+    }
+    assert.equal(staged.pins.length,6);
+    assert.equal(seen.length,entryCount+6);
+    const shaders=new Set(staged.pins.map(m=>m.material.fragmentShader));
+    assert.equal(shaders.size,6);
+    const f=await surfaces(world,{scene:new T.Scene()},{finishes,facades46:{parts:0}},
+      renderer,{},()=>false,prime.palette,nvidia,prime.exterior);
+    const first=f.relief(1).fragmentShader;
+    assert(!f.enhanced&&!shaders.has(first));
+    if(mode==='ready'){
+      assert(await f.enrich(camera));
+      assert.equal(staged.pins.length,0);
+      assert.equal(disposed,entryCount+6);
+      assert(shaders.has(f.relief(1).fragmentShader));
+      assert.equal(seen.length,entryCount+12);
+      assert(seen.slice(-6).every(mat=>shaders.has(mat.fragmentShader)));
+      assert(!await f.enrich(camera));
+    }
+    f.dispose();
+    assert.equal(staged.pins.length,0);
+    assert.equal(disposed,seen.length);
+  }finally{Object.defineProperty(globalThis,'performance',clock);}
+}
+for(const mode of ['ready','disabled','slow','badEntry','cancel'])await warmLinks(mode);
+console.log('PASS warm reload eligibility, shader reuse, activation and early disposal');
