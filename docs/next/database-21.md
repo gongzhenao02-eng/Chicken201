@@ -2,7 +2,7 @@
 
 2026-12-15 · Spring Boot 3.5.16，OpenJDK 21.0.13.1。开发入口仍为 H2 文件，服务启动见联调包 README。现有 V1 至 V9 未改字节。V1 账号、频道、成员、活动和讨论，V2 图片，V3 私密旧档，V4 公告、订阅、问答与幂等，V5 语言，V6 入口草稿，V7 活动代表，V8 玩家绑定与导入，V9 报名、私人计划、提醒及社团。导出白名单 44 张业务表，含审核和历史。保留 submitted.token 的业务幂等 UUID。HTTP 登录会话、CSRF、房间票和内存在线状态不导出。导入不移植 Flyway 历史，目标空库独立跑原迁移，入口锁由 V6 生成。
 
-Web118 兼容更新 · V9 的 `pond-v9-1` 仍按原有 44 表恢复。V12 的 `pond-v12-1` 共 48 表，增加 meet_ready、meet_message、meet_bookmark 和 student_focus，保留活动集合信息、话题标签与解决状态，恢复后重设消息自增编号。目标按归档版本迁移，失败、缺号或其他版本均拒绝。仅在隔离副本验证，Linux 自测同时覆盖两版 H2，PostgreSQL 演练使用 V12。
+Web118 兼容更新 · V9 的 `pond-v9-1` 仍按原有 44 表恢复。V12 的 `pond-v12-1` 共 48 表，增加 meet_ready、meet_message、meet_bookmark 和 student_focus，保留活动集合信息、话题标签与解决状态，恢复后重设消息自增编号。目标按归档版本迁移，失败、缺号或其他版本均拒绝。仅在隔离副本验证，Linux 自测同时覆盖两版 H2，PostgreSQL 演练使用 V12。PostgreSQL 恢复仅允许全新目标，启动迁移前先检查当前 schema 是否已存在关系对象，避免升级已有库后才拒绝写入。
 
 ## 只在脱敏副本操作
 
