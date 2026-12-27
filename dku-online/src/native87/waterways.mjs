@@ -17,6 +17,41 @@ const bounds=ring=>{
   const x=ring.map(p=>p[0]),z=ring.map(p=>p[1]);
   return 'vec4('+[Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)].map(t=>t.toFixed(5)).join(',')+')';
 };
+// List only edges which could cross a fragment's horizontal ray. The
+// original positions, half-open crossing rule and boundary uniforms remain
+// unchanged. Six one-based 6-bit indices fit in two highp ints, zero ends
+// a row. For a new outline outside these limits, use the full ring walk.
+export function bankRows(lakeRing,creekRing){
+  if(lakeRing.length+creekRing.length>63)return null;
+  const bins=[],counts=[];
+  let offset=0;
+  for(const ring of [lakeRing,creekRing]){
+    const y=ring.map(p=>Math.fround(p[1]));
+    if(y.length<3||y.some(t=>!Number.isFinite(t)||Math.abs(t)>2048))return null;
+    // Match the five-decimal literal in limits.y. Include both neighbours
+    // within 1 cm of the band boundary to cover float32 rounding.
+    const lo=Math.fround(+Math.min(...ring.map(p=>p[1])).toFixed(5));
+    const count=Math.max(1,Math.ceil((Math.max(...y)-lo)/16));
+    if(count>32)return null;
+    counts.push(count);
+    for(let k=0;k<count;k++){
+      const row=[0,0],z=lo+16*k;
+      let n=0;
+      for(let j=0;j<y.length;j++){
+        const a=y[j?j-1:y.length-1],b=y[j];
+        if(a===b||Math.max(a,b)<z-.01||Math.min(a,b)>z+16.01)continue;
+        if(n>=6)return null;
+        row[n<3?0:1]|=(j+offset+1)<<((n%3)*6);
+        n++;
+      }
+      bins.push(row);
+    }
+    offset+=ring.length;
+  }
+  return {bins,counts};
+}
+
+const rows=bankRows(lake,creek);
 export const waterCuts=`
   uniform vec4 shore26[${boundary.length/4}];
   vec2 bankPoint(int i){
@@ -30,13 +65,18 @@ export const waterCuts=`
     int start=brook?${lake.length}:0;
     int end=brook?${lake.length+creek.length}:${lake.length};
     bool wet=false;
-    vec2 a=bankPoint(end-1);
-    for(int i=start;i<end;i++){
-      vec2 b=bankPoint(i);
+    ${rows?`
+    const ivec2 bins[${rows.bins.length}]=ivec2[${rows.bins.length}](${rows.bins.map(r=>'ivec2('+r+')').join(',')});
+    int band=int(max(p.y-limits.y,0.)*.0625);
+    ivec2 flags=bins[brook?${rows.counts[0]}+min(band,${rows.counts[1]-1}):min(band,${rows.counts[0]-1})];
+    for(int n=0;n<6;n++){
+      int i=(((n<3?flags.x:flags.y)>>((n%3)*6))&63)-1;
+      if(i<0)break;`:`
+    for(int i=start;i<end;i++){`}
+      vec2 a=bankPoint(i==start?end-1:i-1),b=bankPoint(i);
       if((a.y>p.y)!=(b.y>p.y)){
         if(p.x<a.x+(p.y-a.y)*(b.x-a.x)/(b.y-a.y))wet=!wet;
       }
-      a=b;
     }
     return wet;
   }

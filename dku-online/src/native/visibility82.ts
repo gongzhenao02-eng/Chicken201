@@ -53,6 +53,15 @@ export function sectorIndex(sets){
   for(const c of cells){
     c.x=(c.maxX+c.minX)*.5;c.y=(c.maxY+c.minY)*.5;c.z=(c.maxZ+c.minZ)*.5;
     c.r+=Math.hypot(c.maxX-c.x,c.maxY-c.y,c.maxZ-c.z)+.01;
+    // Tile indices are increasing. Collapse the writes for each 32-tile
+    // page once, while the survey index is built.
+    const spans=[];
+    for(const id of c.indices){
+      const page=id>>>5;
+      if(!spans.length||page!==spans[spans.length-2])spans.push(page,0);
+      spans[spans.length-1]|=1<<(id&31);
+    }
+    c.indices=spans;
   }
   function select(x,y,z,sin,cos,sa,ca,rx,ry,reach,margin,slope,far=210){
     bits.fill(0);
@@ -64,7 +73,7 @@ export function sectorIndex(sets){
       const span=reach?(depth+extent)/reach:1;
       if(Math.abs(u*cos-v*sin)>rx*span+extent||Math.abs(t*ca-along*sa)>ry*span+extent)continue;
       const ids=c.indices;
-      for(let i=0;i<ids.length;i++)bits[ids[i]>>>5]|=1<<(ids[i]&31);
+      for(let i=0;i<ids.length;i+=2)bits[ids[i]]|=ids[i+1];
     }
     return bits;
   }

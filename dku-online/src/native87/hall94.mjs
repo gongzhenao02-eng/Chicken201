@@ -54,7 +54,7 @@ function plaster(){
       }`});
 }
 
-export function hall94(world,s,j){
+export function hall94(world,s,j,renderer=null){
   const g=s.gallery,root=new T.Group(),loader=new T.TextureLoader();
   const boxes=[],balls=[],m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),scale=new T.Vector3();
   const gold=0xcca465,oak=0x986740,red=0x872f26,ink=0x162c53;
@@ -329,8 +329,19 @@ export function hall94(world,s,j){
     batch.instanceMatrix.needsUpdate=true;
     accent.instanceMatrix.needsUpdate=true;
   }
+  // WebGL ignores flipY for bitmaps. Bake the same orientation while
+  // decoding the original bytes and retain the image for context recovery.
+  async function painting(blob){
+    const image=await createImageBitmap(blob,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    const map=new T.Texture(image);
+    map.flipY=false;map.needsUpdate=true;
+    map.addEventListener('dispose',()=>image.close());
+    return map;
+  }
+  let uploaded=Promise.resolve();
   function texture(name){
-    return mapTexture(loader,'gallery94/'+name).then(tex=>{
+    const decode=renderer&&globalThis.createImageBitmap&&!name.endsWith('-s.webp')?painting:null;
+    return mapTexture(loader,'gallery94/'+name,decode).then(tex=>{
       if(disposed){tex.dispose();return null;}
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
     });
@@ -407,9 +418,20 @@ export function hall94(world,s,j){
     if(best&&pending.size<2){
       const f=best,large=!!f.small;pending.add(f);
       rescan=pending.size<2;
-      texture(large?f.row.file:f.row.small).then(tex=>{
+      texture(large?f.row.file:f.row.small).then(async tex=>{
         if(!tex)return;
-        if(large&&(!g.active()||distance(f,...g.position())>6)){tex.dispose();return;}
+        if(large){
+          const live=()=>!disposed&&g.active()&&distance(f,...g.position())<=6;
+          if(renderer&&!tex.flipY){
+            // Paintings on opposite walls often arrive together. Expose one
+            // complete texture per frame, keeping its thumbnail until ready.
+            uploaded=uploaded.then(()=>new Promise(resolve=>requestAnimationFrame(resolve))).then(()=>{
+              if(live())renderer.initTexture(tex);
+            }).catch(()=>{tex.needsUpdate=true;});
+            await uploaded;
+          }
+          if(!live()){tex.dispose();return;}
+        }
         if(large)f.large=tex;else f.small=tex;f.pic.visible=true;
         assign(f.pic,tex);
       }).catch(()=>{
@@ -445,5 +467,5 @@ export function hall94(world,s,j){
     for(const f of frames){f.large?.dispose();f.small?.dispose();}
     windowFace?.material.map?.dispose();
   }
-  return {update,dispose,pick,residents};
+  return {update,dispose,pick,residents,program:plaster};
 }

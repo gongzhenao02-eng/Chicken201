@@ -87,6 +87,8 @@ def refresh(pack,asset,added,info,native=False):
   assert table[name][-len(rows):]==rows
   del table[name][-len(rows):]
  aerial.register(table)
+ from planting_edges import clear_meadow
+ clear_meadow(s)
  # These two non-interactive frames sat in the middle of the bare
  # forecourt. The adjacent place and story triggers remain unchanged.
  boxes=s['scenes']['campus']['boxes']
@@ -121,7 +123,8 @@ def refresh(pack,asset,added,info,native=False):
  print('Closed and opened stand cells',len(cells),len(opened),check[:12])
  f.write_text(json.dumps(s,separators=(',',':'),ensure_ascii=False))
 if __name__=='__main__':
- names=['grove87','terrace87','sports87','axis87','banks87','aerial','fronts','west']
+ names=['grove87','terrace87','sports87','axis87','banks87','aerial','fronts','west',
+        'academic1227','east1227','homes1227','quad1227','grounds1227']
  j,buf=get_source();parts={};added={}
  for name in names:
   if '--partial' in sys.argv and (not (base/(name+'.py')).is_file() or 'def build(' not in (base/(name+'.py')).read_text()): continue

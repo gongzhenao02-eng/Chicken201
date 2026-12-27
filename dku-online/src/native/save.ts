@@ -56,7 +56,11 @@ export function recoverDoors(s,v){
     // Accept only cells valid in the previous raster. Never turn an invalid
     // save into a valid one merely because its coordinates are outside.
     if(s.inCampus120&&!s.inCampus120(j.x,j.y)&&s.clear(j.x,j.y,'campus',true)){
-      j.x=s.data.spawn.x;j.y=s.data.spawn.y;j.last='';
+      // The 1227 survey closed the last two exits from one formerly connected
+      // cell. Restore guest journals on the adjacent connected walk.
+      const nearby=x===921&&y===461&&s.clear(920,462,'campus');
+      const p=nearby?{x:920,y:462}:s.data.spawn;
+      j.x=p.x;j.y=p.y;j.last='';
     }
     for(const [l,t,r,b] of s.data.adminRecovery75??[]){
       if(x>=l&&x<=r&&y>=t&&y<=b&&!s.clear(j.x,j.y,'campus')&&s.clear(l-1,j.y,'campus')){

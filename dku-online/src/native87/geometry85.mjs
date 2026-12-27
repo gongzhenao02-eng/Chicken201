@@ -98,7 +98,7 @@ export function skipRetiredGroves(parser){
 // of individual ArrayBuffers. Keep Three's scene, material, animation, skin
 // and association code, but let packed accessors borrow the verified input.
 // Callers surrender this buffer. Never use a mutable shared asset cache here.
-const component119={5121:Uint8Array,5123:Uint16Array,5126:Float32Array};
+const component119={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
 const width119={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
 function layout119(bytes){
   if(!(bytes instanceof ArrayBuffer)||bytes.byteLength<28)return;
@@ -124,8 +124,13 @@ function layout119(bytes){
   }
   for(const a of accessors){
     const v=views[a.bufferView],size=width119[a.type],type=component119[a.componentType];
+    // The uncompressed shoreline and district packs use unsigned
+    // 32-bit indices. Preserve Three's fallback for non-index layouts.
+    if(a.componentType===5125&&(a.type!=='SCALAR'||a.normalized))return;
+    // The shoreline exporter keeps eight larger source views. The accessor
+    // owns exactly count*size values, never the unused tail beyond them.
     if(!v||!Number.isInteger(a.bufferView)||seen[a.bufferView]||!type||!size||a.byteOffset||a.sparse||a.extensions||
-      !Number.isSafeInteger(a.count)||a.count<1||a.count*size*type.BYTES_PER_ELEMENT!==v.byteLength||
+      !Number.isSafeInteger(a.count)||a.count<1||a.count*size*type.BYTES_PER_ELEMENT>v.byteLength||
       (v.byteOffset??0)%type.BYTES_PER_ELEMENT)return;
     seen[a.bufferView]=1;
   }

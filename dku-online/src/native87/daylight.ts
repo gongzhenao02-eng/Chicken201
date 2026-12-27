@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {art} from './public-assets.mjs';
+import {fieldReader105} from './regions86.mjs';
 
 // Static geometry receives directional shadows without a second camera,
 // a draw of the campus at startup or a repeating render-to-depth pass.
@@ -41,22 +41,6 @@ function planes(data,w,h,n){
   return texture;
 }
 
-async function fieldBytes92(entry,size){
-  const result=await art('pack/'+entry.file);
-  if(!result.ok)throw Error('Missing outdoor field');
-  const file=await result.arrayBuffer();
-  if(file.byteLength!==entry.bytes)throw Error('Incomplete outdoor field');
-  if(crypto.subtle){
-    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',file));
-    const hash=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
-    if(hash!==entry.sha256)throw Error('Outdoor field revision mismatch');
-  }
-  const stream=new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const out=new Uint8Array(await new Response(stream).arrayBuffer());
-  if(out.byteLength!==size)throw Error('Outdoor field size mismatch');
-  return out;
-}
-
 // One repeatable scalar lattice for all exterior surfaces. Point sampling
 // the old four corners here would cost four lookups per octave. The shader
 // instead remaps the interpolation weights before one bilinear fetch.
@@ -83,12 +67,12 @@ export function sunlight92(data,air,disabled){
   air.anchors92={value:new Float32Array(anchors.flat())};
   const pano=air.surrounding92={value:planes(new Uint8Array(1),1,1,1)};
   const usePano=air.parallax92={value:0};
-  let probes=false,pendingProbes=null;
+  let probes=false,pendingProbes=null,reader=null;
   async function loadProbes(){
     if(!places||!points)return;
     try{
       const {width,height}=places;
-      const raw=await fieldBytes92(places,width*height*4*points.length);
+      const raw=await reader.read(places,width*height*4*points.length);
       if(disposed)return;
       const tex=new T.DataArrayTexture(raw,width,height,points.length);
       tex.magFilter=T.LinearFilter;
@@ -97,7 +81,7 @@ export function sunlight92(data,air,disabled){
       tex.generateMipmaps=true;
       tex.needsUpdate=true;
       pendingProbes=tex;
-    }catch(error){console.warn('Using terrain-based reflections',error);}
+    }catch(error){if(!disposed)console.warn('Using terrain-based reflections',error);}
   }
   const texture=air.casters92={value:planes(new Uint8Array(1),1,1,1)};
   const slope=new T.Vector4(0,0,0,0);
@@ -129,13 +113,18 @@ export function sunlight92(data,air,disabled){
   async function start(){
     if(requested||disabled()||!field||disposed||!globalThis.DecompressionStream)return;
     requested=true;
-    void loadProbes();
+    reader=fieldReader105();
+    const reflections=loadProbes();
     try{
-      const out=await fieldBytes92(field,field.width*field.height*active.length);
+      const out=await reader.read(field,field.width*field.height*active.length);
       if(disposed)return;
       const stride=field.width*field.height;
       planesBySun=active.map((_,i)=>out.subarray(i*stride,(i+1)*stride));
-    }catch(e){console.warn('Keeping terrain shadows',e);}
+    }catch(e){if(!disposed)console.warn('Keeping terrain shadows',e);}
+    finally{
+      await reflections;
+      reader?.close();reader=null;
+    }
   }
   function update(daylight){
     usePano.value=slope.w=0;
@@ -160,7 +149,7 @@ export function sunlight92(data,air,disabled){
     slope.set(x,z,0,T.MathUtils.smoothstep(best,.84,.985));
     return select(index);
   }
-  return {start,update,dispose(){disposed=true;planesBySun=null;pendingProbes?.dispose();pendingProbes=null;grain.value.dispose();texture.value.dispose();pano.value.dispose();}};
+  return {start,update,dispose(){disposed=true;reader?.close();planesBySun=null;pendingProbes?.dispose();pendingProbes=null;grain.value.dispose();texture.value.dispose();pano.value.dispose();}};
 }
 
 // F418, F611 and F1141. Low sun seen through a break in the actual

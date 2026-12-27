@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Motion} from '../../../dku-online/native/motion.mjs';
+import {address} from '../../../dku-online/native/passage.mjs';
 import {Stride} from '../../../dku-online/native/stride.mjs';
 import {installRide120} from '../../../dku-online/src/native87/ride120.mjs';
 import {rideVisuals120} from '../../../dku-online/src/native87/ride-model120.mjs';
@@ -164,16 +165,16 @@ console.log(JSON.stringify({crossings,poses,triangles,maxWristError}));
 
 const scenes=['academic-building','library','conference-center','community-center-w','community-center-e','innovation-building'];
 for(const mode of ['walk','board','bike','scooter']){
- let count=0,skip=0,miss=0;
+ let count=0,miss=0;
  for(const d of data.doors.filter(d=>d.active&&scenes.includes(d.scene))){
   const [x,z]=s.world(d.trigger.x,d.trigger.y,'campus');
   place(x+d.dx*2,z+d.dy*2,Math.atan2(-d.dx,-d.dy));
-  if(!s.clear(s.x,s.y)||r.select(mode)){assert.equal(d.id,'door:community-center-e-south-2mh8w3');assert.equal(s.clear(s.x,s.y),true);console.log('water mask: walk approach',mode,d.id);skip++;continue}
+  assert(s.clear(s.x,s.y),d.id);mount(mode);
   const result=go(150,-d.dx,-d.dy,true);
   if(result!==d.id){console.log('miss',mode,d.id,result,s.scene);miss++;continue}
   assert.equal(r.mode,'walk');assert.equal(s.scene,d.scene);count++;
  }
- assert.equal(miss,0);assert.equal(count,mode==='bike'||mode==='scooter'?12:13); assert.equal(count+skip,13);console.log(mode,{count,skip,miss});
+ assert.equal(miss,0);assert.equal(count,13);console.log(mode,{count,miss});
 }
 
 for(const mode of ['bike','scooter']){
@@ -189,11 +190,19 @@ for(const mode of ['bike','scooter']){
 console.log('PASS 52 approaches, sustained and tap braking, release');
 const door=data.doors.find(d=>d.id==='door:community-center-e-south-2mh8w3');
 const [x,z]=s.world(door.trigger.x,door.trigger.y,'campus');
+const pick=(x,z)=>address(data,{x,y:2,z},{x:0,y:-1,z:0});
+for(let row=-7;row<=-3;row++){
+ assert.equal(pick(155,row).water,true);
+ assert.equal(pick(185,row).water,true);
+ for(const dry of [164,x,171])assert.equal(pick(dry,row).kind,'LANDMARK');
+}
 for(const mode of ['bike','scooter']){
- place(x,z+10,Math.PI);mount(mode);
- const code=go(160,0,-1,true);
- assert(!code&&r.mounted&&!t.moving&&s.clear(s.x,s.y));
- const remain=(s.y-door.trigger.y)/k;
- r.select('walk');const event=go(240,0,-1,false);
- console.log(mode,{remain,event,scene:s.scene});assert.equal(event,door.id);
+ for(const wet of [155,185]){
+  place(wet,1.8,Math.PI);mount(mode);
+  assert(!go(160,0,-1,true)&&r.mounted&&!t.moving&&s.clear(s.x,s.y));
+  assert(s.world(s.x,s.y)[1]>-2.79,'CCTE basin must stop both wheels');
+ }
+ place(x,8,Math.PI);mount(mode);
+ assert.equal(go(220,0,-1,true),door.id);
+ assert.equal(r.mode,'walk');assert.equal(s.scene,door.scene);
 }

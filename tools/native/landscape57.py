@@ -122,6 +122,15 @@ def compile_site(pack,rules,flight=False):
     height=Image.open(pack/'estuary.png').convert('RGB')
     grass,road,ao,cast=floor.split()
     roof,crown,water=height.split()
+    if flight:
+        # The legacy soft oval crossed the relocated CCTE threshold.
+        # Only the two physical sheets may receive the pool material.
+        from exterior87.flight import BASIN,EAST_BASIN
+        wet=ImageDraw.Draw(water)
+        wet.rectangle((1280+3*124,960-3*11,1280+3*201,960-3*2),0)
+        for x,z,a,b in (BASIN,EAST_BASIN):
+            wet.rectangle((round(1280+3*x+1),round(960+3*z+1),
+                           round(1280+3*a-1),round(960+3*b-1)),255)
     # E10: the old lawn was a land mask underneath the west door. Extend
     # the pond to the deck and let the actual stone approach cover it.
     ImageDraw.Draw(water).rectangle((round(1280-3*221.34),round(960-3*19.43),
@@ -228,6 +237,46 @@ def bank_surface(pack,rules):
     from exterior87.sports_west import SILL as west_door
     patch(224.31,-46.624,west_door-.825,-23.52,255)
     patch(224.31,-19.023,west_door-.451,-14.15,255)
+    # Aprons beside the west car park. Keep the road mask inside the
+    # actual oblique kerbs, including the two ends of the return lane.
+    from exterior87.aprons import WEST,AISLES
+    def rectangle(a,b,c,d,value):
+        pixels=_site_pixels([(WEST[0]+(u-6*v)/37**.5,WEST[1]+(6*u+v)/37**.5)
+                             for u,v in ((a,c),(b,c),(b,d),(a,d))])
+        lane.polygon(pixels,255-value)
+        curb.polygon(pixels,value)
+    rectangle(9.,98.,12.,45.,0)
+    for a,b,c,d in AISLES:
+        rectangle(a+.11,b-.11,c+.11,d-.11,255)
+    # The two short south returns meet the old cross aisle between the
+    # established tree islands. Do not interrupt either lane with turf.
+    rectangle(95.12,101.12,18.38,23.29,255)
+    rectangle(98.42,102.01,33.71,39.11,255)
+    rectangle(98.18,101.12,23.16,33.94,255)
+    from exterior87.flight import PARK_SPANS
+    for a,b in PARK_SPANS:rectangle(a,b,23.36,33.61,255)
+    # The adjoining residential car park has a continuous transverse
+    # aisle behind two distinct planted bays. Aerial crown shadows formerly
+    # produced jagged fragments of pavement and lawn across the drive.
+    def stall(x,z,a,b,value):
+        rect=(1024+x*2.5,768+z*2.5,1024+a*2.5,768+b*2.5)
+        lane.rectangle(rect,255-value)
+        curb.rectangle(rect,value)
+    stall(-225.,-179.75,-182.5,-161.9,0)
+    stall(-223.15,-175.78,-182.5,-170.35,255)
+    stall(-223.15,-170.35,-217.9,-163.36,255)
+    stall(-205.29,-170.35,-183.86,-163.36,255)
+    for left,right in ((-223.15,-218.93),(-213.51,-204.02),(-198.41,-184.57)):
+        stall(left,-178.56,right,-175.72,255)
+    # North roadside. Replace thresholded aerial shadows and pale patches
+    # with a continuous road and a planted shoulder, following the orthophoto.
+    def road_edge(x):
+        return -190.37-.1667*(x+260.)
+    for rear,front,val in ((-6.,5.6,255),(5.6,9.1,0)):
+        pixels=_site_pixels([(x,road_edge(x)+d) for x,d in
+                      ((-319.,rear),(-183.,rear),(-183.,front),(-319.,front))])
+        lane.polygon(pixels,255-val)
+        curb.polygon(pixels,val)
     # F004 and F093. Behind the kerbs the two banks are planted.
     # Cover the obsolete map's broken road dashes under the new lane.
     # Retain the paving between the campus walk and the central deck.
@@ -300,6 +349,8 @@ def bank_surface(pack,rules):
     patch(-170.25,183.871,-167.374,197.012,255)
     # Registered to the outer hedge and curb in fronts.innovation.
     lane.pieslice((1024-177.302*2.5,768+179.142*2.5,1024-167.19*2.5,768+189.24*2.5),270,360,255)
+    from exterior87.planting_edges import lawn_mask
+    grass=lawn_mask(grass,rules)
     Image.merge('RGBA',(grass,road,ao,lamp)).save(image)
     import hashlib
     raw=image.read_bytes()

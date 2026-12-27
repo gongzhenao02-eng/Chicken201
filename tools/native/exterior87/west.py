@@ -65,36 +65,13 @@ def conference():
     # banks, the longer clear strip above the end rooms, and the returns.
     f=Frame((-270.708,-6.25),(1.,6.),'L')
     h=16.4
-    for u,v in [(5.761,27.386),(31.112,52.927)]:
-        for z,length in ((-8.313,7.384),(-16.973,7.927)):
-            row(f,(u+v)/2,z,h,6,(v-u)/6,length,1.967)
-        for q in [u-.184,v+.184]:
-            f.box(q,h,-12.224,.157,.487,17.696,ALU,LIGHT)
-    vents(f,57.743,-12.177,h,3,1.864,4.136,1.381)
-    vents(f,59.747,-5.227,h,2,2.072,2.931,1.064)
-    f.box(70.153,h,-15.324,15.61,.416,4.609,'9ca1a1','b3bab8')
-    for q in (10.217,40.127,68.89):
-        f.box(q,h,-2.957,26.631,.472,.216,'878b8a',LIGHT)
+    # Free-standing collectors and pipes now use CC.MP4 in academic1227.
     # Fill only the small plan discrepancy between the roof and its
     # freestanding upright windows; stop on the corner at the terrace.
     f.box(32.094,h-.33,-.618,101.171,.35,4.622,ALU,'929490')
     f.box(32.094,h-.11,1.424,101.386,.689,.451,ALU,LIGHT)
     f.box(32.094,h+.564,1.424,101.409,.089,.497,ALU,EDGE)
     f.box(27.256,h,-23.151,67.844,.339,.201,ALU,LIGHT)
-    # North return. Closely spaced dark fins and two smaller light patches.
-    g=Frame((-294.73,-37.46),(1.,-.01137),'L')
-    h=13.5
-    g.box(.07,h,2.7,34.302,.385,10.368,'888c8d','575e61')
-    for i in range(24):
-        x=.07+1.404*(i-11.5)
-        g.box(x,h+.387,2.71,.926,.148,9.875,'797f83','8f9396')
-        g.box(x-.411,h+.494,2.7,.118,.106,10.044,'b8bcbf',LIGHT)
-    for z in (.71,4.745):
-        g.box(.07,h+.536,z,34.24,.08,.09,'7c8488')
-    vents(g,11.649,-5.094,h,4,2.084)
-    vents(g,-6.25,-5.094,h,2,2.737)
-    curb(g,-1.334,3.71,h,41.928,14.768)
-    g.box(.152,h,11.248,42.259,.445,1.638,ALU,EDGE)
     # The surveyed north-pool glazing terminates on three disconnected
     # copings in V91. Close the gap to the lower wing on its existing axes.
     # The inner edge, not the doorway below, sets the extent of the return.
@@ -114,20 +91,17 @@ def conference():
             seam.box(width*.5,top-.019,0,width,.463,.234,'8d918f','d0cfc9')
     # F1048 and F1067. The pale return rises above the glazing, set
     # back behind the parapet. The existing upper floor meets it at skew.
-    returned=Frame((-253.182,-32.393),(.217,.976),'L')
-    returned.box(0,top-.107,1.8,21.284,3.492,5.92,'c4c3ba','b4b2a8')
-    returned.box(0,top+1.66,-1.211,20.461,1.088,.16,'3d515a')
-    for i in range(16):
-        returned.box((i-7.5)*1.333,top+1.654,-1.297,.061,1.101,.04,ALU)
-    returned.box(0,top+1.537,-1.314,21.133,.154,.343,LIGHT)
-    returned.box(0,top+3.345,1.783,21.494,.14,6.135,EDGE)
+    returned=Frame((-253.182,-32.393),(.217,.976),'L').sub(-1.654,3.58)
+    returned.box(0,top-.107,1.8,25.284,3.492,5.92,'c4c3ba','b4b2a8')
+    returned.box(0,top+1.418,-1.211,24.461,2.172,.16,'3d515a')
+    for i in range(19):
+        returned.box((i-9)*1.333,top+1.418,-1.297,.061,2.178,.04,ALU)
+    returned.box(0,top+1.537,-1.314,25.133,.154,.343,LIGHT)
+    returned.box(0,top+3.345,1.783,25.494,.14,6.135,EDGE)
     # South wing roof has an uninterrupted narrow run near its north edge.
     t=Frame((-210.949,74.933),(1.,-.0125),'L')
     h=16.4
     curb(t,0,0,h,41.87,15.03)
-    for x,n in ((-11.,4),(1.486,4),(11.551,3)):
-        vents(t,x,-2.816,h,n,2.162,2.596,.817)
-    t.box(0,h,3.612,35.66,.232,.442,ALU,EDGE)
 
 
 def innovation():
@@ -135,22 +109,7 @@ def innovation():
     # The smaller volume projects beyond the west plant floor. Its
     # full-height end remains behind the stone line on the lower roof.
     curb(f,-185.793,134.286,16.2,27.788,39.813)
-    f.box(-180.728,16.193,134.844,12.255,3.286,15.961,'b1b3af',ALU)
-    for h in (17.152,18.117,19.082):
-        f.box(-186.864,h,134.844,.038,.037,15.803,'858b89',layer='M')
-    curb(f,-180.728,134.844,19.479,12.296,16.02,.229)
-    vents(f,-179.221,134.389,19.481,2,1.887,6.537,.302)
-    curb(f,-164.39,134.12,20.701,13.46,38.42)
-    vents(f,-164.39,125.246,20.702,3,2.751,4.103)
-    vents(f,-164.39,141.442,20.702,3,2.751,4.103)
-    # The repeating bright folds straddle a central service line.
-    curb(f,-102.668,131.51,23.013,73.458,32.773)
-    for z in (126.532,132.36):
-        row(f,-103.471,z,23.002,5,8.874,4.991,2.112,.724)
-    f.box(-103.71,23.05,129.426,47.21,.414,.371,ALU,LIGHT)
-    vents(f,-73.083,129.66,23.02,3,1.976,11.674,.635)
-    for x in (-135.259,-130.407):
-        f.box(x,23.045,133.048,2.38,.971,13.114,'838e92','b6bcbc')
+    # Lower service room, east wells and lantern are in academic1227.
 
 
 def academic():
@@ -209,13 +168,7 @@ def academic():
     # Join the projected north-west coping to the continuous dark field.
     f.rect(-156.891,-57.681,6.592,14.362,10.548,'56585a')
     curb(f,-131.77,-39.424,16.708,43.191,27.506)
-    for x in (-140.19,-129.76):
-        vents(f,x,-40.435,18.901,3,2.873,7.134,.814)
-    curb(f,-135.23,-40.27,18.907,24.611,13.71)
-    curb(f,-95.491,-39.682,22.561,17.86,18.89)
-    curb(f,-94.701,29.22,21.857,16.357,10.56)
-    for z in [-19.883,-11.56,-.981,12.836,42.01,54.486,61.73]:
-        vents(f,-101.711,z,20.663,4,2.592,4.481,1.09 if z>37. else .78)
+    # Replace the seven generic banks with the visible duct runs.
     for x in (-110.258,-80.274):
         f.box(x,20.657,7.912,.229,.344,126.735,ALU,LIGHT)
     for z in (-55.643,71.325):
@@ -282,6 +235,8 @@ def research():
 
 def parking():
     from flight import PARK_SPANS,PARK_DEPTHS
+    import aprons
+    aprons.build()
     f=Frame((-270.708,-6.25),(1.,6.),'L')
     for a,b in PARK_SPANS:
         w=(b-a)*.25
@@ -289,12 +244,11 @@ def parking():
             # Bay paint follows the skewed aisle, with a short gap
             # between the back lines of adjacent stalls.
             sign=-1 if j in (0,2) else 1
-            f.rect((a+b)*.5,z,b-a,4.858,.072,'434348' if j%2 else '45474b')
-            f.rect((a+b)*.5,z+sign*2.347,b-a,.085,.079,'b7b4a8')
+            f.rect((a+b)*.5,z+sign*2.347,b-a,.085,.083,'b7b4a8')
             for i in range(5):
                 x=a+i*w
-                f.rect(x,z,.094,4.78,.08,'bfc1bf')
-                f.rect(x,z-sign*2.372,.416,.097,.081,'d6d7d2','M')
+                f.rect(x,z,.094,4.609,.083,'bfc1bf')
+                f.rect(x,z-sign*2.352,.416,.097,.083,'d6d7d2','M')
                 if i!=4:
                     for q in (-.658,.658):
                         f.box(x+w*.5+q,.073,z+sign*2.209,.431,.078,.148,'2a2b2c','3f4042',layer='F')

@@ -30,7 +30,17 @@ const make=async source=>{
   return {world,draw,batches,stars,materials:new Set(sheets.map(b=>b.material)).size,
     bytes:0,ranges:0,main:[],mirror:[]};
 };
-const prev=await make(original),next=await make(current);
+// Preserve the historical placement and clipping oracle. The only
+// intentional change to its shader is the surveyed grain filter (1227).
+const legacyGrain='            dye*=1.+.29*(noise56(fibres.xy*21.3)-.5);';
+const filteredGrain=`          {
+            vec2 grain=fibres.xy*21.3;
+            float fade=1.-smoothstep(.28,.98,length(fwidth(grain)));
+            dye*=1.+.21*fade*(noise56(grain)-.5);
+          }`;
+assert.equal(original.split(legacyGrain).length,2);
+assert.equal(current.split(filteredGrain).length,2);
+const prev=await make(original.replace(legacyGrain,filteredGrain)),next=await make(current);
 const keys=Object.keys(prev.batches);
 assert.deepEqual(Object.keys(next.batches),keys);
 for(const k of keys){

@@ -794,12 +794,31 @@ function fixture(box,H,teal,[type,x,y,w,d,angle=0]){
 // Keeping it in one texture avoids extra samplers or passes on mobile.
 export function field119(g,items,W=512,D=384){
  const data=new Uint8Array(W*D*4),sx=W*g.k/g.w,sy=D*g.k/g.h;
+ const distanceX=new Float64Array(W);
  function stamp(ch,x,y,w,d,radius,angle=0,amount=255){
   const co=Math.cos(angle),si=Math.sin(angle),a=w*.5,b=d*.5;
   const dx=Math.abs(co*a)+Math.abs(si*b)+radius,dy=Math.abs(si*a)+Math.abs(co*b)+radius;
   const x0=Math.max(0,Math.floor((x-dx)*sx)),x1=Math.min(W,Math.ceil((x+dx)*sx));
   const y0=Math.max(0,Math.floor((y-dy)*sy)),y1=Math.min(D,Math.ceil((y+dy)*sy));
   const inv=1/(radius*radius);
+  // Walls and glazing usually follow the axes. Reuse each squared
+  // distance along a whole column or row. Keep the exact texel centres,
+  // double precision and byte truncation of the oriented path.
+  if(angle===0){
+   for(let i=x0;i<x1;i++){
+    const px=Math.max(0,Math.abs((i+.5)/sx-x)-a);
+    distanceX[i]=px*px;
+   }
+   for(let j=y0;j<y1;j++){
+    const py=Math.max(0,Math.abs((j+.5)/sy-y)-b),dy2=py*py;
+    let k=4*(j*W+x0)+ch;
+    for(let i=x0;i<x1;i++,k+=4){
+     const t=1-(distanceX[i]+dy2)*inv;
+     if(t>0)data[k]=Math.max(data[k],amount*t*t*t);
+    }
+   }
+   return;
+  }
   for(let j=y0;j<y1;j++){
    const v=(j+.5)/sy-y;
    for(let i=x0;i<x1;i++){
@@ -824,6 +843,9 @@ export function field119(g,items,W=512,D=384){
  }
  for(const [x,y,u,v,open,out] of g.cells)if(open||out)stamp(2,(x+u)*.5,(y+v)*.5,u-x,v-y,7);
  return data;
+}
+export function planProgram119(T,uniforms={}){
+ return new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment});
 }
 export function build119(T,cube,s,j){
  const g=s.atlas119.current,items=[],labels=[];
@@ -861,7 +883,7 @@ export function build119(T,cube,s,j){
  }
  sync();
  const uniforms={observe,night:{value:0},stars:{value:0},cut:{value:0},player:{value:new T.Vector2()},level:{value:g.level},span:{value:span},rows:{value:rows},atlas:{value:atlas},contact:{value:contact}};
- const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment});
+ const mat=planProgram119(T,uniforms);
  const mesh=new T.InstancedMesh(cube,mat,items.length),m=new T.Matrix4(),color=new T.Color();
  for(let i=0;i<items.length;i++){
   const [x,y,z,w,d,h,rgb,a,role,pitch,roll]=items[i],c=Math.cos(a),sn=Math.sin(a);

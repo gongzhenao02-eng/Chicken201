@@ -40,12 +40,19 @@ for tag,z,direction,base in [('North',116.246,-1,.575),('South',149.384,1,.68)]:
     assert len(roof)==4 and np.allclose(sorted(roof[:,2]),[-8.16,-8.16,.28,.28])
     for depth,y in [(-3.731,6.376),(-5.061,10.156)]:
         assert np.isclose(section(depth)[:,1],y,atol=.0004).any(),tag
-    for depth,width in [(.435,.093),(.5805,.046)]:
+    # F1107, F1126, F1140: only the south elevation alternates narrow caps.
+    bays=12 if tag=='South' else 10
+    for depth in (.435,.5805):
         edge=section(depth)
-        for mid in np.linspace(-7.978,7.978,11):
+        assert len(np.unique(edge[:,:2],axis=0))==4*(bays+1),(depth,tag)
+        for j,mid in enumerate(np.linspace(-7.978,7.978,bays+1)):
+            cap=.041 if tag=='South' and j%2 else .056
+            width=.087 if depth==.435 else cap
             for sign in (-1,1):
-                assert (abs(edge[:,0]-mid-sign*width/2)<.0004).any(),(depth,mid,tag)
-    print('PASS IB',tag,'one clear sheet, two stepped galleries, roof light, five full ribs, eleven shoulders and caps')
+                for y in (base+3.552,15.79):
+                    assert ((abs(edge[:,0]-mid-sign*width/2)<.0004)&
+                            (abs(edge[:,1]-y)<.0004)).any(),(depth,mid,y,tag)
+    print('PASS IB',tag,'one clear sheet, two stepped galleries, roof light, five full ribs,',bays+1,'shoulders and caps')
 
 with (root/'facades46.csv').open(encoding='utf-8-sig') as file:
     rows=list(csv.DictReader(file))

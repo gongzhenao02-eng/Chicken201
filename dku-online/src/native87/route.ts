@@ -92,7 +92,11 @@ export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
   // A single reverse Dijkstra frontier for the active trip. Continue only
   // if the next position is outside the settled set. No per-query node arrays.
   const next=new Int32Array(coords.length),cost=new Float64Array(coords.length);
-  const settled=new Uint8Array(coords.length),transitions=new Map();
+  // Reuse the signed door indices from the adjacency list. Ordinary edges
+  // store zero, avoiding a Map deletion on every successful relaxation.
+  // Only a settled route is read, so initialise the roots and overwrite the
+  // predecessor and door together whenever a cheaper edge is accepted.
+  const settled=new Uint8Array(coords.length),transitions=new Int32Array(coords.length);
   const heap=new Int32Array(coords.length),slot=new Int32Array(coords.length);
   let size=0,signature='';
   function put(i,n){heap[i]=n;slot[n]=i;}
@@ -111,10 +115,11 @@ export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
     slot[top]=-1;
     if(size){
       let i=0;
+      const weight=cost[last];
       while(i*2+1<size){
         let c=i*2+1;
         if(c+1<size&&cost[heap[c+1]]<cost[heap[c]])c++;
-        if(cost[heap[c]]>=cost[last])break;
+        if(cost[heap[c]]>=weight)break;
         put(i,heap[c]);i=c;
       }
       put(i,last);
@@ -124,14 +129,17 @@ export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
   function search(source,to,ends,at,guide){
     const key=JSON.stringify([guide,source,to,...ends.keys()]);
     if(signature!==key){
-      signature=key;size=0;transitions.clear();
-      cost.fill(Infinity);slot.fill(-1);settled.fill(0);next.fill(-1);
-      for(const n of ends.keys())offer(n,0);
+      signature=key;size=0;
+      cost.fill(Infinity);slot.fill(-1);settled.fill(0);
+      for(const n of ends.keys()){
+        next[n]=-1;transitions[n]=0;offer(n,0);
+      }
     }
     while(size&&!settled[at]){
-      const a=pop();settled[a]=1;
-      for(let i=offset[a];i<offset[a+1];i++){
-        const b=adjacent[i],w=cost[a]+weights[i];
+      const a=pop(),base=cost[a],end=offset[a+1];
+      settled[a]=1;
+      for(let i=offset[a];i<end;i++){
+        const b=adjacent[i],w=base+weights[i];
         if(w>=cost[b])continue;
         if(port[i]){
           const k=ports[Math.abs(port[i])-1][2];
@@ -139,9 +147,8 @@ export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
           if(guide&&privateGates.has(k))continue;
           const area=doors[k].scene;
           if(area!=='water-pavilion'&&area!==(port[i]>0?source:to))continue;
-          transitions.set(b,k);
-        }else transitions.delete(b);
-        next[b]=a;offer(b,w);
+        }
+        transitions[b]=port[i];next[b]=a;offer(b,w);
       }
     }
     return settled[at];
@@ -173,7 +180,7 @@ export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
     for(let i=from.at;i>=0;i=next[i]){
       all.push(i);
       if(!transfers.length)points.push(coords[i]);
-      if(transitions.has(i))transfers.push(transitions.get(i));
+      if(transitions[i])transfers.push(ports[Math.abs(transitions[i])-1][2]);
     }
     const goal=ends.get(all.at(-1)),via=transfers[0]||goal;
     if(end&&!via)points.push(end.point);

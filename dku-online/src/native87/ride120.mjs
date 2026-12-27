@@ -112,6 +112,9 @@ export function installRide120(s){
     return '';
   }
   const api={
+    // The renderer may interpolate between two collision-resolved ticks.
+    // A yaw on that arc must also fit BOTH wheels, e.g. at a doorway.
+    fits(x,y,yaw){return api.mounted&&room(vehicles[vehicle],x,y,yaw);},
     select,sync,step,yaw:0,distance:0,pedals:0,steer:0,
     get mode(){return s.stroll?'walk':vehicle||'board';},
     get mounted(){return !!vehicle&&!s.stroll&&s.scene==='campus'&&!online;},

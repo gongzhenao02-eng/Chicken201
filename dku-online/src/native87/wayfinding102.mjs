@@ -19,6 +19,34 @@ function dot(c,x,y,r,bg,fg){
   c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=bg;c.fill();
   if(fg){c.strokeStyle=fg;c.lineWidth=2;c.stroke();}
 }
+// Keep the original outline, fixture, text and player rendering. A single
+// clipped RGBA layer replaces thousands of overlapping clipped fills. On
+// Windows that combination can stall the browser GPU queue for 500+ ms.
+// A menu canvas owns at most one such layer, collected on dismissal.
+const heights=new WeakMap();
+function elevation(c,plan,canvas){
+  const [l,b,r,t]=plan.bounds;
+  function cells(p){
+    p.fillStyle='#80cfc42d';
+    for(let z=b;z<t;z+=.26)for(let x=l;x<r;x+=.26){
+      const dz=plan.level(x,z);
+      if(dz>0){p.globalAlpha=Math.min(1,dz*.91+.15);p.fillRect(x,-z,.28,.28);}
+    }
+    p.globalAlpha=1;
+  }
+  if(!/Windows/i.test(globalThis.navigator?.userAgent||''))return cells(c);
+  let layer=heights.get(canvas);
+  if(!layer||layer.plan!==plan||layer.image.width!==canvas.width||layer.image.height!==canvas.height){
+    const image=document.createElement('canvas');
+    image.width=canvas.width;image.height=canvas.height;
+    const p=image.getContext('2d',{willReadFrequently:true});
+    if(!p)return cells(c);
+    p.setTransform(c.getTransform());
+    cells(p);
+    layer={plan,image};heights.set(canvas,layer);
+  }
+  c.save();c.resetTransform();c.drawImage(layer.image,0,0);c.restore();
+}
 export function drawPlan(canvas,a,player=null,yaw=0,selected='left',small=''){
   const plan=plans[a]||gallery;
   const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
@@ -36,14 +64,7 @@ export function drawPlan(canvas,a,player=null,yaw=0,selected='left',small=''){
   c.lineWidth=(small?5:6)/k;c.strokeStyle=small||'#95bec5';c.stroke();
   c.fillStyle=small?'#537979':'#284653';c.fill();
   c.clip();
-  if(!small&&plan.height){
-    c.fillStyle='#80cfc42d';
-    for(let z=b;z<t;z+=.26)for(let x=l;x<r;x+=.26){
-      const dz=plan.level(x,z);
-      if(dz>0){c.globalAlpha=Math.min(1,dz*.91+.15);c.fillRect(x,-z,.28,.28);}
-    }
-    c.globalAlpha=1;
-  }
+  if(!small&&plan.height)elevation(c,plan,canvas);
   trace(c,plan.blocks);c.fillStyle=small?'#132832':'#102832';c.fill();
   c.strokeStyle=small||'#7395a4';c.lineWidth=(small?1.72:2)/k;c.stroke();
   c.restore();

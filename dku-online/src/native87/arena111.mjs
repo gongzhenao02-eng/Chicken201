@@ -348,6 +348,12 @@ function layout(T,s,withRigs){
  return cache[level];
 }
 
+// Give the cold-start compiler a material with exactly the same shader
+// as the first court, without creating geometry, atlases or game state.
+export function fieldProgram(T,uniforms={}){
+ return new T.ShaderMaterial({uniforms,vertexShader:vertex111,fragmentShader:fragment111});
+}
+
 export function fieldHouse(T,cube,s,j,withRigs=false){
  const {level}=s.field111,{bars,balls,labels,shadows,players}=layout(T,s,withRigs);
  // Preserve a transparent gutter below the final row so the mipmapped
@@ -383,7 +389,7 @@ export function fieldHouse(T,cube,s,j,withRigs=false){
  const uniforms={night:{value:0},stars:{value:0},cut:{value:0},player:{value:new T.Vector2()},level:{value:level},clock111:{value:0},
   paintRect:{value:new T.Vector4(x/4096,y/1024,4096/w,1024/h)},panelGrid:{value:new T.Vector2(cols,rows)},
   panels:{value:atlas},paint:{value:lines},shade:{value:contact}};
- const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex111,fragmentShader:fragment111});
+ const mat=fieldProgram(T,uniforms);
  function batch(geom,items){
   const mesh=new T.InstancedMesh(geom,mat,items.count);
   mesh.instanceMatrix.array.set(items.matrices.subarray(0,items.count*16));

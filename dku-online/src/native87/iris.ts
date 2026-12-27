@@ -92,14 +92,6 @@ export function architecture(model,bands=[]){
       cursor+=6;
     }
   }
-  function intersects(planes,p){
-    for(let i=0;i<6;i++){
-      const plane=planes[i],n=plane.normal;
-      if(n.x*extents[p+(n.x>0?3:0)]+n.y*extents[p+(n.y>0?4:1)]+
-         n.z*extents[p+(n.z>0?5:2)]+plane.constant<0)return false;
-    }
-    return true;
-  }
   const previous=new T.Frustum(),guarded=new T.Frustum(),origin=new T.Vector3();
   const margin=4;
   let priorFactor=-1;
@@ -126,7 +118,11 @@ export function architecture(model,bands=[]){
       for(const plane of guarded.planes)plane.constant+=margin;
       for(let i=0;i<cells.length;i++){
         const cell=cells[i],{box,rows,first}=cell;
-        if(!guarded.intersectsBox(box)){
+        // Every child extent belongs to the exact world-space union above.
+        // Test only those planes crossing its parent cell. Preserve the
+        // original double-precision dot products at every cut.
+        const clipping=clipMask(box,guarded.planes,true);
+        if(clipping<0){
           // Only this culler owns these static mesh flags. Parent LOD
           // still updates independently. Don't rewrite entire blocks
           // which were already outside the previous guarded frustum.
@@ -139,7 +135,7 @@ export function architecture(model,bands=[]){
         cell.hidden=false;
         for(let j=0,p=first;j<rows.length;j++,p+=6){
           const block=rows[j],mesh=block[0];
-          if(!intersects(guarded.planes,p)){mesh.visible=false;continue;}
+          if(clipping&&itemMask(extents,p,guarded.planes,clipping,false)<0){mesh.visible=false;continue;}
           if(factor&&block[8]){
             const limit=block[9]+factor*block[8]+(block[10]?5:-5);
             block[10]=(eye.x-block[1])**2+(eye.y-block[2])**2+(eye.z-block[3])**2<limit*limit;
@@ -233,7 +229,7 @@ function leafCards(g,material,variants){
       if((a===ix[j]&&b===ix[j+2]&&c===ix[j+1])||
          (a===ix[j+2]&&b===ix[j+1]&&c===ix[j])){
         paired[i/3]=1;paired[j/3]=2;
-        flags[a]=flags[b]=flags[c]=1;
+        flags[a]=flags[b]=flags[c]=255;
         count++;
         break;
       }
@@ -248,7 +244,9 @@ function leafCards(g,material,variants){
     reduced[n++]=a;reduced[n++]=b;reduced[n++]=c;
   }
   g.setIndex(new T.BufferAttribute(reduced,1));
-  g.setAttribute('leafCard',new T.BufferAttribute(flags,1));
+  // Feed exactly 0/1 through normalized bytes. The unnormalized U8
+  // conversion could request a second vertex executable on first use.
+  g.setAttribute('leafCard',new T.BufferAttribute(flags,1,true));
   if(!variants.has(material)){
     // Keep the existing shared weather uniforms. The same shader program
     // serves every species; no additional pass or per-frame CPU packing.
@@ -749,7 +747,11 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           #ifndef DKU_LEAF_CARDS
           if(fibres.z>.5)
           #endif
-            dye*=1.+.29*(noise56(fibres.xy*21.3)-.5);
+          {
+            vec2 grain=fibres.xy*21.3;
+            float fade=1.-smoothstep(.28,.98,length(fwidth(grain)));
+            dye*=1.+.21*fade*(noise56(grain)-.5);
+          }
           #ifndef DKU_LEAF_CARDS
           if(family41<.5 && fibres.z>.5 && branchUV.x<.004){
             // The low border has no UV sprays. Keep the veins on the
@@ -1068,6 +1070,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       n+=tile.items.length;
       // A tile belongs to just one kind, so all or none have clip boxes.
       if(tile.items[0]?.box)boxes+=tile.items.length;
+      if(tile.clip)boxes++;
     }
     const clips=new Float64Array(boxes*6);
     // Preserve double precision at the same lens and distance thresholds.
@@ -1078,6 +1081,15 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       const {center,radius,items}=entries[i].tile;
       const p=i*4;
       bounds[p]=center.x;bounds[p+1]=center.y;bounds[p+2]=center.z;bounds[p+3]=radius;
+      // Interleave each dense tile's padded union box with its children.
+      // The whole index is rebuilt when the planting changes.
+      const box=entries[i].tile.clip;
+      entries[i].tileOffset=box?clipOffset:-1;
+      if(box){
+        box.min.toArray(clips,clipOffset);
+        box.max.toArray(clips,clipOffset+3);
+        clipOffset+=6;
+      }
       entries[i].offset=offset;
       entries[i].clipOffset=items[0]?.box?clipOffset:-1;
       for(const item of items){
@@ -1110,10 +1122,31 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           for(let j=g.first;j<g.end;j++)bits[j>>>5]|=1<<(j&31);
       }
     }
-    return {...index,bounds,points,clips,trees,addMirror};
+    // Reflector layers are assigned by view after the survey is bound.
+    // Preserve the wider selection for secondary cameras and for the
+    // tree LOD history. Three derives the transparent sort centre from
+    // the first visible set of instances. Preserve that set for blended
+    // glass and netting. A replacement index rebuilds this bitset too.
+    let mask=null;
+    function extendedTiles(){
+      if(mask)return mask;
+      mask=new Uint32Array(Math.ceil(entries.length/32));
+      const shared=b=>b.layers.mask!==1||b.material.transparent||!b.material.depthWrite;
+      for(let i=0;i<entries.length;i++){
+        const {batch,alternate,tree}=entries[i].group;
+        if(tree||shared(batch)||alternate&&shared(alternate))
+          mask[i>>>5]|=1<<(i&31);
+      }
+      return mask;
+    }
+    return {...index,bounds,points,clips,trees,addMirror,extendedTiles};
   }
   const active=[],empty=spatialIndex([]);
   let revision=0;
+  // A small rotation can move distant crowns across a screen-depth
+  // threshold twice. Keep the richer band on retreat, without postponing
+  // a closer replacement. Use immutable placement IDs, never draw slots.
+  const crownSeen=new Uint32Array(treeCapacity),crownBand=new Uint8Array(treeCapacity);
   function write(batch,cache,i,pose){
     cache.slots[i]=pose;
     batch.setMatrixAt(i,pose);
@@ -1136,10 +1169,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       else stable.seen[slot]=revision;
     }else if(pose===sm||cache.slots[i]!==pose)write(batch,cache,i,pose);
   }
-  function submit(batch,pose,shadow,mask){
+  function submit(batch,pose,shadow,mask,lens){
     const tiers=batch.userData.tiers;
-    if(!mask||!tiers||inLens(tiers,pose,guarded.planes,mask))put(batch,pose);
-    if(shadow&&(!mask||shadowInLens(shadow,guarded.planes,mask)))put(batches.shade,shadow);
+    if(!mask||!tiers||inLens(tiers,pose,lens.planes,mask))put(batch,pose);
+    if(shadow&&(!mask||shadowInLens(shadow,lens.planes,mask)))put(batches.shade,shadow);
   }
   // A tree entering or leaving at the front of the list must not shift
   // every later instance. Keep occupied slots, filling holes with newcomers
@@ -1161,10 +1194,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
   }
   let currentLeaves=-1;
   let last=null,time=0;
-  const guarded=new T.Frustum(),forwardAxis=new T.Vector3();
+  const guarded=new T.Frustum(),firstLens=new T.Frustum(),forwardAxis=new T.Vector3();
   const heights=[14,15,17,20,21,29,33,40,44,52];
   const tint={neutral:0xffffff,mist:0xddeefa,gold:0xffd29b,night:0x8096d0,noon:0xfffaed};
-  function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0,frustum=null,allowReflection=true){
+  function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0,frustum=null,allowReflection=true,eyeSlope=0){
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     const {x,y,z}=aim,sa=Math.sin(angle),ca=Math.cos(angle),eco=weather.scale<.8;
     season.value.setHex(tint[weather.mode]);
@@ -1205,6 +1238,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     // Compare the actual eye and lens with the last *rebuilt* set. Rounded
     // aim cells can miss a moving eye when the camera boom shortens.
     const sx=reach?rx/reach:rx,sy=reach?ry/reach:ry;
+    const ux=eyeSlope?eyeSlope*rx/ry:sx,uy=eyeSlope||sy;
     const tolerance=reach?.004:.12;
     let band=0;
     while(band<heights.length&&ry>heights[band])band++;
@@ -1217,13 +1251,19 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
        last.clipped===!!frustum&&last.perspective===!!reach&&last.allowReflection===allowReflection&&
        last.eco===eco&&last.mode===mode&&last.wet===wet&&last.leaves===currentLeaves&&last.band===band&&
        Math.abs(yaw-last.yaw)+Math.abs(angle-last.angle)<.014&&
-       Math.abs(sx-last.sx)<tolerance&&Math.abs(sy-last.sy)<tolerance&&
+       Math.abs(ux-last.sx)<tolerance&&Math.abs(uy-last.sy)<tolerance&&!!eyeSlope===last.eye&&
        (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<.16&&
        (x-last.x)**2+(y-last.y)**2+(z-last.z)**2<.16&&
        (player.x-last.px)**2+(player.y-last.py)**2+(player.z-last.pz)**2<.16)return;
+    // Continuous first-person travel is sensitive to LOD oscillation.
+    // Orbit, survey and mirror modes preserve the authored distance policy.
+    const continuing=eyeSlope&&last?.eye&&reach&&!sight&&!s.closeup&&last.perspective&&!last.sight&&scene===last.scene&&
+      currentLeaves===last.leaves&&full===last.full&&eco===last.eco&&
+      shimmer===last.shimmer&&mode===last.mode&&wet===last.wet&&
+      (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<16;
     last={full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
-      eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx,sy,angle,yaw,
-      px:player.x,py:player.y,pz:player.z};
+      eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx:ux,sy:uy,angle,yaw,
+      px:player.x,py:player.y,pz:player.z,eye:!!eyeSlope};
     glow.set(-angle,yaw,0,'YXZ');
     // Pad for eye movement in metres, then for rotation proportional to
     // distance. Padding the half-width at the focus by 4.5 m used to admit
@@ -1235,9 +1275,24 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       // Guard the final box test too, without changing the caller's planes.
       guarded.copy(frustum);
       forwardAxis.set(-sin*ca,-sa,-cos*ca);
-      const offset=margin-slope*(forwardAxis.x*ex+forwardAxis.y*ey+forwardAxis.z*ez);
+      const dot=forwardAxis.x*ex+forwardAxis.y*ey+forwardAxis.z*ez;
       for(const p of guarded.planes){
         p.normal.addScaledVector(forwardAxis,slope);
+        p.constant+=margin-slope*dot;
+      }
+    }
+    let guard=slope,baseMargin=margin;
+    if(eyeSlope&&frustum){
+      firstLens.copy(frustum);
+      // The first-person aim is just 1 mm from the camera. Its 1.6 m
+      // animation scale is not a near-plane size. Use the genuine lens
+      // for the guarded frustum without changing LOD or weather scales.
+      const delta=.014*Math.hypot(1,ux+.004,uy+.004);
+      guard=(delta+.004)/Math.max(.01,1-delta);
+      baseMargin=.42*(1+guard);
+      const offset=baseMargin-guard*(forwardAxis.x*ex+forwardAxis.y*ey+forwardAxis.z*ez);
+      for(const p of firstLens.planes){
+        p.normal.addScaledVector(forwardAxis,guard);
         p.constant+=offset;
       }
     }
@@ -1256,29 +1311,35 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     // are visible from F004 and F035 (up to 406 m). Hiding just
     // these batches leaves a blank sheet of glass behind them.
     const frontRange=Math.min(483,treeRange);
-    const bits=index.select(x,y,z,sin,cos,sa,ca,rx,ry,reach,margin,slope,treeRange);
+    const mainX=eyeSlope?ux*reach:rx,mainY=eyeSlope?uy*reach:ry;
+    const extended=eyeSlope?index.extendedTiles():null;
+    const bits=index.select(x,y,z,sin,cos,sa,ca,mainX,mainY,reach,baseMargin,guard,treeRange);
     if(allowReflection)index.addMirror(bits);
     const {bounds,points,clips}=index;
     for(let page=0;page<bits.length;page++){
-      let mask=bits[page];
+      const wide=extended?extended[page]:0;
+      let mask=bits[page]|wide;
       while(mask){
         const i=(page<<5)+31-Math.clz32(mask&-mask);
         mask&=mask-1;
         const p=i*4;
         const u=bounds[p]-x,v=bounds[p+2]-z,t=bounds[p+1]-y,radius=bounds[p+3],along=u*sin+v*cos;
         const depth=reach-t*sa-along*ca;
-        const extent=radius+margin+slope*(Math.abs(depth)+radius);
+        const front=eyeSlope&&!(wide&(1<<(i&31)));
+        const padRadius=front?baseMargin:margin,tilt=front?guard:slope;
+        const extent=radius+padRadius+tilt*(Math.abs(depth)+radius);
         // treeRange is the maximum of all three authored limits. Do the
         // numeric rejects first, before touching an off-camera group.
         if(reach&&(depth< -extent||depth>treeRange+radius))continue;
         const span=reach?(depth+extent)/reach:1;
         const right=Math.abs(u*cos-v*sin),up=Math.abs(t*ca-along*sa);
-        if(right>maxRX*span+extent||up>maxRY*span+extent)continue;
+        if(right>(front?mainX:maxRX)*span+extent||up>(front?mainY:maxRY)*span+extent)continue;
         const entry=index.entries[i],group=entry.group;
         const farLimit=group.tree||group.dining?treeRange:group.elevation?frontRange:210;
         if(reach&&depth>farLimit+radius)continue;
         const reflected=allowReflection&&group.batch.layers.isEnabled(2);
-        const viewRX=reflected?maxRX:rx,viewRY=reflected?maxRY:ry;
+        const clip=front?firstLens:guarded;
+        const viewRX=front?mainX:reflected?maxRX:rx,viewRY=front?mainY:reflected?maxRY:ry;
         if(allowReflection&&!reflected&&(right>rx*span+extent||up>ry*span+extent))continue;
         const {kind,tree,shore,small,bound,wing,alternate,horizon,ridge,rule,batch:base,width}=group;
         if((small||shore||rule.shortRange)&&Math.min(u*u+v*v,(u-lensX)**2+(v-lensZ)**2)>
@@ -1295,19 +1356,21 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         if(kind==='petals'&&currentLeaves!==0||kind==='ginkgo'&&currentLeaves!==2)continue;
         if(kind==='butterfly'&&(mode==='night'||currentLeaves===3||wet))continue;
         if(kind==='bird'&&(mode==='night'||wet))continue;
-        if(wing&&frustum&&!reflected&&!guarded.intersectsBox(wing[0])&&!guarded.intersectsBox(wing[1]))continue;
+        if(wing&&frustum&&!reflected&&!clip.intersectsBox(wing[0])&&!clip.intersectsBox(wing[1]))continue;
         const items=entry.tile.items;
         let clipping=frustum&&!reflected?63:0;
-        if(clipping&&entry.tile.clip){
-          clipping=clipMask(entry.tile.clip,guarded.planes,true);
+        if(clipping&&entry.tileOffset>=0){
+          clipping=itemMask(clips,entry.tileOffset,clip.planes,63,true);
           if(clipping<0)continue;
         }
+        const treeCheck=eyeSlope&&tree&&entry.clipOffset>=0&&!reflected;
+        const crownPlanes=treeCheck?(entry.tileOffset>=0?itemMask(clips,entry.tileOffset,firstLens.planes,63,true):63):0;
         for(let q=0,kp=entry.offset;q<items.length;q++,kp+=4){
           const dx=points[kp]-x,dz=points[kp+2]-z,dy=points[kp+1]-y,r=points[kp+3];
           const depth=dx*sin+dz*cos;
           const ahead=reach-dy*sa-depth*ca;
           if(reach&&ahead>fineLimit)continue;
-          const size=r+margin+slope*(Math.abs(ahead)+r);
+          const size=r+padRadius+tilt*(Math.abs(ahead)+r);
           if(reach&&(ahead< -size||ahead>farLimit+r))continue;
           const spread=reach?(ahead+size)/reach:1;
           const right=Math.abs(dx*cos-dz*sin),up=Math.abs(dy*ca-depth*sa);
@@ -1315,9 +1378,9 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           // Reflected objects can be visible outside the main lens.
           let outside=0;
           if(clipping){
-            const boundary=right>sx*ahead||up>sy*ahead;
+            const boundary=front?right>ux*ahead||up>uy*ahead:right>sx*ahead||up>sy*ahead;
             outside=entry.clipOffset<0?(boundary?63:0):
-              itemMask(clips,entry.clipOffset+6*q,guarded.planes,clipping,boundary);
+              itemMask(clips,entry.clipOffset+6*q,clip.planes,clipping,boundary);
             if(outside<0)continue;
           }
           const {a,h,b,k,pose,shadow,cover,bloom,crown}=items[q];
@@ -1337,12 +1400,12 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
             if(kind==='cord'&&forward>0&&(4.08*k-2.93)*ca<forward*sa)continue;
           }
           if(group.fixed&&!bloom){
-            submit(base,pose,shadow,outside);
+            submit(base,pose,shadow,outside,clip);
             continue;
           }
           if(rule.field&&reach&&!rule.shortRange){
             const batch=alternate&&ahead>rule.limits[level]?alternate:base;
-            submit(batch,pose,shadow,outside);
+            submit(batch,pose,shadow,outside,clip);
             continue;
           }
           let distance2=dx*dx+dz*dz;
@@ -1366,9 +1429,16 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           if(shore&&distance2>4096)continue;
           // The long, open V84 avenues can expose hundreds of further crowns.
           // Use the existing second and third silhouettes beyond the foreground.
-          const skyline=tree&&(reach?ahead>(eco?39:full?82:63)*crownScale87:!full&&(ry>(eco?33:52)||lod41>(eco?39:66)));
+          let skyline=false,remote=false;
+          if(tree&&reach){
+            const id=pose.placement88;
+            const previous=continuing&&crownSeen[id]===revision-1?crownBand[id]:2;
+            skyline=ahead>(eco?39:full?82:63)*crownScale87*(previous===0?1.06:1);
+            remote=skyline&&ahead>(eco?68:full?144:105)*crownScale87*(previous<2?1.06:1);
+            crownSeen[id]=revision;
+            crownBand[id]=remote?2:skyline?1:0;
+          }else if(tree)skyline=!full&&(ry>(eco?33:52)||lod41>(eco?39:66));
           const shallow=shore&&!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16));
-          const remote=skyline&&reach>0&&ahead>(eco?68:full?144:105)*crownScale87;
           let batch=skyline?(remote?ridge:horizon):
             (shore?shallow:far)&&alternate?alternate:base;
           if(currentLeaves===0&&bloom)batch=batches[remote?'ridgeblossom':skyline?'skyblossom':far?'farblossom':'blossom'];
@@ -1376,7 +1446,14 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           if(stem){
             batch=batches[(remote||skyline?'ridge':far?'far':'')+stem]||batches[far?'farbare':'bare'];
           }
-          submit(batch,pose,shadow,outside);
+          // Crown hysteresis is keyed to the previous observation of a
+          // placement. Update it before the stricter lens test, even for a
+          // crown just outside the screen. Keep all seasonal silhouettes.
+          if(treeCheck){
+            if(crownPlanes<0)continue;
+            const mask=crownPlanes&&itemMask(clips,entry.clipOffset+6*q,firstLens.planes,crownPlanes,right>ux*ahead||up>uy*ahead);
+            if(mask>=0)submit(batch,pose,shadow,mask,firstLens);
+          }else submit(batch,pose,shadow,outside,clip);
           if(kind==='lantern'&&(weather.mode==='gold'||weather.mode==='night')){
             sm.makeRotationFromEuler(glow).scale(scale.setScalar(1.16*k)).setPosition(a+.275*k*sin,h+3.02*k,b+.275*k*cos);
             put(batches.glow,sm);

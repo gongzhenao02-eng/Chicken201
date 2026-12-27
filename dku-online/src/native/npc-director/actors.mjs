@@ -8,8 +8,21 @@ import {npcWords} from './world-runtime.mjs';
 
 // Match r180 Box3.setFromObject(actor,true), including the skinned bind pose
 // and scene traversal order. A complete vertex is a safe point to pause.
-function* fitGuide(scene,row,bank){
+function* fitGuide(scene,row,bank,bind){
  const actor=normalizedActor(scene,row.facing);
+ // Validate the track-to-GLB binding before using a prepared outfit.
+ // Unknown rigs retain the cancellable sample-by-sample solver below.
+ if(bind){
+  let baked=null;
+  try{baked=bind();}catch{}
+  if(baked){
+   const fit=new T.Group();
+   fit.scale.setScalar(baked.scale);actor.position.fromArray(baked.position);
+   fit.add(actor);fit.updateMatrixWorld(true);
+   actor.traverse(v=>{if(v.isSkinnedMesh)v.frustumCulled=false;});
+   return {actor,fit,scene,bank,gaits:baked.gaits,clips:baked.clips};
+  }
+ }
  const nodes=[],box=new T.Box3(),point=new T.Vector3();
  actor.traverse(node=>nodes.push(node));
  if(T.REVISION!=='180'||nodes.some(n=>n.geometry&&(!n.isMesh||n.isInstancedMesh||!n.geometry.attributes.position))){
@@ -92,9 +105,37 @@ function modelBytes(fit,clips){
  return total;
 }
 
-export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
+// Hidden rigs can be retained close to a visibility boundary. The director
+// advances their schedules. Restore the entire transform chain on the first
+// visible render, before Three updates the skeleton texture.
+function updateVisibleRig(force){
+ if(this.visible)T.Group.prototype.updateMatrixWorld.call(this,force);
+}
+export function positionHint(bubble){
+ // Move the fixed hint without a layout pass on every camera update.
+ // Near the right edge keep the original shrink-to-fit width and text wrap.
+ const canTranslate='translate' in bubble.style;
+ let bubbleX,bubbleY,translated=false;
+ return (bx,by)=>{
+  const next=canTranslate&&bx+Math.min(innerWidth*.48,250)+24<=innerWidth;
+  if(next!==translated||bubbleX!==bx||bubbleY!==by){
+   if(next){
+    if(!translated){bubble.style.left='0';bubble.style.top='0';}
+    bubble.style.translate=bx+'px '+by+'px';
+   }else{
+    if(translated)bubble.style.translate='';
+    bubble.style.left=bx+'px';bubble.style.top=by+'px';
+   }
+   translated=next;bubbleX=bx;bubbleY=by;
+  }
+ };
+}
+export function npcActors({world,canvas,cast,s,director,ground,decorate,stageTexture,prepareGeometry,guideMotion}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
+ layer.updateMatrixWorld=updateVisibleRig;
  const bubble=document.getElementById('npcWorldBubble');
+ const placeBubble=positionHint(bubble);
+ function hideBubble(){if(!bubble.hidden)bubble.hidden=true;}
  const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  const root=new URL('./assets/',import.meta.url);
@@ -103,19 +144,24 @@ export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
   .then(g=>({animations:g.animations,actor:normalizedActor(g.scene,'x')})).catch(()=>null));
  const fetchGestures=()=>gestures??=(fetch(new URL('gestures.json',root)).then(r=>r.ok?r.json():null).catch(()=>null));
  const disposeModel=o=>{
-  const found=new Set();
+  const found=new Set(),pixels=new Set();
   o.traverse(n=>{
    for(const v of [n.geometry,n.skeleton?.boneTexture,...[].concat(n.material??[])])if(v&&!found.has(v)){
-    found.add(v);if(v.isMaterial)for(const q of Object.values(v))if(q?.isTexture&&!found.has(q)){found.add(q);q.dispose();}
+    found.add(v);if(v.isMaterial)for(const q of Object.values(v))if(q?.isTexture&&!found.has(q)){
+      found.add(q);q.dispose();if(q.image?.close)pixels.add(q.image);
+    }
     v.dispose?.();
    }
   });
+  // Embedded GLB bitmaps are owned by the template, not by each clone.
+  // Final release / eviction only. Never close a process-cached source.
+  if(!T.Cache.enabled)for(const image of pixels)image.close();
  };
  // Keep an LRU only for unused templates. A scene change or outfit switch can
  // invalidate requests between any two preparation stages.
  const cache=new Map(),queue=[];
  const idleLimit=32*1024*1024;
- const stats={requests:0,hits:0,evictions:0,stages:0,maxStageMs:0};
+ const stats={requests:0,hits:0,evictions:0,stages:0,maxStageMs:0,fitted:0,retargeted:0};
  let cancelScheduled=null,preload=null;
  function trim(){
   const idle=[];let bytes=0,statsInPass=0;
@@ -180,18 +226,37 @@ export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
  const stagedSamples=(valid,steps)=>stage(valid,null,steps);
  async function prepare(entry,row){
   const valid=()=>entry.refs>0&&cache.get(entry.key)===entry;
-  const [g,source,bank]=await Promise.all([loader.loadAsync(new URL(row.file,root).href),
-    row.skinned?fetchDonor():null,fetchGestures()]);
+  const [g,source,bank,bind]=await Promise.all([loader.loadAsync(new URL(row.file,root).href),
+    row.skinned&&!guideMotion?fetchDonor():null,fetchGestures(),row.skinned&&guideMotion?guideMotion(row):null]);
   let saved=false;
   try{
    if(disposed||!valid())return null;
-   const base=await stagedSamples(valid,fitGuide(g.scene,row,bank));
+   const base=await stagedSamples(valid,fitGuide(g.scene,row,bank,bind&&(()=>bind(g))));
    if(!base)return null;
-   if(source){
+   if(base.clips.length)stats.fitted++;
+   if(prepareGeometry)base.actor.traverse(v=>{if(v.isSkinnedMesh)prepareGeometry(v.geometry);});
+   if(stageTexture){
+    // Only the diffuse map survives conversion to the in-world toon preset.
+    // Use the existing cancellable stage queue, including for predictive loads.
+    const maps=new Set();
+    base.fit.traverse(o=>{
+     if(o.isMesh)for(const m of [].concat(o.material||[]))if(m.map)maps.add(m.map);
+    });
+    for(const map of maps){
+     if(disposed||!valid())return null;
+     try{await stageTexture(map,()=>stage(valid,()=>true),()=>!disposed&&valid());}
+     catch(error){if(!disposed&&valid())console.warn('Using regular guide texture upload',error);}
+    }
+    if(disposed||!valid())return null;
+   }
+   const rig=row.skinned&&!base.clips.length?(guideMotion?await fetchDonor():source):null;
+   if(disposed||!valid())return null;
+   if(rig){
+    stats.retargeted++;
     // World guides only use these locomotion actions. The editor and player
     // continue to use the complete authored set (including seated actions).
-    const motions=source.animations.filter(c=>['Idle','Walk forward','Run forward'].includes(c.name));
-    base.clips=await stagedSamples(valid,actorClipSteps(source.actor,base.actor,motions,{exactBind:!!row.exactBind}));
+    const motions=rig.animations.filter(c=>['Idle','Walk forward','Run forward'].includes(c.name));
+    base.clips=await stagedSamples(valid,actorClipSteps(rig.actor,base.actor,motions,{exactBind:!!row.exactBind}));
     if(!base.clips)return null;
     const mixer=new T.AnimationMixer(g.scene);
     for(const clip of base.clips)if(clip.name.endsWith(' forward')){
@@ -221,6 +286,22 @@ export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
   if(!entry||--entry.refs)return;
   if(!entry.model&&cache.get(entry.key)===entry)cache.delete(entry.key);
   trim();
+ }
+ // Start the nearest default guide during the independent campus compile.
+ // The director still selects the actual actor, pose and schedule at runtime.
+ // Only an idle template is retained, within the same device cache budget.
+ if(stageTexture&&s.scene==='campus'&&!globalThis.navigator?.connection?.saveData){
+  const [x,z]=s.world(s.x,s.y);
+  let best=34*34,choice;
+  for(const rec of director.all()){
+   if(rec.scene!==s.scene)continue;
+   const [a,,b]=rec.frame.position,d=(a-x)**2+(b-z)**2;
+   if(d<best){best=d;choice=rows.get(rec.n.cast);}
+  }
+  if(choice){
+   const lease=preload=acquire(choice);
+   lease.task.catch(()=>{}).finally(()=>{if(preload===lease){preload=null;release(lease);}});
+  }
  }
  function destroy(e){
   if(e.dead)return;
@@ -259,6 +340,7 @@ export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
  function load(rec,local=false){
   const row=rows.get(rec.n.cast);if(!row)return;
   const x={holder:new T.Group(),rec,lease:acquire(row),cue:'',phase:0};x.holder.visible=false;
+  x.holder.updateMatrixWorld=updateVisibleRig;
   x.local=local;
   if(local){
    if(!neighbours.parent)world.add(neighbours);
@@ -294,8 +376,6 @@ export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
  const bounds3=new T.Sphere(new T.Vector3(),2.45);
  const q=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const visible=[],priority=[];
- function hideBubble(){if(!bubble.hidden)bubble.hidden=true;}
- let bubbleLeft,bubbleTop;
  // This list is independent of guide visibility. Private interiors disable
  // patrols and the casebook can replace its roster with a single witness.
  // Neither should suppress the person standing at the counter.
@@ -438,9 +518,8 @@ export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
   const bounds=canvas.getBoundingClientRect();
   if(bubble.textContent!==text)bubble.textContent=text;
   bubble.classList.toggle('conversation',Boolean(active));
-  const left=bounds.left+(v.x*.5+.5)*bounds.width,top=bounds.top+(.5-v.y*.5)*bounds.height;
-  if(left!==bubbleLeft){bubbleLeft=left;bubble.style.left=left+'px';}
-  if(top!==bubbleTop){bubbleTop=top;bubble.style.top=top+'px';}
+  const bx=bounds.left+(v.x*.5+.5)*bounds.width,by=bounds.top+(.5-v.y*.5)*bounds.height;
+  placeBubble(bx,by);
   if(bubble.hidden)bubble.hidden=false;
  }
  return {update,

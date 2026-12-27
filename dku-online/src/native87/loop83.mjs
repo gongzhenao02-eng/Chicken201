@@ -73,13 +73,14 @@ const materialField=`
     vec3 albedo84=diffuseColor.rgb;
     bool leaf84=albedo84.g>albedo84.r*1.029&&albedo84.g>albedo84.b*1.45;
     float close84=1.-smoothstep(30.,84.,depth84);
-    bool crown92=abs(ground84.x+149.18)<6.156&&abs(ground84.y-189.15)<6.253&&
+    bool crown92=abs(ground84.x+149.18)<4.394&&abs(ground84.y-189.15)<6.253&&
       loopPosition.y>.188&&albedo84.g>albedo84.r*.83&&albedo84.g>albedo84.b*1.08;
     if(crown92){
       // F1088, 1095, 1106: the sheared top reads as one crown
       // and catches pinpoints of light in individual leaf pairs.
       vec2 uv=ground84+loopPosition.y*vec2(.52,-.65);
-      float fine=1.-smoothstep(.037,.126,length(fwidth(uv)));
+      // Fade individual leaves before the 5 cm cells become subpixel.
+      float fine=1.-smoothstep(.011,.046,length(fwidth(uv)));
       // Broadleaf clusters vary in height as well as radius.
       uv+=.032*vec2(mottled84(uv*5.16),mottled84(uv*7.173));
       vec2 q=uv*mat2(16.3,-10.54,10.54,16.3);
@@ -89,10 +90,10 @@ const materialField=`
       float glint=smoothstep(.586,.926,sprig)*leaf;
       float mottling=mottled84(uv*6.34);
       float collar=1.-smoothstep(.68,.94,loopPosition.y);
-      vec3 mantle=mix(vec3(.96,.957,1.084),vec3(.683,.658,.878),collar);
-      float exposure=.974+(.967*sprig-.389)*fine+.319*mottling;
+      vec3 mantle=mix(vec3(.98,.985,1.04),vec3(.88,.91,.93),collar);
+      float exposure=1.+.43*(sprig-.5)*leaf*fine+.234*mottling;
       diffuseColor.rgb*=mantle*exposure;
-      diffuseColor.rgb+=vec3(.129,.146,.09)*(glint*fine+.074*(1.-fine))*(.91+mottling);
+      diffuseColor.rgb+=vec3(.069,.082,.046)*(glint*fine+.074*(1.-fine))*(.91+mottling);
     }
     if(ground84.x> -196.&&ground84.x< -80.&&ground84.y>171.78&&ground84.y<179.1&&
        abs(loopPosition.y-.063)<.0002 && max(albedo84.g,albedo84.r)<.357){
@@ -104,8 +105,9 @@ const materialField=`
     if(ground84.x> -174.5&&ground84.x< -166.86&&ground84.y>179.09&&ground84.y<197.&&
        leaf84 && loopPosition.y>.175 && loopPosition.y<.434){
       vec2 leafPosition=ground84+vec2(.74,-.516)*loopPosition.y;
-      diffuseColor.rgb*=vec3(.727,.69,.756)*(1.+mottled84(leafPosition*5.)*.728);
-      diffuseColor.rgb+=vec3(.046,.062,.021)*smoothstep(.741,.997,speck84(floor(leafPosition*18.)));
+      float fine=1.-smoothstep(.012,.048,length(fwidth(leafPosition)));
+      diffuseColor.rgb*=vec3(.875,.904,.856)*(1.+mottled84(leafPosition*5.)*.324);
+      diffuseColor.rgb+=vec3(.034,.045,.016)*fine*smoothstep(.741,.997,speck84(floor(leafPosition*18.)));
     }
     if(close84>.001){
       // Include height on vertical coping faces. Using only XZ draws
@@ -116,7 +118,28 @@ const materialField=`
       float chalk84=mottled84(sample84*5.29);
       float fine84=1.-smoothstep(.016,.076,length(fwidth(sample84)));
       float detail84=.105*cloud84+.104*chalk84+.27*grain84*fine84;
-      if(roadUV.y>.99 && abs(loopPosition.y-.063)<.0002){
+      if(ground84.x< -260. && ground84.x> -315. && ground84.y>0. && ground84.y<102. &&
+         abs(loopPosition.y-.072)<.0002 && albedo84.r<.24 && !leaf84){
+        // West parking runs in the conference building's (1,6) frame.
+        float d=dot(ground84+vec2(270.708,6.25),vec2(-.986394,.164399));
+        float lateral=min(abs(d-20.844),abs(d-36.408));
+        float polish=1.-smoothstep(.085,.39,abs(abs(lateral-1.39)-.72));
+        float binder=mottled84(ground84*53.);
+        detail84+=.088*cloud84-.098*polish+(.32*binder+.17*grain84)*fine84;
+      }else if(ground84.x> -217.5 && ground84.x< -204.625 && ground84.y>114. &&
+               ground84.y<149. && loopPosition.y<.27 && !leaf84 && albedo84.r>.22){
+        // IB 00:43. Continuous square coursing with a graphite band
+        // across the walk every six units. Follow the existing grade.
+        vec2 pitch=vec2(.556,.548);
+        vec2 brick=(ground84-vec2(-215.1,119.12))/pitch+.5;
+        float strip27=abs(fract((brick.y-.5)/6.)-.5);
+        diffuseColor.rgb*=vec3(1.16,1.12,1.012)*
+          (.834+.166*smoothstep(.062,.099,strip27));
+        vec2 edges=(.5-abs(fract(brick)-.5))*pitch;
+        float aa=clamp(footprint84*.32,.0006,.035);
+        float seam=1.-smoothstep(.004-aa,.004+aa,min(edges.x,edges.y));
+        detail84+=.07*(speck84(floor(brick))-.5)-.42*seam*(1.-smoothstep(.03,.14,footprint84));
+      }else if(roadUV.y>.99 && abs(loopPosition.y-.063)<.0002){
         // Two wheel paths per lane. Worn aggregate darkens and catches
         // reflected sky only in wet weather. Paint is a separate ribbon.
         float lateral=abs(roadUV.x*4.);
@@ -169,16 +192,17 @@ const materialField=`
       }
       if(leaf84&&!crown92){
         vec2 curl=ground84+loopPosition.y*vec2(.731,-.624);
-        detail84=.485*cloud84+.46*chalk84+.584*mottled84(curl*17.2)*fine84;
-        diffuseColor.rgb+=vec3(.025,.017,.008)*cloud84*close84;
+        detail84=.36*cloud84+.34*chalk84+.388*mottled84(curl*17.2)*fine84;
+        diffuseColor.rgb+=vec3(.012,.015,.006)*cloud84*close84;
       }
       diffuseColor.rgb*=1.+detail84*close84;
     }
     if(ground84.x>202.595&&ground84.x<208.37&&abs(loopPosition.y-.079)<.0007&&
        ((ground84.y>=25.875&&ground84.y<=46.179)||(ground84.y>=56.963&&ground84.y<=85.214))){
-      float flock92=mottled84(ground84*3.168)+mottled84(ground84*13.196);
-      diffuseColor.rgb*=1.273+.632*flock92;
-      diffuseColor.rgb+=vec3(.04,.052,.017)*smoothstep(.614,.97,speck84(floor(ground84*29.)));
+      float fine=1.-smoothstep(.008,.042,footprint84);
+      float flock92=mottled84(ground84*3.168)+fine*mottled84(ground84*13.196);
+      diffuseColor.rgb*=1.24+.365*flock92;
+      diffuseColor.rgb+=vec3(.03,.038,.014)*fine*smoothstep(.614,.97,speck84(floor(ground84*29.)));
     }
     // Blue aggregate surrounding the four trees in F004 and F035.
     // Keep the grass, coping and already surveyed expansion joints
@@ -271,6 +295,8 @@ const materialField=`
       cover84=mix(cover84,.879*shade92*(1.-.822*cloud28.x),slope92.w);
     }
     if(cc92)cover84*=.703;
+    // Filtered sky fill under the clipped island crown.
+    if(crown92)cover84*=.64;
     if(vc92&&loopPosition.y>.492&&loopPosition.y<.51){
       float warm92=(1.-cloud28.x)*(1.-smoothstep(.22,.51,sun28.y))*(1.-cap28.w);
       vec3 tint92=mix(vec3(.668,.69,.767),vec3(2.109,1.643,1.264),1.-cover84);
@@ -612,6 +638,36 @@ function weatherStone(shader,air,relief){
     .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+haze);
 }
 
+function stoneFinish(mat,air,relief){
+  mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
+}
+
+// Submit both LoopStone targets while the binary model is still in flight.
+// The two proxies are never rendered. Reuse the real callback and light
+// layers so Three's program keys match without hand-written cache overrides.
+export function primeLoop(renderer,camera,world,air,target){
+  const geometry=new T.BufferGeometry(),proxies=[],pending=[];
+  // Match COLOR_0 (VEC4) of the opaque GLB primitives, including alpha.
+  geometry.setAttribute('color',new T.BufferAttribute(new Uint8Array(4),4,true));
+  function prepare(){
+    const mat=new T.MeshLambertMaterial({name:'LoopStone',side:T.DoubleSide,vertexColors:true});
+    stoneFinish(mat,air,{value:null});
+    proxies.push(mat);
+    const ready=renderer.compileAsync(new T.Mesh(geometry,mat),camera,world);
+    pending.push(ready.catch(()=>{}));
+  }
+  prepare();
+  if(target){
+    const before=renderer.getRenderTarget();
+    try{renderer.setRenderTarget(target);prepare();}
+    finally{renderer.setRenderTarget(before);}
+  }
+  return ()=>Promise.all(pending).then(()=>{
+    geometry.dispose();
+    for(const mat of proxies)mat.dispose();
+  });
+}
+
 export async function installLoop(world,loader,data,air,relief,lakeLayer,readingLayer,plazaLayer,visitorLayer,canalLayer,galleryLayer){
   const file=await art('pack/loop83.bin');
   if(!file.ok)throw Error('Campus loop '+file.status);
@@ -638,7 +694,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     if(!materials.has(input)){
       const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
         color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
-      if(!input.map&&!input.transparent)mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
+      if(!input.map&&!input.transparent)stoneFinish(mat,air,relief);
       materials.set(input,mat);
     }
     o.material=materials.get(input);
@@ -657,6 +713,10 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
   for(const item of list){
     const {o}=item;
     item.box=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(.04);
+    // Only the opaque stone overlay keeps the stock Lambert position path.
+    // Opt out if stoneFinish ever changes positions or starts clipping.
+    if(o.material.name==='LoopStone'&&!o.material.map&&!o.material.transparent)
+      o.userData.pavingBounds=item.box;
     // Keep the rooted silhouette and west roof edges attached to
     // their reflections. Only dry, static, untextured cells by the pond.
     const {min,max}=item.box;
@@ -675,24 +735,39 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     }
     o.frustumCulled=false;
   }
+  // The survey is fixed. Refresh the distance band only when its
+  // original invalidation condition changes. Every turn still tests the
+  // real frustum, and both passes keep the original scene order.
   const trim=staticTrimmer(list.map(item=>item.o));
+  for(const item of list)item.trimmable=trim.accepts(item.o);
+  const nearby=new Array(list.length),visible=new Array(list.length);
+  let count=0;
   let lastX=Infinity,lastZ=Infinity,prior,sky,high;
-  return (eye,active,low,perspective,frustum)=>{
+  const draw=(eye,active,low,perspective,frustum)=>{
     scene.visible=active;
     if(!active)return;
     const elevated=perspective&&!low&&eye.y>38;
     if(high!==elevated||prior!==low||sky!==perspective||(lastX-eye.x)**2+(lastZ-eye.z)**2>=.8){
       lastX=eye.x;lastZ=eye.z;prior=low;sky=perspective;high=elevated;
+      count=0;
       for(const item of list){
         const {center,radius,far,background}=item;
         const x=eye.x-center.x,z=eye.z-center.z,r=radius+(high&&far===230?461:far*(low?.71:1));
-        item.near=background?perspective:x*x+z*z<r*r;
+        if(background?perspective:x*x+z*z<r*r)nearby[count++]=item;
+        else item.o.visible=false;
       }
     }
-    for(let i=0;i<list.length;i++){
-      const item=list[i];
-      item.o.visible=item.near&&(!frustum||frustum.intersectsBox(item.box));
+    let n=0;
+    for(let i=0;i<count;i++){
+      const item=nearby[i],o=item.o;
+      o.visible=!frustum||frustum.intersectsBox(item.box);
+      if(o.visible&&item.trimmable)visible[n++]=o;
     }
-    if(frustum)trim(frustum);
+    if(frustum&&n)trim(frustum,visible,n);
   };
+  // This single shared PNG is already decoded. Let the renderer overlap
+  // its first upload with the same campus warm-up as the site maps.
+  draw.root=scene;
+  draw.lettering=[...materials.values()].find(m=>m.name==='LoopLettering')?.map;
+  return draw;
 }

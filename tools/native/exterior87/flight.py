@@ -198,7 +198,8 @@ CC_DOOR='door:community-center-e-south-2mh8w3'
 # F353/F640: the two dark runs end either side of the dry entrance.
 # F672 closes the west footprint. A joint fit to the library and reflected
 # lower edge (F767) puts the second camera east of the entrance.
-BASIN=(124.56,-10.24,161.58,-2.79)
+# The rear coping stops before the projecting return at z=-10.186.
+BASIN=(124.56,-9.98,161.58,-2.79)
 EAST_BASIN=(173.39,-7.40,199.97,-2.79)
 BOLLARDS=((130.72,141.14,151.58,162.02),(172.29,180.71,190.49,200.17))
 
@@ -363,6 +364,17 @@ def entrance(data):
     data['pond']['sun']['gold']=[-.791,.29,.535]
     data['flightSurvey']=dict(frames=1450,portal=CC_DOOR,basin=[round(z,3) for z in BASIN],
                                eastBasin=list(EAST_BASIN),dryEdges=dry_edges,approach=[35,353,640,672,767],doorEast=CC_X,precision='visual estimate')
+    # Map picks and local vehicles read the bank spans, independently of
+    # the standing mask. Replace only the former CCTE oval, keeping the lake
+    # to the west. Span coordinates include the half-cell origin offset.
+    for z in range(-10,-2):
+        row=data['banks'][str(z)]
+        assert len(row)%2==0
+        spans=[(a,b) for a,b in zip(row[::2],row[1::2]) if not 120<a<b<205]
+        for a,north,b,south in (BASIN,EAST_BASIN):
+            if round(north)<=z<=round(south):
+                spans.append((round(a+.5,3),round(b+.5,3)))
+        row[:]=[x for span in sorted(spans) for x in span]
 
 
 def vc_height(x,z):
@@ -378,6 +390,28 @@ def vc_height(x,z):
         h=min(h,.004+.503*max(0.,min(1.,(x-203.25)/1.5,(254.-x)/4.5,(z-118.5)/4.)))
         return round(h*1000)
     return None
+
+
+def parking_lips(heights):
+    """Blend the quarter-metre shoe samples over the 13 cm kerb stones.
+
+    Each island is ordinary lawn at the existing grade. Preserve that
+    height inside and keep the 72 mm asphalt height outside the stones.
+    """
+    from exterior87.aprons import WEST, ISLANDS
+    s=37**.5
+    for a,b in ISLANDS:
+        c,d=23.527,33.385
+        x0,x1=WEST[0]+(a-6*d)/s,WEST[0]+(b-6*c)/s
+        z0,z1=WEST[1]+(6*a+c)/s,WEST[1]+(6*b+d)/s
+        for i in range(round(4*x0)-1,round(4*x1)+2):
+            for j in range(round(4*z0)-1,round(4*z1)+2):
+                x,z=i/4-WEST[0],j/4-WEST[1]
+                u,v=(x+6*z)/s,(-6*x+z)/s
+                inset=min(u-a,b-u,v-c,d-v)
+                if -.09<=inset<.38:
+                    # A 0.25 m sample spans both the narrow lip and grass.
+                    heights[i*8192+j]=round(np.interp(inset,[-.09,.067,.38],[72,137,4]))
 
 
 def walking_surface(data):
@@ -399,6 +433,9 @@ def walking_surface(data):
             if abs(i*.25-179.28)<3.65:heights.pop(i*8192+j,None)
             if abs(i*.25-CC_X)<3.57:
                 heights[i*8192+j]=17 if j<-28 else 86
+    from exterior87.aprons import register
+    register(data,heights)
+    parking_lips(heights)
     # Flight F004. The two outside flights rise to a scenic landing beyond
     # the world boundary. Only the lower treads intersect the existing walk.
     for i in range(592,694):
@@ -438,8 +475,12 @@ def threshold(grid,anchor,scale):
     x,z=xx[i][None,:],zz[j][:,None]
     old=grid[np.ix_(j,i)]
     patch=old.copy()
+    # Reclaim the old entrance wall only in front of the jambs. The
+    # two pools, facade, stone cheeks and bollards are separate solids.
+    patch[(x>161.4)&(x<173.52)&(z> -7.06)]=1
+    patch[(x>200.14)&(x<202.1)&(z> -7.06)]=1
     for a,b,c,d in (BASIN,EAST_BASIN):
-        wet=(x>a-.44)&(x<c+.53)&(z>b-.36)&(z<d+.52)
+        wet=(x>a-.47)&(x<c+.47)&(z>b-.41)&(z<d+.47)
         patch[wet]=0
     patch[(x>BASIN[2]+.54)&(x<EAST_BASIN[0]-.52)&(z> -5.46)]=1
     for row in BOLLARDS:
@@ -495,12 +536,26 @@ def field_access(grid,anchor,scale):
     grid[np.ix_(j,i)]=patch
     # Keep only the occupied stalls solid. The other three sides of the
     # parking court and the bridge to the west path stay passable.
-    i=np.flatnonzero((xx> -314.)&(xx< -261.))
-    j=np.flatnonzero((zz>25.)&(zz<96.))
+    i=np.flatnonzero((xx> -315.)&(xx< -261.))
+    j=np.flatnonzero((zz>15.)&(zz<96.))
     dx,dz=xx[i][None,:]+270.708,zz[j][:,None]+6.25
     l=(dx+6*dz)/np.sqrt(37.)
     w=(-6*dx+dz)/np.sqrt(37.)
     patch=grid[np.ix_(j,i)]
+    # Old pre-flight vehicles still stamped several now-empty stalls and
+    # the west turning lane. Free the asphalt and low planted islands.
+    # outdoor107 stamps only the actual trunks after this pass.
+    from aprons import AISLES,ISLANDS
+    # Two retired tree stamps straddled the eastern kerb. The remainder
+    # outside the asphalt is an empty shoulder, clear of the current trunks.
+    for a,b in ((-269.84,79.95),(-271.94,68.38)):
+        patch[(abs(dx-270.708-a)<1.91)&(abs(dz-6.25-b)<1.91)]=1
+    for a,b,c,d in AISLES:
+        patch[(l>a)&(l<b)&(w>c)&(w<d)]=1
+    for a,b in PARK_SPANS:
+        patch[(l>a)&(l<b)&(w>23.52)&(w<33.39)]=1
+    for a,b in ISLANDS:
+        patch[(l>a-.19)&(l<b+.19)&(w>23.33)&(w<33.57)]=1
     # The clearance of the walking capsule is wider than the slot
     # between adjacent cars. No isolated half-grid squares between doors.
     for q,b,_,_ in parking_positions():

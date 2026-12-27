@@ -1,3 +1,5 @@
+import {stageMap,reflectBindings} from '../warm105.mjs';
+import {pinStaticTree} from '../blocks85.mjs';
 import * as T from 'three';
 import g from './plan.mjs';
 import {stepHeight,fittings107} from './floor.mjs';
@@ -447,15 +449,114 @@ function releaseBuilding(root,grounds){
  // When Three's optional global cache is active, it owns the bitmap.
  if(!T.Cache.enabled)for(const image of images)image?.close?.();
 }
-export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource,signal){
+// Cropping an HTML image once per stripe can decode it all over again.
+// Resolve it to one immutable unflipped bitmap while the GLB is in flight.
+async function decodedWindow(map){
+ if(!globalThis.createImageBitmap||!map?.image)return map;
+ try{
+  map.image=await createImageBitmap(map.image,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  map.needsUpdate=true;
+ }catch{} // A regular TextureLoader image is still usable.
+ return map;
+}
+
+// Prepare the four atlases while the driver links programs. Cloned GLTF
+// textures share one Source and differ only by UV transform in this pack.
+// Preserve all original maps for context recovery. Do not expose partial rows.
+async function prepareMaps(r,root,grounds,live,urgent,signal){
+ if(!r.initTexture)return;
+ const unique=new Map();
+ root.traverse(o=>{const map=o.material?.map;if(map)unique.set(map.source,map);});
+ if(grounds)unique.set(grounds.source,grounds);
+ let next=performance.now(),stripes=0;
+ const pause=async()=>{
+  const fast=urgent();
+  if(++stripes<(fast?4:2)&&performance.now()-next<(fast?6:1.4))return;
+  if(!live())return;
+  await new Promise(resolve=>{
+   const useFrame=globalThis.requestAnimationFrame&&!globalThis.document?.hidden;
+   const handle=useFrame?requestAnimationFrame(resume):setTimeout(resume,16);
+   function resume(){
+    signal?.removeEventListener('abort',stop);
+    resolve();
+   }
+   function stop(){
+    if(useFrame)cancelAnimationFrame(handle);else clearTimeout(handle);
+    resume();
+   }
+   signal?.addEventListener('abort',stop,{once:true});
+  });
+  stripes=0;next=performance.now();
+ };
+ for(const map of unique.values()){
+  if(!live())break;
+  await pause();
+  if(!live())break;
+  // TextureLoader may hand us an HTMLImageElement before pixel decode.
+  await map.image?.decode?.().catch(()=>{});
+  await stageMap(r,map,pause,live);
+ }
+}
+
+// ANGLE can defer final D3D pipeline creation until the first draw, even
+// after KHR reports a complete link. During an approach, exercise at most
+// one distinct program per frame in the real output format. Use the original
+// buffers. The temporary triangle is behind the eye and cannot write pixels.
+// A separate scratch target protects the visible water and floor mirrors.
+function approachPrograms(world,r,root,reflection){
+ const seen=new Set(),queue=[];
+ root.traverse(o=>{
+  if(!o.isMesh||o.isInstancedMesh||!o.geometry.index||o.geometry.index.count<3)return;
+  const m=o.material;
+  if(!m||Array.isArray(m))return;
+  const key=[m.type,m.side,m.transparent,m.toneMapped,m.vertexColors,!!m.map,m.customProgramCacheKey()].join('/');
+  if(!seen.has(key)){seen.add(key);queue.push(o);}
+ });
+ const offset=new T.Matrix4().makeScale(1e-6,1e-6,1e-6).setPosition(0,0,2);
+ let target=null,probe=null,active=null,first=0,count=0,after=0;
+ function restore(){
+  if(!active)return;
+  probe.removeFromParent();
+  active.geometry.setDrawRange(first,count);active=null;
+ }
+ function dispose(){
+  restore();queue.length=0;
+  target?.dispose();target=null;probe=null;
+ }
+ function step(cam){
+  if(!queue.length||!cam.isPerspectiveCamera||r.getRenderTarget()||performance.now()<after)return;
+  after=performance.now()+18;
+  const item=queue.pop(),g=item.geometry,m=item.material;
+  probe??=new T.Mesh(g,m);probe.geometry=g;probe.material=m;
+  probe.frustumCulled=probe.matrixAutoUpdate=probe.matrixWorldAutoUpdate=false;
+  probe.matrixWorld.multiplyMatrices(cam.matrixWorld,offset);
+  first=g.drawRange.start;count=g.drawRange.count;active=item;
+  g.setDrawRange(first,Math.min(3,count));
+  try{
+   if(!reflection.lowPower()&&m.name!=='Glass'&&m.name!=='Lit.Terrazzo'&&m.name!=='Lit.Slab'){
+    target??=new T.WebGLRenderTarget(4,4);
+    try{r.setRenderTarget(target);r.render(probe,cam);}
+    finally{r.setRenderTarget(null);}
+   }
+   world.add(probe);
+  }catch(error){
+   dispose();console.warn('Indoor pipeline preparation stopped',error);
+  }
+ }
+ return {step,dispose,finish(){restore();if(!queue.length&&probe)dispose();}};
+}
+
+export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource,signal,urgent=()=>false){
  if(signal?.aborted)return null;
- let root,grounds,reflection,releaseArt,released=false,committed=false,wake,poll;
+ let root,grounds,reflection,releaseArt,released=false,committed=false,wake,poll,approach=null;
+ const live=()=>!released&&!r.getContext?.()?.isContextLost?.();
  const cancelled=new Promise(resolve=>wake=resolve);
  const wait=job=>signal?Promise.race([job,cancelled]):job;
  function dispose(){
   if(released)return;
   released=true;signal?.removeEventListener('abort',dispose);clearTimeout(poll);wake(null);
   if(committed)ab.ready=false;
+  approach?.dispose();approach=null;
   releaseArt?.();reflection?.dispose();releaseBuilding(root,grounds);
  }
  // Three r180 compileAsync polls material properties every 10 ms. Its timer
@@ -489,7 +590,7 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
    loader.loadAsync(file.href).then(result=>{
     if(released)releaseBuilding(result.scene,null);else root=result.scene;
    }),
-   new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).catch(()=>null).then(texture=>{
+   new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).then(decodedWindow).catch(()=>null).then(texture=>{
     if(released)releaseBuilding(null,texture);else grounds=texture;
    })
   ]));
@@ -507,7 +608,7 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
   // The new reliefs stay out of the original picking list and join both
   // precompiled targets. All their surfaces are opaque and mirror-safe.
   releaseArt=installArt118(root,night,ab);
-  root.visible=false;world.add(root);root.updateMatrixWorld(true);
+  root.visible=false;world.add(root);pinStaticTree(root);
   let seasonal=true;
   const marker=[.1-1.12,-2.17-1.12,0,.1+1.12,-2.17+1.12,6.1];
   const event=[marker];
@@ -535,11 +636,16 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
    }
    return null;
   }
+  const maps=prepareMaps(r,root,grounds,live,urgent,signal).catch(error=>{
+   // Partial maps are flagged for the normal Three.js upload path.
+   if(live())console.warn('Using regular indoor texture upload',error);
+  });
   // Prevent the first indoor draw from synchronously linking every room and
   // mirror material. Compile the two targets in sequence as they share meshes.
   if(r.extensions.has('KHR_parallel_shader_compile')){
    await compile(world);
    if(released)return null;
+   if(live())reflectBindings(r,root);
    if(mirrorTarget&&!reflection.lowPower()){
     const previous=r.getRenderTarget();
     let ready;
@@ -547,11 +653,18 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
     finally{r.setRenderTarget(previous);}
     await ready;
     if(released)return null;
+    if(live())reflectBindings(r,root);
    }
   }
+  await wait(maps);
+  if(released)return null;
+  if(mirrorTarget&&live()&&ab.active?.()===false&&/Windows/i.test(globalThis.navigator?.userAgent||'')&&
+     r.extensions.has('KHR_parallel_shader_compile'))approach=approachPrograms(world,r,root,reflection);
   committed=ab.ready=true;
-  return {root,pick,reflect:reflection.reflect,dispose,update(active,mode){
+  return {root,pick,reflect:reflection.reflect,prepare:cam=>approach?.step(cam),finish:()=>approach?.finish(),
+   dispose,update(active,mode){
    if(released)return;
+   if(active&&approach){approach.dispose();approach=null;}
    root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
   },boom(aim,sin,cos,a,want){
    const limit=boom(aim,sin,cos,a,want);

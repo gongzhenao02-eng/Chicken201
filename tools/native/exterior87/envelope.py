@@ -652,4 +652,9 @@ def register(doc,binary):
             # The white folded soffit is a painted metal, not granite flags.
             if blocks is soffit:
                 part['material']=mesh['primitives'][0]['material']
+    # Surface revisions share the post-registration coordinate system.
+    # Do this after research(), the AB canopy and the courtyard changes.
+    from . import academic1227, east1227, homes1227, quad1227
+    for survey in (academic1227, east1227, homes1227, quad1227):
+        survey.reshape(doc,appended)
     return bytes(appended)
