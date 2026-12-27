@@ -92,7 +92,7 @@ function modelBytes(fit,clips){
  return total;
 }
 
-export function npcActors({world,canvas,cast,s,director,ground}) {
+export function npcActors({world,canvas,cast,s,director,ground,decorate}) {
  const layer=new T.Group();layer.name='Local campus guides';world.add(layer);
  const bubble=document.getElementById('npcWorldBubble');
  const rows=new Map(cast.map(c=>[c.id,c])), entries=new Map();
@@ -224,6 +224,8 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
  }
  function destroy(e){
   if(e.dead)return;
+  if(e.local)for(const mesh of e.rec.meshes)mesh.visible=true;
+  e.props?.dispose();
   e.dead=true;e.look?.dispose();e.mixer?.stopAllAction();
   e.holder.removeFromParent();
   if(e.rigs)for(const rig of e.rigs)rig.dispose();
@@ -252,14 +254,24 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
  let witness=null;
  const single=[];
  const lookup=id=>witness?.n.id===id?witness:director.get(id);
- function load(rec){
+ const extras=new Map(),neighbours=new T.Group();
+ neighbours.name='Campus residents';
+ function load(rec,local=false){
   const row=rows.get(rec.n.cast);if(!row)return;
   const x={holder:new T.Group(),rec,lease:acquire(row),cue:'',phase:0};x.holder.visible=false;
-  entries.set(rec.n.id,x);layer.add(x.holder);
-  const valid=()=>!x.dead&&lookup(rec.n.id)===rec&&rec.n.cast===row.id;
+  x.local=local;
+  if(local){
+   if(!neighbours.parent)world.add(neighbours);
+   extras.set(rec,x);neighbours.add(x.holder);
+   x.holder.name=rec.n.id;x.holder.userData.cast=row.id;
+   x.holder.scale.setScalar(rec.height/1.72);
+  }else{entries.set(rec.n.id,x);layer.add(x.holder);}
+  const valid=()=>!x.dead&&(local?extras.get(rec)===x:lookup(rec.n.id)===rec)&&rec.n.cast===row.id;
   x.lease.task.then(template=>{
    if(!template||disposed||!valid())return;
    return stage(valid,()=>{
+    // Keep the authored stand-in if the motion bank could not be decoded.
+    if(local&&!template.clips.some(c=>c.name==='Idle'))throw Error('No neutral animation');
     const {fit,scene,actor,clips,rigs}=copyGuide(template);
     x.holder.add(fit);x.rigs=rigs;x.look=applyBrightAnime(scene);
     if(clips.length){
@@ -267,17 +279,67 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
      x.actions=new Map(clips.map(c=>[c.name,x.mixer.clipAction(c)]));play(x,'Idle');
     }
     if(template.bank)x.gesture=createConversationLayer({actor,rigRoot:scene,reference:x.holder,data:template.bank,mascot:!row.skinned});
+    if(local){
+     x.props=decorate?.(rec,scene,x.holder);
+     x.mixer.setTime((Math.abs(rec.position.x*.31+rec.position.z*.47)%1)*x.action.getClip().duration);
+    }
     x.loaded=true;
    });
-  }).catch(e=>{if(!x.dead)console.warn('Guide model:',rec.n.id,e.message);});
+  }).catch(e=>{
+   if(x.dead)return;
+   x.failed=true;
+   console.warn('Guide model:',rec.n.id,e.message);
+  });
  }
  const bounds3=new T.Sphere(new T.Vector3(),2.45);
  const q=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const visible=[],priority=[];
  function hideBubble(){if(!bubble.hidden)bubble.hidden=true;}
  let bubbleLeft,bubbleTop;
- function update(cam,dt,{frustum,show=true,near,language,active,voice=false,witness:guest=null}={}){
+ // This list is independent of guide visibility. Private interiors disable
+ // patrols and the casebook can replace its roster with a single witness.
+ // Neither should suppress the person standing at the counter.
+ function updateLocals(list,dt,quiet){
+  for(const [rec,x] of extras){
+   if(!list?.includes(rec)){destroy(x);extras.delete(rec);}
+  }
+  if(!list?.length)return;
+  let pending=0;
+  for(const x of extras.values())if(!x.loaded&&!x.failed)pending++;
+  for(const rec of list){
+   let a=extras.get(rec);
+   if(!a){
+    if(pending>=2&&!rec.focus)continue;
+    load(rec,true);a=extras.get(rec);
+    if(!a)continue;
+    pending++;
+   }
+   if(!a.loaded)continue;
+   const p=rec.position,h=a.holder,first=!h.visible;
+   const travel=h.position.distanceTo(p);
+   h.position.copy(p);
+   const yaw=rec.yaw-h.rotation.y;
+   h.rotation.y+=Math.atan2(Math.sin(yaw),Math.cos(yaw))*(first||quiet||!dt?1:1-Math.exp(-dt*9));
+   const moving=rec.movement&&!quiet;
+   const motion=moving?(moving==='run'?'Run forward':'Walk forward'):'Idle';
+   play(a,motion);
+   if(moving&&dt>0&&dt<.18&&!first){
+    const speed=gaitPlaybackRate(Math.min(6,travel/dt),a.gaits[motion]);
+    a.action.setEffectiveTimeScale(T.MathUtils.lerp(a.action.getEffectiveTimeScale(),speed,1-Math.exp(-dt*14)));
+   }
+   if(a.focus!==rec.focus){
+    a.focus=rec.focus;
+    if(a.focus)a.gesture?.begin('greet');else a.gesture?.close();
+   }
+   a.props?.restore();a.gesture?.restore();a.mixer.update(quiet?0:dt);a.gesture?.apply(dt,quiet);
+   a.props?.update();
+   // Swap in the same draw in which the first fully posed rig is ready.
+   if(first){for(const mesh of rec.meshes)mesh.visible=false;h.visible=true;}
+  }
+ }
+ function update(cam,dt,{frustum,show=true,near,language,active,voice=false,witness:guest=null,locals,quiet=false}={}){
   if(disposed)return;
+  updateLocals(locals,dt,quiet||reduce.matches);
   if(witness!==guest){
    const prev=witness&&entries.get(witness.n.id);
    if(prev){destroy(prev);entries.delete(witness.n.id);}
@@ -384,7 +446,10 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
  return {update,
   diagnostics(){
    const models=Array.from(cache.values());
-   return {...stats,entries:entries.size,loaded:[...entries.values()].filter(x=>x.loaded).length,
+   const local=[...extras.values()];
+   return {...stats,localPending:local.filter(x=>!x.loaded&&!x.failed).length,
+    localShown:local.filter(x=>x.holder.visible).map(x=>x.rec.n.id),
+    localFailed:local.filter(x=>x.failed).length,entries:entries.size,loaded:[...entries.values()].filter(x=>x.loaded).length,
     templates:models.length,queued:queue.length,
     idleBytes:models.reduce((n,m)=>n+(m.refs?0:m.model?.bytes||0),0)};
   },
@@ -395,6 +460,8 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    for(const task of queue.splice(0))cancel(task);
    if(preload){release(preload);preload=null;}
    for(const x of entries.values())destroy(x);
+   for(const x of extras.values())destroy(x);
+   extras.clear();neighbours.removeFromParent();
    entries.clear();trim();layer.removeFromParent();
    donor?.then(source=>{if(source)disposeModel(source.actor);});
   }

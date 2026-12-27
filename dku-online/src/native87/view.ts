@@ -18,13 +18,15 @@ import {campusOcclusion} from './occlusion86.mjs';
 import {surveyTrimmer,staticTrimmer} from './trim85.mjs';
 import {skipRetiredGroves,parseCampus119} from './geometry85.mjs';
 import {campusBatches,exteriorBoxes121} from './blocks85.mjs';
+import {nearbyPeople120} from './people120.mjs';
 import {npcActors} from './npc-director/actors.mjs';
 import {districts} from './distance36.mjs';
 import {installLoop} from './loop83.mjs';
 import {art,mapTexture} from './public-assets.mjs';
 import {address} from './passage.mjs';
 import {elements} from './elements.mjs';
-import {architecture,court,removeLegacyGroves} from './iris.mjs';
+import {roleItems120} from './role-items120.mjs';
+import {architecture,court,removeLegacyGroves,contact} from './iris.mjs';
 import {warmLeaves117} from './leaf117.mjs';
 import {surfaces,primeArrival} from './surface.mjs';
 import {environment,crispRatio93} from './climate.mjs';
@@ -211,7 +213,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     console.warn('Retaining original exterior',e);return ()=>{};
   });
   const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),surfaces(world,asset,s.data,r,outdoor.fields,compact)]);
-  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground}):null;
+  const selectPeople=npcDirector?nearbyPeople120(s,cast,T):null;
+  const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,
+    decorate:(rec,scene,root)=>roleItems120(rec,scene,root,contact)}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
   cover84.value=finishes.relief57.value;
@@ -682,7 +686,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       shell107=build119(T,cube,s,j);furniture.add(shell107);return;
     }
     if(s.field111?.active()){
-      shell107=fieldHouse(T,cube,s,j);furniture.add(shell107);return;
+      shell107=fieldHouse(T,cube,s,j,!!guides);furniture.add(shell107);return;
     }
     if(interior){
       shell107=publicInterior(T,cube,s,s.scene,j);
@@ -1002,7 +1006,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum);
     if(s.ab?.snap)s.ab.snap=false;
     perf94?.mark('castMs');
-    guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
+    const hosts=room?residences?.residents:s.gallery?.active()?exhibition?.residents:shell107?.userData.residents;
+    guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show,
+      locals:!s.closeup&&!sight?selectPeople(x,z,frustum,hosts):null,quiet:j.quiet});
     perf94?.mark('npcMs');
     const floor=cast.ground(x,z);
     if(cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);

@@ -30,11 +30,11 @@ s.field111={level:1,raw,revision:0,active:()=>s.scene==='sports-complex'};
 const cam=new T.PerspectiveCamera(),lens=new T.Frustum().setFromProjectionMatrix(cam.projectionMatrix);
 // Exercise the actual view cache with the shipped stands, including the
 // full-size sports layouts and the camera-specific draw buffers.
-{
+for(const guides of [null,{}]){
  const furniture=new T.Group(),layouts=[{},{}],m=new T.Matrix4(),made={};
  let live=0,released=0,maxBytes=0,maxPixels=0,freedTextures=0;
- const kit={T,cube,m,s,j,drawRoom118,cam,lens,furniture,fieldHouse,publicInterior,finishes:{furnishing:()=>new T.MeshBasicMaterial()}};
- const create=new Function('env','const {T,cube,m,s,j,drawRoom118,cam,lens,furniture,fieldHouse,publicInterior,finishes}=env;'+body+';return {show(layout){furnish(layout,s.scene!=="campus");if(shell107)drawRoom118(shell107,cam,lens,()=>{});return recentBytes;},release};');
+ const kit={T,cube,m,s,j,drawRoom118,cam,lens,furniture,guides,fieldHouse,publicInterior,finishes:{furnishing:()=>new T.MeshBasicMaterial()}};
+ const create=new Function('env','const {T,cube,m,s,j,drawRoom118,cam,lens,furniture,guides,fieldHouse,publicInterior,finishes}=env;'+body+';return {show(layout){furnish(layout,s.scene!=="campus");if(shell107)drawRoom118(shell107,cam,lens,()=>{});return recentBytes;},release};');
  const runner=create(kit),seen=new Set(),textures=new Set(),first=new Map();
  const trip=['library','campus',1,3,1,'campus'];
  for(const next of [...trip,...trip,...trip,'library']){
@@ -45,6 +45,8 @@ const cam=new T.PerspectiveCamera(),lens=new T.Frustum().setFromProjectionMatrix
    const head=furniture.children[0];
    if(!seen.has(head))made[s.scene]=(made[s.scene]||0)+1;
    if(s.field111.active()){
+     const expected=guides&&next===1?['court:volley','court:hoops']:[];
+     assert.deepEqual(head.userData.residents.map(r=>r.key),expected);
      let pixels=0;
      for(const key of ['panels','paint','shade']){
        const tex=head.material.uniforms[key].value;

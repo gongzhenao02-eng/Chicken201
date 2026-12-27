@@ -62,7 +62,14 @@ export function hall94(world,s,j){
   const paint=plaster(),frames=[],pending=new Set(),flares=[];
   let west=null,westPaint,secret,westHung=false;
   let lastX,lastZ,lastQuality,rescan=true;
-  const resources=new Set();
+  const resources=new Set(),residents=[];
+  // The easel, lights, gallery labels and seals never belong to a stand-in.
+  function person(parent,material,key,x,z,yaw,height,build){
+    flush(parent,material);
+    const fallback=new T.Group();parent.add(fallback);
+    build();flush(fallback,material);
+    residents.push({key,position:new T.Vector3(x,0,-z),yaw,height,meshes:[fallback]});
+  }
   const keep=a=>{resources.add(a);return a;};
   const angles=new T.Euler(),pigment=new T.Color();
   function solid(set,c,x,y,z,w,h,d,ry=0,rz=0,rx=0){
@@ -185,7 +192,8 @@ export function hall94(world,s,j){
     box(oak,-4.29,.49,44,1.12,.98,1.48);
     for(const sign of [-1,1])box(0xfcebbd,-4.19,1.019,44+sign*.28,.72,.06,.54,0,0,sign*.087);
     label(['展册   /   ALBUM','ALBUM'],-4.95,1.5,44,1.4,.36,Math.PI/2);
-    painter();cornice118(box,sections);flush();world.add(root);
+    person(root,paint,'hall:F:talk',3.65,81.8,-.98,1.79,painter);
+    easel();cornice118(box,sections);flush();world.add(root);
   }
   function seat(x,z,r=0){
     box(oak,x,.51,z,.62,.102,1.62,r);
@@ -219,6 +227,8 @@ export function hall94(world,s,j){
     ell(0xd6ab70,-.206,.959,.351,.57,.046,.421);
     [0x286cd1,0xdaa21e,0xb14531,0x095854,0xf4e8b8].forEach((c,i)=>ell(c,-.41+i*.092,.994,.362+.11*Math.sin(i*.73),.061,.027,.057));
     pad(0xe8bd73,.274,1.153,.305,.022,.50,.02,.13);
+  }
+  function easel(){
     box(oak,4.6,.76,83.05,.6,.36,.4);
     for(const sign of [-1,1]){
       box(oak,4.48+sign*.32,.89,82.44,.058,1.93,.063,0,sign*.193);
@@ -269,6 +279,7 @@ export function hall94(world,s,j){
     west.visible=true;
     if(!secret||!westHung&&g.catalogue){
       const tools={box,orb,
+        person:build=>person(west,westPaint,'hall:F:guest',...westPoint('stella'),Math.PI-.215,1.72,build),
         image:(tex,x,y,z,w,h,r)=>image(tex,x,y,z,w,h,r,west),
         label:(t,x,y,z,w,h,r,small='')=>label(t,x,y,z,w,h,r,small,west)};
       if(!secret)secret=westRoom(tools);
@@ -434,5 +445,5 @@ export function hall94(world,s,j){
     for(const f of frames){f.large?.dispose();f.small?.dispose();}
     windowFace?.material.map?.dispose();
   }
-  return {update,dispose,pick};
+  return {update,dispose,pick,residents};
 }

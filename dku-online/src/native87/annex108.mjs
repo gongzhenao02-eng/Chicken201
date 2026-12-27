@@ -106,7 +106,7 @@ export function westMaterial(T){
 
 // The number and placement of all light fittings derive from the same
 // 5.6 metre bay rhythm as the two hanging rails.
-export function westRoom({box,orb,image,label}){
+export function westRoom({box,orb,image,label,person=build=>build()}){
   box(0x976c51,-32.08,-.055,67.5,51.84,.11,10);
   box(dark,-32.08,5.88,67.5,51.84,.16,10);
   for(const sign of [-1,1]){
@@ -172,7 +172,7 @@ export function westRoom({box,orb,image,label}){
   }
   box(dark,-57.8,2.28,67.5,.003,h,w);
   label(['对岸',F.prize],-57.92,1.24,70.9,.91,.32,Math.PI/2,'XVII   /   '+F.guest);
-  curator(box,orb);
+  person(()=>curator(box,orb));
   label(F.guest,-9,2.145,66.095,1.065,.295,Math.PI);
   const picture=image(null,-57.794,2.28,67.5,w,h,Math.PI/2);
   picture.visible=false;

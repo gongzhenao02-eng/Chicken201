@@ -15,13 +15,24 @@ const half=Math.PI*.5;
 // survive the renderer's small GPU eviction window, but never keep a canvas,
 // Three object, texture or player alive. A new world gets a fresh cache.
 const plans=new WeakMap();
-function buildPlan(T,s){
+function buildPlan(T,s,withRigs){
  const {level,raw}=s.field111,{w,h,doors}=s.data.scenes[sports],k=s.data.meterScale;
  const labels=[],palette=new Map(),rgb=new T.Color(),m=new T.Matrix4();
  function batch(size){
   return {count:0,matrices:new Float32Array(size*16),colors:new Float32Array(size*3)};
  }
- const bars=batch(256),balls=batch(32);
+ let bars=batch(256),balls=batch(32);
+ const players=[];
+ function player(i){
+  if(!withRigs){buildPlayers(root,i);return;}
+  // Record only the athlete in a separate pair of batches. The shared
+  // court buffers and the immutable room visibility index never change.
+  const floor=bars,fixtures=balls;
+  bars=batch(128);balls=batch(96);
+  buildPlayers(root,i);
+  players.push({i,bars,balls});
+  bars=floor;balls=fixtures;
+ }
  function append(set,t,role,custom){
   const i=set.count++;
   if(i*16===set.matrices.length){
@@ -113,7 +124,7 @@ function buildPlan(T,s){
    }
    sign(a-d.dx*.27,3.24,b-d.dy*.27,3.18,.705,angle,'返回校园','CAMPUS EXIT','#106257');
   }
-  buildAtrium(root);buildPool(root);buildPlayers(root,[0,1]);
+  buildAtrium(root);buildPool(root);player(0);player(1);
   // The foyer landing meets the central stair. A second tier looks onto the arena.
   box(91,5.83,42.8,35,.34,15.6,white);railing(81.4,35,15.6,6);railing(100.6,35,15.6,6);
   box(61,5.80,44.8,42,.4,11.1,white);railing(61,39.25,42,6);
@@ -201,7 +212,7 @@ function buildPlan(T,s){
     board(47,21,'乒乓球    01 – 10','TABLE TENNIS    01 – 10');
     board(117.5,16,'羽毛球    01 – 06','BADMINTON    01 – 06');
    }
-   if(level===4)buildPlayers(root,2);
+   if(level===4)player(2);
    if(level===2||level===3){
     box((a+b)/2,7.82,(c+d)/2,b-a,.31,d-c,white);
     for(let x=a+2;x<b;x+=4)for(let z=c+3;z<d;z+=7){
@@ -319,10 +330,10 @@ function buildPlan(T,s){
  for(const set of [bars,balls]){
   set.matrices=set.matrices.slice(0,set.count*16);set.colors=set.colors.slice(0,set.count*3);
  }
- return {bars,balls,labels,shadows:footprints(level)};
+ return {bars,balls,players,labels,shadows:footprints(level)};
 }
 
-function layout(T,s){
+function layout(T,s,withRigs){
  const court=s.field111,{level}=court;
  let cache=plans.get(court);
  if(!cache){cache=[];plans.set(court,cache);}
@@ -332,12 +343,13 @@ function layout(T,s){
   const d=s.doors[id];
   return d?.active?[id,d.inside.x,d.inside.y,d.dx,d.dy,d.width].join(','):'-';
  }).join('|'):'';
- if(cache[level]?.key!==key)cache[level]={key,...buildPlan(T,s)};
+ if(cache[level]?.key!==key||cache[level].withRigs!==withRigs)
+  cache[level]={key,withRigs,...buildPlan(T,s,withRigs)};
  return cache[level];
 }
 
-export function fieldHouse(T,cube,s,j){
- const {level}=s.field111,{bars,balls,labels,shadows}=layout(T,s);
+export function fieldHouse(T,cube,s,j,withRigs=false){
+ const {level}=s.field111,{bars,balls,labels,shadows,players}=layout(T,s,withRigs);
  // Preserve a transparent gutter below the final row so the mipmapped
  // signs have identical edge filtering near the bottom of the atlas.
  const cols=4,rows=Math.min(8,Math.ceil(labels.length/cols)+1);
@@ -374,17 +386,25 @@ export function fieldHouse(T,cube,s,j){
  const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex111,fragmentShader:fragment111});
  function batch(geom,items){
   const mesh=new T.InstancedMesh(geom,mat,items.count);
-  mesh.instanceMatrix.array.set(items.matrices);
-  mesh.instanceColor=new T.InstancedBufferAttribute(items.colors.slice(),3);
+  mesh.instanceMatrix.array.set(items.matrices.subarray(0,items.count*16));
+  mesh.instanceColor=new T.InstancedBufferAttribute(items.colors.slice(0,items.count*3),3);
   return mesh;
  }
  const mesh=batch(cube,bars),orbs=balls.count?batch(new T.SphereGeometry(1,10,7),balls):null;
  if(orbs)mesh.add(orbs);
+ const standIns=[],residents=mesh.userData.residents=[];
+ const ballShape=orbs?.geometry||(players.length?new T.SphereGeometry(1,10,7):null);
+ for(const a of players){
+  const {id,at:[x,z],spot}=stations[a.i],pair=[batch(cube,a.bars),batch(ballShape,a.balls)];
+  const group=new T.Group();group.add(...pair);mesh.add(group);standIns.push(...pair);
+  residents.push({key:'court:'+id,position:new T.Vector3(x,0,z),height:[1.75,1.88,1.71][a.i],
+    meshes:[group],yaw:Math.atan2(spot[0]-x,spot[1]-z)});
+ }
  mesh.name='DKU Sports Complex · '+level;
  // Estimate both CPU backing and GPU mipmaps when considering a detached
  // layout for reuse. The root matrix is charged separately by view.ts.
  mesh.userData.roomBytes=10*(atlas.image.width*atlas.image.height+1024*256+lines.image.width*lines.image.height)
-   +2*(mesh.instanceColor.array.byteLength+balls.count*76);
+   +2*(mesh.instanceColor.array.byteLength+balls.count*76+standIns.reduce((n,a)=>n+a.count*76,0));
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let language=j.lang,revision=s.field111.revision;
  mesh.userData.sync=()=>{
@@ -401,7 +421,8 @@ export function fieldHouse(T,cube,s,j){
    texture.dispose();
    texture.image.width=texture.image.height=1;
   }
-  if(orbs){orbs.geometry.dispose();orbs.dispose();}
+  for(const a of standIns)a.dispose();
+  ballShape?.dispose();orbs?.dispose();
  }
  mat.addEventListener('dispose',release);
  return mesh;

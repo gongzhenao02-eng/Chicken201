@@ -28,6 +28,26 @@ const ctx=new Proxy({},{get(){return ()=>ctx;}});
 globalThis.document={createElement(tag){assert.equal(tag,'canvas');return {getContext:()=>ctx};}};
 const letters='ABCDEGH';
 const expected=[3395,1289,1777,1735,1236,1138,1141];
+// The two stand-ins can now be hidden independently. Concatenate their
+// original instances and the room batches in authored order for comparison.
+function batches(meshes){
+ const groups=new Map();
+ for(const m of meshes){
+   const key=JSON.stringify([m.geometry.type,m.geometry.parameters]);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(m);
+ }
+ return Array.from(groups.values(),list=>{
+   const count=list.reduce((n,m)=>n+m.count,0);
+   function join(field,size){
+     const array=new Float32Array(count*size);
+     let i=0;
+     for(const m of list){array.set(m[field].array.subarray(0,m.count*size),i);i+=m.count*size;}
+     return {array};
+   }
+   return {geometry:list[0].geometry,count,instanceMatrix:join('instanceMatrix',16),instanceColor:join('instanceColor',3)};
+ });
+}
 // Check representative optical anchors. Channels 1, 2, 3 are warm light,
 // cool light, and daylight. A and E share a timber finish, not a light map.
 const anchors={
@@ -47,15 +67,17 @@ for(const quality of ['high','mobile']){
    const group=world.children[0],meshes=group.children.filter(o=>o.isInstancedMesh);
    if(prior){
      const scene=new T.Scene(),other=prior(scene,s,j);other.update(id,.05);
-     const baseline=scene.children[0].children.filter(o=>o.isInstancedMesh);
-     assert.equal(baseline.length,meshes.length);
+     const baseline=batches(scene.children[0].children.filter(o=>o.isInstancedMesh));
+     const current=batches(meshes);
+     assert.equal(baseline.length,current.length);
      let triangles=0,lost=0;
-     for(const [k,m] of meshes.entries()){
+     for(const [k,m] of current.entries()){
        const a=baseline[k],type=m.geometry.type;
        assert.equal(type,a.geometry.type);
+       assert.deepEqual(m.geometry.parameters,a.geometry.parameters);
        const diff=a.count-m.count;
        const geom=m.geometry.parameters;
-       const planter=id==='B'&&(type!=='CylinderGeometry'||geom.radiusTop===.5&&!geom.openEnded);
+       const planter=!process.argv.includes('--same-layout')&&id==='B'&&(type!=='CylinderGeometry'||geom.radiusTop===.5&&!geom.openEnded);
        assert.equal(diff,planter?({CylinderGeometry:19,TorusGeometry:19,IcosahedronGeometry:171}[type]??0):0);
        if(!diff){
          assert.deepEqual(a.instanceMatrix.array,m.instanceMatrix.array);
@@ -70,9 +92,8 @@ for(const quality of ['high','mobile']){
    assert.equal(meshes.reduce((n,m)=>n+m.count,0),expected[i]);
    if(id==='B'){
      assert.equal(plan.blocks,plan.contacts);
-     const rings=meshes.find(m=>m.geometry.type==='TorusGeometry');
      const kelp=[],matrix=new T.Matrix4();
-     for(let k=0;k<rings.count;k++){
+     for(const rings of meshes.filter(m=>m.geometry.type==='TorusGeometry'))for(let k=0;k<rings.count;k++){
        rings.getMatrixAt(k,matrix);
        const e=matrix.elements;
        if(Math.abs(e[13]-.822)<.001)kelp.push([e[12],-e[14],e[0]].map(v=>+v.toFixed(3)));
@@ -125,4 +146,4 @@ for(const quality of ['high','mobile']){
  }
 }
 assert.ok(highBytes<=248000&&mobileBytes<=140000);
-console.log('PASS 7 rooms × 2 qualities,',contacts,'contacts,',shots,'picks, unchanged batches, light anchors, reuse and disposal. Peak bytes per map',{highBytes,mobileBytes});
+console.log('PASS 7 rooms × 2 qualities,',contacts,'contacts,',shots,'picks, instance counts, light anchors, reuse and disposal. Peak bytes per map',{highBytes,mobileBytes});
