@@ -6,7 +6,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105,106,107,108,109,110,111,112,113,114,115,116,117))
+release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118))
 if release87:
     from services92 import catalog
     catalog()
@@ -472,6 +472,7 @@ if release87:
     inputs.extend(web/name for name in ('atlas119.mjs','gsc119.mjs','campus119.mjs','community119.mjs','footprint119.mjs',
                                         'ib119.mjs','lib119.mjs','map119.mjs','interiors119.mjs'))
     inputs.extend(sorted(web.glob('*120.mjs')))
+    inputs.extend(sorted(web.glob('welcome121*.mjs')))
     inputs.extend([web/'leaf117.mjs',web/'pack/leaf-mask117.bin'])
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
@@ -501,7 +502,7 @@ if release87:
         'spatial117','cadence117','telemetry117','regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
         'objects109','journal109','secrets109','twentyfour109','arcade109','letters109','echoes109','prints109','tokens109','names110',
         'arena111','field111','playbook111','floor111','roof111','atrium111','players111','gym111','nets111','natatorium111','rally111','drills111'))
-    if '--v116' in sys.argv or '--v117' in sys.argv:
+    if any(flag in sys.argv for flag in ('--v116','--v117','--v118')):
         from fast116 import optimized
         inputs.extend(web/name for name in optimized(web))
     if len(set(inputs)) != len(inputs):

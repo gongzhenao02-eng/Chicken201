@@ -1,4 +1,5 @@
-DKU Online Web V117.11
+DKU Online Web118 · Orientation
+Press L in solo exploration to open Orientation. Choose solo for the window and lake scenes.
 Choose Campus today on the welcome screen or open hub/index.html for daily tools. Search for buildings, entrances or halls such as 15F. The map is for the virtual campus.
 In solo mode press J for The Seventh Figure. Collect evidence and interview four witnesses across six buildings. Use Shift + F outdoors for the bike, scooter, board or walking. Space brakes on the bike and scooter. Press F to get off.
 Press K to opt in to encounters in two tabs on the same browser and HTTP origin. Each player must opt in. Pairing is local to this browser. The existing online room supports waves and public markers.

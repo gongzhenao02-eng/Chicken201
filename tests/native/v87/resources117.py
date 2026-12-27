@@ -14,6 +14,8 @@ ab/appearance annex108 arena111 floor111 hallways107 rooms101 atriums102 tablet/
 """.split())
 added={'cadence117.mjs','telemetry117.mjs','spatial117.mjs'}
 added.update('''
+welcome121.mjs welcome121-art.mjs welcome121-content.mjs welcome121-entry.mjs welcome121-journal.mjs
+welcome121-lamps.mjs welcome121-route.mjs welcome121-signal.mjs welcome121-style.mjs welcome121-watch.mjs
 boundary120.mjs encounter-room120.mjs encounters120.mjs mystery120.mjs mystery-case120.mjs mystery-art120.mjs
 ride120.mjs ride-model120.mjs mobility120.mjs details120.mjs people120.mjs role-items120.mjs
 atlas119.mjs footprint119.mjs campus119.mjs community119.mjs gsc119.mjs ib119.mjs interiors119.mjs lib119.mjs map119.mjs
@@ -39,6 +41,15 @@ assert hashlib.sha256(os_body).hexdigest()==new[key]
 hook=b'    world.cancelVisit?.();\n'
 assert os_body.count(hook)==2
 assert hashlib.sha256(os_body.replace(hook,b'')).hexdigest()==old[key]
+unexpected.discard(key)
+# The native language gate may mount one optional orientation scene.
+# Pin every other byte of the language selector to the V117 snapshot.
+key='design/language.js'
+body=(root/'dku-online/native'/key).read_bytes()
+hook=b"    if(mode==='native'&&/^https?:$/.test(location.protocol)){\n      import(new URL('welcome121-entry.mjs',location.href).href).then(m=>m.mountEntry121(gate,block,edition)).catch(()=>{});\n    }\n"
+assert body.count(hook)==1
+assert hashlib.sha256(body).hexdigest()==new[key]
+assert hashlib.sha256(body.replace(hook,b'')).hexdigest()==old[key]
 unexpected.discard(key)
 assert not unexpected,sorted(unexpected)
 unchanged=sum(new.get(k)==v for k,v in old.items())

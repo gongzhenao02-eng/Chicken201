@@ -1,3 +1,7 @@
+DKU Online  ·  Web118  ·  迎新 / Orientation
+解压后运行 node Start-DKU.cjs，打开终端给出的地址。选择「迎新」或在单人校园按 L。旧案件仍可按 J 打开。
+Run node Start-DKU.cjs in the extracted folder. Follow the printed URL. Choose Orientation or press L in solo mode. Press J for the earlier case.
+
 DKU Online  ·  水庭回声  /  Courtyard Echoes   V117.7
 打开 DKU OS 的「音乐」，或在漫游时按 B 播放或暂停音乐。Shift + B 打开选曲和 12 站室内漫游。M 查看地图，Q 互动，Shift + P 打开性能面板。
 Press B to play or pause. Shift + B opens the music player and 12 indoor stops. M opens the map. Q interacts. Shift + P shows performance.

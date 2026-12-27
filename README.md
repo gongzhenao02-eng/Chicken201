@@ -1,6 +1,12 @@
-# DKU Online · 底片上的第七人 / The Seventh Figure · V117.11-03
+# DKU Online · Web118 · 迎新 / Orientation
 
-本次 Web 更新沿用 V117 的构建参数、存档格式与学术楼联机版本。游戏内版本显示为 V117.11。
+开场点击 **迎新**，或在单人校园按 **L**。平板里的「发现 → 迎新夜谈」也能进入。七章故事贯穿 12 个公共地点和 A 至 H 栋宿舍。双窗和湖面谜题支持单人复演，也可以用同一浏览器中的两个同源页面互动。通关后可以重访全部 20 处现场。
+
+Choose **Orientation** on the title screen, press **L** in solo exploration, or open **Explore → Night forum**. Follow twenty witnesses across campus. Each encounter supports a solo playthrough. [双语玩法 / Game guide](tools/native/release87/PLAY118.md)
+
+从源码运行 `bash tools/native/launch.sh web`。构建完成后可用 `python3 tools/native/package.py --v118 --web-only` 生成 `build/native/release/DKU-Web-118.zip`。Web118 沿用既有存档格式和学术楼联机版本。
+
+## 底片上的第七人 / The Seventh Figure · V117.11-03
 
 - 走近校园工作人员、活动中的社团代表、A 至 H 栋的住户和体育馆球员时，游戏会按角色加载仓库中已有的 43 套带骨骼人物。F 栋画师带着画笔和调色盘，体育馆一楼可找到 Ivy 和 Miles，四楼可找到 Nora。社团代表仍跟随活动排班，离线包不会虚构活动。
 - 这批近景人物与步行、跑步的路人共用最多 6 个显示名额。移动端画质、低画质或省流量模式下为 3 个。远处、模型尚未加载成功时，以及骑车或打伞的路人沿用原有模型。原有校园向导单独管理。
@@ -123,7 +129,7 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 
 构建校园后运行 `node tests/native/v87/services92.cjs` 测试校园服务。需要 Playwright 与 Chromium，可用 `CHROME` 指定浏览器路径。只更改目录数据时运行 `python3 tools/native/services92.py` 重新生成数据文件。
 
-修改 V117 场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
+修改校园场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
 
 已有本次构建时可加 `--built` 复用。以下命令在仓库根目录执行，Godot 检查使用独立存档。合包检查会启动临时服务并验证入口、脚本与资源清单。
 
