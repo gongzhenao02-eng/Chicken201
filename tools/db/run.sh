@@ -8,6 +8,7 @@ cp="$(printf '%s:' "$tmp"/BOOT-INF/lib/*.jar)server/src/main/resources:$tmp"
 java -m jdk.compiler/com.sun.tools.javac.Main -proc:none -parameters -encoding UTF-8 -d "$tmp" -cp "$cp" tools/db/Transfer.java
 if [[ ${1:-} == check ]]; then
   unset DKU_DB_PASSWORD
+  java -cp "$cp" campus.Transfer drill9 "$tmp/legacy" "$tmp/source9"
   java -cp "$cp" campus.Transfer drill "$tmp/snapshot" "$tmp/source"
   if [[ ${2:-} == postgres ]];then java -cp "$cp" campus.Transfer pgtest "$tmp/snapshot";fi
   echo bad >> "$tmp/snapshot"
