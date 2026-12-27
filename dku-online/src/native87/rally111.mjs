@@ -210,8 +210,12 @@ canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .status{display:grid;margin:6px 0 0;min-height:2.9em;line-height:1.45}
 .status div{grid-area:1/1}
 .reserve{visibility:hidden}
-.track{width:100%;height:7px;margin:9px 0 12px;border-radius:8px;background:linear-gradient(to right,#3f6578 34%,#6ebeac 34% 42%,#ffc45d 42% 58%,#6ebeac 58% 66%,#3f6578 66%);position:relative}
-.track i{position:absolute;display:block;width:5px;height:17px;top:-5px;border-radius:3px;background:white;box-shadow:0 0 0 2px #0d2138;left:50%;transform:translateX(-50%)}
+/* The hard stops are three nested solid bands. Avoid a cold gradient
+   pipeline on the timed toss. Keep the moving cursor above both bands. */
+.track{width:100%;height:7px;margin:9px 0 12px;border-radius:8px;background:#3f6578;position:relative}
+.track::before,.track::after{content:"";position:absolute;inset:0 34%;background:#6ebeac}
+.track::after{inset:0 42%;background:#ffc45d}
+.track i{position:absolute;z-index:1;display:block;width:5px;height:17px;top:-5px;border-radius:3px;background:white;box-shadow:0 0 0 2px #0d2138;left:50%;transform:translateX(-50%)}
 .track[hidden]{display:block;opacity:.3}
 .track[hidden] i{visibility:hidden}
 .buttons button{min-width:48px}
@@ -255,7 +259,11 @@ export function mountRally(parent,{lang,best=0,onFinish,onClose}){
   const density=clamp(Math.ceil(globalThis.devicePixelRatio||1),1,2);
   for(const item of [canvas,bg]){
     item.width=W*density;item.height=H*density;
-    item.getContext('2d').scale(density,density);
+    // The court is painted once. In Windows Chromium, rasterising that
+    // still on the CPU avoids a cold GPU shader on the first timed toss.
+    // Keep the animated foreground on the normal accelerated canvas.
+    const still=item===bg&&/Windows/i.test(globalThis.navigator?.userAgent||'');
+    item.getContext('2d',still?{willReadFrequently:true}:undefined).scale(density,density);
   }
   makeCourt(bg.getContext('2d'));
   let game=sixUp(),high=Number.isInteger(best)?clamp(best,0,600):0;

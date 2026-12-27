@@ -266,6 +266,8 @@ export function installResidences(s){
       const block=element(grid,'article');
       block.style.setProperty('--ink',ink);block.style.setProperty('--foil',foil);
       const direct=control(block,'',()=>arrive(a),'enter');direct.dataset.hall=a;
+      direct.onpointerenter=direct.onfocus=()=>api.preview?.(a);
+      direct.onpointerleave=direct.onblur=()=>api.preview?.('');
       element(direct,'b',a);
       const copy=element(direct,'span');element(copy,'strong',say(cn,en));
       if(host.j.lang==='zh')element(copy,'small',en);

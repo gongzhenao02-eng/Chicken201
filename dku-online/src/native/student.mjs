@@ -4,14 +4,14 @@ import {studentEnabled} from './student-profile.mjs';
 
 // The first thirty indices also bind the classic face, wardrobe and action props.
 // A failed optional upgrade must never make a saved character unplayable.
-export async function loadStudent(){
+export async function loadStudent(parse=(loader,bytes)=>loader.parseAsync(bytes,'')){
   if(!studentEnabled())return null;
   try{
     const [response,motion]=await Promise.all([art('pack/student.bin'),art('pack/student-motion.json')]);
     if(!response.ok||!motion.ok)throw Error('Missing student bundle');
     const {clips,version}=await motion.json();
     if(version!==1||!['idle','walk','run','stairs','sprint','jump','land'].every(k=>clips[k]?.frames>0))throw Error('Incomplete motion library');
-    const {scene}=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'');
+    const {scene}=await parse(new GLTFLoader(),await response.arrayBuffer());
     const parts={};
     scene.traverse(m=>{if(m.isSkinnedMesh){parts[m.name]=m;m.geometry.name='student/'+m.name;}});
     if(!parts.top0||!parts.face0m0)throw Error('Incomplete student skin');
@@ -28,7 +28,7 @@ export async function loadStudent(){
       try{
         const r=await art('pack/student-wardrobe.bin');
         if(!r.ok)throw Error('Missing extended wardrobe');
-        const {scene}=await new GLTFLoader().parseAsync(await r.arrayBuffer(),'');
+        const {scene}=await parse(new GLTFLoader(),await r.arrayBuffer());
         const next={};
         scene.traverse(m=>{
           if(!m.isSkinnedMesh)return;

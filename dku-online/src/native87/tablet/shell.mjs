@@ -149,7 +149,8 @@ export function TabletController(shell,wake,onOpen){
     wake.hidden=open;
     shell.classList.toggle('raised',open);
     document.body.classList.toggle('using-tablet',open);
-    if(open)shell.querySelector('.put-away').focus({preventScroll:true});
+    // home() and present() both set the final keyboard target after updating
+    // the shell. An intermediate focus here forced layout of the hidden app.
   }
   return {set,get open(){return open;}};
 }

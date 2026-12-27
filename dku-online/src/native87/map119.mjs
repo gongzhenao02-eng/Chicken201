@@ -93,6 +93,9 @@ export function directory119(s,api,h){
  const {say,j}=h,L=a=>say(a[0],a[1]);
  el(document.head,'style',skin);
  const hud=el(document.body,'aside');hud.id='planHUD119';hud.hidden=true;
+ // The descriptions are immutable. Keep one bilingual search index per
+ // directory. Losing the AB extension changes the available buildings.
+ let index=null,withAB=false;
  let floorIndex=0,core=-1,selected=-1,instant=false,lastText='',currentBuilding=null;
  const mapButton=button(hud,'map','',()=>open(-1)),use=button(hud,'use','',()=>api.interact());
  const skyView=button(hud,'observe','',()=>{
@@ -101,17 +104,23 @@ export function directory119(s,api,h){
   if(api.observing)Object.assign(h.steering.orbit,{goal:.20,yaw:.20,pitch:-.273,tilt:-.273});
  });
  function frame(visible,action){
-  hud.hidden=!visible||j.quiet;if(hud.hidden)return;
+  const hide=!visible||!!j.quiet;
+  if(hud.hidden!==hide)hud.hidden=hide;
+  if(hide)return;
   const g=api.current,route=h.pilot?.route,trip=route?.trip119;
   const txt='M   '+g.b.code+'   /   '+(g.level+1)+'F   '+(trip?
     (route.index119+1)+'/'+trip.trips.length+'  '+L(trip.target.slice(2)):say('楼层图','Plan'));
-  skyView.hidden=!g.f.dome;
+  if(skyView.hidden!==!g.f.dome)skyView.hidden=!g.f.dome;
   if(g.f.dome){
    const name=api.observing?say('退出观星','Leave sky view'):say('模拟星空','Star preview');
    if(skyView.textContent!==name)skyView.textContent=name;
   }
   if(txt!==lastText)mapButton.textContent=lastText=txt;
-  use.hidden=!action;if(action)use.textContent=s.prefs.bind+'   '+action.name;
+  if(use.hidden!==!action)use.hidden=!action;
+  if(action){
+   const prompt=s.prefs.bind+'   '+action.name;
+   if(use.textContent!==prompt)use.textContent=prompt;
+  }
  }
  function open(idx){
   core=idx;currentBuilding=api.current?.b||api.buildings.get('library');
@@ -138,7 +147,11 @@ export function directory119(s,api,h){
   const found=el(searchBox,'div',null,'pl-found');found.hidden=true;
   const count=el(found,'div',null,'pl-count');count.setAttribute('role','status');
   const results=el(found,'div',null,'pl-results');
-  const rows=planIndex119([...api.buildings.values()].filter(b=>s.ab||b.id!=='academic-annex119'));
+  if(!index||withAB!==!!s.ab){
+   withAB=!!s.ab;
+   index=planIndex119([...api.buildings.values()].filter(b=>withAB||b.id!=='academic-annex119'));
+  }
+  const rows=index;
   function dismiss(){
    input.value='';found.hidden=true;results.replaceChildren();
   }

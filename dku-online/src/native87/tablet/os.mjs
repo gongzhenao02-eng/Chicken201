@@ -128,6 +128,7 @@ export function TabletOS(world){
   const controller=TabletController(shell,wake,world.pause);
   const bridge=WorldBridge(world);
   const get=selector=>shell.querySelector(selector);
+  const status=get('.os-network'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const homeScreen=get('.os-home'),appWindow=get('.os-window');
   const container=AppContainer(get('.os-content'),world,bridge,{home,close:world.close,navigate:launch,services});
   const last=new Map();
@@ -191,6 +192,7 @@ export function TabletOS(world){
   window.addEventListener('blur',dismissShare);
   function home(){
     world.cancelVisit?.();
+    homeScreen.style.removeProperty('transition');
     controller.set(true);
     dismissShare();
     prefs.update(null);
@@ -225,6 +227,11 @@ export function TabletOS(world){
   function present(route,source){
     dismissShare();
     const {app,tab,index}=route;
+    // A shortcut from the campus raises an already opaque app. Do not
+    // animate the wallpaper, icons and blurred dock *behind* that app.
+    // Normal launches from home (and returning home) retain the animation.
+    if(!source&&!controller.open)homeScreen.style.transition='none';
+    else homeScreen.style.removeProperty('transition');
     controller.set(true);
     last.set(app,route);
     active=route;
@@ -252,8 +259,14 @@ export function TabletOS(world){
       const box=source.querySelector('.os-icon').getBoundingClientRect();
       const bounds=appWindow.getBoundingClientRect();
       appWindow.style.transformOrigin=`${box.x+box.width/2-bounds.x}px ${box.y+box.height/2-bounds.y}px`;
-      appWindow.animate([{transform:'scale(.15)',opacity:.25,borderRadius:'60px'},{transform:'scale(1)',opacity:1,borderRadius:'0'}],
-        {duration:parseFloat(settings.expand),easing:'cubic-bezier(.2,.78,.25,1)'});
+      const from={transform:'scale(.15)',opacity:.25},to={transform:'scale(1)',opacity:1};
+      // Animating a full-size rounded clip can rerasterise every child
+      // of the app on Windows. Keep the same origin, scale, fade, easing
+      // and final tablet corners using compositor-friendly keyframes.
+      if(!/Windows/i.test(navigator.userAgent)||matchMedia('(pointer: coarse)').matches){
+        from.borderRadius='60px';to.borderRadius='0';
+      }
+      appWindow.animate([from,to],{duration:parseFloat(settings.expand),easing:'cubic-bezier(.2,.78,.25,1)'});
     }
     shell.classList.add('in-app');
     container.show(tab);
@@ -333,6 +346,13 @@ export function TabletOS(world){
     home,open,native,escape,journal,services,syncConnection:container.syncConnection,
     hide(){dismissShare();prefs.update(null);container.show(null);controller.set(false);},
     get openNow(){return controller.open;},
-    draw:bridge.draw
+    draw(now,busy,pace){
+      if(!bridge.draw(now,busy))return false;
+      // A small live status indicator lets the Windows compositor update
+      // the glass at the existing 5 Hz tablet cadence. Keep the much more
+      // expensive WebGL backdrop frozen. No extra timer or animation loop.
+      if(pace&&!busy)status.style.opacity=reduceMotion.matches?'':String(.94+.06*Math.cos(now*.0021));
+      return true;
+    }
   };
 }

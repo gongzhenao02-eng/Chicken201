@@ -328,6 +328,11 @@ shutil.copytree('dku-online/src/native',web,dirs_exist_ok=True,ignore=ignore_sou
 if release87:
     shutil.copytree('godot/native87',app,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts','west108'))
+    # The AB sources are part of the meeting revision. Index just the staged
+    # Web copy, and build guide motion data from the actual shipped rigs.
+    if '--v118' in sys.argv:
+        subprocess.run(['node','tools/native/floor-index105.mjs',str(web/'ab'/'paths.mjs')],check=True)
+        subprocess.run(['node','tools/native/npc-assets/guide-motion105.mjs',str(npc_assets),str(web),str(root/'guide-motion105.json')],check=True)
     with (web/'style.css').open('a',encoding='utf-8') as styles:
         for sheet in ['hud90.css','resource-hub91.css','relay105.css']:
             styles.write('\n'+Path('dku-online/src/native87',sheet).read_text(encoding='utf-8'))
@@ -476,7 +481,9 @@ if release87:
     inputs.extend([web/'leaf117.mjs',web/'pack/leaf-mask117.bin'])
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
-    inputs.extend(web/name for name in ('pacing113.mjs','ninth113.mjs','finder113.html','finder113.js','finder113.css'))
+    if '--v118' in sys.argv:
+        inputs.extend(web/'pack'/name for name in read(root/'guide-motion105.json'))
+    inputs.extend(web/name for name in ('warm105.mjs','guideMotion105.mjs','stream105.mjs','palette105.mjs','depth105.mjs','pacing113.mjs','ninth113.mjs','finder113.html','finder113.js','finder113.css'))
     # Ship the same casebook in the file bundle and the native export.
     # Plain JS also works on browsers without JSON module support.
     relay = read(Path('shared/gallery94/relay105.json'))

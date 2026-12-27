@@ -188,7 +188,9 @@ export function atelier(s,j,L,stop,getStride,toast,localId){
       if(remaining<=0)s.mood29=0;
       bubble.style.opacity=String(Math.min(1,Math.max(0,remaining*4)));
     }
-    bubble.hidden=!s.mood29||remaining<=0||hidden||root.open;
+    // Reassigning hidden while idle still invalidates desktop styles.
+    const hide=!s.mood29||remaining<=0||!!hidden||root.open;
+    if(bubble.hidden!==hide)bubble.hidden=hide;
   }};
 }
 

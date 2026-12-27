@@ -638,6 +638,36 @@ function weatherStone(shader,air,relief){
     .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+haze);
 }
 
+function stoneFinish(mat,air,relief){
+  mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
+}
+
+// Submit both LoopStone targets while the binary model is still in flight.
+// The two proxies are never rendered. Reuse the real callback and light
+// layers so Three's program keys match without hand-written cache overrides.
+export function primeLoop(renderer,camera,world,air,target){
+  const geometry=new T.BufferGeometry(),proxies=[],pending=[];
+  // Match COLOR_0 (VEC4) of the opaque GLB primitives, including alpha.
+  geometry.setAttribute('color',new T.BufferAttribute(new Uint8Array(4),4,true));
+  function prepare(){
+    const mat=new T.MeshLambertMaterial({name:'LoopStone',side:T.DoubleSide,vertexColors:true});
+    stoneFinish(mat,air,{value:null});
+    proxies.push(mat);
+    const ready=renderer.compileAsync(new T.Mesh(geometry,mat),camera,world);
+    pending.push(ready.catch(()=>{}));
+  }
+  prepare();
+  if(target){
+    const before=renderer.getRenderTarget();
+    try{renderer.setRenderTarget(target);prepare();}
+    finally{renderer.setRenderTarget(before);}
+  }
+  return ()=>Promise.all(pending).then(()=>{
+    geometry.dispose();
+    for(const mat of proxies)mat.dispose();
+  });
+}
+
 export async function installLoop(world,loader,data,air,relief,lakeLayer,readingLayer,plazaLayer,visitorLayer,canalLayer,galleryLayer){
   const file=await art('pack/loop83.bin');
   if(!file.ok)throw Error('Campus loop '+file.status);
@@ -664,7 +694,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     if(!materials.has(input)){
       const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
         color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
-      if(!input.map&&!input.transparent)mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
+      if(!input.map&&!input.transparent)stoneFinish(mat,air,relief);
       materials.set(input,mat);
     }
     o.material=materials.get(input);
@@ -683,6 +713,10 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
   for(const item of list){
     const {o}=item;
     item.box=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(.04);
+    // Only the opaque stone overlay keeps the stock Lambert position path.
+    // Opt out if stoneFinish ever changes positions or starts clipping.
+    if(o.material.name==='LoopStone'&&!o.material.map&&!o.material.transparent)
+      o.userData.pavingBounds=item.box;
     // Keep the rooted silhouette and west roof edges attached to
     // their reflections. Only dry, static, untextured cells by the pond.
     const {min,max}=item.box;
@@ -703,7 +737,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
   }
   const trim=staticTrimmer(list.map(item=>item.o));
   let lastX=Infinity,lastZ=Infinity,prior,sky,high;
-  return (eye,active,low,perspective,frustum)=>{
+  const draw=(eye,active,low,perspective,frustum)=>{
     scene.visible=active;
     if(!active)return;
     const elevated=perspective&&!low&&eye.y>38;
@@ -721,4 +755,9 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     }
     if(frustum)trim(frustum);
   };
+  // This single shared PNG is already decoded. Let the renderer overlap
+  // its first upload with the same campus warm-up as the site maps.
+  draw.root=scene;
+  draw.lettering=[...materials.values()].find(m=>m.name==='LoopLettering')?.map;
+  return draw;
 }

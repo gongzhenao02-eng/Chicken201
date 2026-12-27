@@ -148,10 +148,12 @@ export function surveyTrimmer(batches,active){
       if(!active)rows.push(o);
     }
   }
-  const stamp=lensStamp();
-  return frustum=>{
+  const stamp=lensStamp(),empty=[];
+  let candidates=0,hidden=0;
+  function trim(frustum){
     const deadline=performance.now()+.85,view=stamp(frustum);
     const list=active||rows;
+    candidates=0;
     for(let i=0;i<list.length;i++){
       const o=list[i];
       const row=cache.get(o);
@@ -159,8 +161,30 @@ export function surveyTrimmer(batches,active){
       if(!o.visible||o.count!==1||o.geometry.userData.waiting86||!eligible(o))continue;
       o.getMatrixAt(0,matrix);
       narrow(o,frustum,matrix,cache,deadline,view,row);
+      if(o.geometry.drawRange.count===0)empty[candidates++]=o;
     }
+  }
+  // r180 still projects, sorts and binds a zero-length draw. Only bypass
+  // this work for completely trimmed survey leaves on the main pass.
+  // Recheck the range and visibility *after* occlusion. Neither the
+  // reflection lists nor the next view should inherit a hidden leaf.
+  trim.suspendEmpty=()=>{
+    for(let i=0;i<candidates;i++){
+      const o=empty[i];
+      if(o.visible&&o.count===1&&!o.children.length&&o.layers.mask===1&&
+         o.geometry.drawRange.count===0&&o.onBeforeRender===T.Object3D.prototype.onBeforeRender&&
+         o.onAfterRender===T.Object3D.prototype.onAfterRender){
+        o.visible=false;
+        empty[hidden++]=o;
+      }
+    }
+    candidates=0;
+    return hidden;
   };
+  trim.restoreEmpty=()=>{
+    while(hidden)empty[--hidden].visible=true;
+  };
+  return trim;
 }
 export function staticTrimmer(objects){
   const cache=new WeakMap(),rows=objects.filter(eligible);
