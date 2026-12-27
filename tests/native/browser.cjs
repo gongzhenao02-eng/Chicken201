@@ -21,6 +21,7 @@ async function chooseLanguage(page,code){
       const page=await ctx.newPage();
       page.setDefaultTimeout(60000);
       const errors=[],requests=[];
+      ctx.on('serviceworker',worker=>console.log(name,'service worker',worker.url()));
       page.on('pageerror',e=>{errors.push(e.message);console.error(name,e.message);});
       page.on('request',req=>requests.push(new URL(req.url()).pathname));
       await page.goto(base+'native/');
@@ -38,7 +39,28 @@ async function chooseLanguage(page,code){
         await page.keyboard.press('Enter');
       }
       await page.getByRole('button',{name:'游客进入'}).click();
-      await page.waitForFunction(()=>document.querySelector('#head').textContent.includes('离线包已校验')&&!document.querySelector('#head').textContent.includes('…'),null,{timeout:120000});
+      await page.waitForFunction(()=>document.querySelector('#head').textContent.includes('离线包已校验')&&!document.querySelector('#head').textContent.includes('…'),null,{timeout:120000}).catch(async e=>{
+        const state=await page.evaluate(async()=>({
+          head:document.querySelector('#head')?.textContent,
+          stream:document.documentElement.hasAttribute('data-stream115'),
+          secure:isSecureContext,worker:'serviceWorker' in navigator,
+          controlled:!!navigator.serviceWorker?.controller,
+          storage:await navigator.storage?.estimate(),
+          caches:await window.caches?.keys()
+        })).catch(err=>String(err));
+        console.error(name,'offline readiness',state);
+        await page.screenshot({path:evidence+'/'+name+'-offline-failure.png',timeout:10000}).catch(()=>{});
+        throw e;
+      });
+      // The large original library must be in the verified revision, not
+      // only in the temporary first-traversal cache or the HTTP cache.
+      assert(await page.evaluate(async()=>{
+        const scope=new URL('./',location.href).href;
+        const revisions=(await caches.keys()).filter(k=>k.startsWith('dku-native:'+scope+':'));
+        if(!navigator.serviceWorker.controller||revisions.length!==1)return false;
+        const cache=await caches.open(revisions[0]);
+        return (await cache.keys()).some(k=>k.url===scope+'pack/iris.bin');
+      }));
       await page.waitForFunction(()=>{
         const c=document.querySelector('#world');
         const ratio=Math.min(2.5,devicePixelRatio);
