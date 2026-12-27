@@ -29,6 +29,7 @@ var motion = []
 var level = -1
 var field
 var focus = Vector3.ZERO
+var bearing := 0.0
 var fresh = true
 var zoom = 1.0
 var low = false
@@ -279,6 +280,8 @@ func draw(pack,s,dt,direction):
             if a[1]=="confetti":
                 ob.scale = Vector3(0.54+0.6*a[5],a[6],0.54+0.6*a[7])
         if racing:
+            if a[1]=="wall":
+                ob.visible = pt.z<=me.get("z",0)+1.15
             race.animate(ob,key,a[1],s,dt,a[8],a[9])
         else:
             ob.rotation = Vector3(0,a[8],a[9])
@@ -293,7 +296,7 @@ func draw(pack,s,dt,direction):
             continue
         var point = Vector3(p.x,p.y,p.z)
         if p.id == me.id and not hop and not space and s.phase == "play" and p.pose!="down":
-            point += Vector3(direction.x,0,direction.y)*0.16
+            point += Vector3(direction.x,0,direction.y).rotated(Vector3.UP,s.get("bearing",0.0))*0.16
         var peer = p.id!=me.id and hop
         if not actors.has(p.id):
             var color = COLORS[int(p.slot)]
@@ -316,7 +319,11 @@ func draw(pack,s,dt,direction):
             actors[p.id].node.position = point
         var a = actors[p.id]
         a.node.show()
-        a.node.position = a.node.position.lerp(point,1-exp(-dt*(31 if hop else 22))) if a.node.position.distance_to(point)<5 else point
+        var returned = racing and a.get("respawns",0)!=p.get("respawns",0)
+        a.respawns = p.get("respawns",0)
+        if returned and p.id==s.uid:
+            fresh = true
+        a.node.position = a.node.position.lerp(point,1-exp(-dt*(31 if hop else 22))) if not returned and a.node.position.distance_to(point)<5 else point
         if hop and p.get("slide",-1)==0:
             a.node.position = a.node.position.lerp(point,1-exp(-76*dt))
         a.node.rotation.y = lerp_angle(a.node.rotation.y,p.yaw,1-exp(-dt*15) if space else min(1,dt*24))
@@ -341,6 +348,12 @@ func draw(pack,s,dt,direction):
     if actors.has(me.id) and not moving:
         target = actors[me.id].node.position
         target.y = clampf(target.y*0.173,-0.16,0.4) if racing else 0
+        if racing and level>=9:
+            target.y = clampf(actors[me.id].node.position.y*0.79,-0.16,4.36)
+    if racing and s.has("bearing"):
+        bearing = float(s.bearing) if fresh else lerp_angle(bearing,float(s.bearing),1-exp(-dt*12))
+        var altitude = actors[me.id].node.position.y
+        target.y = me.surface+maxf(0,altitude-me.surface)*0.54 if me.surface> -10 else altitude-0.56
     if hop and s.has("target"):
         if s.has("origin"):
             target = Vector3(s.origin[0],0,s.origin[1])
@@ -388,10 +401,13 @@ func draw(pack,s,dt,direction):
             clouds.rotation.y = 0
             clouds.scale = Vector3.ONE
             clouds.position = focus+Vector3(0.19*sin(now*0.41),0.13*cos(now*0.68),0)
+    elif racing and s.has("bearing") and not lock_camera:
+        camera.position = focus+Vector3(0,5.24,7.4).rotated(Vector3.UP,bearing)*zoom
+        target = focus+Vector3(0,1.04,-2.7).rotated(Vector3.UP,bearing)
     elif racing and not lock_camera:
-        camera.position = focus+(Vector3(0,6.95,9.8) if level==5 else Vector3(0,3.83,6.7))*zoom
+        camera.position = focus+(Vector3(0,6.95,9.8) if level==5 else Vector3(0,4.65 if level>=9 else 3.83,6.7))*zoom
         if level!=5:
-            camera.position.y = minf(4.32,camera.position.y)
+            camera.position.y = minf(10.1 if level>=9 else 4.32,camera.position.y)
         target = focus+(Vector3(0,0,-1.8) if level==5 else Vector3(0,1.21,-2.55))
     else:
         camera.position = focus+(Vector3(0,7.83,4.55) if space else Vector3(0,5.65,8.5))*zoom

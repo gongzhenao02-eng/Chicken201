@@ -22,9 +22,13 @@ final class RushBody {
     final Player p;
     int age,settled,rise;
     boolean quick;
-    double standX,standZ,heading,fold;
+    double standX,standZ,heading,fold,palmX,palmZ;
+    final double energy;
+    int lead;
+    double support;
     RushBody(Player player){
         p=player;
+        energy=min(1,hypot(p.vx,p.vz)/9);
         set(0,0,.625,0,.305,4);
         set(1,0,1.066,0,.355,4);
         set(2,0,1.555,0,.51,2);
@@ -39,7 +43,7 @@ final class RushBody {
         }
         double ax=cos(p.axis+p.facing),az=-sin(p.axis+p.facing);
         for(Point a:j){
-            double spin=p.spin*.79;
+            double spin=p.spin*(.78+.07*energy);
             a.vx=p.vx-az*spin*(a.y-p.y-.96);
             a.vy=p.vy+spin*(az*(a.x-p.x)-ax*(a.z-p.z));
             a.vz=p.vz+ax*spin*(a.y-p.y-.96);
@@ -51,7 +55,7 @@ final class RushBody {
     }
     void translate(double x,double z,double dvx,double dvz){
         for(Point a:j){a.move(x,0,z);a.vx+=dvx;a.vz+=dvz;}
-        standX+=x;standZ+=z;
+        standX+=x;standZ+=z;palmX+=x;palmZ+=z;
     }
     // Preserve bone lengths, limit overflexion and separate limbs from the torso.
     void link(int i,int k,double lo,double hi){
@@ -80,6 +84,35 @@ final class RushBody {
         }
         link(4,10,.24,.84);link(5,11,.3,1.24);link(8,14,.29,1.72);
     }
+    // Internal muscle impulses are balanced by the parent segment. They cannot
+    // propel the body in free flight. Goals use the current torso, not world yaw.
+    void muscle(int from,int to,double x,double y,double z,double strength){
+        Point a=j[from],b=j[to];
+        double k=strength*DT/(a.w+b.w);
+        double dx=clamp(92*(x-b.x+a.x)-8*(b.vx-a.vx),34)*k;
+        double dy=clamp(92*(y-b.y+a.y)-8*(b.vy-a.vy),34)*k;
+        double dz=clamp(92*(z-b.z+a.z)-8*(b.vz-a.vz),34)*k;
+        b.vx+=dx*b.w;b.vy+=dy*b.w;b.vz+=dz*b.w;
+        a.vx-=dx*a.w;a.vy-=dy*a.w;a.vz-=dz*a.w;
+    }
+    void brace(){
+        Point a=j[0],b=j[1],l=j[6],r=j[12];
+        double ux=(b.x-a.x)/.441,uy=(b.y-a.y)/.441,uz=(b.z-a.z)/.441;
+        double rx=(r.x-l.x)/.754,ry=(r.y-l.y)/.754,rz=(r.z-l.z)/.754;
+        double fx=rz*uy-ry*uz,fy=rx*uz-rz*ux,fz=ry*ux-rx*uy;
+        double tuck=min(1,age*.24)*(.56+.44*energy);
+        // Protect the chin and curl the legs, reaching down before contact.
+        muscle(1,2,.47*ux+.12*fx,.47*uy+.12*fy,.47*uz+.12*fz,.71);
+        for(int i=3;i<=9;i+=6){
+            double side=i==3?-1:1;
+            double knee=(.16+.052*side)*tuck;
+            muscle(i,i+1,knee*fx-.165*ux,knee*fy-.165*uy,knee*fz-.165*uz,.95);
+            muscle(i+1,i+2,-.13*fx-.13*ux,-.13*fy-.13*uy,-.13*fz-.13*uz,.72);
+            double reach=.12+.10*max(0,-fy),spread=side*(.17-.1*tuck);
+            muscle(i+3,i+4,spread*rx-.14*ux,spread*ry-.14*uy-.07,spread*rz-.14*uz,.6);
+            muscle(i+4,i+5,reach*fx-.055*ux,reach*fy-.055*uy-.085,reach*fz-.055*uz,.96);
+        }
+    }
     void startRise(){
         standX=p.x;standZ=p.z;
         Point a=j[0],b=j[1],l=j[6],r=j[12];
@@ -88,6 +121,9 @@ final class RushBody {
         fold=dz*(b.x-a.x)-dx*(b.z-a.z)>0?1:-1;
         heading=hypot(dx,dz)>.34?atan2(-dz,dx):p.facing;
         if(hypot(b.x-a.x,b.z-a.z)>.16)heading=atan2((a.x-b.x)*fold,(a.z-b.z)*fold);
+        lead=j[8].y<j[14].y?-1:1;
+        Point hand=j[lead<0?8:14];
+        palmX=hand.x;palmZ=hand.z;
         rise=1;
     }
     void drive(int i,double x,double y,double z,double power,double floor){
@@ -95,44 +131,111 @@ final class RushBody {
         j[i].pull(standX+c*x+s*z,floor+y,standZ+c*z-s*x,power);
     }
     void stand(double floor,double t){
-        double k=.032+.39*t*t;
-        double tuck=sin(t*PI),push=min(1,t*1.72),lean=(1-push)*fold+.32*tuck;
-        double h=.32+.305*t*t;
+        // Plant one hand, fold a knee under the pelvis, then extend. Keep
+        // the feet below the centre of mass during the last third of the rise.
+        double ease=t*t*(3-2*t),plant=min(1,t/.32);
+        double k=.023+.368*ease;
+        double shift=min(1,t/.46);
+        shift=shift*shift*(3-2*shift);
+        double tuck=sin(PI*ease);
+        double lean=.89*fold*(1-ease)*(1-ease)+.44*tuck;
         double lift=sqrt(max(0,1-lean*lean));
-        drive(0,0,h,0,k,floor);
-        drive(1,0,h+.441*lift,-.441*lean,k,floor);
-        drive(2,0,h+.93*lift,-.93*lean,k,floor);
+        double h=.31+.315*ease-.079*tuck;
+        double lateral=.105*lead*tuck*(1.28-.56*ease);
+        drive(0,lateral,h,0,k,floor);
+        drive(1,lateral,h+.441*lift,-.441*lean,k,floor);
+        drive(2,lateral,h+.93*lift,-.93*lean-.045*tuck,k,floor);
         for(int i=3;i<=9;i+=6){
             int side=i==3?-1:1;
-            drive(i,side*.171,h-.048,0,k,floor);
-            drive(i+1,side*.19,h-.295+.119*tuck,-.19*tuck,k,floor);
-            drive(i+2,side*.2,.155,.22*tuck*side,k,floor);
-            drive(i+3,side*.377,h+.441*lift,-.441*lean,k,floor);
-            drive(i+4,side*(.47+.1*tuck),h+.22*lift,-.39*lean,k,floor);
-            drive(i+5,side*(.52+.11*tuck),.16+.45*t*t,-.49*lean-.22*tuck,k,floor);
+            double forward=side==lead?1:-1;
+            drive(i,lateral+side*.171,h-.048,0,k,floor);
+            drive(i+1,side*(.19+.046*tuck),h-.29+.19*tuck,-(.18+.055*forward)*tuck,k,floor);
+            drive(i+2,side*(.2+.04*tuck),.158,-.19*tuck*forward,k*plant,floor);
+            drive(i+3,lateral+side*.377,h+.441*lift,-.441*lean,k,floor);
+            drive(i+4,side*(.47+.13*tuck),h+.19*lift,-.39*lean,k,floor);
+            double release=max(0,(ease-(side==lead?.46:.27))/(side==lead?.54:.73));
+            release=release*release*(3-2*release);
+            drive(i+5,side*(.52+.07*tuck),.16+.50*release,-.42*lean-.19*tuck,k*plant,floor);
+            if(side==lead&&shift<1)j[i+5].pull(palmX,floor+.16,palmZ,.18*plant*(1-shift));
         }
     }
     // An outstretched arm or foot can hit another obstacle before the pelvis.
-    void obstacle(Point a,Object[] prop){
-        String kind=(String)prop[1];
-        if(!kind.equals("bar")&&!kind.equals("cart")&&!kind.equals("fruit"))return;
-        double x=a.x-(double)prop[2],y=a.y-(double)prop[3],z=a.z-(double)prop[4];
-        double w=(double)prop[5]*.5,h=(double)prop[6]*.5,d=(double)prop[7]*.5;
-        if(abs(y)>h+a.r||abs(z)>w+d+a.r)return;
-        double c=cos((double)prop[8]),s=sin((double)prop[8]);
+    static final class Hazard {
+        final double[] cx=new double[4],cosine=new double[4],sine=new double[4];
+        double cy,cz,w,h,d;
+        void update(Object[] a,Object[] prev){
+            cy=(double)a[3];cz=(double)a[4];
+            w=(double)a[5]*.5;h=(double)a[6]*.5;d=(double)a[7]*.5;
+            for(int i=0;i<4;i++){
+                double t=(i+1)*.25;
+                cx[i]=(double)prev[2]*(1-t)+(double)a[2]*t;
+                double angle=(double)prev[8]*(1-t)+(double)a[8]*t;
+                cosine[i]=cos(angle);sine[i]=sin(angle);
+            }
+        }
+    }
+    void obstacle(Point a,Hazard prop,int step,double plane){
+        double z=a.z-prop.cz,w=prop.w,h=prop.h,d=prop.d;
+        if(abs(z)>w+d+a.r)return;
+        double x=a.x-prop.cx[step],y=a.y-prop.cy;
+        if(abs(y)>h+a.r||abs(x)>w+d+a.r)return;
+        double c=prop.cosine[step],s=prop.sine[step];
         double u=x*c-z*s,v=x*s+z*c;
         double dx=u-clamp(u,w),dy=y-clamp(y,h),dz=v-clamp(v,d);
+        // If the gap under the bar cannot fit this joint, use its side.
+        // Repeatedly pushing down into the deck otherwise pins the limb.
+        boolean blocked=y<0&&prop.cy-h<plane+2*a.r&&a.y>=plane-.05;
+        if(blocked)dy=0;
         double l=sqrt(dx*dx+dy*dy+dz*dz);
-        if(l>=a.r||l<.0001)return;
-        double k=min(.045,a.r-l)/l;
+        if(l>=a.r)return;
+        if(l<.0001){
+            // A joint already inside a moving obstacle escapes on its nearest face.
+            double X=w-abs(u),Y=blocked?Double.POSITIVE_INFINITY:h-abs(y),Z=d-abs(v);
+            dx=dy=dz=0;
+            if(X<=Y&&X<=Z)dx=copySign(.001,u);
+            else if(Y<=Z)dy=copySign(.001,y);
+            else dz=copySign(.001,v);
+            l=.001;
+        }
+        double k=min(.065,a.r-l)/l;
         a.move((dx*c+dz*s)*k,dy*k,(-dx*s+dz*c)*k);
+    }
+    // Resolve two fallen runners' distal limbs in 3D without adding kinetic
+    // energy when the crowd rests. The upper body uses the coarser pair solver.
+    private static final int[] LIMBS={4,5,7,8,10,11,13,14};
+    void separateLimbs(RushBody other){
+        for(int i:LIMBS)for(int k:LIMBS){
+            Point a=j[i],b=other.j[k];
+            double x=b.x-a.x,y=b.y-a.y,z=b.z-a.z;
+            double r=a.r+b.r,dd=x*x+y*y+z*z;
+            if(dd>=r*r)continue;
+            if(dd<1e-10){x=.001;dd=.000001;}
+            double dist=sqrt(dd),amount=min(.076,(r-dist)*.83)/(dist*(a.w+b.w));
+            a.move(-x*amount*a.w,-y*amount*a.w,-z*amount*a.w);
+            b.move(x*amount*b.w,y*amount*b.w,z*amount*b.w);
+        }
+    }
+    void finishContacts(ArcadeMatch.Rush race){
+        int passes=1;
+        for(var h:race.sweepers)if(abs(h.cz-p.z)<h.w+h.d+1.8){passes=5;break;}
+        for(int step=0;step<passes;step++){
+            constrain();
+            for(Point a:j){
+                double plane=race.floorAt(p,a.x,a.z);
+                for(var h:race.sweepers)obstacle(a,h,3,plane);
+                if(a.y>plane-.52)a.y=max(a.y,plane+a.r);
+            }
+        }
+        p.x=j[0].x;p.z=j[0].z;
+        p.y=max(race.floorAt(p,p.x,p.z),j[0].y-.625);
     }
     void step(ArcadeMatch.Rush race,int clock){
         age++;
         boolean touch=false;
         double peak=0;
-        int duration=quick?8:12;
+        int duration=quick?9:13;
         for(int step=0;step<4;step++){
+            if(rise==0)brace();
             for(Point a:j){
                 a.ox=a.x;a.oy=a.y;a.oz=a.z;
                 a.vy-=23*DT;
@@ -140,15 +243,15 @@ final class RushBody {
                 a.move(a.vx*DT*drag,a.vy*DT*drag,a.vz*DT*drag);
             }
             if(rise>0){
-                double floor=race.floorAt(standX,standZ);
+                double floor=race.floorAt(p,standX,standZ);
                 if(floor< -3||abs(floor-j[0].y)>1.55){rise=0;settled=0;}
                 else stand(floor,min(1,(rise+step*.25)/duration));
             }
             for(int pass=0;pass<6;pass++){
                 constrain();
                 for(Point a:j){
-                    if(pass==2&&rise==0&&age>2)for(Object[] prop:race.obstacles)obstacle(a,prop);
-                    double floor=race.floorAt(a.x,a.z);
+                    double floor=race.floorAt(p,a.x,a.z);
+                    if(pass==1||pass==4||pass==5)for(var prop:race.sweepers)obstacle(a,prop,step,floor);
                     if(a.oy>floor-.52)a.y=max(a.y,floor+a.r);
                 }
             }
@@ -157,23 +260,26 @@ final class RushBody {
                 a.vx=clamp((a.x-a.ox)*79.56,16);
                 a.vy=clamp((a.y-a.oy)*79.56,16);
                 a.vz=clamp((a.z-a.oz)*79.56,16);
-                double floor=race.floorAt(a.x,a.z);
+                double floor=race.floorAt(p,a.x,a.z);
                 if(abs(a.y-floor-a.r)<.003){
                     touch=true;peak=max(peak,impact);
-                    a.vx*=.77;a.vz*=.77;
+                    double friction=rise>0?.54:.91-.18*min(1,support+.08*max(0,age-9));
+                    a.vx*=friction;a.vz*=friction;
                     if(impact>3&&rise==0){
-                        a.vy=max(a.vy,impact*.27);p.rebounced=true;
+                        a.vy=max(a.vy,impact*(.15+.09*energy));p.rebounced=true;
                     }
                 }
             }
         }
         Point hip=j[0];
         p.x=hip.x;p.z=hip.z;p.vx=hip.vx;p.vy=hip.vy;p.vz=hip.vz;
-        double floor=race.floorAt(p.x,p.z);
+        double floor=race.floorAt(p,p.x,p.z);
         p.y=max(floor,hip.y-.625);
         if(peak>3&&(p.landAt==0||clock-p.landAt>5)){p.landAt=clock;p.contactSpeed=peak;}
         p.planted=touch&&floor> -3&&abs(hip.y-floor)<1.35;
-        if(p.planted)settled++;else settled=0;
+        double motion=hypot(j[1].vy,j[0].vy)+.28*hypot(hip.vx,hip.vz);
+        support=p.planted?min(1,support+.28):max(0,support-.46);
+        if(p.planted&&motion<(quick?10:6.4))settled++;else settled=0;
         if(rise>0){
             if(++rise>duration){
                 p.facing=heading;p.body=null;p.down=p.hitAt=0;p.coyote=2;
@@ -181,9 +287,9 @@ final class RushBody {
                 p.guard=max(p.guard,9);p.bumpGuard=12;
                 return;
             }
-        }else if(settled>=(quick?2:5)&&age>=(quick?6:10)||age>27&&p.planted)startRise();
+        }else if(p.planted&&((support>=.55&&settled>=(quick?2:3)&&age>=(quick?5:9))||age>24))startRise();
         p.down=rise>0?duration-rise+1:duration+1;
-        if(hip.y< -3.1||age>68)race.fall(p);
+        if(hip.y< -3.1||age>68||race.circuit!=null&&hip.y<race.circuit.road[p.node].y-4.25)race.fall(p);
     }
     // 45 bytes in world axes relative to the network origin, 1/64 m increments.
     byte[] snapshot(){

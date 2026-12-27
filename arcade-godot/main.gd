@@ -344,7 +344,7 @@ func join_code(code):
         await enter(game(data.game),{"code":code})
 
 func load_pack(g):
-    if int(g.runtime)!=(5 if g.id=="rush" else 1) or not g.id in ["rush","move","hop","orbit"]:
+    if int(g.runtime)!=(10 if g.id=="rush" else 1) or not g.id in ["rush","move","hop","orbit"]:
         return null
     var path = filename(g)
     var bytes
@@ -510,7 +510,7 @@ func hud():
     meter.max_value = 30
     meter.visible = pack.id=="hop"
     if racing:
-        meter.max_value = 61
+        meter.max_value = pack.span+1
         meter.position = Vector2(637,79)
         meter.show_percentage = false
         var fill = StyleBoxFlat.new()
@@ -584,7 +584,10 @@ func update_hud(s):
         hint.text = "%s   ·   %d 人"%[pack.scenes[int(s.level)].name,s.players.size()]
         race_clock.text = "∞" if s.left<0 else "%d:%02d"%[int(s.left/60),int(s.left)%60]
         meter.visible = s.level!=5 and not lobby and not me.waiting and not me.out
-        meter.value = 61 if me.finish else 2-me.get("z",2)
+        meter.max_value = s.span+1
+        meter.value = meter.max_value if me.finish else 2+me.get("meters",-me.get("z",2))
+        if meter.visible:
+            hint.text += "  ·  旗门 %d/%d"%[int(s.check/5),int(s.gates)]
     else:
         meter.value = s.get("power",0)
     var lines = ["第 %d 轮　%d 分"%[s.round,me.score]]

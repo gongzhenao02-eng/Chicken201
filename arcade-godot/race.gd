@@ -36,19 +36,29 @@ func geometry(meshes):
         meshes[kind].surface_set_material(0,mat)
 
 func setup(stage,pack):
-    var backdrop = stage.assemble(pack.vista)
+    var backdrop = stage.assemble([["w",0,-2.45,-52,410,0.5,410,"40c5e3",0,0]] if stage.level>=15 else pack.expertVista if stage.level>=9 else pack.vista)
     for part in backdrop.get_children():
         part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     stage.field.add_child(backdrop)
-    for group in pack.motion:
+    for group in ([] if stage.level>=9 else pack.motion):
         var batch = stage.assemble(group)
         for part in batch.get_children():
             part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         stage.field.add_child(batch)
         stage.motion.append(batch)
     if stage.level!=5:
-        stage.field.add_child(stage.assemble(pack.lanes))
-        for z in [-18,-42]:
+        if stage.level<15:
+            stage.field.add_child(stage.assemble(pack.expertLanes if stage.level>=9 else pack.lanes))
+        if stage.level>=9:
+            for pos in pack.scenes[stage.level].placements:
+                var kit = stage.assemble(pack.scenes[int(pack.scenes[stage.level].get("district",stage.level))].marker)
+                kit.position = Vector3(pos[0],pos[1],pos[2])
+                kit.rotation.y = pos[3]
+                kit.scale = Vector3.ONE*pos[4]
+                for part in kit.get_children():
+                    part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                stage.field.add_child(kit)
+        for z in ([] if stage.level>=9 else [-18,-42,-72,-96]):
             for side in [-1,1]:
                 var wheel = stage.assemble(pack.scenes[stage.level].marker)
                 stage.field.add_child(wheel)
@@ -98,6 +108,18 @@ func model(kind,key,level):
     if kind=="bar":
         return "fence" if key.begins_with("h") else "spinner"
     if kind=="deck":
+        if level>=15:
+            if int(key.substr(4))%5==0:
+                return "circuit"
+            return ["deck9","deck10","deck11","deck12","deck13","drum"][level-15]
+        if key.begins_with("gold"):
+            return "gold"
+        if key.begins_with("azure"):
+            return "azure"
+        if key.begins_with("live"):
+            return "live"
+        if key.begins_with("warn"):
+            return "warn"
         return "deck"+str(level)
     return kind
 
@@ -116,7 +138,7 @@ func animate(obj,key,kind,s,dt,ry,rz):
             obj.rotation.x = 0.032*sin(age*1.3)
     elif kind=="pad":
         for p in s.players:
-            if p.has("x") and p.y<0.29 and Vector2(p.x-obj.position.x,p.z-obj.position.z).length()<1.5:
+            if p.has("x") and absf(p.y-obj.position.y)<0.24 and Vector2(p.x-obj.position.x,p.z-obj.position.z).length()<1.5:
                 obj.scale.y = 0.1
                 break
     elif kind=="belt":
@@ -257,8 +279,11 @@ func pose(a,p,s,dt):
         a.skin.animate(a)
     var slope = 0.0
     var ground = 0.0
-    var supported = s.level==5 or abs(p.z)<4 or abs(p.z+60)<4
-    for deck in s.props:
+    var supported = s.level==5 or abs(p.z)<4 or abs(p.z+s.get("span",60))<4
+    if p.has("surface"):
+        ground = p.surface
+        supported = ground> -10
+    for deck in ([] if p.has("surface") else s.props):
         if deck[1]=="deck" and abs(p.z-deck[4])<deck[7]/2 and abs(p.x-deck[2])<deck[5]/2:
             slope = deck[9]
             ground = deck[3]+tan(slope)*(p.x-deck[2])

@@ -20,7 +20,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    extra.push(p)
   }
   const page=await web.newPage({viewport:{width:1440,height:900}})
-  page.on('pageerror',e=>console.error(e))
+  const webErrors=[]
+  page.on('pageerror',e=>webErrors.push(e.message))
   page.setDefaultTimeout(18000)
   await page.goto(origin+'/arcade/')
   await page.click('#card-'+game+' .dark')
@@ -28,6 +29,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await page.fill('[name=password]',a.password)
   await page.click('#submit')
   await page.waitForSelector('#settings')
+  if(game==='rush'&&process.env.ARCADE_LEVEL){
+   const level=process.env.ARCADE_LEVEL
+   if(+level>=15)await page.click('#challengeSet')
+   await page.locator('#courseArt button').nth(Number(level)).click()
+   assert.equal(await page.inputValue('#level'),level)
+  }
   if(game==='hop')await page.selectOption('#mode','2')
   await page.click('#settings button')
   await page.waitForSelector('#roomCode')
@@ -42,9 +49,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   fs.mkdirSync(folder,{recursive:true})
   const gpu=process.env.ARCADE_GPU
   native=spawn(process.env.GODOT,['--path','arcade-godot',...(gpu?['--position','16000,16000']:['--headless']),'--','--arcade-test'],{windowsHide:true,env:{...process.env,ARCADE_USER:b.username,ARCADE_PASSWORD:b.password,DKU_ARCADE_URL:origin,ARCADE_ROOM:room,ARCADE_REVIEW:gpu?folder:''}})
-  let output=''
+  let output='',nativeErrors=''
   native.stdout.on('data',x=>{output+=x;console.log(String(x).trim())})
-  native.stderr.on('data',x=>console.error(String(x).slice(0,230)))
+  native.stderr.on('data',x=>{nativeErrors+=String(x);console.error(String(x).slice(0,230))})
   await page.waitForFunction(()=>document.querySelector('#seats').textContent.includes('Rider 2 · 已准备'))
   await page.waitForFunction(n=>document.querySelector('#seats').childElementCount===n,seats)
   await page.click('#ready')
@@ -73,7 +80,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   }else await page.waitForTimeout(600)
   await page.screenshot({path:capture+'/web/mixed'+(game==='rush'?'':'-'+game)+'.png'})
   await until(()=>native.exitCode!=null,20000)
+  assert.deepEqual(webErrors,[])
   assert.equal(native.exitCode,0)
+  assert.doesNotMatch(nativeErrors,/SCRIPT ERROR|Parse Error/)
   assert.match(output,/PASS native delete/)
   if(full)assert.match(output,/received 16 players/)
   console.log('PASS Web ↔ Godot',game)

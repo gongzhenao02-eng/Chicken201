@@ -85,6 +85,23 @@ const skyQuad=new T.PlaneGeometry(2,2)
 const blobMat=new T.MeshBasicMaterial({color:0x102d4a,transparent:true,opacity:.21,depthWrite:false})
 const blobGeo=new T.CircleGeometry(.45,30)
 const point=new T.Vector3()
+// A distant screw or column is only a few pixels across. Share the coarse
+// geometry across all instances, keeping the original paint and transforms.
+const farShaft=new T.CylinderGeometry(.5,.5,1,10).rotateZ(-Math.PI/2)
+const distant={b:shapes.l,v:shapes.l,f:shapes.l,x:farShaft,c:new T.CylinderGeometry(.5,.5,1,10),s:new T.SphereGeometry(.5,9,6)}
+function detail(group,distance,low){
+ group.visible=distance<91&&distance> -16
+ if(!group.visible)return
+ const coarse=distance>(low?22:group.userData.tileModel?27:37)
+ if(group.userData.coarse===coarse)return
+ group.userData.coarse=coarse
+ for(const m of group.children){
+  if(!m.isInstancedMesh)continue
+  m.geometry=coarse&&distant[m.name]||shapes[m.name]
+  m.castShadow=!coarse&&m.name!=='l'&&m.name!=='w'
+  m.receiveShadow=m.castShadow
+ }
+}
 function assemble(parts,race=false){
  const group=new T.Group()
  for(const kind in shapes){
@@ -172,6 +189,8 @@ export class Stage{
   this.roof=this.trim=this.deck=this.signs=null
   this.hull?.dispose();this.hull=null
   if(this.world)remove(this.world)
+  if(this.tilePool)for(const bucket of this.tilePool.values())for(const tile of bucket)remove(tile)
+  this.tilePool=new Map([['live',[]],['warn',[]],['ghost',[]]])
   this.chase.reset()
   this.tags.replaceChildren();this.actors=new Map();this.objects=new Map();this.world=null;this.pack=null
   this.plane=null;this.clouds=null;this.markers=null;this.motion=null;this.sky=null;this.r.renderLists.dispose()
@@ -209,20 +228,23 @@ export class Stage{
    lake.uniforms.deep.value.set('#'+theme[3])
    lake.uniforms.shoal.value.set('#'+theme[4])
    lake.uniforms.haze.value.set('#'+theme[1])
-   this.motion=pack.motion.map(parts=>{
+   this.motion=(level>=9?[]:pack.motion).map(parts=>{
     const batch=assemble(parts,true)
     for(const part of batch.children)part.castShadow=false
     scene.add(batch);return batch
    })
-   const backdrop=assemble(pack.vista,true)
+   const backdrop=assemble(level>=15?[['w',0,-2.45,-52,410,.5,410,'40c5e3',0,0]]:level>=9?pack.expertVista:pack.vista,true)
    for(const part of backdrop.children)part.castShadow=false
    scene.add(backdrop)
    if(level!==5){
-    scene.add(assemble(pack.lanes,true))
+    if(level<15)scene.add(assemble(level>=9?pack.expertLanes:pack.lanes,true))
     this.markers=[]
-    for(const z of [-18,-42])for(const side of [-1,1]){
-     const fan=assemble(pack.scenes[level].marker,true)
-     fan.position.set(8.4*side,4.46,z+.6);scene.add(fan);this.markers.push(fan)
+    const spec=pack.scenes[level]
+    const positions=spec.placements||[-18,-42,-72,-96].flatMap(z=>[-1,1].map(d=>[d*8.4,4.46,z+.6,0,1]))
+    for(const [x,y,z,yaw,size] of positions){
+     const marker=assemble(pack.scenes[spec.district??level].marker,true)
+     marker.position.set(x,y,z);marker.rotation.y=yaw;marker.scale.setScalar(size)
+     scene.add(marker);this.markers.push(marker)
     }
    }
   }
@@ -275,9 +297,13 @@ export class Stage{
   const span=(move?10.9:5.18)*(this.zoom||1)*Math.max(1,1/ratio)
   Object.assign(this.iso,{left:-span*ratio,right:span*ratio,top:span,bottom:-span});this.iso.updateProjectionMatrix()
   const me=s.players.find(p=>p.id===s.uid)
+  const circuit=rush&&s.bearing!=null
+  const dist=(x,z)=>circuit?Math.hypot(x-me.x,z-me.z):(me.z??0)-z
+  const cos=Math.cos(s.bearing||0),sin=Math.sin(s.bearing||0)
   lake.uniforms.seconds.value=t
   this.motion?.forEach((group,i)=>group.position.set(.37*Math.cos(.66*t+i),.36*Math.sin(.85*t+i*3),0))
   this.markers?.forEach((group,i)=>{
+   detail(group,dist(group.position.x,group.position.z),this.low||s.level>=9)
    const sign=i%2?-1:1
    if(s.level===0)group.rotation.z=sign*(.46*t+i*.44)
    if(s.level===1)group.rotation.z=sign*.37*Math.sin(t*2+i*.27)
@@ -291,7 +317,11 @@ export class Stage{
    keys.add(key)
    let mesh=this.objects.get(key)
    if(!mesh){
-    mesh=assemble(pack.models[rush?modelKey(kind,key,s.level):kind],rush);this.world.add(mesh);this.objects.set(key,mesh)
+    const model=rush?modelKey(kind,key,s.level):kind
+    const bucket=rush&&this.tilePool.get(model)
+    mesh=(bucket&&bucket.pop())||assemble(pack.models[model],rush)
+    if(bucket)mesh.userData.tileModel=model
+    this.world.add(mesh);this.objects.set(key,mesh)
     mesh.position.set(x,y,z);mesh.rotation.set(0,ry,rz,'YXZ')
    }
    mesh.position.lerp(v.set(x,y,z),hop&&(kind==='bead'||kind==='landing'||kind==='aim')?1:1-Math.exp(-dt*27))
@@ -310,9 +340,19 @@ export class Stage{
    }
    if(kind!=='bar')mesh.rotation.y=ry
    if(kind!=='fruit')mesh.rotation.z=rz
-   if(rush)animateObstacle(mesh,key,kind,s,dt,kind==='fruit'?rz:ry)
+   if(rush){
+    if(s.level!==5&&me.z!=null)detail(mesh,dist(x,z),this.low||circuit&&dist(x,z)>24)
+    if(kind==='wall'&&z>me.z+1.15)mesh.visible=false
+    if(mesh.visible)animateObstacle(mesh,key,kind,s,dt,kind==='fruit'?rz:ry)
+   }
   }
-  for(let [key,obj] of this.objects)if(!keys.has(key)){remove(obj);this.objects.delete(key)}
+  for(let [key,obj] of this.objects)if(!keys.has(key)){
+   // Reuse the three tidal tile states instead of rebuilding meshes at every change.
+   const bucket=this.tilePool.get(obj.userData.tileModel)
+   if(bucket){obj.removeFromParent();bucket.push(obj)}
+   else remove(obj)
+   this.objects.delete(key)
+  }
   for(let a of this.actors.values()){a.root.visible=false;a.tag.hidden=true}
   for(const p of s.players){
    if(p.x===undefined||p.out&&space||move&&p.team!==me.team)continue
@@ -340,11 +380,15 @@ export class Stage{
     this.tags.append(a.tag);this.world.add(a.root);this.actors.set(p.id,a);a.root.position.set(p.x,p.y,p.z);a.root.rotation.y=p.yaw
     if(p===me)a.tag.className='self'
    }
+   if(rush&&s.level>=9&&p!==me&&(circuit?dist(p.x,p.z)>66:p.z-me.z>14||me.z-p.z>70))continue
    a.root.visible=true
-   const prediction=p===me&&!hop&&!space&&s.phase==='play'&&p.pose!=='down'?.16:0
+   const prediction=!(rush&&(p.pushX!==undefined||p.pushZ!==undefined))&&p===me&&!hop&&!space&&s.phase==='play'&&p.pose!=='down'?.16:0
    const peer=hop&&p!==me
-   v.set(p.x+input.x*prediction,p.y,p.z+input.z*prediction)
-   if(a.root.position.distanceTo(v)>5)a.root.position.copy(v)
+   v.set(p.x+(input.x*cos+input.z*sin)*prediction,p.y,p.z+(input.z*cos-input.x*sin)*prediction)
+   const returned=rush&&(p.respawns||0)!==(a.respawns||0)
+   a.respawns=p.respawns||0
+   if(returned&&p===me)this.fresh=true
+   if(returned||a.root.position.distanceTo(v)>5)a.root.position.copy(v)
    else a.root.position.lerp(v,1-Math.exp(-dt*(hop?31:space?22:p===me?26:16)))
    // At the apex of a head landing the server provides an explicit support
    // height. Excess vertical lag here would leave the sole hovering above it.
@@ -359,7 +403,12 @@ export class Stage{
   }
   if(hop&&s.padScale>1)separate(this.actors,s)
   const follow=this.actors.get(me.id)?.root.position||new T.Vector3()
-  point.copy(follow);point.y=rush?T.MathUtils.clamp(follow.y*.173,-.16,.4):0
+  point.copy(follow);point.y=rush?T.MathUtils.clamp(follow.y*(s.level>=9?.79:.173),-.16,s.level>=9?4.36:.4):0
+  if(circuit){
+   point.y=me.surface> -10?me.surface+Math.max(0,follow.y-me.surface)*.54:follow.y-.56
+   const delta=s.bearing-(this.heading||0)
+   this.heading=this.fresh||this.heading==null?s.bearing:this.heading+Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*12))
+  }else this.heading=null
   if(hop&&s.target){
    const origin=s.origin||[point.x,point.z]
    point.set(origin[0]*.52+s.target[0]*.48,s.padScale>1?.85:0,origin[1]*.52+s.target[1]*.48)
@@ -429,7 +478,8 @@ export class Stage{
   if(chase)this.chase.draw(cam,me,s,pack,follow,zoom,dt)
   else if(hop)cam.position.copy(f).add(v.set(14,16,14))
   else if(move)cam.position.set(2,27,16)
-  else if(rush&&!this.lockCamera)cam.position.copy(f).add(v.set(0,s.level===5?6.95*zoom:Math.min(4.32,3.83*zoom),(s.level===5?9.8:6.7)*zoom))
+  else if(circuit&&!this.lockCamera)cam.position.copy(f).add(v.set(7.4*Math.sin(this.heading),5.24,7.4*Math.cos(this.heading)).multiplyScalar(zoom))
+  else if(rush&&!this.lockCamera)cam.position.copy(f).add(v.set(0,s.level===5?6.95*zoom:s.level>=9?4.65*zoom:Math.min(4.32,3.83*zoom),(s.level===5?9.8:6.7)*zoom))
   else{
    const back=space?4.55:8.5
    cam.position.copy(f).add(v.set(0,space?7.83:5.65,back).multiplyScalar(zoom))
@@ -447,7 +497,8 @@ export class Stage{
    }
   }
   if(!chase&&rush&&!this.lockCamera){
-   if(s.level===5)cam.lookAt(f.x,0,f.z-1.8)
+   if(circuit)cam.lookAt(f.x-2.7*Math.sin(this.heading),f.y+1.04,f.z-2.7*Math.cos(this.heading))
+   else if(s.level===5)cam.lookAt(f.x,0,f.z-1.8)
    else cam.lookAt(f.x,1.21+f.y,f.z-2.55)
   }else if(!chase)cam.lookAt(f.x,space?.65:hop?f.y:0,f.z-(iso?0:space?.76:3.2))
   this.sky?.position.copy(cam.position);cam.updateMatrixWorld()

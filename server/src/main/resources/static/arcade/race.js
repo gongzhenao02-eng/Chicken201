@@ -242,10 +242,10 @@ export function racer(kit,p,team,assemble){
    for(const l of limbs)l.arm.rotation.z+=l.side*.57*Math.abs(sidePush)
   }
   physics(p,dt)
-  const deck=s.props.find(a=>a[1]==='deck'&&Math.abs(p.z-a[4])<a[7]/2&&Math.abs(p.x-a[2])<a[5]/2)
+  const deck=p.surface==null&&s.props.find(a=>a[1]==='deck'&&Math.abs(p.z-a[4])<a[7]/2&&Math.abs(p.x-a[2])<a[5]/2)
   const slope=deck?deck[9]:0
-  const ground=deck?deck[3]+Math.tan(slope)*(p.x-deck[2]):0
-  shadow.visible=p.y>-.15+ground&&(!!deck||s.level===5||Math.abs(p.z)<4||Math.abs(p.z+60)<4)
+  const ground=p.surface??(deck?deck[3]+Math.tan(slope)*(p.x-deck[2]):0)
+  shadow.visible=p.surface!=null?p.surface> -10:p.y>-.15+ground&&(!!deck||s.level===5||Math.abs(p.z)<4||Math.abs(p.z+(s.span||60))<4)
   // Align the contact patch to the bridge, independent of the runner's yaw.
   shadow.rotation.set(-Math.PI/2,-root.rotation.y,slope,'YZX')
   shadow.position.y=.061+ground-root.position.y
@@ -270,7 +270,13 @@ export function racer(kit,p,team,assemble){
 }
 export function modelKey(kind,key,level){
  if(kind==='bar')return key[0]==='h'?'fence':'spinner'
- if(kind==='deck')return 'deck'+level
+ if(kind==='deck'&&level>=15){
+  if(+key.slice(4)%5===0)return 'circuit'
+  return ['deck9','deck10','deck11','deck12','deck13','drum'][level-15]
+ }
+ if(kind==='deck'&&key.startsWith('gold'))return 'gold'
+ if(kind==='deck'&&key.startsWith('azure'))return 'azure'
+ if(kind==='deck')return key.startsWith('live')?'live':key.startsWith('warn')?'warn':'deck'+level
  return kind
 }
 export function animateObstacle(obj,key,kind,s,dt,angle){
@@ -285,7 +291,7 @@ export function animateObstacle(obj,key,kind,s,dt,angle){
   obj.rotation.x=age>0&&age<22?.032*Math.sin(age*1.3):0
  }
  if(kind==='pad'){
-  const compressed=s.players.some(p=>p.y<.29&&Math.hypot(p.x-obj.position.x,p.z-obj.position.z)<1.5)
+  const compressed=s.players.some(p=>Math.abs(p.y-obj.position.y)<.24&&Math.hypot(p.x-obj.position.x,p.z-obj.position.z)<1.5)
   obj.scale.y=compressed?.1:.19
  }
  if(kind==='belt'){

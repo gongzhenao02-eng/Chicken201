@@ -63,11 +63,24 @@ function choose(g){
  }
  const race=g.id==='rush'
  $('create').classList.toggle('rushDialog',race)
+ $('challengeSet').hidden=!race
  $('courseArt').hidden=!race
  $('courseArt').replaceChildren()
  $('level').onchange=null
  if(race){
-  const gallery=$('courseArt')
+  const gallery=$('courseArt'),quick=$('challengeSet')
+  const filter=active=>{
+   quick.setAttribute('aria-pressed',String(active))
+   quick.textContent=active?'全部赛道 · '+g.levels.length:'立体赛道 · 6 关'
+   Array.from(gallery.children).forEach((n,i)=>n.hidden=active&&i<15)
+   gallery.scrollTop=0
+  }
+  quick.onclick=()=>{
+   const active=quick.getAttribute('aria-pressed')!=='true'
+   filter(active)
+   $('level').value=active?'15':'0'
+   mark()
+  }
   const mark=()=>Array.from(gallery.children).forEach((n,i)=>n.setAttribute('aria-pressed',String(i===+$('level').value)))
   g.levels.forEach((name,i)=>{
    const option=element('button','',()=>{$('level').value=i;mark()})
@@ -76,7 +89,12 @@ function choose(g){
    art.alt='';art.src='rush-'+i+'.webp'
    option.append(art,element('span',name));gallery.append(option)
   })
-  $('level').onchange=mark;mark()
+  $('level').onchange=()=>{
+   if(+$('level').value<15)filter(false)
+   mark()
+   gallery.children[+$('level').value]?.scrollIntoView({block:'nearest'})
+  }
+  filter(false);mark()
  }
  $('access').options.length=2
  if(account.role==='DEVELOPER')$('access').add(new Option('官方公开活动','event'))
@@ -198,11 +216,11 @@ function update(s){
  const meter=$('raceProgress')
  meter.hidden=!racing||s.level===5||me.out
  if(!meter.hidden){
-  const part=me.finish?1:Math.max(0,Math.min(1,(2-me.z)/61))
+  const part=me.finish?1:Math.max(0,Math.min(1,(2+(me.meters??-me.z))/(s.span+1)))
   meter.firstElementChild.style.width=part*100+'%'
-  meter.lastElementChild.textContent=me.finish?'已冲线':Math.floor(part*100)+'%'
+  meter.lastElementChild.textContent=me.finish?'已冲线':Math.floor(part*100)+'% · 检查点 '+(s.check/5)+' / '+s.gates+(s.loops!=null?' · 环 '+s.loops+'/'+(s.level===10?16:2):'')
  }
- text('stage',racing?pack.scenes[s.level].name+'　·　'+s.players.length+' 人':pack.title+'　/　'+pack.scenes[s.level].name+'　·　'+s.players.length+' 人')
+ text('stage',racing?pack.scenes[s.level].name+'　·　'+(s.express?(s.express>0?'高路 →':'← 高路'):s.players.length+' 人'):pack.title+'　/　'+pack.scenes[s.level].name+'　·　'+s.players.length+' 人')
  text('clock',lobby?pack.modes[s.mode]:s.left<0?'∞':Math.floor(s.left/60)+':'+String(s.left%60).padStart(2,'0'))
  text('tutorial',pack.tip)
  text('notice',s.notice||(me.practice?'练习中 · 下一轮计分':me.out?'本轮已出局，等待下一轮':s.phase==='play'&&s.turn?'轮到 '+s.players.find(a=>a.id===s.turn)?.name:''))

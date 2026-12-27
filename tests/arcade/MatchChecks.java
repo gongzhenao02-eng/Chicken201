@@ -57,6 +57,26 @@ public class MatchChecks {
         step(a,6);
         save(a,"group",1);
     }
+    static void checkpoints()throws Exception{
+        for(int level=0;level<15;level++){
+            if(level==5)continue;
+            var a=create("rush",0,level,2);a.start();
+            var p=a.people.get(1L);
+            double x=p.x,z=p.z;
+            p.z=-12;p.x=0;a.rush.fall(p);
+            check(p.x==x&&p.z==z&&p.check==0,"start line respawn");
+            for(int i=5;i<=a.rush.tiles;i+=5){
+                p.x=a.rush.center(i);p.z=-6*i;p.y=1.8;p.vy=2;p.planted=false;
+                a.tick();check(p.check==i,"airborne checkpoint");
+                check(a.rush.sink[i]==0&&a.rush.angle[i]==0,"stable checkpoint");
+                check(a.people.get(2L).check==0,"per runner checkpoint");
+                p.x=14;p.z-=9;p.y= -3.6;p.vy= -5;a.tick();
+                check(p.z==-6*i&&p.x==a.rush.center(i)&&p.planted&&p.down==0&&p.body==null,"respawn on stripe");
+                p.z+=6;a.tick();check(p.check==i,"checkpoint monotonic");
+            }
+            a.rush.begin();check(p.check==0&&p.respawns==0,"clear lap");
+        }
+    }
     static void rushPhysics()throws Exception{
         var match=create("rush",0,0,3);
         match.start();
@@ -80,7 +100,7 @@ public class MatchChecks {
             runner.x=sign*2;runner.z=-12;runner.guard=0;
             Object[] bar={"w2","bar",0.,.55,-12.,10.,.46,.52,0.,0.};
             check(race.rush.strike(runner,bar,runner.x,0,runner.z),"rotating arm contact");
-            check(runner.vz*sign<0&&runner.vy>0&&runner.z==-12,"tangential impulse without teleport");
+            check(runner.vz*sign<0&&runner.vy>0&&(runner.z+12)*sign<0&&Math.abs(runner.z+12)<=.421,"bounded separation along tangential impulse");
             boolean bounced=false;
             for(int k=0;k<39;k++){
                 race.tick();
@@ -105,12 +125,46 @@ public class MatchChecks {
         a.x=b.x=0;a.z=.46;b.z=-.46;a.vz=-4;b.vz=4;
         race.rush.contacts();
         check(a.z-b.z>.999&&a.vz>0&&b.vz<0&&a.body==null,"light bump separates");
+        check(a.brace>0&&a.imbalance>0,"moderate hit triggers catch step");
+        var bridge=create("rush",0,1,2);
+        bridge.start();
+        var guest=bridge.join(3,"visitor");
+        guest.x=3;guest.z=-6;bridge.tick();
+        check(guest.practice&&bridge.rush.angle[1]==0,"practice does not tilt bridge");
+        var islands=create("rush",0,3,2);
+        islands.start();
+        var arrival=islands.join(3,"visitor");
+        arrival.x=Math.sin(1.73)*2;arrival.z=-6;islands.tick();
+        check(arrival.practice&&islands.rush.sink[1]==0,"practice does not sink an island");
+        var pressure=create("rush",0,0,2);
+        pressure.start();
+        var pushed=pressure.people.get(1L);
+        for(int i=0;i<4&&pushed.body==null;i++){
+            pressure.rush.push(pushed,1,0,.03,4,8);pressure.tick();
+        }
+        check(pushed.body!=null,"unresolved lateral impulses break balance");
+        var ring=create("rush",0,5,2);
+        ring.start();
+        var onBar=ring.people.get(1L);
+        onBar.x=2;onBar.y=0;onBar.z=0;
+        ring.rush.obstacles.add(new Object[]{"arm","bar",0.,.5,0.,12.,.48,.55,0.,0.});
+        ring.rush.clearRecovery(onBar);ring.rush.clearRecovery(onBar);
+        check(Math.abs(onBar.z)>.65,"support point separates from rotating arm");
         b.practice=true;a.z=b.z=0;race.rush.contacts();
         check(a.z==0&&b.z==0,"practice isolation");b.practice=false;
         a.y=2;race.rush.contacts();check(a.z==0,"vertical clearance");
         a.y=0;a.z=.42;b.z=-.42;a.vz=-8;b.vz=8;
         race.tick();a.z=.47;b.z=-.47;a.vz=-8;b.vz=8;race.rush.contacts();
         check(a.body!=null&&b.body!=null,"both tumble");
+        var test=create("rush",0,0,2);
+        test.start();
+        var fallen=test.people.get(1L);var upright=test.people.get(2L);
+        fallen.x=0;upright.x=1.23;
+        test.rush.topple(fallen,4);
+        var head=fallen.body.j[2];
+        head.x=.92;head.y=.42;
+        test.rush.contacts();
+        check(upright.x-head.x>.6,"fallen head separated from standing runner");
         boolean rose=false;
         for(int i=0;i<38;i++){
             race.tick();
@@ -121,7 +175,7 @@ public class MatchChecks {
             if(a.body.rise==4){save(race,"recover",.86);rose=true;}
         }
         check(rose&&a.body==null&&a.down==0&&a.planted,"stand up");
-        for(int level=0;level<6;level++){
+        for(int level=0;level<15;level++){
             var group=create("rush",0,level,16);
             group.start();
             for(int i=0;i<500;i++){
@@ -264,7 +318,7 @@ public class MatchChecks {
         orbitChecks();
         if(Arrays.asList(args).contains("--orbit")){System.out.println("PASS: Orbit gameplay and privacy");return;}
         crowdPhysics();
-        rushPhysics();
+        checkpoints();rushPhysics();
         check(Files.size(Path.of("server/src/main/resources/arcade/rush.gz"))<24000,"rush.gz budget");
         for(String id:List.of("rush","hop","move","orbit"))shots(id);
         for(int i=0;i<6;i++){

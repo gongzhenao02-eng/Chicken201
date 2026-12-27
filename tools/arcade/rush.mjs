@@ -3,6 +3,7 @@
 export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
  const white='fffaf1',blue='1764df',navy='10295e',ink='18244a',red='ff226a',orange='ff7141',
        sun='ffca10',lemon='fff05d',foam='80fff2',aqua='08bad2',mint='00cba6',pink='ff2682',rubber='343065'
+ const span=120,expertSpan=240,tiles=span/6-1
  const both=[-1,1],pi=Math.PI,sin=Math.sin,cos=Math.cos
  const barrel=(...args)=>shape('x',...args),vinyl=(...args)=>shape('v',...args)
  const mat=(...args)=>shape('f',...args),ring=(...args)=>shape('t',...args),halo=(...args)=>shape('a',...args)
@@ -20,10 +21,10 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
  }
  // Open lake. Only the course uses strong contrast. No spectator stands or billboards.
  const motion=[[],[]]
- const vista=group(()=>{
-  shape('w',0,-2.45,-25,255,.5,225,'40c5e3')
+ const backdrop=span=>group(()=>{
+  shape('w',0,-2.45,-span/2,255,.5,span+186,'40c5e3')
   for(let j=0;j<29;j++){
-   const angle=j*2*pi/29,x=sin(angle)*(53+j%5*4),z=-29+cos(angle)*61
+   const angle=j*2*pi/29,x=sin(angle)*(53+j%5*4),z=-span/2+cos(angle)*(span/2+37)
    const high=9+(j*7%11)*1.4
    s(x,-4,z,18+j%6,high*1.9,19,['86dccc','88c8fc','a3c4f9'][j%3])
    if(j%3!==1){
@@ -35,8 +36,8 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
   }
   // Low, distant islets leave clear space on both sides of the deck.
   for(let side of both){
-   for(let j=0;j<5;j++){
-    const z=6-j*17,x=side*(27+j%3*3)
+   for(let j=0;j<=span/30;j++){
+    const z=6-j*29,x=side*(27+j%3*3)
     s(x,-2.45,z,14,2,10,'ffe4ad')
     s(x,-1.9,z,12.4,1.7,9,'85e6aa')
     for(let k=-1;k<=1;k++){
@@ -45,8 +46,9 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
      s(X,H*.39,z,2.56,H,2.73,k===0?'48d4bf':'8ae79a')
     }
    }
+   if(span===expertSpan)continue
    for(let j=0;j<3;j++){
-    const x=side*(18+j%2*5),y=6.8+(j+1)%2*3.4,z=-27-j*22
+    const x=side*(18+j%2*5),y=6.8+(j+1)%2*3.4,z=-27-j*38
     const color=[pink,'6364ff',orange,mint][j+(side>0?1:0)]
     motion[j%2].push(...group(()=>{
      for(let k=0;k<10;k++){
@@ -61,8 +63,8 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
    }
   }
   // A loose flock of gliders at two altitudes. Keep the racing line unobstructed.
-  for(let i=0;i<8;i++){
-   const x=(i%2?1:-1)*(7+i*1.36),y=5.7+1.32*sin(i*2.3),z=-26-6*i
+  if(span!==expertSpan)for(let i=0;i<8;i++){
+   const x=(i%2?1:-1)*(7+i*1.36),y=5.7+1.32*sin(i*2.3),z=-26-12*i
    motion[i%2].push(...group(()=>{
     for(let d of both){
      vinyl(x+d*.88,y+.24,z,1.94,.16,.88,white,d*.34,d*.34)
@@ -72,11 +74,11 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
    }))
   }
   // A single campus landmark beyond the finish line.
-  c(0,-1,-83,29,2.13,26,'78d9c0')
-  c(0,1.8,-83,15,4.6,14,'b8edfa')
-  for(let y of [.36,2,3.68])c(0,y,-83,15.8,.28,14.7,white)
-  s(0,3.92,-83,13,11,13,'7bcfee')
-  halo(0,10,-83,6,6,1.86,sun,.6,.15)
+  c(0,-1,-span-23,29,2.13,26,'78d9c0')
+  c(0,1.8,-span-23,15,4.6,14,'b8edfa')
+  for(let y of [.36,2,3.68])c(0,y,-span-23,15.8,.28,14.7,white)
+  s(0,3.92,-span-23,13,11,13,'7bcfee')
+  halo(0,10,-span-23,6,6,1.86,sun,.6,.15)
  })
  // Thick rounded sails, alternating colours and a sun-shaped axle.
  const wheel=group(()=>{
@@ -153,8 +155,8 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
   }
   word('DKU',4.85,z+.81,.235,white)
  }
- const lanes=group(()=>{
-  for(let z of [0,-60]){
+ const courseEnds=span=>group(()=>{
+  for(let z of [0,-span]){
    vinyl(0,-.67,z,13.14,1.12,8.15,navy)
    mat(0,-.16,z,13,.32,8,'168eff')
    for(let side of both){
@@ -165,16 +167,65 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
    for(let j=0;j<22;j++)for(let k=0;k<2;k++)b(j*.53-5.565,.017,z-k*.53-2,.53,.024,.53,(j+k)%2?white:ink)
    for(let x of [-4,-2,0,2,4])arrow(x,.027,z+.8,1.32,.22,white)
   }
-  for(let j=1;j<=3;j++)banner([0,-18,-42,-60][j],j)
+  if(span!==expertSpan)for(const z of [-18,-42,-72,-96])banner(z,1)
+  banner(-span,3)
+  if(span===expertSpan)return
+  for(const z of [-57,-87,-111])for(const side of both){
+   const x=side*6.95
+   vinyl(x,1.35,z,1.4,6.1,1.6,'3744be')
+   for(let j=0;j<4;j++)vinyl(x,.24+1.22*j,z,1.47,.61,1.67,j%2?foam:pink)
+   vinyl(x-side*.84,4.95,z,3.68,1.42,1.6,lemon,0,-side*.52)
+   stripes(x,2.31,z+.87,1.35,-side,white)
+  }
  })
- const platforms=['0786eb','7048de','00aeb9','19a6f4','444bd1','2f8cd8']
+ const platforms=['0786eb','7048de','00aeb9','19a6f4','444bd1','2f8cd8','0bab9e','cb407c','5741bc','087d97','be4ba3','352b71','119a99','32279d','bc5847']
+ const vista=backdrop(span),expertVista=backdrop(expertSpan),lanes=courseEnds(span),expertLanes=courseEnds(expertSpan)
  const models={}
- for(let i=0;i<5;i++){
+ // A stepped time trial above the water and a wider slalom in the cove.
+ for(const key of ['gold','azure']){
+  const fast=key==='gold'
+  models[key]=group(()=>{
+   vinyl(0,-.48,0,.988,.74,.985,fast?'ae3b53':'283ea7')
+   mat(0,-.14,0,1,.28,1,fast?'ff9c15':'0089c7')
+   for(const side of both){
+    b(side*.42,.017,0,.026,.03,.94,fast?lemon:foam)
+    for(let i=-1;i<=1;i++)b(side*.471,.01,i*.30,.057,.054,.189,i===0?white:fast?pink:mint)
+    if(fast){
+     c(side*.32,-1.22,0,.098,1.98,.081,navy)
+     c(side*.32,-1.14,0,.109,.23,.088,white)
+    }
+   }
+   if(fast){
+    for(let j of both)arrow(0,.031,j*.107,.53,.082,white)
+   }else for(let side of both)ring(side*.21,.027,0,.11,.16,.09,foam)
+  })
+ }
+ models.boost=group(()=>{
+  vinyl(0,0,0,1,.086,1,navy)
+  for(let i=-1;i<=1;i++)arrow(0,.075,i*.276,.65,.118,lemon)
+ })
+ models.beacon=group(()=>{
+  for(const side of both){
+   c(side*1.45,.48,0,.115,1.12,.115,navy)
+   c(side*1.45,.73,0,.137,.35,.137,orange)
+   s(side*1.45,1.14,0,.33,.33,.33,lemon)
+  }
+  for(let n=0;n<3;n++)arrow(0,.07,n*.43,1.45,.25,n===0?white:sun)
+ })
+
+ for(let i=0;i<platforms.length;i++){
+  if(i===5)continue
   models['deck'+i]=group(()=>{
-   vinyl(0,-.55,0,.991,.71,.998,'5439cc')
+   if(i===9){
+    vinyl(0,-.52,0,1,.89,.97,navy)
+    for(let j=-2;j<=2;j++)mat(0,-.108,.201*j,.988,.216,.195,j%2?'f39452':'ffb560')
+    for(let d of both){barrel(.454*d,-.19,0,1.05,.56,.129,'13d5e1',pi/2);b(.35*d,.032,0,.026,.064,.92,white)}
+    arrow(0,.022,0,.39,.16,white);return
+   }
+   vinyl(0,-.55,0,.991,.71,.998,i===14?'652e47':'5439cc')
    mat(0,-.184,0,1,.368,1,platforms[i])
    for(let side of both){
-    const col=i===3?pink:sun,w=i===3?.111:.073
+    const col=i===3?pink:i===11?foam:i===12?'ff7c36':sun,w=i===3?.111:.073
     barrel(side*.475,.012,0,.861,.58,w,col,pi/2)
     b(side*.421,.009,0,.008,.012,.887,white)
     for(let j of [-1,1]){
@@ -188,7 +239,11 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
     c(side*.391,.014,sign*.369,.027,.02,.052,'17479f')
     c(side*.391,.026,sign*.369,.016,.016,.031,foam)
    }
-   if(i===3||i===1){
+   if(i===11){
+    for(let d of both)for(let j=-2;j<3;j++)b(.36*d,.019,j*.19,.05,.04,.106,j%2?pink:foam,.37*d)
+   }else if(i===14){
+    ring(0,.015,0,.72,.108,.72,sun)
+   }else if(i===3||i===1){
     for(let j=0;j<3;j++)for(let side of both)b(side*(.18+j*.069),.015,0,.033,.018,.26,white,side*.18)
     ring(0,.015,0,.25,.12,.42,white)
     if(i===1)barrel(0,-.8,0,.42,.61,.17,orange)
@@ -197,6 +252,86 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
    }else{
     for(let a of [-1,1])arrow(0,.016,.105*a,.301,.088,a>0?'67dfff':white)
    }
+  })
+ }
+ // Paired pennants and a luminous stripe. Tint is selected per player.
+ for(const [key,tint] of [['checkpoint','ffab18'],['saved','28ebad']]){
+  models[key]=group(()=>{
+   b(0,.028,0,.87,.052,.68,navy)
+   b(0,.062,0,.87,.022,.42,tint)
+   for(let i=-5;i<=5;i++)b(i*.075,.079,0,.035,.015,.22,white)
+   for(const dir of both){
+    const x=dir*.455
+    c(x,.46,0,.059,.9,.5,navy)
+    c(x,1.57,0,.024,2.45,.21,white)
+    s(x,2.86,0,.05,.37,.37,tint)
+    vinyl(x+dir*.065,2.29,0,.137,.75,.16,tint)
+    b(x+dir*.072,2.29,.091,.073,.14,.025,white)
+    b(x+dir*.072,2.29,.093,.016,.47,.024,white)
+   }
+  })
+ }
+ models.takeoff=group(()=>{
+  for(const x of [-2.5,0,2.5]){
+   arrow(x,.037,.14,1.72,.21,navy)
+   arrow(x,.054,.08,1.7,.2,lemon)
+   arrow(x,.055,-.26,1.7,.15,white)
+  }
+ })
+ // Challenge kit: all widths and angles are driven by the server props.
+ models.rail=group(()=>{
+  for(const k of both){
+   barrel(0,0,k*.93,1,.25,.25,navy)
+   barrel(0,.045,k*.93,.98,.18,.18,foam)
+   for(const side of both)s(side*.49,0,k*.93,.052,.55,.55,sun)
+  }
+ })
+ models.loop=group(()=>{
+  halo(0,0,0,1,1,1.44,sun)
+  halo(0,0,-.02,1.094,1.094,.82,pink)
+  halo(0,0,.023,.911,.911,.48,white)
+  for(let k=0;k<8;k++){
+   const a=k*pi/4
+   s(.51*cos(a),.51*sin(a),.058,.084,.084,.08,k%2?white:lemon)
+   if(k%2===0)vinyl(.61*cos(a),.61*sin(a),0,.107,.124,.085,orange,0,a+.78)
+  }
+ })
+ models.wall=group(()=>{
+  vinyl(0,0,0,1,.998,1,'482998')
+  vinyl(0,.01,.046,.968,.90,1,'ef3e82')
+  for(const side of both){
+   vinyl(side*.467,0,.03,.061,1.016,1.12,lemon)
+   for(let j=0;j<4;j++)b(side*.467,-.35+j*.22,.61,.062,.086,.025,navy,0,side*.1)
+  }
+  for(let k=-1;k<=1;k++)vinyl(0,k*.23,.521,.794,.161,.106,'ff8767')
+ })
+ models.case=group(()=>{
+  halo(0,0,0,3.76,3.76,6.1,navy)
+  halo(0,0,.21,3.62,3.62,2.35,orange)
+  halo(0,0,.32,3.47,3.47,1.32,white)
+  c(0,-1.93,0,.79,2.1,.79,'304b96')
+ })
+ models.fan=group(()=>{
+  for(let k=0;k<6;k++){
+   const a=k*pi/3
+   vinyl(.977*cos(a),.977*sin(a),0,1.23,.57,.13,k%2?'7afafa':white,0,a+.19)
+  }
+  s(0,0,.1,1,1,.74,sun);s(0,0,.42,.47,.47,.21,pink)
+ })
+ models.stream=group(()=>{
+  for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)arrow(j*1.57,0,k*1.79,1.18,.218,k?foam:lemon)
+ })
+ // Dark wells are non-solid. Warning plates display a cross before submerging.
+ for(const [key,tint] of [['live','2fe4b0'],['warn','ff5c2e'],['ghost','372e7a']]){
+  models[key]=group(()=>{
+   vinyl(0,-.445,0,.995,.73,.995,'433891')
+   vinyl(0,-.163,0,.989,.325,.989,tint)
+   for(const sign of both){
+    b(.437*sign,.012,0,.019,.022,.89,key==='ghost'?'8c6df8':white)
+    b(0,.012,.434*sign,.875,.022,.014,key==='ghost'?'8c6df8':white)
+   }
+   if(key==='live')arrow(0,.033,0,.55,.063,white)
+   else for(const sign of both)b(0,.033,0,.608,.032,.052,key==='ghost'?'9277f2':lemon,.78*sign)
   })
  }
  models.spinner=group(()=>{
@@ -218,11 +353,11 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
   }
   c(0,-.48,0,.115,1.56,2.21,navy)
   c(0,-.8,0,.137,.38,2.64,'2667ba')
-  c(0,.31,0,.122,1.13,2.34,sun)
-  c(0,.92,0,.105,.14,2.02,navy)
-  c(0,1.04,0,.084,.15,1.615,white)
-  c(0,1.16,0,.052,.09,1,red)
-  for(let i of both)b(i*.029,.36,1.065,.013,.44,.16,navy)
+  c(0,.06,0,.122,.64,2.34,sun)
+  c(0,.39,0,.105,.08,2.02,navy)
+  c(0,.44,0,.084,.06,1.615,white)
+  c(0,.49,0,.052,.04,1,red)
+  for(let i of both)b(i*.029,.12,1.065,.013,.29,.16,navy)
  })
  models.fruit=group(()=>{
   s(0,0,0,.96,1,.96,'ff5537')
@@ -316,11 +451,22 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
   ['ffb352','fff4ca','ff9159','009bb1','67e599'],
   ['48a7f9','caffed','fff7c4','1873bf','50ebc4'],
   ['6952dd','ffabb5','ffac86','303fab','e85aae'],
-  ['3861cc','ae99ed','ffc774','302b92','9964ee']
+  ['3861cc','ae99ed','ffc774','302b92','9964ee'],
+  ['008ae4','a3f6e6','ffe67a','036bab','4cffe4'],
+  ['ff8d71','ffe3a3','fff7ce','5639b5','ff9cad'],
+  ['34288a','a376ef','ff78af','1a196d','5386ff'],
+  ['338bfb','cdf8ff','ffebac','216ace','19f4cb'],
+  ['fd6899','ffd896','ffeda8','9b328d','ff91a4'],
+  ['141344','8240b9','ff9a58','1c1259','bf63e5'],
+  ['027fce','ffeac5','ffbf7d','077d95','4decb1'],
+  ['21215e','7d70e9','67efff','211362','632df3'],
+  ['412352','ff975d','fff385','482558','ee715b']
  ]
  const shore=i=>group(()=>{
-  for(const side of both)for(let j=0;j<4;j++){
-   const x=side*(13.3+2.9*(j%2)),z=-10-j*16
+  const count=i>=9?8:4
+  if(i>5)i=[3,4,1,0,1,4,0,3,2][i-6]
+  for(const side of both)for(let j=0;j<count;j++){
+   const x=side*(13.3+2.9*(j%2)),z=-10-j*30
    if(i===0){
     // Course buoys and small racing dinghies.
     s(x,-2.14,z,4.03,.96,1.98,orange)
@@ -437,9 +583,238 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
   "footr"
  ]
 }
- const levels=['水上风车','失衡连桥','食堂大逃亡','湖心浮岛','体育场狂奔','最后一圈']
+ // Secondary silhouettes break up the horizon between the tall landmarks.
+ const islands=i=>group(()=>{
+  for(let n=0;n<7;n++){
+   const side=n%2?1:-1,z=-26-n*33,x=side*(i===12?9:12)
+   if(i===9){
+    s(x,-1.9,z,4.2,2.15,6.3,'ff4757')
+    c(x,1.31,z,.18,7.65,.18,white)
+    for(let k=0;k<6;k++){
+     const w=3.66-.55*k
+     b(x+w*.5,-.4+k*.9,z,w,.93,.25,k%2?white:sun)
+    }
+   }else if(i===10){
+    s(x,8,z,4.7,5.73,4.7,n%2?orange:pink)
+    ring(x,7.85,z,4.97,4.2,4.97,white)
+    for(let d of both)c(x+.74*d,4.85,z,.12,2.4,.12,rubber)
+    b(x,3.76,z,2,1.18,1.93,sun)
+   }else if(i===11){
+    // Overhead signal strips clear a jumping athlete.
+    b(0,8.83,z,23,.84,.92,ink)
+    for(let k=-2;k<=2;k++)l(k*4.4,8.91,z+.53,3.83,.31,.22,k%2?pink:foam)
+    for(let d of both)b(d*10.33,3.31,z,.85,11.27,.81,'453294')
+   }else if(i===12){
+    for(let k=0;k<4;k++)b(x+side*.41,1.45,z+k,1.58,8.1,1.2,k%2?foam:'2cc8fa')
+    s(x,-2,z+2,4.31,1.27,7.3,white)
+    for(let d of both)s(x,-1.31,z+d,2.06,2.34,2.42,'a8f6fc')
+   }else if(i===13){
+    for(let k=0;k<8;k++){
+     let a=k*.785
+     s(x+cos(a)*1.94,-1.39,z+sin(a)*1.94,3.68,.92,1.6,n%2?'f9bbec':'b593ff',-a)
+    }
+    s(x,-.68,z,2.84,1.18,2.84,lemon)
+    for(let k=0;k<5;k++)s(x+sin(k*2.8)*2,1.42+k*.93,z+cos(k)*2,.32,.32,.32,lemon)
+   }else{
+    halo(x,2.47,z,9.7,9.7,16,'ffac38')
+    for(let k=0;k<12;k++){
+     let a=k*pi/6
+     b(x-4.68*sin(a),2.47+4.68*cos(a),z,1.28,1.88,.74,orange,0,a)
+    }
+   }
+  }
+ })
+ // Meter-scale venue kits. Repeat locally with sparse positions, independent
+ // of platform collision. Nothing sits above the playable corridor.
+ const landmark=i=>group(()=>{
+  if(i===9){
+   // Harbour pilot lights, life rings and a harbour crane.
+   c(0,-1.84,0,5.8,1.64,5.8,navy)
+   c(0,2.56,0,3.47,7.88,3.47,white)
+   for(let y of [.26,3.2,6.15])c(0,y,0,3.54,1.43,3.54,'f13951')
+   c(0,6.84,0,4.77,.51,4.77,ink);c(0,7.92,0,2.96,1.72,2.96,lemon)
+   for(let d of both)c(d*1.42,7.94,.47,.17,1.9,.17,navy)
+   s(0,8.98,0,4.12,1.49,4.12,red)
+   c(0,10,0,.14,1.3,.14,white);b(.72,10.3,0,1.45,.78,.16,sun)
+   for(let d of both){halo(d*.85,1.55,1.68,1.3,1.3,2.8,orange);c(d*2.11,-.49,0,.32,2.67,.32,ink)}
+  }else if(i===10){
+   // Airborne observatory with a suspended star.
+   for(let d=-2;d<=2;d++)s(d*1.38,1.7+.42*(d%2),0,4.63,3.28,5.42,'fff3fc')
+   halo(0,5.8,0,8.26,8.26,14,'ff8e30')
+   halo(0,5.8,.27,7.42,7.42,8,'fff3a6')
+   for(let j=0;j<5;j++){
+    const a=j*pi*.4
+    vinyl(-.66*sin(a),5.93+.66*cos(a),.4,1.06,2.72,.63,sun,0,a)
+   }
+   s(0,5.79,.57,2.85,2.69,.95,lemon)
+   for(let d of both)s(d*.46,5.92,1.03,.21,.55,.18,ink)
+   for(let j=0;j<3;j++)s(j-.8,-1-j*.67,0,.61,.65,.61,white)
+  }else if(i===11){
+   // Neon towers and stacked illuminated wayfinding panels.
+   for(let d=-1;d<2;d++){
+    const h=10+4*(d+1)
+    vinyl(0,h*.5-3,d*5,4.98,h,4.88,'291855')
+    for(let x of both)b(x*2.43,h*.5-3,d*5,.16,h,4.45,d===0?pink:'7045dc')
+    for(let j=0;j<5;j++)b(0,h-4.9-j*1.12,d*5,5.04,.27,5.04,(j+d)%2?foam:'fe47b5')
+   }
+   vinyl(0,4,7.64,5.4,4.7,.64,ink)
+   for(let j=-1;j<=1;j++)stripes(j*1.36,4,8.01,1.48,1,lemon)
+  }else if(i===12){
+   // Layered sandstone mesas, snow lines and tall pines.
+   for(let d=-1;d<=1;d++){
+    const h=9+(1-d)*3
+    c(0,h/2-3,7*d,8.6,h,8.6,'c45745')
+    for(let j=0;j<4;j++)c(0,h-3.3-j*2.18,7*d,8.76,.77,8.76,j%2?'ffbd72':'ff9052')
+    c(0,h-2.86,d*7,8.78,.56,8.78,'8ad976')
+    for(let j=0;j<3;j++)s(0,h-2+j*.8,d*7,2.84-j*.72,2.55,2.84-j*.72,'149a8b')
+   }
+  }else if(i===13){
+   // Moonlit water garden. Luminous mushrooms rise from lily rafts.
+   c(0,-1.99,0,9,.61,9,'167692')
+   for(let d=-1;d<=1;d++){
+    const h=d===0?7.8:4.35,x=d*3.3
+    c(x,h*.5-2,0,1.18,h,1.18,'9bcaff')
+    s(x,h-2,0,5.1,2.74,5.12,d===0?'dc46ef':'5f69ff')
+    ring(x,h-2.16,0,5.14,3.4,5.14,foam)
+    for(let k=-1;k<2;k++)s(x+k*1.25,h-1.29,1.94-.33*Math.abs(k),.61,.65,.52,white)
+    s(x,h+.46,0,.72,.72,.72,'f7ff82')
+   }
+  }else{
+   // Clockwork aqueduct. A pair of offset hands inside a brass bezel.
+   vinyl(0,1.51,0,3.86,8.2,3.86,'39316a')
+   for(let d of both)b(d*1.54,1.54,0,.34,7.5,4.03,'eb8640')
+   barrel(0,6.91,0,1.8,9.1,9.1,navy,pi/2)
+   halo(0,6.91,.98,9.14,9.14,17,'ffa533')
+   for(let j=0;j<12;j++){
+    const a=j*pi/6
+    b(-3.6*sin(a),6.91+3.6*cos(a),1.06,.34,.81,.19,lemon,0,a)
+   }
+   vinyl(.93,7.49,1.24,2.67,.31,.25,sun,0,.56)
+   vinyl(-.61,8.14,1.26,.27,3.26,.28,white,0,.46)
+   s(0,6.91,1.46,.89,.89,.67,pink)
+  }
+ })
+ const places=i=>Array.from({length:i===12||i===11?20:14},(_,j)=>{
+  const side=j%2?1:-1,z=-9-Math.floor(j/2)*(i===12||i===11?24:34)-(j%2)*7
+  const x=(i===12?14.5:12.8)+j%3*1.75
+  return [side*x,i===10?(j%3)*1.71:0,z,-side*.62,.93+.09*(j%3)]
+ })
+ models.dial=group(()=>{
+  c(0,-.11,0,1,.24,1,ink)
+  ring(0,.032,0,.98,.46,.98,sun)
+  for(let j=0;j<12;j++){
+   const a=j*pi/6
+   b(.384*sin(a),.053,.384*cos(a),.03,.083,.098,j%3?white:sun,a)
+  }
+  b(0,.084,-.125,.052,.113,.37,orange)
+  b(-.115,.081,0,.27,.111,.042,white)
+  c(0,.173,0,.104,.16,.104,sun)
+ })
+ // Route frames use a six metre centreline pitch. The two sides of the
+ // overpass share X/Z at stations 10 and 30 but are on different floors.
+ const spatial=['潮门群岛','逐星螺旋塔','霓虹立交','峡谷回头弯','月湾环形竞技场','钟摆浮城']
+ const sample=(fn)=>{
+  const raw=Array.from({length:1601},(_,i)=>fn(i/1600))
+  let dist=[0]
+  for(let n=1;n<raw.length;n++)dist.push(dist[n-1]+Math.hypot(raw[n][0]-raw[n-1][0],raw[n][1]-raw[n-1][1]))
+  const scale=240/dist.at(-1)
+  return Array.from({length:41},(_,i)=>{
+   let t=i*dist.at(-1)/40,j=Math.max(1,dist.findIndex(v=>v>=t-1e-7))
+   return raw[j].map((v,k)=>scale*(raw[j-1][k]+(v-raw[j-1][k])*(t-dist[j-1])/(dist[j]-dist[j-1])-raw[0][k]))
+  })
+ }
+ const routes=[
+  sample(t=>[27*sin(4*pi*t),-182*t]),
+  sample(t=>[1-cos(4*pi*t),-sin(4*pi*t)]),
+  sample(t=>[cos(2*pi*t),-.66*sin(4*pi*t)]),
+  sample(t=>[37*(1-cos(3*pi*t)),-114*t]),
+  sample(t=>[1-cos(1.88*pi*t),-sin(1.88*pi*t)]),
+  sample(t=>[21*sin(5*pi*t),-186*t])
+ ].map((path,n)=>path.map(([x,z],i)=>{
+  let h=0
+  if(n===0)h=i===0?0:Math.min(3,Math.floor((i+1)/2))
+  if(n===1)h=Math.floor((i+1)/2)*1.14
+  if(n===2)h=Math.max(0,Math.min(9,Math.floor((i-10)/2)*1.12))
+  if(n===3)h=1.04*Math.floor(Math.min(i,40-i)/2)
+  if(n===4)h=i===0?0:Math.min(1.8,.9*Math.ceil(i/2))
+  if(n===5)h=Math.min(5,Math.floor((i+1)/2))
+  return [x,h,z].map(v=>Math.round(v*100))
+ }))
+ const district=n=>group(()=>{
+  // Tall, hollow beacon inside the helix and a set of suspended orbit rings.
+  if(n===1||n===4){
+   const x=n===1?19.1:40.63
+   const height=n===1?30:11
+   c(x,height/2-2,0,n===1?8:12,height,n===1?8:12,navy)
+   for(let k=0;k<6;k++){
+    const y=k*height/6
+    c(x,y,0,n===1?8.36:12.37,.62,n===1?8.36:12.37,k%2?pink:foam)
+    ring(x,y+.54,0,n===1?11:18,5,n===1?11:18,k%2?lemon:white)
+   }
+   s(x,height,0,7,7,7,sun)
+   halo(x,height,0,10.68,10.68,13,pink,.52)
+   if(n===4)for(let k=0;k<12;k++){
+    const a=k*pi/6
+    c(x+cos(a)*24,-1.6,sin(a)*24,2.2,5,2.2,'5754bd')
+    s(x+cos(a)*24,1,sin(a)*24,2.71,2.71,2.71,k%2?foam:lemon)
+   }
+  }
+  if(n===2){
+   const x=routes[n][10][0]/100
+   for(let dx of both)for(let dz of both){
+    const X=x+dx*12,Z=dz*7
+    c(X,4,Z,1.38,14,1.38,'2a196c')
+    for(let y of [1,5,9,11])c(X,y,Z,1.53,.48,1.53,y%3?pink:foam)
+   }
+  }
+ })
+ const venue=(name,n)=>{
+  const route=routes[n],placements=[]
+  // Reject a decoration when another turn or a lower deck passes through it.
+  for(let i=2;i<40;i+=3){
+   let [x,y,z]=route[i],dx=route[i+1][0]-x,dz=route[i+1][2]-z
+   for(let side of [-1,1]){
+    if((n===1||n===4)&&side===1)continue
+    const X=Math.round(x/100-side*dz*.028),Z=Math.round(z/100+side*dx*.028)
+    if(route.some(p=>Math.hypot(X-p[0]/100,Z-p[2]/100)<(n===3||n===2?15:12)))continue
+    if(placements.some(p=>Math.hypot(X-p[0],Z-p[2])<17))continue
+    placements.push([X,n===1?y/100:0,Z,Math.round(Math.atan2(x-X*100,z-Z*100)*10)/10,.9])
+   }
+  }
+  return {name,route,placements,district:n+9,theme:themes[n+9],parts:district(n)}
+ }
+ models.raceEnd=group(()=>{
+  for(const side of both){
+   c(side*4.51,2.53,0,.48,5.06,.48,pink)
+   for(let y of [.34,2.46,4.51])c(side*4.51,y,0,.54,.37,.54,white)
+  }
+  barrel(0,5,0,9.65,1.09,1.09,navy)
+  word('DKU',5,.65,.218,white)
+  for(let k=0;k<2;k++)for(let j=-8;j<=8;j++)b(j*.49,.047,k*.46,.49,.048,.46,(j+k)%2?white:ink)
+ })
+ models.circuit=group(()=>{
+  vinyl(0,-.51,0,.99,.77,.984,'373182')
+  mat(0,-.145,0,1,.29,1,'157ed2')
+  for(let d of both){
+   b(d*.45,.013,0,.044,.025,.94,foam)
+   for(let j=-1;j<=1;j++)b(d*.48,.039,j*.318,.043,.08,.215,j===0?lemon:white)
+  }
+  for(let a of [-1,1])arrow(0,.027,.14*a,.36,.094,a<0?white:lemon)
+ })
+ models.drum=group(()=>{
+  c(0,-.47,0,.98,.81,.98,'4531a3')
+  c(0,-.135,0,1,.27,1,'da447b')
+  ring(0,.01,0,.91,.32,.91,lemon)
+  for(let j=0;j<8;j++){
+   const a=j*pi/4
+   b(.355*sin(a),.029,.355*cos(a),.033,.051,.083,white,a)
+  }
+  arrow(0,.031,0,.34,.089,white)
+ })
+ const levels=['水上风车','失衡连桥','食堂大逃亡','湖心浮岛','体育场狂奔','最后一圈','碧波蛇形湾','晚霞快车道','星夜双旋阵','流光摆渡','云端穿环','错位闸城','逆风峡湾','潮汐棋盘','极限四重奏']
+ markers.push([],lotus,relay,wheel,balance,lotus,relay,wheel,lotus,balance)
  pack('rush','校园大冲关',2,75,['欢乐积分','生存淘汰','团队赛'],levels.map((name,i)=>({
-  name,theme:themes[i],marker:markers[i],parts:i===5?group(()=>{
+  name,theme:themes[i],marker:i>=9?landmark(i):markers[i],placements:i>=9?places(i):undefined,parts:i>=9?islands(i):i===5?group(()=>{
    for(let j=0;j<12;j++){
     let x=13*sin(j*pi/6),z=13*cos(j*pi/6)
     c(x,-.1,z,.9,4.2,.9,j%2?pink:'673bd2');c(x,1.4,z,.99,.45,.99,white)
@@ -453,5 +828,5 @@ export function buildRush({box:b,tube:c,ball:s,light:l,shape,group,pack}){
     }
    }
   }):shore(i)
- })),models,'WASD 移动 · 空格跳跃 / 起身 · Shift 冲刺 · F 飞扑 · E 扶起队友',{span:60,tiles:9,vista,motion,lanes,athlete,humanoid,edition:5})
+ })).concat(spatial.map(venue)),models,'WASD 移动 · 空格跳跃 / 起身 · Shift 冲刺 · F 飞扑 · E 扶起队友',{span,tiles,vista,motion,lanes,expertSpan,expertVista,expertLanes,athlete,humanoid,edition:10})
 }

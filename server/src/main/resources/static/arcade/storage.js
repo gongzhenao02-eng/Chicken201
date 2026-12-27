@@ -22,7 +22,7 @@ export async function erase(g){
 }
 const hash=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('')
 export async function install(g,signal){
- if(g.runtime!==(g.id==='rush'?5:1))throw Error('请更新游乐场客户端与服务器')
+ if(g.runtime!==(g.id==='rush'?10:1))throw Error('请更新游乐场客户端与服务器')
  let cache=await caches.open(cacheName)
  let response=await cache.match(url(g)), bytes=response?await response.arrayBuffer():null
  const cached=bytes&&await hash(bytes)===g.hash

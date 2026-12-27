@@ -134,3 +134,8 @@ dialog form{display:grid;gap:14px;margin:20px 0 8px}dialog p{font-size:14px;marg
 #raceProgress b{display:block;border-radius:inherit;height:100%;background:#ffdc11;transition:width .1s linear}
 #raceProgress span{position:absolute;top:-7px;left:calc(100% + 6px);color:white;background:#302069d0;border-radius:9px;padding:1px 6px;font-size:12px;font-weight:bold;white-space:nowrap}
 @media(max-width:700px){.raceLobby #lobby{left:50%;transform:translate(-50%,-50%)}.rushDialog{padding:12px}#courseArt{grid-template-columns:repeat(2,1fr)}#raceProgress{top:54px;width:96px}.race #lobby button{padding:8px}}
+
+#courseArt button[hidden]{display:none}
+#create.rushDialog #courseArt{max-height:42vh;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+#create.rushDialog #challengeSet{margin:6px 0 10px;padding:7px 16px;font-size:14px}
+#challengeSet[aria-pressed=true]{background:#542db2;color:white}
