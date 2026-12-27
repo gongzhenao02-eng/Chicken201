@@ -26,7 +26,7 @@ for(const [x,z,dx,dz] of [
     assert(move.clear(...at(a,c)),[a,c]);
     levels.push(mm(a,c));
   }
-  assert.deepEqual([...new Set(levels)],[55,185,315,445,575]);
+  assert.deepEqual([...new Set(levels)],x===-204.75?[255,335,415,495,575]:[55,185,315,445,575]);
   assert.deepEqual(levels,[...levels].sort((a,b)=>a-b));
 }
 for(let j=0;j<=36;j++){

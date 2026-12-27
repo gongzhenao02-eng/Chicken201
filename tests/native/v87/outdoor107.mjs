@@ -2,6 +2,8 @@
 // landmarks and unmodified server grid, not with a synthetic map.
 import {Motion} from '../../../dku-online/native/motion.mjs';
 import {terrain} from '../../../dku-online/native/site.mjs';
+import {blank,mainKey,persist,restore} from '../../../dku-online/native/save.mjs';
+import {installBoundary120} from '../../../dku-online/native/boundary120.mjs';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
@@ -53,19 +55,70 @@ function regions(bits){
   return {labels,count};
 }
 const prior=regions(before.bits),now=regions(after.bits);
-const surviving=new Map();
+const surviving=new Map(),openings=[];
 for(let i=0;i<size;i++)if(now.labels[i]){
   const id=prior.labels[i];
+  if(!id){openings.push(i);continue;}
   if(!surviving.has(id))surviving.set(id,now.labels[i]);
   else if(surviving.get(id)!==now.labels[i])assert.fail('Stranded cell '+i);
 }
 assert.equal(now.count,prior.count);
+// Newly walkable squares must belong to an old isolated tree footprint,
+// lead back to an existing component and have navigation coverage. Never
+// open a wet bank, a building wall or a remnant island in a private court.
+const treeArea=new Set(),nav=new Set();
+for(const [type,points] of data.furniture){
+  if(type!=='tree')continue;
+  const [[x,north]]=points,[a,b]=at(x,-north);
+  for(let y=Math.ceil(b-4);y<=b+4;y++)for(let i=Math.ceil(a-4);i<=a+4;i++)treeArea.add(y*w+i);
+}
+for(const id of after.graph.extra){
+  const [l,t,r,b]=after.graph.tiles[id];
+  for(let j=t;j<=b;j++)for(let i=l;i<=r;i++){
+    const p=j*w+i;
+    if(!prior.labels[p])nav.add(p);
+  }
+}
+const reachable=new Set(surviving.values());
+for(const p of openings){
+  assert(treeArea.has(p)&&nav.has(p)&&reachable.has(now.labels[p]),'unexpected opening '+p);
+  assert(s.clear(p%w,Math.floor(p/w))&&!s.clear(p%w,Math.floor(p/w),'campus',true));
+}
+for(const [name,items] of Object.entries(data.iris.campus))if(/^canopy[0-6]$/.test(name)){
+  for(const [x,,z] of items){
+    const [a,b]=at(x,z);
+    assert(!nav.has(Math.round(a)+w*Math.round(b)),'opened trunk '+[x,z]);
+  }
+}
+assert(openings.length>16000&&openings.length<24000);
+// Restoring local progress can run before terrain() completes. Check the
+// compiled journal cache against real reopened cells across the campus.
+const pending=new Motion(data,{campus:mask});
+installBoundary120(pending);
+pending.pendingSites=true;
+let reloaded=0;
+for(let n=0;n<openings.length;n+=17){
+  const p=openings[n],x=p%w,y=Math.floor(p/w);
+  if(!pending.inCampus120(x,y))continue;
+  const values=new Map();
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+  const journal={...blank(s),progress:['story/120'],saved:['place:library']};
+  s.x=x;s.y=y;
+  persist(s,journal,storage);
+  assert(values.has(mainKey));
+  const {j,blocked}=restore(pending,storage);
+  assert(!blocked);
+  assert.deepEqual(j,journal);
+  reloaded++;
+}
+assert(reloaded>900);
 for(let j=0;j<mask.length;j++){
   let changed=before.bits[j]^after.bits[j];
   while(changed){
     const m=changed&-changed,i=j*8+31-Math.clz32(m),x=i%w,y=Math.floor(i/w);
-    assert(open(x,y)&&!s.clear(x,y));
     assert.equal(s.clear(x,y,'campus',true),!!(mask[j]&m));
+    if(!open(x,y)){assert(s.clear(x,y));changed-=m;continue;}
+    assert(!s.clear(x,y));
     const save={x,y,scene:'campus'};
     after.relocate(save);
     assert(s.clear(save.x,save.y));
@@ -76,4 +129,4 @@ for(let j=0;j<mask.length;j++){
 for(let i=0;i<data.nav.ports.length;i++)assert.deepEqual(after.graph.ports[i],data.nav.ports[i]);
 assert(trees>1200&&fixtures>40&&cells>3500);
 assert.deepEqual(read('campus.stand'),mask);
-console.log('PASS outdoor collision delta, saved positions, authoritative mask, pergola clearances',{trees,fixtures,cells,regions:now.count});
+console.log('PASS outdoor collision delta, saved positions, authoritative mask, pergola clearances',{trees,fixtures,cells,openings:openings.length,reloaded,regions:now.count});
