@@ -189,8 +189,15 @@ export function surveyTrimmer(batches,active){
 export function staticTrimmer(objects){
   const cache=new WeakMap(),rows=objects.filter(eligible);
   const stamp=lensStamp();
-  return frustum=>{
+  // A caller that already gathers visible static meshes can pass their
+  // ordered subset. Snapshot eligibility at installation as before.
+  const trim=(frustum,visible=rows,count=visible.length)=>{
     const deadline=performance.now()+.85,view=stamp(frustum);
-    for(const o of rows)if(o.visible)narrow(o,frustum,o.matrixWorld,cache,deadline,view,cache.get(o));
+    for(let i=0;i<count;i++){
+      const o=visible[i];
+      if(o.visible)narrow(o,frustum,o.matrixWorld,cache,deadline,view,cache.get(o));
+    }
   };
+  trim.accepts=eligible;
+  return trim;
 }

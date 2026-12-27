@@ -735,7 +735,13 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     }
     o.frustumCulled=false;
   }
+  // The survey is fixed. Refresh the distance band only when its
+  // original invalidation condition changes. Every turn still tests the
+  // real frustum, and both passes keep the original scene order.
   const trim=staticTrimmer(list.map(item=>item.o));
+  for(const item of list)item.trimmable=trim.accepts(item.o);
+  const nearby=new Array(list.length),visible=new Array(list.length);
+  let count=0;
   let lastX=Infinity,lastZ=Infinity,prior,sky,high;
   const draw=(eye,active,low,perspective,frustum)=>{
     scene.visible=active;
@@ -743,17 +749,21 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     const elevated=perspective&&!low&&eye.y>38;
     if(high!==elevated||prior!==low||sky!==perspective||(lastX-eye.x)**2+(lastZ-eye.z)**2>=.8){
       lastX=eye.x;lastZ=eye.z;prior=low;sky=perspective;high=elevated;
+      count=0;
       for(const item of list){
         const {center,radius,far,background}=item;
         const x=eye.x-center.x,z=eye.z-center.z,r=radius+(high&&far===230?461:far*(low?.71:1));
-        item.near=background?perspective:x*x+z*z<r*r;
+        if(background?perspective:x*x+z*z<r*r)nearby[count++]=item;
+        else item.o.visible=false;
       }
     }
-    for(let i=0;i<list.length;i++){
-      const item=list[i];
-      item.o.visible=item.near&&(!frustum||frustum.intersectsBox(item.box));
+    let n=0;
+    for(let i=0;i<count;i++){
+      const item=nearby[i],o=item.o;
+      o.visible=!frustum||frustum.intersectsBox(item.box);
+      if(o.visible&&item.trimmable)visible[n++]=o;
     }
-    if(frustum)trim(frustum);
+    if(frustum&&n)trim(frustum,visible,n);
   };
   // This single shared PNG is already decoded. Let the renderer overlap
   // its first upload with the same campus warm-up as the site maps.

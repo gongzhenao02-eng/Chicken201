@@ -1070,6 +1070,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       n+=tile.items.length;
       // A tile belongs to just one kind, so all or none have clip boxes.
       if(tile.items[0]?.box)boxes+=tile.items.length;
+      if(tile.clip)boxes++;
     }
     const clips=new Float64Array(boxes*6);
     // Preserve double precision at the same lens and distance thresholds.
@@ -1080,6 +1081,15 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       const {center,radius,items}=entries[i].tile;
       const p=i*4;
       bounds[p]=center.x;bounds[p+1]=center.y;bounds[p+2]=center.z;bounds[p+3]=radius;
+      // Interleave each dense tile's padded union box with its children.
+      // The whole index is rebuilt when the planting changes.
+      const box=entries[i].tile.clip;
+      entries[i].tileOffset=box?clipOffset:-1;
+      if(box){
+        box.min.toArray(clips,clipOffset);
+        box.max.toArray(clips,clipOffset+3);
+        clipOffset+=6;
+      }
       entries[i].offset=offset;
       entries[i].clipOffset=items[0]?.box?clipOffset:-1;
       for(const item of items){
@@ -1349,12 +1359,12 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         if(wing&&frustum&&!reflected&&!clip.intersectsBox(wing[0])&&!clip.intersectsBox(wing[1]))continue;
         const items=entry.tile.items;
         let clipping=frustum&&!reflected?63:0;
-        if(clipping&&entry.tile.clip){
-          clipping=clipMask(entry.tile.clip,clip.planes,true);
+        if(clipping&&entry.tileOffset>=0){
+          clipping=itemMask(clips,entry.tileOffset,clip.planes,63,true);
           if(clipping<0)continue;
         }
         const treeCheck=eyeSlope&&tree&&entry.clipOffset>=0&&!reflected;
-        const crownPlanes=treeCheck?(entry.tile.clip?clipMask(entry.tile.clip,firstLens.planes,true):63):0;
+        const crownPlanes=treeCheck?(entry.tileOffset>=0?itemMask(clips,entry.tileOffset,firstLens.planes,63,true):63):0;
         for(let q=0,kp=entry.offset;q<items.length;q++,kp+=4){
           const dx=points[kp]-x,dz=points[kp+2]-z,dy=points[kp+1]-y,r=points[kp+3];
           const depth=dx*sin+dz*cos;

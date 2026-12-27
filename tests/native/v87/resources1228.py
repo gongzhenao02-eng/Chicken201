@@ -25,7 +25,7 @@ PART = re.compile(r'part116-[A-Z0-9]{8}\.mjs')
 EXTRA = {n + '.mjs' for n in ('depth105', 'guideMotion105', 'palette105', 'stream105', 'warm105')}
 # These modules are generated from reviewed TS + shared shaders, or copied
 # from the checkout. They are checked against source, not exempted by name.
-TYPES = 'atelier cast climate daylight iris landmarks main motion orbit pond public-assets route save shore surface view'.split()
+TYPES = 'atelier cast climate daylight iris landmarks main motion orbit pond public-assets route save shore surface view visibility82'.split()
 COPIED = """
 ab/appearance ab/guide arena111 blocks85 compile86 footprint119 geometry85 hall94 interiors119
 loop83 map119 npc-director/actors pacing113 plans102 rally111 region-codec88 regions86
