@@ -20,6 +20,42 @@ async function hook(p){
     window.inspect104={world,r,cam,revision:T.REVISION};
   });
 }
+// Capture the *last submitted* exterior material class at the existing
+// sample boundaries. Two runs at identical quality may finish their async
+// links at different times. Do not poll the GL or force a program switch.
+async function watchPasses(p){
+  await p.evaluate(()=>{
+    const {world,r}=inspect104,original=check104;
+    const types=new Map();
+    function classify(fs){
+      if(!types.has(fs))types.set(fs,fs.includes('cladding92(')?'full':fs.includes('void entryPaving')?'light':'entry');
+      return types.get(fs);
+    }
+    function sample(){
+      const state={entry:0,light:0,full:0};
+      const list=r.renderLists.get(world,0).opaque;
+      let first;
+      for(let i=0;i<list.length;i++){
+        const m=list[i].material;
+        if(!m.uniforms?.pigment26||m.defines?.SPORTS_WINDOW)continue;
+        first??=m;
+        state[classify(m.fragmentShader)]++;
+      }
+      if(first){
+        const u=first.uniforms,field=u.casters92?.value?.image;
+        state.sun=[field?.width,field?.height,field?.depth];
+        state.probes=u.surrounding92?.value?.image?.depth;
+        state.phase=['entry','light','full'].filter(k=>state[k]).join('+');
+      }else state.phase='other';
+      return state;
+    }
+    window.check104=label=>{
+      const q=original(label);
+      if(label.startsWith('start/')||label.startsWith('end/'))q.surface=sample();
+      return q;
+    };
+  });
+}
 // This is only used for explicitly settled measurements and image checks.
 // The normal route always starts as soon as the production UI allows movement.
 async function calibrated(p,timeout=300000){
@@ -107,4 +143,4 @@ async function main(){
   }finally{await session.close()}
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={hook,sample,calibrated};
+module.exports={hook,sample,calibrated,watchPasses};

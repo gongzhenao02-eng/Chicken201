@@ -37,10 +37,20 @@ function distant(facets){
     load(id,ctx,next){
       if(id!==src)return next(id,ctx);
       const q=next(id,ctx);
-      return {...q,source:q.source+'\nexport {calibratedShader,siteShader,envelopeShader,firstShader,mobileShader};'};
+      return {...q,source:q.source+'\nexport {calibratedShader,siteShader,envelopeShader,firstShader,mobileShader,sportShader};'};
     }
   });
-  const {calibratedShader:base,siteShader:siteCode,envelopeShader:glassCode,mobileShader}=await import(src);
+  const {calibratedShader:base,siteShader:siteCode,envelopeShader:glassCode,mobileShader,firstShader,sportShader}=await import(src);
+  // If additional layers are ever sampled by the entry programs, recheck
+  // the cold-camera gate in view.ts before extending the palette tests.
+  for(const program of [firstShader,mobileShader]){
+    assert.equal((program.match(/texture\(waterImage92/g)||[]).length,1);
+    assert(program.includes('waterMode92.x>2.5 && waterMode92.x<5.5'));
+    assert(!/waterMode92\.x==[679]/.test(program));
+  }
+  assert(!sportShader.includes('texture(waterImage92'));
+  assert(siteCode.includes('waterMode92.x==6.'));
+  for(const n of [7,9])assert(glassCode.includes('waterMode92.x=='+n+'.'));
   const {palettePrograms,profileKinds,pavingPrograms}=await import(url('native/palette105.mjs'));
   hook.deregister();
   const {finishes}=JSON.parse(fs.readFileSync(dir.resolve(site,'native/pack/campus.json')));

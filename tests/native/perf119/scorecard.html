@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>DKU Online · 实机性能对照</title>
+<style>
+:root{--paper:#f4f6f7;--ink:#112d44;--gray:#546a7c;--mint:#00746e;--blue:#52739c;--edge:#dce4e9;--red:#b34329;--shade:#e9f0f4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.63 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#0d2c43;color:white;border-top:5px solid #30b9a0}
+.wrap{max-width:1260px;width:94%;margin:auto}
+header .wrap,.flex{display:flex;gap:1em;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header .wrap{padding:28px 0}
+header p{color:#a6e7db;margin:0;font-size:14px;letter-spacing:.06em}
+h1{font-size:clamp(25px,3vw,32px);margin:3px 0}
+h2{font-size:22px;font-weight:650;margin:0} h3{margin:6px 0 10px;font-size:16px}
+nav{position:sticky;top:0;z-index:3;background:white;box-shadow:0 1px 0 var(--edge)}
+nav .wrap{display:flex;overflow:auto;scrollbar-width:thin}
+select,button{font:inherit;color:var(--ink);background:white;max-width:100%;border:1px solid #c7d4dd;padding:8px 14px;border-radius:7px;cursor:pointer}
+button{border:0;border-radius:0;padding:15px 22px;white-space:nowrap;border-bottom:3px solid transparent}
+button:hover{background:#f7f9fa}button[aria-pressed=true]{border-color:var(--mint);font-weight:bold;color:var(--mint)}
+button:focus-visible,select:focus-visible{outline:2px solid #26ac9e;outline-offset:-3px}
+label{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:100%}
+#choice{background:#1e4158;color:white;border-color:#7595a8;min-width:235px}
+#badge,small,.note,footer{font-size:13px;color:var(--gray)}
+#badge{padding:20px 0 14px;overflow-wrap:anywhere}
+#badge strong{color:var(--ink)}
+.good{color:var(--mint)} .bad{color:var(--red)}
+.legend{display:flex;gap:14px;align-items:center;font-size:13px}
+.dot:before{content:"";display:inline-block;margin-right:6px;width:11px;height:11px;border-radius:3px;background:var(--blue)}
+.dot.new:before{background:var(--mint)}
+.warn{padding:10px 16px;color:#903a18;background:#fff2dd;border-left:3px solid #b7733f;margin-top:8px}
+section,.card{background:white;border:1px solid var(--edge);border-radius:12px;padding:clamp(12px,2vw,23px);min-width:0}
+section{margin-bottom:17px;box-shadow:0 2px 4px #14395504}
+section>p:last-child{margin-bottom:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{overflow:hidden}.card b{display:block;font-size:clamp(22px,2.15vw,32px);letter-spacing:-.035em;margin:4px 0;color:#112d44;line-height:1.35}
+.card strong{font-size:14px;font-weight:560}
+.card .flex{gap:8px;margin-top:10px}
+.delta{font-weight:600}
+.scroll{overflow:auto;margin:13px 0 2px}
+table{font-size:14px;width:100%;border-collapse:separate;border-spacing:0;text-align:right;white-space:nowrap}
+th{color:var(--gray);font-weight:550;background:#f6f8fa}
+th,td{border-bottom:1px solid var(--edge);padding:9px 14px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;z-index:1}
+td:first-child{background:white}
+td:nth-child(3){font-weight:630}
+tr:last-child td{border-bottom:none}
+tr:hover td{background-color:#f1f7fa}
+.bar{width:30%}.bar i{display:block;min-height:7px;margin:4px 0;background:var(--blue);border-radius:2px}.bar i+i{background:var(--mint)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.grid>*{min-width:0}
+.note{margin:9px 0 6px}
+.note b{color:var(--ink)}
+.chart{position:relative;padding:10px 0 0}
+canvas{width:100%;height:250px;display:block;touch-action:pan-y}
+#screen{padding-bottom:3px}
+.tip{width:100%;background:#f4f8fa;color:var(--gray);font-size:13px;padding:5px 12px;min-height:31px;border-radius:5px}
+.tiny{font-size:12px}
+.details{display:flex;flex-wrap:wrap;gap:4px 20px}
+footer{padding:6px 0 34px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mint);font-weight:600}
+@media(max-width:880px){.tiles{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.bar{width:25%}button{padding:12px 14px}}
+@media(max-width:580px){nav .wrap{display:grid;grid-template-columns:repeat(3,1fr)}button{padding:8px 3px;font-size:14px}.tiles{gap:8px}.card{padding:12px}.wrap{width:96%}header .wrap{padding:15px 2%}table{font-size:13px}td,th{padding:8px}.bar{display:none}.legend{font-size:12px}canvas{height:206px}.flex{gap:5px}}
+@media print{nav,header label,.tip{display:none}body{background:white}header{color:var(--ink);background:white}.scroll{overflow:visible}table{font-size:10px}tr,.card,canvas{break-inside:avoid}section{padding:5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div><p id="brand"></p><h1 id="heading">校园实机性能对照</h1></div>
+<label id="pick">测试组<select id="choice" aria-label="测试组"></select></label>
+</div></header>
+<nav aria-label="报告章节"><div class="wrap" id="tabs"></div></nav>
+<main class="wrap"><div id="badge"></div><div id="screen"></div></main>
+<footer class="wrap">本页内嵌采样摘要，断网可用。所有图表均取自本机测试，其他设备需单独验证。计数与速率按原始精度计算后四舍五入。</footer>
+<script id="data" type="application/json">__DKU_REPORT__</script>
+<script>
+'use strict';
+const D = JSON.parse(document.querySelector('#data').textContent);
+const get = id => document.getElementById(id);
+const esc = val => String(val).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const exists = Number.isFinite;
+const fmt = (v,n=2) => exists(v) ? v.toLocaleString('zh-CN',{maximumFractionDigits:n}) : '未测';
+const pct = (a,b,sign=0) => {
+    if(!exists(a)||!exists(b))return '未测';
+    if(a===b)return '持平';
+    if(!a)return '基数为零';
+    const x=(b/a-1)*100;
+    const txt=(x>0?'+':'−')+(Math.abs(x)<.05?'&lt;0.05':fmt(Math.abs(x),1))+'%';
+    return '<span class="delta '+(sign===0?'':sign*x>0?'good':'bad')+'">'+txt+'</span>';
+};
+const sides=['before','after'], labels=['原版','优化版'], colors=['#52739c','#00746e'];
+const legend='<span class="legend"><span class="dot">原版</span><span class="dot new">优化版</span></span>';
+const tabLabels=['核心指标','分区游玩','跳转与加载','每轮记录','停顿时间线'];
+if(D.soak.length)tabLabels.push('长时压力');
+const names=Object.fromEntries(D.play.concat(D.total));
+const direction=k=>['fps','low1','low01'].includes(k)?1:
+    ['p50','p95','p99','max','per33.3','per50','per100','per200','frameCpuMs','frameCpuMs95','gpuMs','gpuMs95','mainMs','visibilityMs','npcMs','castMs','hudMs','heldMs','ready','warm','jump/','insideSecond','maxGapIncludingMenus'].includes(k)?-1:0;
+const sceneName=k=>D.scenes[k]||k;
+const jumpName=k=>D.changes[k]||k.replace(/^jump\//,'地图 → ');
+const unitName=k=>({s:'游玩秒数',n:'提交样本',over50:'超过 50 ms 次数',over100:'超过 100 ms 次数',gpuMsN:'GPU 有效样本',reflectN:'含水面通道的提交数',floorN:'含地板通道的提交数'})[k]||names[k]||k;
+const warn=list=>list.length?'<div class="warn">条件核查　'+list.map(esc).join('　·　')+'</div>':'';
+const table=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const panel=(title,extra,html)=>'<section><div class="flex"><h2>'+esc(title)+'</h2>'+(extra||'')+'</div>'+html+'</section>';
+const note=s=>'<p class="note">'+s+'</p>';
+const options=(items,active)=>items.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===active?'selected':'')+'>'+esc(v)+'</option>').join('');
+const selector=(id,text,values,active)=>'<label>'+esc(text)+'<select id="'+id+'">'+options(values,active)+'</select></label>';
+function compare(keys,a,b,display=unitName,sign=direction){
+    return table(['测试指标','优化前','优化后','变化幅度'],keys.map(k=>[esc(display(k)),fmt(a[k]),fmt(b[k]),pct(a[k],b[k],sign(k))]));
+}
+function tiles(keys,a,b){
+    return '<div class="tiles">'+keys.map(([k,name])=>'<div class="card"><strong>'+esc(name)+'</strong><b>'+fmt(b[k])+'</b><div class="flex"><small>原版 '+fmt(a[k])+'</small>'+pct(a[k],b[k],direction(k))+'</div></div>').join('')+'</div>';
+}
+function bars(rows,title,sign){
+    const max=Math.max(1e-10,...rows.flatMap(x=>x.slice(1,3).filter(exists)));
+    const bar=n=>'<i style="width:'+(exists(n)?n/max*100:0)+'%"></i>';
+    return table([title,'优化前','优化后','变化幅度','同一刻度'],rows.map(([title,a,b])=>[esc(title),fmt(a),fmt(b),pct(a,b,sign),bar(a)+bar(b)])).replaceAll('<td><i style=','<td class="bar"><i style=').replace('<th>同一刻度','<th class="bar">同一刻度');
+}
+let mode=0, soakIndex=0, metric='p99', scene='walk', round=0, mem='heapMiB', range='log', sort='route';
+const sets=()=>D.sets[get('choice').selectedIndex];
+function current(){
+    const g=sets();
+    return sides.map(s=>g[s]);
+}
+function overview(){
+    const [a,b]=current().map(s=>s.scenes.all);
+    const keep=D.play.map(x=>x[0]);
+    return tiles([['fps','主画面提交 FPS'],['low1','1% Low FPS'],['low01','0.1% Low FPS'],['p99','P99 间隔 · ms']],a,b)+
+    panel('实际游玩',legend,note('每次独立运行先汇总全部游玩段，再取各轮中位数。保留分区等待，暂停、启动、菜单和切换另列。绿色表示有利方向，橙色表示回退。')+
+      compare(keep.slice(0,11),a,b)+
+      note('主画面提交 FPS 按间隔总数除以总秒数计算。Low 指最慢 1% 或 0.1% 间隔的均值取倒数，样本数向上取整。短场景的 0.1% Low 可能只由最慢一帧决定。'))+
+    panel('线程、通道与资源','',compare(keep.slice(11).concat(['gpuMsN','reflectN','floorN']),a,b)+
+      note('CPU 指浏览器主线程帧函数经过的墙钟时间，含等待。GPU 指有效定时查询测到的主通道，可能只覆盖部分帧。绘制与三角形计入附加通道。回调、提交、GPU 和显示器实际刷新是不同口径。'));
+}
+function areas(){
+    const [a,b]=current().map(s=>s.scenes);
+    const keys=[...new Set([...Object.keys(D.scenes),...Object.keys(a),...Object.keys(b)])].filter(k=>k!=='all'&&(a[k]||b[k]));
+    if(!keys.includes(scene))scene=keys[0];
+    const rows=keys.map(k=>[sceneName(k),a[k]?.[metric],b[k]?.[metric]]);
+    if(sort==='after')rows.sort((l,r)=>(r[2]??-1)-(l[2]??-1));
+    if(sort==='diff')rows.sort((l,r)=>Math.abs(r[1]-r[2])-Math.abs(l[1]-l[2]));
+    const cols=D.play.concat([['n','提交样本'],['s','游玩时长 s']]);
+    return panel('沿途对照',legend,
+      '<div class="flex" style="margin:16px 0">'+selector('metric','指标',cols,metric)+
+      selector('sort','顺序',[['route','分区'],['after','优化后从高到低'],['diff','绝对差从大到小']],sort)+'</div>'+
+      bars(rows,unitName(metric),direction(metric))+
+      note('所有条形使用同一零起点。不同区域的停留时间不同。单个短区间的低帧指标波动大，建议同时查看样本数和完整路线。'))+
+    panel('查看单个区间',selector('scene','区间',keys.map(k=>[k,sceneName(k)]),scene),
+      compare(['s','n',...D.play.map(x=>x[0]),'gpuMsN','reflectN','floorN'],a[scene]||{},b[scene]||{}));
+}
+function changes(){
+    const [a,b]=current();
+    const keys=[...new Set([...Object.keys(a.changes),...Object.keys(b.changes)])];
+    return tiles([['ready','冷启动至可操作 · ms'],['warm','热启动至可操作 · ms'],['jump/','地图跳转 · ms'],['insideSecond','室内切换至第二次提交 · ms']],a.total,b.total)+
+    (keys.length?panel('目的场景首次提交',legend,
+        note('单位为毫秒。切换从脚本触发动作计时，等到目的场景首次主画面提交。另列第二次提交和后续 3 个间隔，以检查抵达后的卡顿。')+
+        bars(keys.map(k=>[jumpName(k),a.changes[k],b.changes[k]]),'地点与操作',-1)):'')+
+    panel('加载、界面与分区工作','',
+       note('冷启动从新浏览器配置的导航起计。热启动沿用同一访客，均以校园画面就绪且启动层关闭为准。没有采集的项目显示为未测。')+
+       compare(D.total.map(x=>x[0]),a.total,b.total)+
+       note('菜单按键至第二次回调反映页面有机会刷新的等待，包含浏览器调度。编译 API 墙钟、异步等待和驱动后台工作不能相加。'));
+}
+function runs(){
+    const seq=current().flatMap((s,side)=>s.runs.map((v,i)=>({name:labels[side]+' '+(i+1),...v})));
+    const data=seq.map(v=>[esc(v.name),...['s','n','fps','low1','low01','p95','p99','max','over50','over100'].map(k=>fmt(v.play[k]))]);
+    return panel('各轮游玩数据','',table(['轮次','秒数','样本','提交 FPS','1% Low','0.1% Low','P95 ms','P99 ms','最长 ms','> 50 ms','> 100 ms'],data)+
+       note('独立浏览器运行，保留各轮数据以观察波动。原版和优化版分别编号，跑测顺序请看运行日志。'))+
+    panel('启动与帧函数','',table(['轮次','冷启动 ms','热启动 ms','CPU ms','GPU ms'],seq.map(v=>[v.name,fmt(v.total.ready),fmt(v.total.warm),fmt(v.play.frameCpuMs),fmt(v.play.gpuMs)])))+
+    panel('绘制缓冲区','',note('按实际像素尺寸统计停留秒数，含界面和自动切档。不同像素总量的组别应单独解读。')+
+        seq.map(v=>'<p><b>'+v.name+'</b>　'+(Object.entries(v.sizes).map(([size,ms])=>esc(size)+' 约 '+fmt(ms/1000)+' s').join('　·　')||'未测')+'</p>').join(''));
+}
+function step(key){
+    const [k,tag]=key.split('/');
+    if(k==='play')return sceneName(tag);
+    if(k==='tail')return sceneName(tag)+'收尾';
+    if(k==='map')return '地图 '+tag;
+    return jumpName(key);
+}
+function chart(id,tip){
+    return '<div class="chart"><canvas role="img" aria-label="'+esc(tip)+'" id="'+id+'"></canvas><div id="'+id+'Tip" class="tip">'+esc(tip)+'</div></div>';
+}
+function gaps(){
+    const group=current();
+    const n=Math.min(...group.map(s=>s.runs.length));
+    if(round>=n)round=0;
+    const [a,b]=group.map(v=>v.runs[round]);
+    const desc='移动指针查看每 100 ms 内结束的最长提交间隔';
+    const flags={waiting:'等待',loading:'加载',paused:'暂停',background:'后台'};
+    return panel('从首次提交开始',legend,
+       '<div class="flex" style="margin-top:12px">'+selector('round','配对轮次',Array.from({length:n},(_,i)=>[i,'第 '+(i+1)+' 轮']),round)+
+       selector('range','纵轴',[['log','对数刻度'],['linear','线性刻度']],range)+'</div>'+
+       note('包括加载、菜单、切换、收尾与游戏暂停。每 100 ms 取间隔峰值，长间隔归到结束的时间窗。空窗表示没有新提交。两组各自从首次主画面提交计时，路线进度会不同。')+
+       [a,b].map((s,i)=>'<h3>'+labels[i]+'　<small>'+fmt(s.seconds)+' s</small></h3>'+chart('gaps'+i,desc)).join('')+
+       note('两图使用相同横纵范围。纵轴单位为毫秒。没有可见新画面变化的静态菜单也可能停止提交，长间隔需结合状态解读。'))+
+    '<div class="grid">'+[a,b].map((s,i)=>panel(labels[i]+' · 较长间隔','',table(['区间起点 s','间隔 ms','区间首尾及状态'],s.worst.map(([t,dt,x,y,state])=>
+      [fmt(t,3),fmt(dt),esc(step(x)+(x===y?'':' → '+step(y)))+'<br><small>'+esc(state.map(q=>flags[q]).join(' / '))+'</small>'])))).join('')+'</div>';
+}
+function chosenSoak(){return D.soak[soakIndex].pair}
+function pressure(){
+    const [a,b]=chosenSoak();
+    const which=selector('soakPick','选择压力测试',D.soak.map((s,i)=>[i,s.title]),soakIndex);
+    const device=a.device;
+    const equipment=device?esc(device.gpu)+'　·　'+device.size.join(' × ')+'　·　'+esc(device.prefs.quality)+'　·　'+
+      (device.headless?'无头浏览器':'有窗口浏览器'):'缺少相邻原始设备记录';
+    const atGate=v=>v.memory.filter(r=>/^gate-/.test(r.label)&&exists(r[mem]));
+    const seriesSummary=D.soak.length>1?panel('各组对照',legend,
+      note('箭头依次为原版与优化版。提交间隔只统计标记为游玩的部分。每组的帧数、时长和路线进度会有不同。')+
+      table(['组别','时长 min','提交 FPS','1% Low','P99 ms','最长 ms','超过 100 ms 次数'],
+        D.soak.map((s,i)=>{
+          const pair=(f,n)=>s.pair.map(v=>fmt(f(v),n)).join(' → ');
+          return [esc(s.title)+(i===soakIndex?'　●':''),pair(v=>v.duration/60,1),...['fps','low1','p99','max','over100'].map(k=>pair(v=>v.submits.play?.[k],k==='over100'?0:1))];
+        }))):'';
+    const heads=['版本','时长 min','移动 m','跳转次数','环路检查','周期','对话完成 / 尝试'];
+    const rows=chosenSoak().map((v,i)=>[labels[i],fmt(v.duration/60),fmt(v.distance,0),fmt(v.warps),fmt(v.loopChecks),fmt(v.cycles),fmt(v.social)+' / '+fmt(v.attempts)]);
+    const master=['fps','low1','low01','p95','p99','max','over50','over100'];
+    const states={all:'全部提交间隔',play:'游玩',ring:'环路',change:'切换',ui:'界面',boundary:'跨操作边界',away:'后台或失焦'};
+    return panel('连续运行',which,note(equipment)+table(heads,rows)+note('按时间停止，共同压力脚本会因加载和菜单耗时完成不同的周期数。以下数据单列，不混入相同路线的三轮中位数。'))+
+    panel('资源随时间变化',selector('mem','资源',Object.entries(D.memory),mem),chart('memory','移动指针查看就近采样点')+
+      note('横轴按分钟计，采样间隔可能受切换影响。空心圆表示显式回收后的检查点。进程树工作集之和可能重复统计共享页，显存为进程范围计数。')+
+      table(['版本','初次采样','峰值','末次采样','有效样本'],chosenSoak().map((v,i)=>{
+        const z=v.memory.map(q=>q[mem]).filter(exists);
+        return [labels[i],fmt(z[0]),fmt(Math.max(...z)),fmt(z.at(-1)),fmt(z.length)];
+      }))+
+      note('另看每次返回相同地点时的资源数，跳过第一圈的首次加载。下表只用未主动回收的返回采样。')+
+      table(['版本','第二次返回','末次返回','净变化','返回采样数'],chosenSoak().map((v,i)=>{
+        const z=atGate(v),first=z.length>1?z[1][mem]:null,last=z.at(-1)?.[mem];
+        return [labels[i],fmt(first),fmt(last),fmt(exists(first)&&exists(last)?last-first:null),fmt(z.length)];
+      })))+
+    panel('每轮游玩趋势','',note('按压力脚本的循环次数分组。完整环路、跨动作边界与界面间隔另计，循环编号以 1 起算。')+
+      '<div class="grid">'+chosenSoak().map((v,i)=>'<div><h3>'+labels[i]+'</h3>'+
+        table(['周期','起点 min','提交 FPS','1% Low','P99 ms','最长 ms'],v.blocks.map(r=>
+          [fmt(r.cycle+1),fmt(r.sec/60),...['fps','low1','p99','max'].map(k=>fmt(r.play[k]))]))+'</div>').join('')+'</div>')+
+    panel('按活动分类','',Object.entries(states).map(([k,title])=>'<details '+(k==='all'?'open':'')+'><summary>'+title+'</summary>'+
+      compare(['s','n',...master],a.submits[k]||{},b.submits[k]||{})+'</details>').join(''))+seriesSummary+
+    note('原始目录　'+[a,b].map(v=>esc(v.capture)).join('　/　'));
+}
+function draw(id,series,xMax,yMax,unit,logarithmic,spikes){
+    const c=get(id), tip=get(id+'Tip'), empty=tip.textContent, ctx=c.getContext('2d');
+    const ratio=Math.min(3,window.devicePixelRatio||1), w=c.clientWidth,h=c.clientHeight;
+    c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);ctx.scale(ratio,ratio);
+    const x0=54, top=15, right=w-20, base=h-29;
+    const x=t=>x0+(right-x0)*t/xMax;
+    const adjust=t=>logarithmic?Math.log1p(t):t;
+    const y=n=>base-(base-top)*adjust(n)/adjust(yMax);
+    const line=(a,b,d,e,color,width=1)=>{
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(d,e);ctx.stroke();
+    };
+    function plot(key){
+        ctx.clearRect(0,0,w,h);
+        ctx.font='12px system-ui';ctx.fillStyle='#506177';ctx.textAlign='right';
+        const ticks=logarithmic?[0,4,16.67,50,100,250,500,1000,2000,5000,10000,20000].filter(n=>n<yMax*.75):
+            Array.from({length:4},(_,i)=>yMax*i/4);
+        ticks.push(yMax);
+        let prev=base+20;
+        for(const n of ticks){
+            if(prev-y(n)<15&&n!==yMax)continue;
+            const v=y(n);
+            line(x0,v,right,v,'#dce5eb');ctx.fillText(fmt(n,n===16.67?2:1),x0-6,v+4);prev=v;
+        }
+        const stride=w>600?8:4;
+        ctx.textAlign='center';
+        for(let i=0;i<=stride;i++){
+            const t=xMax*i/stride;
+            ctx.fillText(fmt(t,1)+(i===stride?' '+unit:''),x(t)-(i===stride?7:0),base+20);
+        }
+        const nearest=[];
+        series.forEach(([index,samples])=>{
+            const color=colors[index];
+            let last=null, near=null;
+            for(const [t,val,gc] of samples){
+                if(!exists(val)){last=null;continue}
+                if(spikes)line(x(t),base,x(t),y(val),color,Math.max(1,Math.min(4,(right-x0)/(xMax*10)*.83)));
+                else if(last)line(x(last[0]),y(last[1]),x(t),y(val),color,2);
+                if(gc){
+                    ctx.beginPath();ctx.fillStyle='white';ctx.arc(x(t),y(val),4,0,2*Math.PI);ctx.fill();ctx.strokeStyle=color;ctx.stroke();
+                }
+                if(key!=null&&(!near||Math.abs(near[0]-key)>Math.abs(t-key)))near=[t,val];
+                last=[t,val];
+            }
+            if(near&&(!spikes||Math.abs(near[0]-key)<=.05001)){
+                ctx.beginPath();ctx.fillStyle=color;ctx.arc(x(near[0]),y(near[1]),4,0,2*Math.PI);ctx.fill();
+                nearest.push(labels[index]+'　'+(spikes?fmt(near[0]-.05,1)+'–'+fmt(near[0]+.05,1)+' s　'+fmt(near[1])+' ms':fmt(near[0])+' min　'+fmt(near[1])));
+            }
+        });
+        if(key!=null)line(x(key),top,x(key),base,'#293647');
+        tip.textContent=key==null?empty:nearest.join('　　　 ')||'该时间窗内无新提交';
+    }
+    plot();
+    c.onpointermove=e=>{
+        const t=(e.clientX-c.getBoundingClientRect().left-x0)/(right-x0)*xMax;
+        plot(t>=0&&t<=xMax?t:null);
+    };
+    c.onpointerleave=()=>plot();
+}
+function charts(){
+    if(mode===4){
+        const peaks=current().map(s=>s.runs[round].peak);
+        const max=Math.ceil(Math.max(...peaks.map(p=>Math.max(...p)))*1.08);
+        const length=Math.max(...peaks.map(p=>p.length))/10;
+        peaks.forEach((p,i)=>draw('gaps'+i,[[i,p.map((v,k)=>[(k+.5)/10,v])]],length,max,'s',range==='log',true));
+    }
+    if(mode===5){
+        const seq=chosenSoak().map((v,i)=>[i,v.memory.map(r=>[r.sec/60,r[mem],r.gc])]);
+        const raw=seq.flatMap(x=>x[1]);
+        const x=Math.max(...raw.map(r=>r[0]));
+        const limit=Math.max(1,...raw.map(r=>r[1]).filter(exists));
+        draw('memory',seq,Math.max(1,x),Math.ceil(limit*1.08),'min',false,false);
+    }
+}
+function render(){
+    const group=sets(), c=group.settings;
+    const meta=['浏览器 '+c.browser, c.headless?'无头':'有窗口', '视口 '+c.viewport.slice(0,2).join(' × '),
+      '起始绘制 '+c.size.join(' × '), '分辨率 '+c.prefs.resolution,'画质 '+c.prefs.quality, c.thirdPerson?'第三人称':'默认视角',
+      '原版 / 优化版 '+group.before.runs.length+' / '+group.after.runs.length+' 轮'];
+    const sim=mode===5?null:c.simulation;
+    get('heading').textContent=sim?'桌面浏览器模拟压力测试':'校园实机性能对照';
+    if(sim)meta.push('CPU 减速设定 '+sim.rate+' 倍','像素比 '+sim.dpr,sim.coarse?'触摸模拟':'鼠标输入',
+        '结果仅代表本机模拟条件');
+    get('badge').innerHTML=mode===5?chosenSoak().map((v,i)=>'<strong>'+labels[i]+'</strong>　浏览器 '+esc(v.browser)+'　'+warn(v.issues)).join('　·　'):
+        '<strong>'+esc(c.gpu)+'</strong><div class="details">'+meta.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>'+warn(group.issues);
+    get('choice').disabled=mode===5;get('pick').style.display=mode===5?'none':'flex';
+    get('screen').innerHTML=[overview,areas,changes,runs,gaps,pressure][mode]();
+    get('tabs').querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===mode)));
+    for(const [id,fn] of Object.entries({
+       metric:k=>metric=k, soakPick:k=>soakIndex=Number(k), scene:k=>scene=k, round:k=>round=Number(k), range:k=>range=k, mem:k=>mem=k, sort:k=>sort=k})){
+        const field=get(id);
+        if(field)field.onchange=()=>{
+            const scroll=window.scrollY;
+            fn(field.value);render();get(id).focus({preventScroll:true});
+            window.scrollTo(0,scroll);
+        };
+    }
+    charts();
+}
+document.title=D.title+' · 性能对照';
+get('brand').textContent=D.title;
+get('choice').innerHTML=options(D.sets.map((s,i)=>[i,s.title]),0);
+get('choice').onchange=()=>{round=0;render()};
+get('tabs').innerHTML=tabLabels.map((label,i)=>'<button type="button" data-tab="'+i+'">'+esc(label)+'</button>').join('');
+get('tabs').onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    mode=Number(button.dataset.tab);render();window.scrollTo(0,0);
+};
+let redraw;
+window.addEventListener('resize',()=>{cancelAnimationFrame(redraw);redraw=requestAnimationFrame(charts)});
+render();
+</script></body></html>

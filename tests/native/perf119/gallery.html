@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DKU Online　画面对比</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--mint:#95e2c5;--soft:#9baebd;--line:#2a3d4a;background:#0b151e;color:#edf5f6;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+body{margin:0}button,a,select{font:inherit;color:inherit;cursor:pointer}button,select{background:transparent;border:1px solid var(--line);border-radius:7px;padding:.46em .9em}option{background:#12232e}a{color:var(--mint);text-underline-offset:4px}button:hover{background:#203745}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}button[aria-pressed=true]{background:#194036;color:#b3eed9;border-color:#387863}
+header,main{max-width:2180px;margin:auto;padding:0 clamp(14px,3.2vw,66px)}header{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-top:9px;padding-bottom:9px}
+.brand{font-weight:650;letter-spacing:1.5px;font-size:17px}.brand em{font:500 12px/1.5 Consolas,monospace;color:var(--mint);border:1px solid #345b55;border-radius:5px;padding:3px 7px;letter-spacing:.6px;margin-left:8px}.brand span{color:var(--soft);font-size:14px;letter-spacing:1px;margin-left:16px;font-weight:400}
+nav,.row,.links,#tabs,#display{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:205px minmax(0,1fr);gap:clamp(16px,2.6vw,52px);padding-top:16px;padding-bottom:20px}
+aside{position:sticky;top:10px;height:calc(100dvh - 114px);overflow-y:auto;padding-right:10px;scrollbar-width:thin;scrollbar-color:#36505d transparent}
+aside button{display:flex;width:100%;gap:14px;align-items:center;padding:7px 12px;border-color:transparent;text-align:left;color:#cedde6}
+aside button span{font:13px Consolas,monospace;color:var(--soft)}aside button[aria-current=true]{background:#1d3841;color:#fff}aside button[aria-current=true] span{color:var(--mint)}
+h3{margin:18px 0 6px 10px;font-size:12px;letter-spacing:2px;color:var(--soft);font-weight:500}
+h3:first-child{margin-top:8px}h1{font-size:clamp(20px,2.2vw,28px);margin:0;font-weight:600;letter-spacing:1px}.title,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.title{min-height:46px;margin-bottom:10px}#count{font:14px Consolas,monospace;color:var(--mint);padding:0 4px}.arrows{display:flex;gap:8px;align-items:center}.arrows button{font-size:17px;padding:.2em .72em}
+section{max-width:min(100%,max(730px,calc((100dvh - 290px)*1.77778)));width:100%;margin-inline:auto;min-width:0}
+.stage{--cut:50%;position:relative;width:100%;aspect-ratio:16/9;background:#172630;border-radius:8px;overflow:hidden;isolation:isolate}
+.stage img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;user-select:none;-webkit-user-drag:none}
+#next{clip-path:inset(0 0 0 var(--cut))}#drag{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:6;touch-action:none}
+#divider{pointer-events:none;position:absolute;z-index:4;inset:0 auto 0 var(--cut);width:2px;transform:translateX(-1px);background:#edf9fa;box-shadow:0 0 8px #0008;display:grid;place-items:center}
+#divider:after{content:"‹  ›";color:#17313b;background:#f4f8f8;border-radius:50%;font:bold 20px/34px Arial,sans-serif;width:34px;height:34px;text-align:center;position:absolute;top:calc(50% - 17px);left:-16px;box-shadow:0 3px 14px #0006;white-space:pre}
+.stage:has(#drag:focus-visible){outline:2px solid var(--mint);outline-offset:4px}
+.tag{position:absolute;top:13px;border-radius:5px;padding:4px 11px;line-height:1.5;background:#0c182ae0;color:#fff;font-size:13px;pointer-events:none}
+#leftTag{left:13px}#rightTag{right:13px;color:#baf8df;background:#16332dea}.stage[data-style=pair]{display:grid;grid-template-columns:1fr 1fr;gap:3px;aspect-ratio:32/9}
+.stage[data-style=pair] img{position:relative;clip-path:none!important}
+.stage:not([data-style=split]) #drag,.stage:not([data-style=split]) #divider,.stage[data-style=before] #next,.stage[data-style=before] #rightTag,.stage[data-style=after] #old,.stage[data-style=after] #leftTag{display:none}
+.stage[data-style=after] #next{clip-path:none}
+#status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b151eeb;z-index:5;padding:20px;text-align:center}#status:empty{display:none}
+.row{margin:12px 0}.links{gap:16px}.links a{font-size:13px}.details{border-top:1px solid var(--line);padding:12px 0 4px;display:flex;gap:8px 26px;align-items:baseline;flex-wrap:wrap}
+.details span{font-size:13px;color:var(--soft)}.details strong{font:500 16px/1.5 Consolas,"Microsoft YaHei",monospace;color:#f5fafb;margin-left:7px}
+#state{font-weight:600;color:var(--mint)}#state.warn{color:#ffce85}
+p{margin:4px 0;font-size:13px;color:var(--soft)}#picker{display:none}kbd{font-family:inherit;color:#c9d7e2}
+@media(max-width:940px){main{display:block}aside{display:none}#picker{display:block;max-width:100%;margin-bottom:12px}section{max-width:100%}.brand span{display:none}#display button{padding:.35em .65em}.tag{font-size:11px;top:5px}.row{gap:10px}.title{min-height:0}.arrows button{padding:.15em .5em}h1{font-size:19px}.links{gap:9px}.details{gap:6px 15px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">DKU ONLINE <em>V119</em><span>画面对比</span></div>
+<nav id="tabs" aria-label="测试组"></nav>
+</header>
+<main>
+<aside aria-label="校园场景" id="scenes"></aside>
+<section>
+<select id="picker" aria-label="选择机位"></select>
+<div class="title"><h1 id="name"></h1><div class="arrows">
+<button id="prev" aria-label="上一张">←</button><span id="count"></span><button id="forward" aria-label="下一张">→</button>
+</div></div>
+<div class="stage" id="stage" data-style="split">
+<img id="old" alt="原版截图"><img id="next" alt="优化版截图">
+<span id="leftTag" class="tag">原版</span><span id="rightTag" class="tag">优化版</span>
+<div id="divider"></div><div id="status" role="status">正在读取原图</div>
+<input id="drag" type="range" min="0" max="100" value="50" step=".1" aria-label="拖动分隔线，调节原版占比">
+</div>
+<div class="row">
+<div id="display" role="group" aria-label="显示方式">
+<button data-mode="split" aria-pressed="true">滑动比较</button><button data-mode="pair">并排</button>
+<button data-mode="before">只看原版</button><button data-mode="after">只看优化版</button>
+</div>
+<div class="links"><a id="left" target="_blank" rel="noopener">原版 PNG ↗</a><a id="right" target="_blank" rel="noopener">优化版 PNG ↗</a></div>
+</div>
+<div class="details" id="stats" aria-live="polite"><span id="state"></span><span id="size"></span><span>平均通道差<strong id="delta"></strong></span><span>通道差超过 12 的像素<strong id="different"></strong></span></div>
+<p id="context"></p><p id="help"></p>
+<p><kbd>← →</kbd> 切换机位，<kbd>1 / 2</kbd> 查看单张，<kbd>3</kbd> 恢复滑动。点击 PNG 链接查看完整分辨率。</p>
+</section>
+</main>
+<script>
+'use strict';
+const sets=__COMPARISONS__;
+const $=id=>document.getElementById(id);
+let group,scene=0,token=0;
+function button(caption,click){
+  const b=document.createElement('button');b.type='button';b.textContent=caption;b.onclick=click;return b;
+}
+function slide(){
+  $('stage').style.setProperty('--cut',$('drag').value+'%');
+}
+$('drag').oninput=slide;
+$('drag').ondblclick=()=>{$('drag').value=50;slide()};
+function display(mode){
+  $('stage').dataset.style=mode;
+  for(const b of $('display').children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+}
+for(const b of $('display').children)b.onclick=()=>display(b.dataset.mode);
+const numbers=new Intl.NumberFormat('zh-CN');
+const label={neutral:'日间',gold:'傍晚',night:'夜间',noon:'正午',autumn:'秋季',summer:'夏季',spring:'春季',winter:'冬季',clear:'晴',downpour:'暴雨'};
+async function choose(n){
+  const id=++token,rows=group.frames;
+  scene=(n+rows.length)%rows.length;
+  const row=rows[scene],motion=group.mode==='motion';
+  const key=row.key;
+  $('picker').value=String(scene);
+  for(const b of $('scenes').querySelectorAll('button'))b.setAttribute('aria-current',String(+b.dataset.n===scene));
+  const selected=$('scenes').querySelector('[aria-current=true]');
+  const a=$('scenes').getBoundingClientRect(),b=selected.getBoundingClientRect();
+  if(b.bottom>a.bottom||b.top<a.top)$('scenes').scrollTop+=b.top-a.top-a.height*.35;
+  $('name').textContent=row.title;
+  $('count').textContent=String(scene+1).padStart(2,'0')+' / '+rows.length;
+  $('state').textContent=motion?'运动取样 · 不同步':!row.match?'机位或状态有变化':row.sameRGB?'RGB 逐像素一致':'同机位 · 有像素差异';
+  $('state').classList.toggle('warn',motion||!row.match);
+  $('size').textContent=row.fixed.join(' × ');
+  $('delta').textContent=row.match&&!motion?(row.meanAbs>0&&row.meanAbs<.00001?'<0.00001':row.meanAbs.toFixed(5))+' / 255':'—';
+  $('different').textContent=row.match&&!motion?numbers.format(row.changedPx['12']):'—';
+  const [time,season,rain,stars]=row.settings;
+  const settings=[season,time,rain].map(k=>label[k]||k).join(' · ')+(stars?' · 星月夜':'');
+  $('context').textContent=key+'　'+settings+'　'+(motion?'按相同动作顺序采样，时刻和姿势可能不同。':'本组共 '+rows.length+' 个机位，其中 '+group.match+' 组相机、投影和设置匹配。');
+  $('help').textContent=motion?'取回原图会占用时间，图片序列只供核对模型、动作和材质。':'相机矩阵、投影和场景设置匹配时，按原始 PNG 计算 RGB 通道绝对差。截图使用固定动画时刻，未计入性能测试。';
+  $('status').textContent='正在读取原图';
+  const urls=group.paths.map(p=>p+'/'+encodeURIComponent(key)+'.png');
+  $('left').href=urls[0];$('right').href=urls[1];
+  try{
+    await Promise.all(urls.map(async url=>{const img=new Image();img.src=url;await img.decode()}));
+    if(id!==token)return;
+    $('old').src=urls[0];$('next').src=urls[1];
+    await Promise.all([$('old').decode(),$('next').decode()]);
+    if(id===token)$('status').textContent='';
+  }catch(e){if(id===token)$('status').textContent='图片未能读取，请保留同一目录下的 images 文件夹。'}
+}
+function setGroup(index){
+  const previous=group?.frames[scene].key;
+  group=sets[index];
+  Array.from($('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  $('scenes').replaceChildren();$('picker').replaceChildren();
+  let heading;
+  group.frames.forEach((row,n)=>{
+    if(heading!==row.group){
+      const h=document.createElement('h3');h.textContent=heading=row.group;$('scenes').append(h);
+    }
+    const b=button(row.title,()=>choose(n));
+    const number=document.createElement('span');number.textContent=String(n+1).padStart(2,'0');
+    b.prepend(number);b.dataset.n=n;
+    $('scenes').append(b);$('picker').add(new Option(number.textContent+'　'+row.title,n));
+  });
+  if(group.mode==='motion')display('pair');
+  else if(previous&&!group.frames.some(r=>r.key===previous))display('split');
+  choose(Math.max(0,group.frames.findIndex(row=>row.key===previous)));
+}
+sets.forEach((g,i)=>$('tabs').append(button(g.title,()=>setGroup(i))));
+$('picker').onchange=()=>choose(+$('picker').value);
+$('prev').onclick=()=>choose(scene-1);$('forward').onclick=()=>choose(scene+1);
+window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();choose(scene+(e.key==='ArrowRight'?1:-1))}
+  if(['1','2','3'].includes(e.key))display(({'1':'before','2':'after','3':'split'})[e.key]);
+});
+setGroup(0);
+</script>
+</body>
+</html>

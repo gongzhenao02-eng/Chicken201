@@ -76,6 +76,15 @@ def submit_clock(raw,c,flags):
     return times
 
 
+def wall_intervals(submits):
+    # Wall time between actual main renders, including loading and menus.
+    out=np.zeros_like(submits)
+    drawn=np.isfinite(submits)
+    times=submits[drawn]
+    if len(times)>1:out[drawn]=np.diff(times,prepend=times[0])
+    return out
+
+
 def grouped(c,f,mask):
     # A pause interval is charged to neither action nor steady play. Waiting
     # and all active intervals, even if a region misses several draws, remain.
@@ -156,6 +165,9 @@ def details(path):
         'bufferMiB':raw['uploads']['bufferDataBytes']/1048576,
         'uploadMs':raw['uploads']['uploadMs'],'glCompileCallsMs':raw['uploads']['compileMs']}
     if d.get('metrics1'):
+        memory=d['metrics1'].get('processMemory') or {}
+        for k in ['rss','private','dedicated','shared']:
+            if memory.get(k) is not None:totals[k+'MiB']=memory[k]/1048576
         totals.update({k:d['metrics1'].get(k) for k in ['JSHeapUsedSize','JSHeapTotalSize','nodes','jsEventListeners']})
         for key in ['TaskDuration','ScriptDuration','LayoutDuration','RecalcStyleDuration','ThreadTime']:
             if key in d['metrics1']:totals[key]=d['metrics1'][key]-d['metrics0'][key]

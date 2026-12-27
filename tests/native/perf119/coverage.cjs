@@ -131,12 +131,12 @@ async function main(){
     await p.addInitScript(guest,{spawn,exact:true});
     const start=await boot(s,{query:palette?'?modules=raw':''});
     await observeGame(p);await hook(p);await delay(3400);
-    if(quality==='high'){
-      await p.waitForFunction(()=>{
-        const {r,world}=inspect104;
-        return r.renderLists.get(world,0).opaque.some(o=>o.material.fragmentShader?.length>100000&&o.material.uniforms?.pigment26);
-      },null,{timeout:780000,polling:400});
-    }
+    if(quality==='high'&&!palette)await require('./scene.cjs').calibrated(p);
+    if(process.env.DKU_BROAD==='1')await p.evaluate(()=>{
+      const marker=inspect104.world.getObjectByName('Campus coverage');
+      for(let i=0;i<30;i++)marker.userData.sample(.025);
+      stillClock119.hold=true;
+    });
     if(palette){
       if(quality==='low')await p.waitForFunction(()=>{
         const {r,world}=inspect104;

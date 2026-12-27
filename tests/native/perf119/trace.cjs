@@ -112,6 +112,19 @@ async function main(){
           await d.turn(5200,2);break;
         }
       }
+    }else if(mode==='first-sports'){
+      const {enter,walkTo,interact}=require('./sports.cjs');
+      await p.evaluate(()=>{
+        window.games119=[];
+        let prev=performance.now();
+        requestAnimationFrame(function game(){
+          const now=performance.now();
+          if(window.practice119)games119.push([now,now-prev]);
+          prev=now;requestAnimationFrame(game);
+        });
+      });
+      await enter(d);await d.turn(750);await walkTo(d,'volley');
+      await interact(p,d,'volley');await walkTo(d,'exit');await d.turn(850);
     }else if(mode==='first-settings'||mode==='first-settings-loop'){
       const presets=mode==='first-settings'?['low']:['low','dynamic','low'];
       for(const [i,name] of presets.entries()){

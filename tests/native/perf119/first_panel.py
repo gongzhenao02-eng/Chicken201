@@ -57,6 +57,9 @@ def analyze(folder):
     elif 'open-low' in perf:
         marks=[(r['name'],r['t']) for r in log['markers'] if r['name'].startswith(('open-','choose-','close-','trace-end'))]
         runs=[[(f'{i}-{k}',t,next_t)] for i,((k,t),(_,next_t)) in enumerate(zip(marks,marks[1:]))]
+    elif 'enter/gym' in perf:
+        marks=[(r['name'],r['t']) for r in log['markers'] if r['name'].startswith(('enter/','exit/','menu/','floor/','trace-end'))]
+        runs=[[(f'{i}-{k}',t,next_t)] for i,((k,t),(_,next_t)) in enumerate(zip(marks,marks[1:]))]
     elif 'lap/0' in perf:
         # Position keys such as enter/dorm-A intentionally repeat across laps.
         marks=[(r['name'],r['t']) for r in log['markers'] if r['name'].startswith(('enter/','exit/','menu/','trace-end'))]

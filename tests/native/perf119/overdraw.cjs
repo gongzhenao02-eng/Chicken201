@@ -83,7 +83,9 @@ async function main(){
   const {spawn}=JSON.parse(fs.readFileSync(path.join(site,'native/pack/campus.json')));
   const programs=test.endsWith('.json');
   const choice=programs?[0,1]:test?test.split(',').map(Number):null;
-  const session=await allocate(site,{prefs:{resolution},context:choice?{serviceWorkers:'block'}:{}});
+  const entry=process.env.DKU_SURFACE_PHASE==='entry',quality=process.env.DKU_PRESET||'dynamic';
+  const broad=process.env.DKU_BROAD==='1';
+  const session=await allocate(site,{prefs:{resolution,quality},context:choice?{serviceWorkers:'block'}:{}});
   const {p,info}=session,d=drive(p);
   try{
     if(programs){
@@ -96,7 +98,24 @@ async function main(){
     await p.addInitScript(guest,{spawn,exact:true});
     const start=await boot(session,{query:choice?'?modules=raw':''});
     await observeGame(p);await hook(p);
-    const full=await calibrated(p);
+    if(entry){
+      // Deliberately keep the interactive first shader throughout the
+      // paired probe, independent from the production speed comparison.
+      await p.evaluate(()=>{stillClock119.hold=true});
+      await delay(3400);
+    }
+    const full=entry?null:await calibrated(p);
+    if(broad)await p.evaluate(()=>{
+      const marker=inspect104.world.getObjectByName('Campus coverage');
+      for(let i=0;i<30;i++)marker.userData.sample(.025);
+    });
+    const check=()=>p.evaluate(()=>{
+      const {world,r}=inspect104;
+      const walls=r.renderLists.get(world,0).opaque.filter(x=>x.material.uniforms?.pigment26&&!x.material.defines?.SPORTS_WINDOW);
+      return [...new Set(walls.map(x=>x.material.fragmentShader.length))].sort();
+    });
+    const initial=await check();
+    console.log('material lengths',initial,'preset',quality,'broad',broad);
     let links;
     if(programs){
       links=await p.evaluate(require('./compare_programs.cjs').link,JSON.parse(fs.readFileSync(test)));
@@ -110,7 +129,9 @@ async function main(){
       console.log(spot);
     }
     const result=await p.evaluate(()=>overdraw105.end());
-    write(path.join(folder,'overdraw.json.gz'),{info,start,full,angles,samples,targets,choice,links,...result});
+    const last=await check();
+    if(entry)assert.deepEqual(last,initial,'shader changed during entry experiment');
+    write(path.join(folder,'overdraw.json.gz'),{info,start,full,angles,samples,targets,choice,links,entry,broad,quality,initial,last,...result});
     assert.equal(result.rows.length,targets.length*angles*samples*(choice?choice.length*2:4));
     assert(!result.dropped&&!result.pending&&!info.crashes.length&&!info.errors.length);
     assert(start.focus&&!result.visibility.some(([t,v,f])=>t>=start.ready&&(!f||v!=='visible')),'Tab backgrounded during measurement');

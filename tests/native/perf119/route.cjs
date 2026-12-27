@@ -3,6 +3,29 @@ const {allocate,boot,observeGame,snapshot,write,metrics,diagnostics,delay}=requi
 const {drive}=require('./drive.cjs');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 
+// Read only this disposable browser's processes, once after the route and
+// before serialising a large profile into the JS heap. No intervals, forced
+// GCs or system-wide memory attribution in the timed drive.
+async function footprint(session){
+  const {spawnSync}=require('node:child_process');
+  try{
+    const list=(await session.top.send('SystemInfo.getProcessInfo')).processInfo;
+    const ids=list.map(p=>p.id);
+    const p=spawnSync(process.env.PYTHON||'python',['-B','-u',path.join(__dirname,'memory.py')],
+      {input:JSON.stringify(ids)+'\n',encoding:'utf8',timeout:6000,windowsHide:true});
+    if(p.status!==0)throw p.error||Error(p.stderr.slice(-200));
+    const os=JSON.parse(p.stdout);
+    const gpu=Object.values(os.gpu);
+    const sum=(rows,k)=>rows.length&&rows.every(v=>Number.isFinite(v[k]))?
+      rows.reduce((a,b)=>a+b[k],0):null;
+    const complete=os.processes.length===ids.length;
+    return {os,list,complete,rss:complete?sum(os.processes,'rss'):null,
+      private:complete?sum(os.processes,'private'):null,dedicated:sum(gpu,'dedicated'),shared:sum(gpu,'shared')};
+  }catch(e){
+    console.warn('Browser footprint not available:',String(e));
+    return null;
+  }
+}
 async function park(d,name,segment,point,ms,action='turn'){
   await d.jump(point);
   await d.sample(name,segment,()=>action==='turn'?d.turn(ms):action==='stay'?d.sleep(ms):d.move(ms,'KeyW',action==='run'));
@@ -87,6 +110,47 @@ async function stream(session,speed){
   for(const [n,point] of spots.entries())await park(d,point+(n>10?'-return':''),'tour',point,1190);
 }
 
+// Resolve running-distance drift and the first-visit cost independently.
+// Return to the same measured turn location, then repeat a stationary arc.
+async function spin(session,speed){
+  const d=drive(session.p,speed);
+  await d.sample('walk','walk',()=>d.move(3800));
+  await d.sample('run-jump','run',()=>d.move(4000,'KeyW',true,3));
+  await d.sample('turn','south',()=>d.turn(3200,2));
+  for(const [place,key] of [['spin-gate','south'],['dense','tour'],['brook-walk','brook'],['waterfront','waterfront']]){
+    await d.jump(place,place==='spin-gate'?[166.111,222.6,0]:null);
+    await d.sleep(620);
+    for(const part of ['first','repeat'])
+      await d.sample(place+'-'+part,key,()=>d.turn(4800,3));
+  }
+}
+// Separate floors and early visits from the point at which the full outdoor
+// program may first take over, about halfway through the long campus route.
+// Both laps use normal controls and real map buttons, including the return.
+async function interiors(session,speed){
+  const d=drive(session.p,speed);
+  await d.mark('approach/entry');
+  await d.move(2750);
+  for(const pass of ['first','repeat']){
+    const name=pass==='first'?'ab':'ab2';
+    await d.visitAB(name);
+    await d.sample('atrium-'+pass,'AB',()=>d.turn(5100,2));
+    for(const k of [1,2,0]){
+      await d.floor(k);
+      await d.sample('level'+(k+1)+'-'+pass,'AB',()=>d.turn(3650));
+    }
+    await d.reset(name);
+    await d.raf(5);
+    for(const hall of ['A','H']){
+      await d.dorm(hall);
+      await d.sample('hall'+hall+'-'+pass,'indoor',()=>d.turn(3900));
+    }
+    await d.outside('H');
+    await d.jump('academic');
+    await d.mark('approach/'+pass);
+    await d.turn(4300);
+  }
+}
 async function normal(session,speed,short){
   const {p}=session,d=drive(p,speed);
   await d.sample('spawn','south',()=>d.sleep(1200));
@@ -175,9 +239,9 @@ async function main(){
       const start=await boot(session);
       const metrics0=await metrics(session);
       await observeGame(p);
+      const {hook,calibrated,watchPasses}=require('./scene.cjs');
+      await hook(p);await watchPasses(p);
       if(kind==='settled'||kind==='sizes'){
-        const {hook,calibrated}=require('./scene.cjs');
-        await hook(p);
         start.settled=await calibrated(p);
         const target=Number(process.env.DKU_SETTLE_MS||90000);
         await delay(Math.max(0,target-start.settled.t+start.ready));
@@ -185,10 +249,13 @@ async function main(){
         console.log('Calibrated materials, delay since active',start.settled,start.exploration-start.ready);
       }
       if(kind==='sizes')await sizes(session,+speed);
+      else if(kind==='spin')await spin(session,+speed);
+      else if(kind==='interiors')await interiors(session,+speed);
       else if(kind==='stream')await stream(session,+speed);
       else await normal(session,+speed,kind==='short');
       await p.evaluate(()=>{mark104('end');observe104('route')});
       const metrics1=await metrics(session);
+      metrics1.processMemory=await footprint(session);
       const data=await snapshot(p);
       const {raw}=data;
       console.log('finish',raw.rows.length,raw.gpu,raw.regions?.remaining,raw.guides,info.errors.length);
@@ -217,4 +284,4 @@ async function main(){
   }
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={normal,sizes,park,boardSteps};
+module.exports={normal,sizes,park,boardSteps,footprint};

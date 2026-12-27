@@ -176,7 +176,7 @@ async function boot(session,options={}){
     }
     resized();
     new MutationObserver(resized).observe(w,{attributeFilter:['width','height']});
-    return {ready,entry,renderer,identityMs,viewport:[innerWidth,innerHeight,devicePixelRatio],size:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+    return {ready,originMs:performance.timeOrigin,entry,renderer,identityMs,viewport:[innerWidth,innerHeight,devicePixelRatio],size:[gl.drawingBufferWidth,gl.drawingBufferHeight],
       timer:!!gl.getExtension('EXT_disjoint_timer_query_webgl2'),parallel:!!gl.getExtension('KHR_parallel_shader_compile'),
       hidden:document.hidden,focus:document.hasFocus(),sw:!!navigator.serviceWorker?.controller,
       revision:document.querySelector('#world').id};
