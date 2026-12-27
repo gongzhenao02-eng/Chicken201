@@ -127,7 +127,8 @@ fs.mkdirSync(folder,{recursive:true});
     const compose=app().locator('#chatForm input');
     assert.equal(await compose.inputValue(),'Meet at the pavilion');
     await compose.press('Enter');
-    await app().getByText('Meet at the pavilion',{exact:true}).waitFor();
+    // The conversation list also previews this same message.
+    await app().getByLabel('Conversation history').getByText('Meet at the pavilion',{exact:true}).waitFor();
     const shared=await data();
     assert(Object.values(shared.liked).some(Boolean)&&Object.values(shared.saved).some(Boolean));
     assert(Object.values(shared.comments).flat().includes('Great view'));
@@ -313,11 +314,29 @@ fs.mkdirSync(folder,{recursive:true});
         await page.locator('.os-tabs').getByText(tab,{exact:true}).click();
         if(tab==='Live campus')await app().locator('#page').waitFor();
         await shot(id+'-'+tab.replaceAll(' ','-'));
+        // Orientation hands control back to the world and opens the story
+        // dialog. Verify that transition and the status bar after returning.
+        if(id==='explore'&&tab==='Night forum'){
+          const story=page.locator('dialog[open][data-page=welcome121]');
+          await story.waitFor();
+          assert(await story.evaluate(el=>{
+            const box=el.getBoundingClientRect();
+            return el.matches(':modal')&&box.top>=0&&box.bottom<=innerHeight+1&&
+              el.contains(document.elementFromPoint(innerWidth/2,innerHeight/2));
+          }),'Story modal must cover the campus after using an embedded panel');
+          assert.match(await story.innerText(),/Ghosts in the windows/);
+          await page.keyboard.press('Escape');
+          await story.waitFor({state:'hidden'});
+          await page.locator('#os-wake').click();
+          await page.locator('#tablet.raised').waitFor();
+          await page.waitForTimeout(650);
+        }
         const status=await page.locator('.status-bar').boundingBox();
         const glass=await page.locator('.glass').boundingBox();
         assert(Math.abs(status.y-glass.y)<1&&Math.abs(status.x-glass.x)<1,'Status bar visible in '+tab);
       }
-      await home();
+      if(id!=='explore')await home();
+      else await page.locator('#tablet.raised .launcher').waitFor();
     }
     await page.keyboard.press('Escape');
     await page.locator('#os-wake').waitFor();
