@@ -8,9 +8,11 @@ from math import pi, sin, cos, acos
 from mesh83 import Frame, face, tint
 
 WHITE='f5f1e6'
-PANEL='8e95af'
-DECK='514b52'
-KEY='e26652'
+# Ring 02:04, west approach 00:16. Neutral values between the two
+# exposures, with the original fine white secondary lines retained.
+PANEL='84aaca'
+DECK='464953'
+KEY='c4675c'
 STEEL='324b59'
 CHALK='e5ebea'
 FLOOR=.161

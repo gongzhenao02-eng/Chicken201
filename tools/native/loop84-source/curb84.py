@@ -26,6 +26,10 @@ WARM = ('948878','978c7b','928572','908372','938673','968b7b')
 COOL = ('95918a','98958e','949189','939189','908f89','96948d')
 # Parking spaces and their curb cuts run alongside the sidewalk, not across it.
 PARKING = ((468,9.16), (531,7.87), (2021,9.16))
+# The spur at x=-247.1 in waters64.parking runs through the outside lip.
+# Evaluate it on the current sections to preserve seeded furniture elsewhere.
+NORTH_ENTRY = 434.1
+NORTH_HALF = 3.48
 
 
 # South screen. F325, 353 and 383 put the western zebra at x=125.1
@@ -81,6 +85,7 @@ def _profile(ts):
         # F236/353/1431. The forecourt fans into the loop in front of
         # three masts. A shallow flush gutter replaces the tall lawn curb.
         if not school:
+            distance=np.minimum(distance,np.abs(ts-NORTH_ENTRY)-NORTH_HALF)
             distance=np.minimum(distance,np.maximum(1688.8-ts,ts-1775.43))
         return np.clip(distance/RAMP,0.,1.)
     return road,end,slope(False),slope(True)
@@ -140,6 +145,7 @@ def _emit(ts,road,end,outer,inner,grates):
     breaks=np.array([(a,b) for a,b in APRON])
     # Ease into the two low entrance drives; keep their existing survey level.
     outside_y=.069+.019*np.clip(np.maximum(1688.8-ts,ts-1775.43)/1.20,0.,1.)
+    outside_y=np.minimum(outside_y,.069+.019*np.clip((abs(ts-NORTH_ENTRY)-NORTH_HALF)/RAMP,0.,1.))
     spans=(ts[:-1]+ts[1:])*.5
     deck=np.any((spans[:,None]>breaks[:,0])&(spans[:,None]<breaks[:,1]),axis=1)
     drain={}

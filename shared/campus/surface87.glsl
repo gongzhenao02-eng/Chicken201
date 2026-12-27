@@ -108,8 +108,10 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     float stripeAA87=clamp(.44*length(vec2(gx.y,gy.y)),.027,1.296);
     // F151/201: on the near touchline the lighter strip stops at
     // midfield. Follow the grain right across the goal line.
-    float stripe=smoothstep(-stripeAA87,stripeAA87,-sin(3.14159265*13.*pitch.y/51.23));
-    vec3 grass=mix(vec3(.211,.327,.108),vec3(.391,.519,.157),stripe);
+    float softEdge=max(.142,stripeAA87);
+    float stripe=smoothstep(-softEdge,softEdge,-sin(3.14159265*13.*pitch.y/51.23));
+    // F1294. A reversing nap changes brightness more than hue.
+    vec3 grass=mix(vec3(.254,.367,.121),vec3(.356,.464,.149),stripe);
     vec3 eye92=normalize(eye28.xyz-vec3(point.x,0.,point.y));
     vec3 light92=normalize(sun28.xyz);
     float low92=(1.-smoothstep(.304,.561,light92.y))*(1.-cap28.w)*(1.-cloud28.x*.83);
@@ -204,7 +206,11 @@ vec3 stadium31(vec3 source,vec2 point,float px,vec3 fibres,vec3 speck){
     // periodic through the bend and exclude the apron beyond the lanes.
     float foot87=1.-smoothstep(.09,.44,abs(fract(lane)-.5));
     rubber+=vec3(.029,.018,.013)*foot87*(1.-smoothstep(.086,.37,px));
-    rubber+=grain;
+    // EPDM granules disappear smoothly before the lane paint does.
+    float binder=noise56(p*vec2(5.31,6.76))-.5;
+    float flecks=noise56(p*vec2(58.2,53.9))-.5;
+    rubber+=grain+(.069*binder+.107*flecks*(1.-smoothstep(.009,.029,px)))
+                    *(1.-smoothstep(.048,.145,px));
     float arcLine=abs(r-clamp(floor((r-35.474)/1.18845+.5),0.,6.)*1.18845-35.474);
     float straightLine=abs(p.x-clamp(floor((p.x-35.474)/1.18845+.5),0.,8.)*1.18845-35.474);
     float straight=max(straightLine,run);
@@ -333,13 +339,15 @@ vec3 paver41(vec2 p,vec2 pitch,vec3 albedo,vec2 metres,float span,vec3 grain,flo
                fine57*(.094*(quartz-.5)+.081*pits);
         if(span<.012) grit+=(hash56(floor(bed*191.))-.5)*.087*(1.-smoothstep(.002,.012,span));
     }
-    float quarry=(id-.5)*.067+.032*(hash26(block*.141)-.5);
+    float quarry=(id-.5)*.079+.045*(hash26(block*.141)-.5);
+    // Maintain block-scale colour after individual aggregate is subpixel.
+    float bedTone=(noise56(metres*.689)-.5)*.046*(1.-smoothstep(.28,.69,span));
     // Adjacent flags are sawn from the same stone. Limit tile-to-tile
     // hue shifts and retain the individual grain, wear and joint depth.
     vec3 c=albedo+vec3(.009,.004,-.005)*(id-.5)*veil;
     float cool=1.-smoothstep(.015,.42,id);
     c*=mix(vec3(1.019,1.003,.984),vec3(.959,.969,.971),cool*veil);
-    return c*(1.+grit+veil*(quarry-.56*max(lip.x,lip.y)+.129*max(rim.x,rim.y)-.067*wear));
+    return c*(1.+bedTone+grit+veil*(quarry-.56*max(lip.x,lip.y)+.129*max(rim.x,rim.y)-.067*wear));
 }
 
 // F986–1046. The corners and curved gaps are projected onto the lawn,
@@ -437,8 +445,9 @@ vec3 quadWalk92(vec3 p,float span,vec3 dye){
     // F797/816 and F986/1016/1046. The lawns share a straight
     // western edge and there is a continuous forecourt beyond the paths.
     if(p.x< -29.174){
-        return vec3(.667,.661,.648)*bond26(p.xz*vec2(1.013,2.026),.005,.5)
-            *(.986+.031*noise56(p.xz*1.763));
+        vec2 uv=p.xz+vec2(29.174,52.071);
+        vec3 chips=field56(p.xz*.33)-.5;
+        return paver41(uv,vec2(.987,.4935),vec3(.667,.661,.648),p.xz,span,chips,.5);
     }
     bool rail=(p.z> -15.246 && p.z< -9.449) || (p.z>23.651 && p.z<29.49);
     bool crosswalk=p.x>=28.716 && p.z>=-15.246 && p.z<=29.49;
@@ -496,12 +505,15 @@ vec3 turf92(vec2 q,float span,vec3 grain){
     float cut=sin(1.378*(academic?q.y:q.x)+.277*drift);
     vec3 grass=mix(vec3(.232,.373,.143),vec3(.361,.486,.196),green);
     if(academic||entrance)grass=mix(vec3(.263,.399,.122),vec3(.366,.499,.167),green);
-    grass*=.984+cut*(academic?.009:.022)+(academic?.049:.098)*grain.g+.051*grain.b;
+    // Mower scatter and slower, irregular colour changes on open grass.
+    float sward=noise56(q*vec2(.239,.472)+drift)-.5;
+    grass*=.984+cut*(academic?.016:.028)+.091*grain.g+.059*grain.b;
+    grass+=vec3(.068,.057,.016)*sward*(1.-smoothstep(.45,1.6,span));
     if(span<.274){
         float tufts=(noise56(q*3.627+green*.92)-.5)*(1.-smoothstep(.083,.274,span));
         float blades=(noise56(q*vec2(31.7,17.3)+.44*patchiness)-.5)*(1.-smoothstep(.014,.07,span));
         float nap=(hash26(floor(q*vec2(69.,27.)))-.5)*(1.-smoothstep(.013,.036,span));
-        grass+=vec3(.102,.126,.081)*((academic?.56:.819)*tufts+1.363*blades+.786*nap);
+        grass+=vec3(.102,.126,.081)*((academic?.86:.99)*tufts+1.55*blades+.894*nap);
     }
     if(academic)grass=cutLawn87(grass,q,span,drift,patchiness);
     if(era28.y==0.)grass*=vec3(.946,1.132,1.12);
@@ -1654,6 +1666,24 @@ vec3 cladding92(vec3 c,vec3 p,vec3 n,float kind,float span){
             c*=mix(vec3(1.),vec3(.975,.992,1.027)*k*(1.-.175*seam26(tile,.009)),day);
         }
     }
+    // 15A-H. The dormitory orbit at 08, 29, 43 and 60 s shows the
+    // same chalky waterproofing on both sides of the central walk.
+    // Filter the laps with the screen footprint, independent of sunlight.
+    if(kind==7. && n.y>.68 && p.y>14. && p.x>30.3 && p.x<265. &&
+       p.z< -63.7 && p.z> -225.61){
+        float overlap=seam26(p.xz*vec2(.74,.14),.008);
+        float weather=.104*(noise56(p.xz*.766)-.5)+.05*(noise56(p.xz*4.)-.5);
+        c*=vec3(.888,.877,.862)*(1.+weather-.079*overlap);
+    }
+    // WDR1 00:38 and WDR2 00:24. Stagger the seams on the opaque
+    // exposed roof only. Keep the open light court and glazing untouched.
+    if(n.y>.88 && p.x> -32.1 && p.x<25.3 && p.z>80.9 && p.z<157.9 &&
+       (abs(p.y-19.45)<.012 || abs(p.y-17.206)<.012)){
+        vec2 module27=p.xz*vec2(.372,.348);
+        float wear27=.08*(noise56(p.xz*.71)-.5)+.055*(noise56(p.xz*4.82)-.5);
+        float joint27=seam26(module27,.008);
+        c*=mix(vec3(1.),vec3(.783,.786,.772)*(1.+wear27-.17*joint27),day);
+    }
     if(p.x>129.3 && p.x<275.11 && p.z< -63.7 && p.z> -225.61){
         // F1354–1410. The shaded return of each cast bay is appreciably
         // darker than the shiplap panel. Preserve its measured shadow.
@@ -1667,13 +1697,6 @@ vec3 cladding92(vec3 c,vec3 p,vec3 n,float kind,float span){
             vec3 pigment=c*vec3(1.097,.638,.978);
             pigment+=vec3(.087,.009,.054)*smoothstep(.24,.674,c.r);
             c=mix(c,mix(stone,pigment,painted),day);
-        }
-        if(kind==7. && p.y>10. && n.y>.68){
-            // The roof membrane occupies the broad field between the
-            // screened boxes. Narrow welded laps are a near-view detail.
-            float overlap=seam26(p.xz*vec2(.74,.14),.008);
-            float weather=.131*(noise56(p.xz*.766)-.5)+.057*(noise56(p.xz*4.)-.5);
-            c*=mix(vec3(1.),vec3(.544,.538,.537)*(1.+weather-.16*overlap),day);
         }
         if(n.y>.76 && p.y<.152 && p.x>267.61 && p.x<270.418 && p.z< -94.14 && p.z> -190.77){
             c=mix(c,c*vec3(.617,.623,.658),day);
@@ -2109,6 +2132,13 @@ vec3 finish26(vec3 dye,vec3 point,vec3 face,vec3 sight,vec4 profile,vec4 atmosph
         }
         vec3 land=mix(concrete,asphalt,road);
         vec3 field=lawn>.001?meadow57(coord,span,mixin,land41.b):land;
+        // DKU square, 00:39 and 00:45. Parallel mowing runs stop at
+        // the crossing. Retain live weather, tree shadows and fairway edges.
+        if(lawn>.032 && point.x>136.24 && point.x<195.67 &&
+           ((point.z>36.3 && point.z<87.31)||(point.z>92.58 && point.z<145.17))){
+            float grass27=sin((point.x-136.24)*.88+.18*noise56(point.xz*.3));
+            field*=vec3(1.025,.964,.942)*(1.+.094*grass27+.09*(noise56(point.xz*.33)-.5));
+        }
         soak=1.-lawn;
         if(abs(point.x+237.)<5.67 && point.z>110.1 && point.z<157.12){
             vec2 u=vec2(abs(point.x+237.)-3.17,mod(point.z-108.,6.)-3.);

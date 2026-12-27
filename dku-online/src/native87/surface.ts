@@ -345,6 +345,16 @@ const fragmentShader=`
   // colour variation spans several stones. Cut off fine grains at distance.
   vec3 pathFinish(vec3 c,vec3 p,float kind){
     if(p.y<0. || p.y>.72 || depthJade>45.)return c;
+    if(kind==50. && p.x< -243. && p.x> -278. && p.z> -176.14 && p.z< -156.75 &&
+       p.y>.075 && p.y<.080){
+      // Only the asphalt sheet and spur. Avoid touching paint, tyres and curbs.
+      float px=length(fwidth(p.xz));
+      float wear=abs(abs(abs(p.z+167.57)-1.39)-.72);
+      float fleck=hash56(floor(p.xz*88.))-.5;
+      float stain=field56(p.xz*.3).g-.5;
+      return c*(1.+(1.-smoothstep(.03,.12,px))*(.19*stain-.09*(1.-smoothstep(.07,.34,wear)))
+                  +.34*fleck*(1.-smoothstep(.006,.043,px)));
+    }
     bool timber=kind==6. || kind==12. || kind==19.;
     bool slab=kind==3. || kind==4. || kind==11. || kind==13. || kind==16. ||
               kind==23. || kind==28. || kind==31. || kind==39. || kind==42. || kind==56.;
@@ -486,7 +496,7 @@ const fragmentShader=`
         float d=0.,width=0.,u=0.,run=.5,top=.575,rise=.13;
         if(east){d=116.875-p.z;width=2.382;u=p.x+59.93;}
         else if(abs(p.x+201.55)<1.27 && p.z<119.88){d=119.875-p.z;width=2.54;u=p.x+201.55;}
-        else if(abs(p.z-133.79)<1.68 && p.x< -203.125){d=-203.125-p.x;width=3.36;u=p.z-133.79;}
+        else if(abs(p.z-133.79)<1.68 && p.x< -203.125){d=-203.125-p.x;width=3.36;u=p.z-133.79;rise=.08;}
         else if(abs(p.x+200.25)<.875 && p.z>137.625){d=p.z-137.625;width=1.75;u=p.x+200.25;}
         else return;
         if(d<0. || d>1.501 || abs(p.y-(top-rise*(1.+floor(d/run))))>.002)return;
@@ -736,7 +746,10 @@ const fragmentShader=`
       vec4 clip=waterVP92*vec4(p,1.);
       vec2 uv=clip.xy/clip.w*vec2(.5,-.5)+.5;
       float valid=smoothstep(-.012,.008,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
-      float drift=(east?.00046+.003*clamp(touch33.w,0.,1.):pool?.00231:canal?.00129:.000327)*wind+.00155*cloud28.x;
+      // The main lake is sheltered, but the near water still breaks up
+      // reflected edges. Retain the current mirror pass and calmer horizon.
+      float drift=(east?.00046+.003*clamp(touch33.w,0.,1.):pool?.00231:canal?.00129:
+                   .00052+.00114*fade)*wind+.00155*cloud28.x;
       vec2 q=clamp(uv+wave*vec2(.59,1.)*drift*rim,vec2(.001),vec2(.999));
       vec3 sky=texture(waterImage92,q).rgb;
       if(pool && !east){
@@ -780,6 +793,10 @@ const fragmentShader=`
     float spec=pow(max(0.,dot(reflect(dir,normalize(vec3(wave.x*.026,1.,wave.y*.048))),normalize(sun28.xyz))),365.);
     water+=vec3(.67,.54,.36)*spec*(1.-night)*(1.-cloud28.x);
     water+=vec3(.004,.005,.005)*wave.y*(1.-night);
+    if(!pool && !canal){
+      float glimmer=(.46*wave.x+.54*wave.y)*(.26+.74*fade);
+      water+=vec3(.014,.021,.023)*glimmer*rim*(1.-night);
+    }
     return mist28(water*(.68+.32*rim),depthJade);
   }
   void main(){
@@ -913,8 +930,14 @@ const fragmentShader=`
         vec3 north=mix(vec3(.114,.147,.185),vec3(.193,.23,.266),upperPane);
         vec3 image=mix(north*(1.-.77*night),min(mirror,vec3(.434,.493,.546)),.236+.079*rim+wash);
         if(lower)image+=vec3(.052,.049,.044)*blade*upperPane*(1.-night);
-        c=mix(min(c,vec3(.492,.53,.564)),image,.952);
-        opacity=max(opacity,mix(.836,.943,upperPane));
+        // Keep the existing columns visible in the concourse. The
+        // coated upper windows read as a slightly denser second layer.
+        float groove=abs(fract((p.x-322.964)/1.49+.5)-.5)*1.49;
+        float rebate=1.-smoothstep(.022,.083+span,groove);
+        c=mix(min(c,vec3(.562,.595,.637)),image,.724+.108*upperPane);
+        c*=1.-.18*nearPanel*rebate;
+        c+=vec3(.017,.025,.026)*(1.-night)*(1.-upperPane);
+        opacity=max(opacity,mix(.694,.872,upperPane));
       }else if(p.z> -11.6 && p.x>=318.93 && face36.z>.77){
         vec3 sun=normalize(sun28.xyz);
         float glow=clamp(dot(sun,reflected),0.,1.);
@@ -1002,7 +1025,11 @@ const fragmentShader=`
             vec4 clip=waterVP92*vec4(coord26,1.);
             vec2 uv=clip.xy/clip.w*vec2(.5,-.5)+.5;
             if(clip.w>.1 && all(greaterThan(uv,vec2(.0))) && all(lessThan(uv,vec2(1.)))){
-                surfaceColor=vec4(texture(waterImage92,uv).rgb*.744+vec3(.031,.059,.064),1.);
+                if(lake){
+                    float phase=dot(coord26.xz,vec2(2.39,12.87))+waterMode92.y*1.3;
+                    uv.y+=.00123*sin(phase)*(1.-smoothstep(.08,.58,length(fwidth(coord26.xz))));
+                }
+                surfaceColor=vec4(texture(waterImage92,clamp(uv,vec2(.001),vec2(.999))).rgb*.744+vec3(.031,.059,.064),1.);
                 return;
             }
         }
@@ -1122,9 +1149,11 @@ const fragmentShader=`
         return;
     }
     if(era28.z>=0. && coord26.y<.15 && coord26.y>-.151 && abs(face36.y)>.67){
+        // Keep the dry stone entrance out of both reflection footprints.
+        vec4 poolBox=coord26.x<basinEast92.x-.001?basinWest92:basinEast92;
         bool still=profile26.x==42. && abs(coord26.y-.053)<.0006 &&
-                   coord26.x>basinWest92.x-.001 && coord26.x<basinEast92.z+.001 &&
-                   coord26.z>basinWest92.y-.001 && coord26.z<basinWest92.w+.001;
+                   all(greaterThanEqual(coord26.xz,poolBox.xy-.001)) &&
+                   all(lessThanEqual(coord26.xz,poolBox.zw+.001));
         bool lake=(profile36.x<=4. || profile36.x==11.) &&
                   ((abs(coord26.x+202.)<73. && abs(coord26.z-11.)<102.) ||
                    (coord26.x> -136. && coord26.x< -70. && abs(coord26.z-101.)<11.));
@@ -1215,6 +1244,36 @@ vec3 plaza26(vec3 dye,vec2 coord,vec3 thread,float span,float fade,bool bridge){
     if(span<.046)speckle=(fbm56(coord.yx*.422)-.5)*(1.-smoothstep(.016,.046,span));
     return result*mortar*(1.0+.236*thread.r+.071*thread.g+.171*speckle-.086*chip);
 }
+// Short parallax into the reveal, not a second room or transparent
+// render pass. In particular keep the story interiors out of the street.
+vec3 entryLight(vec3 c,vec3 p,vec3 n,float span){
+    bool admin=abs(p.x-211.263)<.17 && abs(p.z-52.78)<3.16;
+    bool book=abs(p.x-121.476)<.34 && abs(p.z-51.88)<2.07;
+    bool community=abs(p.z+10.574)<.19 && abs(p.x-167.20)<3.23;
+    bool mainDoor=admin||book||community;
+    bool lecture=abs(p.x+72.39)<1.5 && p.z> -54. && p.z<58. && abs(n.x)>.8;
+    bool shop=p.x>210.9 && p.x<249. && abs(p.z-136.2)<.65;
+    bool innovation=p.x> -196. && p.x< -71. && p.z>148.93 && p.z<151.67;
+    if(!(mainDoor||lecture||shop||innovation)||p.y>(mainDoor?3.36:16.8)||p.y<.12)return c;
+    vec3 v=normalize(p-eye28.xyz);
+    float front=abs(dot(n,v));
+    vec3 back=p+v*(mainDoor?1.48:1.06)/max(.29,front);
+    float h=abs(n.x)>.65?back.z:back.x;
+    float bay=mainDoor?1.57:3.36;
+    float y=mainDoor?back.y:mod(back.y-.21,lecture?4.54:4.235);
+    float jamb=abs(fract(h/bay+.5)-.5)*bay;
+    float post=1.-smoothstep(.052,.121+span,jamb);
+    float gap=abs(y-(mainDoor?2.54:3.72));
+    float head=1.-smoothstep(.047,.153+span,gap);
+    float floorLight=1.-smoothstep(.07,.53+span,y);
+    float day=1.-cap28.w;
+    float daylight=smoothstep(.07,.94,front)*day*(1.-.38*cloud28.x);
+    vec3 bounce=mix(vec3(.217,.265,.273),vec3(.52,.472,.387),floorLight);
+    bounce+=vec3(.273,.246,.184)*head;
+    bounce*=1.-.43*post;
+    float gain=mainDoor?.43:lecture?.19:.126;
+    return mix(c,bounce,gain*daylight*(1.-smoothstep(.18,.44,span)));
+}
 // Keep the original meshes, field maps, cutaway, light and contact shadows
 // while the detailed facade/water program links on the driver. No extra pass.
 // Keep only the opaque finishes on the shared lighting path. The real
@@ -1258,6 +1317,27 @@ vec3 opaque92(vec3 dye,vec3 p,vec3 n,vec4 light,float radius,vec2 uv,float k,vec
         // mobile clients need the same markings on top of it (frames 423–580, 2625–2874).
         if(ground && outside && abs(p.x-315.894)<49. && abs(p.z+138.43)<87.)
             c=stadium31(c,p.xz,span,g,g.zyx);
+    // SETTLED_BEGIN
+    }else if((k==43. || k==52.) && outside && ground && abs(p.x+276.045)<31. && abs(p.z-128.975)<28.){
+        // Match field44.court's oblique basis. Only the perimeter
+        // surfaces take the bond. Preserve paint, netting and curb tops.
+        vec2 d=p.xz-vec2(-276.045,128.975);
+        vec2 local=vec2(dot(d,vec2(.9794,-.2018)),dot(d,vec2(.174,.9845)))/.9996;
+        if(k==43. && p.y<.056 && (abs(local.x)>17.11 || abs(local.y)>20.54)){
+            vec2 grid=abs(local.y)<20.55?local.yx:local;
+            c=paver41(grid,vec2(.387,.183),dye,q,span,g,.5);
+            c*=.974+.046*(noise56(grid*3.47)-.5);
+        }else if(k==52. && p.y<.021){
+            float humus=noise56(local*1.871)-.5;
+            float mulch=(noise56(local*vec2(14.,32.))-.5)*(1.-smoothstep(.016,.063,span));
+            c*=.956+.28*humus+.34*mulch+.17*g.g;
+        }
+    }else if(k==42. && outside && ground && abs(p.y-.052)<.002 &&
+             p.x>193. && p.x<259. && p.z>136. && p.z<154.){
+        // Keep the existing VC joint positions. Add filtered grain to
+        // the individual slabs without overlaying a second grid.
+        c*=.989+.067*g.r+.037*g.b+.041*(noise56(q*1.81)-.5);
+    // SETTLED_END
     }else if(k==13. || k==16.){
         c=plaza26(dye,q,g,span,1.-smoothstep(.038,.21,span),k==16.);
     }else if(k==18.){
@@ -1341,6 +1421,22 @@ vec3 opaque92(vec3 dye,vec3 p,vec3 n,vec4 light,float radius,vec2 uv,float k,vec
     }
     #endif
     if(side.y<.6 && k!=12.)c*=.774+.226*smoothstep(.0,1.62,p.y);
+    // F1410: red folded returns are present on site. The fast finish
+    // used to skip the enamel treatment used by the survey renderer.
+    if(k==5. && outside && p.z< -55. && p.z> -232. && p.x>34. && p.x<268. &&
+       p.y>.22 && dye.r>.34 && dye.r>1.76*dye.g && dye.r>1.39*dye.b){
+        vec2 sheet=q*vec2(.746,1.154);
+        float edge=seam26(sheet,.0038);
+        float satin=noise56(q*vec2(4.2,1.17))-.5;
+        vec3 paint=c*vec3(.745,.953,.939)+vec3(.013,.042,.038);
+        c=paint*(1.+.056*satin-.109*edge);
+    }
+    if(outside && k==5. && p.z>149.3 && p.z<151.7 && p.x> -196. &&
+       p.x< -71. && p.y>4.15 && p.y<16.2 && side.z>.74){
+        // IB: shallow folded seams, a small variation in coating by bay.
+        vec2 panel=(p.xy+vec2(149.177,-4.19))/vec2(1.528,3.941);
+        c*=1.+.057*(hash26(floor(panel))-.5)-.098*seam26(panel,.003);
+    }
     if(outside && side.y<.67 && k!=10.)c*=mix(vec3(.843,.917,.99),vec3(1.179,1.101,.988),abs(dot(n,sun)));
     c=mix(c,vec3(.72,.794,.861),.041*smoothstep(78.,248.,depthJade))*light.rgb;
     if(outside){
@@ -1389,7 +1485,10 @@ vec3 finish26(vec3 dye,vec3 p,vec3 n,vec3 sight,vec4 profile,vec4 light,float ra
           float ripple=noise56(q*vec2(2.2,10.1)+vec2(0.,era28.x*.23))-.5;
           float shade=smoothstep(.16,.58,bank28(q,.0).g);
           vec3 tint=p.x< -285.?vec3(.196,.245,.166):vec3(.162,.261,.263);
-          water=mix(tint,rim28.rgb,.16+.39*fres*fres+.09*ripple);
+          // Retain a blue sky gradient when no mirror target is available.
+          vec3 sky=mix(rim28.rgb,cap28.rgb,.29+.54*(1.-fres));
+          water=mix(tint,sky,.144+.45*fres*fres+.118*ripple);
+          water+=vec3(.018,.033,.037)*ripple*(1.-cap28.w);
           water*=1.-.19*shade+.064*g.b;
         }
         c=mist28(water*light.rgb,depthJade);
@@ -1414,10 +1513,16 @@ vec3 finish26(vec3 dye,vec3 p,vec3 n,vec3 sight,vec4 profile,vec4 light,float ra
         vec3 image=mix(vec3(.147,.183,.198),mix(rim28.rgb,cap28.rgb,smoothstep(.06,.68,ray.y)),sky);
         float facing=clamp(abs(dot(n,v)),0.,1.);
         c=mix(vec3(.066,.117,.168)*(1.-.84*cap28.w),image,.713-.41*facing);
+        float haze=smoothstep(-.264,.417,ray.y);
+        float shade=hash26(floor(vec2((side.x>.65?p.z:p.x)/3.36,p.y/4.24)));
+        c+=vec3(.053,.065,.064)*(.29+.47*haze+.29*shade)*(1.-cap28.w);
         c=mist28(c,depthJade);
     #else
         c=facade92(dye,p,n,span);
     #endif
+        // SETTLED_BEGIN
+        c=entryLight(c,p,n,span);
+        // SETTLED_END
         c=mix(c,vec3(.092,.273,.314),edge*.79);
     // ENVELOPE_END92
     }else{
