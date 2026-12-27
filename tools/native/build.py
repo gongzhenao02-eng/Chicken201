@@ -467,6 +467,11 @@ if release87:
     shutil.copyfile('images/water-pavilion.png',web/'tablet/water-pavilion.png')
     inputs.extend(sorted(p for p in (web/'tablet').iterdir() if p.suffix in ('.mjs','.css','.png')))
     subprocess.run(['node','tools/native/leaf117.cjs',str(web/'pack/leaf-mask117.bin')],check=True)
+    inputs.extend(web/'score118'/(key+'.mp3') for key in ('day','pages','lake','laps','stars'))
+    inputs.extend([web/'ab'/'art118.mjs',web/'score118.mjs',web/'interior-art118.mjs',web/'room118.mjs',web/'court118.mjs',web/'roomLight118.mjs',web/'salon118.mjs',web/'interior-bays118.mjs',web/'walk118.mjs'])
+    inputs.extend(web/name for name in ('atlas119.mjs','gsc119.mjs','campus119.mjs','community119.mjs','footprint119.mjs',
+                                        'ib119.mjs','lib119.mjs','map119.mjs','interiors119.mjs'))
+    inputs.extend(sorted(web.glob('*120.mjs')))
     inputs.extend([web/'leaf117.mjs',web/'pack/leaf-mask117.bin'])
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
@@ -493,7 +498,7 @@ if release87:
     inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin',web/'pack'/light_file,web/'pack'/surround_file,web/'daylight.mjs'])
     inputs.extend(web/(name+'.mjs') for name in (
         'water-lines','waterways','ib-pools','approaches','blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
-        'regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
+        'spatial117','cadence117','telemetry117','regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
         'objects109','journal109','secrets109','twentyfour109','arcade109','letters109','echoes109','prints109','tokens109','names110',
         'arena111','field111','playbook111','floor111','roof111','atrium111','players111','gym111','nets111','natatorium111','rally111','drills111'))
     if '--v116' in sys.argv or '--v117' in sys.argv:

@@ -16,7 +16,7 @@ assert.match(ref,/^[0-9a-f]{7,40}$/);
    if(!name)return r.fulfill({contentType:'text/html',body:'<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>'});
    let body;
    if(name==='old.mjs')body=execFileSync('git',['show',ref+':dku-online/src/native87/rooms101.mjs']);
-   else if(['rooms101.mjs','atriums102.mjs','wings102.mjs'].includes(name))body=readFileSync('dku-online/src/native87/'+name);
+   else if(['rooms101.mjs','atriums102.mjs','wings102.mjs','names110.mjs','roomLight118.mjs'].includes(name))body=readFileSync('dku-online/src/native87/'+name);
    else if(['three.module.js','three.core.min.js'].includes(name))body=readFileSync('dku-online/vendor/'+name);
    else return r.abort();
    return r.fulfill({contentType:'application/javascript',body});

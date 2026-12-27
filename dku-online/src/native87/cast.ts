@@ -1,3 +1,4 @@
+import {parseCampus119} from './geometry85.mjs';
 import {approachLevel} from './approaches.mjs';
 import {art} from './public-assets.mjs';
 import {overlay} from './travel.mjs';
@@ -15,6 +16,50 @@ import {alignSeat} from './student-seat.mjs';
 import {stairStrip,treadHeight} from './student-treads.mjs';
 import {remoteCast} from './student-peers.mjs';
 import {remember} from './student-presence.mjs';
+import {rideVisuals120} from './ride-model120.mjs';
+
+// The exporter supplies ordered, disjoint runs of millimetre heights.
+// Index those runs directly instead of expanding 368,274 individual cells.
+// A page points at the first run whose exclusive end exceeds the page start.
+function heightIndex118(runs){
+  function expand(){
+    const heights=new Map();
+    for(const [base,len,y] of runs)for(let i=0;i<len;i++)heights.set(base+i,y*.001);
+    return heights;
+  }
+  if(!Array.isArray(runs)||!runs.length||!Array.isArray(runs[0])||!Array.isArray(runs.at(-1)))return expand();
+  const first=runs[0][0],last=runs.at(-1),count=runs.length;
+  if(!Number.isInteger(last[0])||!Number.isInteger(last[1]))return expand();
+  const end=last[0]+last[1];
+  if(!Number.isInteger(first)||first< -2147483648||end>2147483647||
+     end<=first||end-first>33554432)return expand();
+  const pageSize=1024,head=new Uint32Array(Math.ceil((end-first)/pageSize)+1);
+  const from=new Int32Array(count),to=new Int32Array(count),mm=new Int16Array(count);
+  let previous=first,page=0;
+  for(let i=0;i<count;i++){
+    const run=runs[i];
+    if(!Array.isArray(run)||!Number.isInteger(run[0])||!Number.isInteger(run[1]))return expand();
+    const a=run[0],b=a+run[1],height=run[2];
+    // Noncanonical data keeps the original Map semantics, including the
+    // final writer at overlapping cells and values outside Int16 range.
+    if(a<previous||b<=a||b>end||
+       !Number.isInteger(height)||height< -32768||height>32767||Object.is(height,-0))return expand();
+    from[i]=a;to[i]=b;mm[i]=height;previous=b;
+    while(first+page*pageSize<b)head[page++]=i;
+  }
+  head[page]=count-1;
+  return {get(key){
+    if(!Number.isInteger(key)||key<first||key>=end)return;
+    const cell=Math.floor((key-first)/pageSize);
+    let lo=head[cell],hi=head[cell+1];
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(key>=to[mid])lo=mid+1;else hi=mid;
+    }
+    if(key>=from[lo])return mm[lo]*.001;
+  }};
+}
+
 export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}={}){
   const spec=s.data.cast,lib={},people=new Map(),stride=new Stride(spec);
   const studentTask=options.classic?null:loadStudent();
@@ -46,7 +91,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   await Promise.all(files.map(async filename=>{
     const res=await art('pack/'+filename);
     if(!res.ok)throw Error(filename);
-    const src=await new GLTFLoader().parseAsync(await res.arrayBuffer(),'');
+    const src=await parseCampus119(new GLTFLoader(),await res.arrayBuffer());
     src.scene.traverse(node=>{if(node.isSkinnedMesh){node.geometry.name=node.name;lib[node.name]=node;}});
   }));
   const student=await studentTask;
@@ -65,8 +110,8 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     o.pivot.scale.setScalar((spec.people[o.id].heightScale||1)*o.profile.height);
     o.locks={};o.pattern='';pending=false;
   }
-  const heights=new Map();
-  for(const [base,len,y] of spec.ground)for(let i=0;i<len;i++)heights.set(base+i,y*.001);
+  const heights=heightIndex118(spec.ground);
+  const vehicles=rideVisuals120(T,localDye,ground);
   function ground(x,z){
     if(s.dorm?.active())return s.dorm.elevation(x,-z);
     if(s.scene!=='campus')return 0;
@@ -179,6 +224,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     if(o.enhanced&&!guest&&!options.lab)remember(s,o,look,mood);
     (guest?.flutter||flutter).value=j.quiet?0:(moving?.021:.004)*Math.sin(stride.clock*(moving?14:3));
     const props=o.enhanced?accessories(name,look[8],!guest&&!!s.demo):{gear:look[8],item:'',seat:'',furniture:''};
+    if(o.riding120&&[2,3,6].includes(props.gear))props.gear=0;
     const stage=guest?'':props.seat||spec.atelier.props[s.demo]||'';
     const faceIndex=Number(spec.people[o.id].code.slice(1));
     if(o.enhanced&&(faceIndex||look[3]||look[4]||look[5]||props.gear>=4))student.expand();
@@ -191,6 +237,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
       (guest?.tint||tint).value.set('#'+fields[1].colors[look[1]]);
       const names={stage,face:'face'+faceIndex+'m'+mood};
       for(const i of [0,3,4,5,6,7,8,9])names[fields[i].key]=fields[i].key+look[i];
+      if(o.riding120)names.gear='gear'+props.gear;
       if(look[7])names.hair='capHair'+look[0];
       if(o.enhanced){
         const parts=student.parts;
@@ -269,7 +316,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     if(o.rain){
       keys.ShoulderR=[0,0,0];keys.ArmR=[-.08,0,0];keys.ForearmR=[-1.54,0,0];keys.HandR=[0,0,0];
     }
-    if(!o.remote&&o.id===j.avatar&&!stride.demo&&/^(left|right)/.test(stride.requested)){
+    if(!o.riding120&&!o.remote&&o.id===j.avatar&&!stride.demo&&/^(left|right)/.test(stride.requested)){
       const key=stride.requested,twist=sample(clips[key],stride.time/clips[key].seconds);
       for(const k of ['Head','Chest'])keys[k]=twist[k];
     }
@@ -412,6 +459,13 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
       }else stride.play(s.gesture);
       s.gesture='';
     }
+    const ride=s.ride120?.mounted&&!s.closeup&&!sitting?s.ride120:null;
+    if(obj.riding120&&!ride){
+      obj.pivot.rotation.set(0,stride.yaw,0,'XYZ');
+      obj.spot.scale.set(.82,.52,1);
+      obj.last='';obj.locks={};stride.wasMoving=false;stride.phase=0;
+    }
+    obj.riding120=!!ride;
     const ax=.24*Math.sin(stride.yaw),az=.24*Math.cos(stride.yaw);
     s.grade=ground(x+ax,z+az)-ground(x-ax,z-az);
     obj.onSteps=false;
@@ -440,18 +494,22 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     stride.advanced=obj.enhanced?student.clips:null;
     let {name,p}=stride.tick(x-px,z-pz,dt,moving&&!changed,sitting,s,id,s.focus,j.quiet,
       side=>!s.travel.vertical&&!s.travel.dash&&window.dispatchEvent(new CustomEvent('campus-footstep',{detail:side})));
+    if(ride){
+      stride.yaw=ride.yaw;stride.requested='';name='idle';p=stride.clock%1;
+    }
     if(s.shutter29&&s.demo){p=.5;dt=1;}
     px=x;pz=z;
     const jumpLift=s.closeup&&s.demo==='jump'?2*s.data.travel.launch**2/s.data.travel.gravity*p*(1-p):0;
     const flight=s.closeup?(s.ab?.active()?s.travel.floor:0)+jumpLift:s.travel.height;
     const lean=j.quiet||s.closeup||!moving?0:T.MathUtils.clamp(-wrap(stride.yaw-oldYaw)/Math.max(.001,dt)*.022,-.21,.21);
     obj.bank=(obj.bank||0)+(lean-(obj.bank||0))*(1-Math.exp(-dt*14));
-    obj.travel=s.closeup?null:s.travel;obj.board=!s.stroll;
+    obj.travel=s.closeup||ride?null:s.travel;obj.board=!s.stroll;
     obj.spot.position.y=.032+(s.closeup?-jumpLift:s.travel.floor-flight)/obj.pivot.scale.y;
     obj.pivot.position.set(x,ground(x,z)+flight,z);obj.pivot.rotation.y=stride.yaw+(s.closeup?s.portraitYaw:0);
     if(obj.enhanced)alignSeat(obj,s,stride,sitting,name,p,dt);
     dress(obj,moving,name);
     paint(obj,name,p,changed?1:dt,pixels);
+    vehicles.update(obj,ride,j.quiet);
     const keep=new Set([id]);
     if(s.pair29&&s.closeup&&spec.atelier.pairs.includes(name)){
       const k='studio-partner',peer=people.get(k)||spawn(k,id==='04-xingran'?'05-linyue':'04-xingran',true);
@@ -489,7 +547,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     for(const [key,recipe] of locals){
       if(catShow&&key==='cat-0')continue;
       const pt=s.data.targets[key];
-      if(!pt||pt.scene!==scene||s.field111?.active()&&s.field111.level!==1||pt.directory&&!pt.live)continue;
+      if(!pt||pt.scene!==scene||s.atlas119?.active()&&!s.atlas119.current.anchors[key]||s.field111?.active()&&s.field111.level!==1||pt.directory&&!pt.live)continue;
       let [a,b]=s.world(pt.live?.x??pt.x,pt.live?.y??pt.y);
       const d=Math.hypot(x-a,z-b);
       if(d>Math.max(25,Math.min(115,760/Math.max(pixels,1)*3.4)))continue;
@@ -540,6 +598,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   // They are attached lazily as a walker comes into view.
   function accessoryPreview(geometry){return new T.Mesh(geometry,dye);}
   return {update,stride,people,ground,fill,accessoryPreview,student,dispose(){
+    vehicles.dispose();
     if(student&&!options.lab)window.removeEventListener('storage',changedPreset);
     if(student)student.disposed=true;
     clearParked();

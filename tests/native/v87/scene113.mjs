@@ -8,6 +8,8 @@ import {parkTransforms113} from '../../../dku-online/src/native87/pacing113.mjs'
 const web=new URL('../../../dku-online/',import.meta.url);
 const hooks=registerHooks({resolve(id,ctx,next){
  if(id==='./daylight.mjs')return next(new URL('native/daylight.mjs',web).href,ctx);
+ if(id==='../vendor/GLTFLoader.js'&&ctx.parentURL.endsWith('/geometry85.mjs'))
+  return next(new URL('vendor/GLTFLoader.js',web).href,ctx);
  if(id==='three')return next(new URL('vendor/three.module.js',web).href,ctx);
  if(id==='./public-assets.mjs'&&ctx.parentURL.endsWith('/loop83.mjs'))
   return next('data:text/javascript,export const art=file=>globalThis.loopFile(file);',ctx);

@@ -50,20 +50,27 @@ export function drawPlan(canvas,a,player=null,yaw=0,selected='left',small=''){
   if(small)return;
   if(player&&a!=='F'){
     const path=findPath(a,player,selected);
+    const markers=[];
     c.beginPath();c.moveTo(X(player[0]),Y(player[1]));
     for(const [x,z] of path)c.lineTo(X(x),Y(z));
     c.lineJoin='round';c.lineCap='round';c.strokeStyle=accent;c.lineWidth=5;c.stroke();
-    for(const [i,id] of mapIds.entries()){
+    for(const id of mapIds){
       const [x,z]=plan.zones[id],on=selected===id;
-      dot(c,X(x),Y(z),on?20:17,on?accent:'#10232d',on?'#fff0bb':'#a4ced7');
-      c.textAlign='center';c.textBaseline='middle';c.font='bold 22px system-ui';c.fillStyle=on?'#173240':'#f5f5e8';
-      c.fillText(String(i+1),X(x),Y(z)+1);
+      markers.push({id,x:X(x),y:Y(z)});
+      dot(c,X(x),Y(z),on?27:23,on?accent:'#10232d',on?'#fff0bb':'#a4ced7');
     }
     const [px,pz]=player;
     c.save();c.translate(X(px),Y(pz));c.rotate(-yaw);
     dot(c,0,0,13,water,'#081e24');
     c.fillStyle=water;c.beginPath();c.moveTo(-9,-16);c.lineTo(0,-29);c.lineTo(9,-16);c.closePath();c.fill();
     c.restore();
+    // Keep station numbers readable even when the arrival arrow overlaps one.
+    c.textAlign='center';c.textBaseline='middle';c.font='bold 31px system-ui';
+    for(const [i,{x,y,id}] of markers.entries()){
+      c.fillStyle=id===selected?'#173240':'#f5f5e8';
+      c.fillText(String(i+1),x,y+1);
+    }
+    return {markers,reachable:path.length>0};
   }
 }
 export function miniature(parent,a,foil){
@@ -71,24 +78,52 @@ export function miniature(parent,a,foil){
   canvas.setAttribute('aria-hidden','true');parent.append(canvas);
   drawPlan(canvas,a,null,0,'',foil);
 }
-export function showPlan(parent,a,pos,yaw,host,secrets){
-  const {say,story}=host,p=plans[a],s=story.status(a);
+export function showPlan(parent,a,pos,yaw,host,secrets,initial,visit){
+  const {say,story}=host,p=plans[a];
   const el=(parent,tag,txt='')=>{const v=document.createElement(tag);v.textContent=txt;parent.append(v);return v;};
   const wrap=el(parent,'div');wrap.className='diagram';
   const canvas=el(wrap,'canvas');canvas.width=740;canvas.height=570;
   const menu=el(wrap,'div'),options=[];
   el(menu,'strong',say(...p.name));
-  el(menu,'p',say('青色为你的位置，选择目标查看路线。','You are in teal. Choose a destination for directions.'));
+  el(menu,'p',say('青色是你。点选编号或地点查看路线。','You are in teal. Choose a number or place to preview the route.'));
+  const list=el(menu,'div');list.className='stops';
+  const go=el(menu,'button');go.type='button';
+  const owner=host.j.progress;
+  let selected,route;
   const select=key=>{
-    drawPlan(canvas,a,pos,yaw,key);
+    selected=key;
+    route=drawPlan(canvas,a,pos,yaw,selected);
     for(const b of options)b.setAttribute('aria-pressed',String(b.dataset.map102===key));
-    canvas.setAttribute('aria-label',say('步行路线图','Walking route')+' · '+options[mapIds.indexOf(key)].textContent);
+    const index=mapIds.indexOf(key),label=options[index].textContent;
+    canvas.setAttribute('aria-label',say('步行路线图','Walking route')+' · '+label);
+    go.dataset.go118=key;go.disabled=!route.reachable;
+    go.textContent=go.disabled?say('请先移到空地','Step into the open first'):
+      say('直接前往 '+(index+1)+' 号点','Go to point '+(index+1));
+    go.setAttribute('aria-label',go.textContent+' · '+label);
   };
   for(const [index,key] of mapIds.entries()){
     const name=key==='exit'?say('出口','Exit'):key==='guest'?secrets.name(a):story.label(a,key==='talk'?'npc':key);
     const suffix=a==='G'?(key==='right'?say('  ·  24 点','  ·  Make 24'):key==='left'?say('  ·  借光','  ·  Borrowed Light'):''):'';
-    const b=el(menu,'button',(index+1)+'　'+name+suffix);
+    const b=el(list,'button',(index+1)+'　'+name+suffix);
     b.type='button';b.dataset.map102=key;b.onclick=()=>select(key);options.push(b);
   }
-  select(secrets.goal(a)||(s.done?'exit':!s.clue?'left':!s.solved?'right':'talk'));
+  // Preview only on the map. A separate action uses the existing
+  // path-validated arrival and never triggers a conversation or an exit.
+  const markerAt=e=>{
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const sx=rect.width/canvas.width,sy=rect.height/canvas.height;
+    let best=Math.max(16,27*Math.max(sx,sy)),key;
+    for(const {x,y,id} of route.markers){
+      const distance=Math.hypot(e.clientX-rect.left-x*sx,e.clientY-rect.top-y*sy);
+      if(distance<best){best=distance;key=id;}
+    }
+    return key;
+  };
+  canvas.onclick=e=>{const key=markerAt(e);if(key)select(key);};
+  canvas.onpointermove=e=>{if(e.pointerType!=='touch')canvas.style.cursor=markerAt(e)?'pointer':'';};
+  go.onclick=()=>{
+    if(!go.disabled&&go.isConnected&&owner===host.j.progress)visit(a,selected);
+  };
+  select(initial);
 }

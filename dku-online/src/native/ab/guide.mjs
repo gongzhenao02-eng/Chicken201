@@ -219,7 +219,19 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
   const speed=btn('',()=>{fast=!fast;render()});
   const loop=btn(say('全楼巡视','Start tour'),startTour,'ab-primary');
   const floorLoop=btn('',()=>startLevel(layer),'ab-floor-go');
+  // A mounted exhibition is optional. Keep the tour numbering intact and
+  // let the same walk/instant setting govern this floor's side visit.
+  const exhibit=btn('',()=>{
+   const p=ab.exhibitViews?.[layer];
+   if(p&&ab.active())select(p);
+  },'ab-exhibit');
   tools.append(option,tree,speed,floorLoop,loop);
+  if(s.atlas119){
+   const wing=btn(say('教学翼 · 同层相连','Teaching wing'),()=>s.atlas119.connect(layer),'ab-primary');
+   wing.dataset.plan='ab-wing';tools.append(wing);
+   const lift=btn(say('乘电梯到本层','Lift to floor'),()=>enter(stops[['lift1','lift2','lift'][layer]],ab.first));
+   lift.dataset.plan='ab-lift';tools.append(lift);
+  }
   const note=make('small','ab-note',say('实心点是当前位置，圆圈是可到达的巡视点。楼层连接按实拍估算，仅供游戏探索。','The filled marker is you. Numbers are tour stops. Estimated layout for game use.'));
   header.append(make('strong','',say('学术楼 · AB','Academic Building')),tabs);
   const hint=make('small','ab-hover');
@@ -266,6 +278,13 @@ export function guideAB({s,j,steering,pilot,stop,open,toast,canvas,save,onPositi
   const ctx=map.getContext('2d'),xx=x=>(layer===2?159:180)+9*x,yy=y=>462-9*y;
   function render(){
    for(let i=0;i<3;i++)buttons[i].setAttribute('aria-pressed',String(layer===i));
+   const view=ab.exhibitViews?.[layer];
+   if(view){
+    exhibit.dataset.exhibit=view.id;
+    exhibit.textContent=say('看展 · ','Art · ')+view[lang()];
+    exhibit.title=(direct?say('直接到达','Go directly to'):say('步行至','Walk to'))+' · '+view[lang()];
+    side.insertBefore(exhibit,note);
+   }else if(exhibit.parentElement)exhibit.remove();
    floorLoop.textContent=say('只巡 '+(layer+1)+'F','Tour '+(layer+1)+'F');
    floorLoop.title=say('步行到所选楼层并巡视全部 '+places[layer].length+' 个地点','Visit all '+places[layer].length+' stops on this floor');
    tree.textContent=ab.field.eventOn?say('隐藏圣诞树','Hide tree'):say('显示圣诞树','Show tree');

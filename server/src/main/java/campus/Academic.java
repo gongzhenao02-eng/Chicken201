@@ -1,7 +1,10 @@
 package campus;
 
 import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import static java.lang.Math.*;
 
@@ -17,6 +20,7 @@ final class Academic {
     private final double[][][] stairs,areas;
     private final List<Map<Integer,List<double[]>>> index=new ArrayList<>();
     private static final List<double[]> EMPTY=List.of();
+    private final int stepCount;
     final String revision;
     final List<String> doors=new ArrayList<>();
     final Map<String,double[]> stops=new HashMap<>();
@@ -31,7 +35,9 @@ final class Academic {
         areas=mapper.convertValue(g.required("areas"),double[][][].class);
         for(var door:g.required("doors"))doors.add(door.asText());
         g.required("stops").properties().forEach(e->stops.put(e.getKey(),mapper.convertValue(e.getValue(),double[].class)));
-        for(var list:mapper.convertValue(g.required("blocks"),double[][][].class)){
+        var blocks=(ArrayNode)g.required("blocks");
+        stepCount=applyWebFloor(mapper,blocks)?g.required("stepCount").asInt():0;
+        for(var list:mapper.convertValue(blocks,double[][][].class)){
             var buckets=new HashMap<Integer,List<double[]>>();
             for(var b:list){
                 boolean circle=b.length==3;
@@ -42,6 +48,34 @@ final class Academic {
             }
             index.add(buckets);
         }
+    }
+    // These rows come directly from the Web collision function. The standalone
+    // service has no Web module and keeps its original floor and stair profile.
+    private boolean applyWebFloor(ObjectMapper mapper,ArrayNode blocks)throws IOException{
+        try(var floor=getClass().getResourceAsStream("/static/native/ab/floor.mjs");
+            var plan=getClass().getResourceAsStream("/static/native/ab/plan.mjs")){
+            if(floor==null&&plan==null)return false;
+            try(var in=getClass().getResourceAsStream("/ab-footprints107.json")){
+                if(in==null||floor==null||plan==null)throw new IOException("Missing AB floor geometry");
+                var patch=mapper.readTree(in);
+                var digest=MessageDigest.getInstance("SHA-256");
+                digest.update(floor.readAllBytes());
+                String hash=HexFormat.of().formatHex(digest.digest(plan.readAllBytes()));
+                if(!revision.equals(patch.required("revision").asText())||!hash.equals(patch.required("floorHash").asText()))
+                    throw new IOException("Incompatible AB floor geometry");
+                var changes=patch.required("changes");
+                if(changes.size()!=blocks.size())throw new IOException("Incomplete AB floor geometry");
+                for(int k=0;k<blocks.size();k++){
+                    var rows=(ArrayNode)blocks.get(k);
+                    for(var change:changes.get(k)){
+                        int i=change.required(0).asInt();
+                        if(i==rows.size())rows.add(change.required(1));
+                        else rows.set(i,change.required(1));
+                    }
+                }
+                return true;
+            }
+        }catch(NoSuchAlgorithmException ex){throw new IOException(ex);}
     }
     JsonNode gate(double dx){return g.get("portal").get(dx<0?"west":"east");}
     private static int bin(double x){return (int)floor(x*.5);}
@@ -65,8 +99,11 @@ final class Academic {
             var path=stairs[k-3];
             for(int i=1;i<4;i++){
                 var a=path[i-1];var b=path[i];
-                if(x>=min(a[0],b[0])-1e-5&&x<=max(a[0],b[0])+1e-5)
-                    return a[1]+(b[1]-a[1])*clamp((x-a[0])/(b[0]-a[0]),0,1);
+                if(x>=min(a[0],b[0])-1e-5&&x<=max(a[0],b[0])+1e-5){
+                    double f=clamp((x-a[0])/(b[0]-a[0]),0,1), rise=b[1]-a[1];
+                    double bias=stepCount==0?0:.5*min(1,min(f*stepCount,(1-f)*stepCount));
+                    return a[1]+rise*f+(stepCount==0?0:abs(rise)*bias/stepCount);
+                }
             }
             return NONE;
         }

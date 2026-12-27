@@ -27,7 +27,7 @@ class Pond implements ApplicationRunner {
     final Map<String,Long> rooms=new HashMap<>();
     final Map<Long,Peer> live=new HashMap<>();
     final Map<String,byte[]> grids=new HashMap<>();
-    final Map<String,JsonNode> doors=new HashMap<>();
+    final Map<String,JsonNode> doors=new HashMap<>(),meetingDoors=new HashMap<>();
     // In-game social spaces only. Restrict new scenes by default regardless of physical access.
     static final Set<String> VISIBLE=Set.of("campus","library","community-center-e","community-center-w",
         "academic-building","innovation-building","sports-complex","visitor-center","water-pavilion");
@@ -62,6 +62,35 @@ class Pond implements ApplicationRunner {
         try(var in=getClass().getResourceAsStream("/static/native/pack/campus.stand")){
             meetingGrid=in==null?grids.get("campus"):in.readAllBytes();
             if(meetingGrid.length!=grids.get("campus").length)throw new IOException("Incompatible outdoor mask");
+        }
+        // AB's photo-aligned entrances moved with the Web map. Match those
+        // gates for event rooms only. v1 keeps the legacy geometry above.
+        meetingDoors.putAll(doors);
+        try(var in=getClass().getResourceAsStream("/static/native/pack/campus.json")){
+            if(in!=null){
+                var pack=mapper.readTree(in);
+                if(!revision.equals(pack.path("contentRevision").asText()))throw new IOException("Incompatible Web map");
+                var pending=new HashSet<>(ab.doors);
+                for(var d:pack.required("doors")){
+                    String id=d.path("id").asText();
+                    if(!ab.doors.contains(id))continue;
+                    var base=doors.get(id);
+                    if(!pending.remove(id)||base==null||!Academic.SCENE.equals(d.path("scene").asText()))
+                        throw new IOException("Unexpected Web AB door: "+id);
+                    for(String key:List.of("dx","dy","width"))
+                        if(d.required(key).asDouble(Double.NaN)!=base.required(key).asDouble())throw new IOException("Incompatible AB door: "+id);
+                    for(String key:List.of("trigger","outside")){
+                        var point=d.required(key);
+                        if(!Double.isFinite(point.required("x").asDouble(Double.NaN))||!Double.isFinite(point.required("y").asDouble(Double.NaN)))
+                            throw new IOException("Invalid AB coordinates: "+id);
+                    }
+                    var gate=(com.fasterxml.jackson.databind.node.ObjectNode)base.deepCopy();
+                    gate.set("trigger",d.get("trigger"));
+                    gate.set("outside",d.get("outside"));
+                    meetingDoors.put(id,gate);
+                }
+                if(!pending.isEmpty())throw new IOException("Missing Web AB doors: "+pending);
+            }
         }
         container.addEndpoint(ServerEndpointConfig.Builder.create(Wire.class,"/api/pond/ws")
           .configurator(new ServerEndpointConfig.Configurator(){
@@ -213,7 +242,7 @@ class Pond implements ApplicationRunner {
             if(from==null)throw new IllegalStateException();
             var to=ab.move(from,dx,dy);
             for(String k:ab.doors){
-                var door=doors.get(k);
+                var door=meetingDoors.get(k);
                 double sign=door.path("dx").asDouble();
                 var gate=ab.gate(sign);
                 double a=gate.get(0).asDouble(),b=gate.get(1).asDouble();
@@ -241,7 +270,7 @@ class Pond implements ApplicationRunner {
             boolean outer=scene.equals("campus");
             for(int i=0;i<sub;i++){
                 for(var ref:world.path("scenes").path(scene).path("doors")){
-                    String k=ref.asText();var d=doors.get(k);var pos=d.path(outer?"trigger":"inside");
+                    String k=ref.asText();var d=(p.event==0?doors:meetingDoors).get(k);var pos=d.path(outer?"trigger":"inside");
                     double u=x-pos.path("x").asDouble(),v=y-pos.path("y").asDouble();
                     if(k.equals(lock)){if(Math.hypot(u,v)<m.path("release").asDouble())continue;lock="";}
                     if(Math.abs(u)>5||Math.abs(v)>5)continue;

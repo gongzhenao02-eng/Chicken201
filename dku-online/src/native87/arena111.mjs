@@ -1,5 +1,6 @@
+import {dressCourt118} from './court118.mjs';
 import {wallPlan,doorWall} from './hallways107.mjs';
-import {sports,limits,stations,readCard,footprints,balcony} from './playbook111.mjs';
+import {sports,limits,stations,readCard,footprints,balcony,groundFit} from './playbook111.mjs';
 import {canvasMap,fieldLines,vertex111,fragment111} from './floor111.mjs';
 import {buildNets} from './nets111.mjs';
 import {buildRoof,buildStand} from './roof111.mjs';
@@ -115,14 +116,14 @@ function buildPlan(T,s){
   buildAtrium(root);buildPool(root);buildPlayers(root,[0,1]);
   // The foyer landing meets the central stair. A second tier looks onto the arena.
   box(91,5.83,42.8,35,.34,15.6,white);railing(81.4,35,15.6,6);railing(100.6,35,15.6,6);
-  box(41,5.80,44.8,42,.4,11.1,white);railing(41,39.25,42,6);
-  box(41,5.8,5.95,42,.4,9.5,white);railing(41,10.7,42,6);
+  box(61,5.80,44.8,42,.4,11.1,white);railing(61,39.25,42,6);
+  box(61,5.8,5.95,42,.4,9.5,white);railing(61,10.7,42,6);
   for(const z of [10.6,39.3]){
-   box(41,11.35,z,42,.56,.78,white);
-   put(41,14.19,z,42,5.1,.086,white,0,0,2);
-   box(41,16.84,z,42,.37,.44,0x8fa0aa);
+   box(61,11.35,z,42,.56,.78,white);
+   put(61,14.19,z,42,5.1,.086,white,0,0,2);
+   box(61,16.84,z,42,.37,.44,0x8fa0aa);
   }
-  // West-facing wave wall at the end of eight marked lanes. One unmarked
+  // East-facing wave wall at the end of eight marked lanes. One unmarked
   // panel carries a break in the skirting and a pair of inlaid lines.
   for(const z of [9,43])wall(160.75,z,45.5,z===9?0:Math.PI,12);
   for(const z of [15.5,37])wall(138,z,z<20?13:12,half,12);
@@ -166,12 +167,12 @@ function buildPlan(T,s){
    gap(limits[level],balcony);
    const [l,r,t,bottom]=balcony;
    const court=kit(0,-6);
-   floor(18,64,1,49,-6);
+   floor(38,84,1,49,-6);
    for(const x of [l,r]){
     railing(x,25.5,27.6,0,half);box(x+(x===l?-2.9:2.9),-3,25.5,.29,6,41,white);
    }
    for(const z of [t,bottom]){
-    railing((l+r)/2,z,r-l,0);box(42,-3,z+(z===t?-4:4),43,6,.29,white);
+    railing((l+r)/2,z,r-l,0);box(62,-3,z+(z===t?-4:4),43,6,.29,white);
    }
    buildStand(court);buildNets(court,3);
   }else floor(a,b,c,d);
@@ -228,10 +229,10 @@ function buildPlan(T,s){
    for(const z of [34.4,36.3])box(178.12,1.42,z,.055,2.85,.064,brass,0,1);
   }
  }
- if(level===1||level===4){buildRoof(root,level);buildNets(root,level,kit(-33));}
+ if(level===1||level===4){buildRoof(root,level);buildNets(root,level);}
  if(level===1||level===3)for(let i=0;i<4;i++){
   const a=i*half;
-  sign(42+Math.sin(a)*3.17,level===1?9.87:3.87,25.5+Math.cos(a)*3.17,5.8,2.95,a,'score');
+  sign(62+Math.sin(a)*3.17,level===1?9.87:3.87,25.5+Math.cos(a)*3.17,5.8,2.95,a,'score');
  }
  if(level<5){
   sign(91,2.48,35.31,2.28,.65,0,level+'F   /   旋梯',level+'F   /   STAIRS');
@@ -239,6 +240,81 @@ function buildPlan(T,s){
   if(level===4)box(91,6,35.31,2.76,.1,.14,steel);
   for(const station of stations.slice(0,3))if((station.level||1)===level)
    sign(station.at[0],2.27,station.at[1],1.73,.355,0,station.name);
+ }
+ dressCourt118(root,put,level);
+ // Keep the V118 instance prefix addressable by the per-floor audit.
+ if(level===1){
+  for(const [kind,x,z,w,d] of groundFit){
+   if(kind==='divider'){
+    box(x,1.73,z,w,3.46,d,white);
+    box(x,3.59,z,w+.06,.27,d,blue);
+    put(x,9.2,z,w*.55,10.96,d,white,0,0,2);
+    for(let i=0;i<=d;i+=2)box(x,9.2,z+i-d/2,w,10.96,.11,steel);
+   }else if(kind==='wall'){
+    box(x,2.8,z,w,5.6,d,white);
+    box(x,3.4,z,w+.05,.35,d+.05,0x187a84);
+    box(x,.095,z,w+.025,.19,d+.025,steel);
+   }else if(kind==='lockers'){
+    const n=Math.round(w/.65);
+    box(x,1.08,z,w,2.16,d,ink);
+    for(let i=0;i<n;i++){
+     const xx=x-w*.5+(i+.5)*w/n;
+     box(xx,1.1,z,w/n-.03,2.03,d+.035,i%3===1?0x477f94:0x34637e);
+     box(xx-.18,1.19,z,.091,.17,d+.05,white);
+    }
+   }else if(kind==='bar'){
+    box(x,.52,z,w,1.04,d,0xb6784c);
+    box(x,1.07,z,w+.08,.08,d+.08,ink);
+    if(d>2)for(let i=-2;i<=2;i++)box(x-.45,1.2,z+i,.17,.18,.17,white);
+   }else{
+    box(x,.36,z,.12,.72,.12,steel);box(x,.74,z,1.04,.076,1.04,0xe6b780);
+    for(const side of [-1,1]){
+     box(x+side*.77,.24,z,.41,.48,.65,0x2d716b);
+     box(x+side*.96,.62,z,.08,.38,.65,0x2d716b);
+    }
+   }
+  }
+  for(const z of [15,37]){
+   box(128,5.69,z,20.24,.19,12.27,white);
+   for(const side of [-1,1])box(128,5.54,z+side*2.75,15,.086,.41,white,0,1);
+  }
+  for(const x of [42,83.7])box(x,10.02,26,.42,9.04,10,white);
+  sign(111.11,2.88,38.5,4.45,.83,-half,'中庭咖啡','ATRIUM CAFÉ','#206553');
+  sign(121.5,3.1,21.17,4.3,.84,0,'更衣区','CHANGING');
+  sign(121.5,3.1,30.83,4.3,.84,Math.PI,'更衣区','CHANGING');
+  sign(42.25,6.12,26,5.74,1.09,half,'多功能球场','MULTIPURPOSE');
+  sign(83.95,6.12,26,5.74,1.09,half,'主篮球馆','ARENA');
+  // At the south entrance the wall is seen from behind. The timber fins,
+  // blue bands and overhanging direction sign face incoming visitors.
+  for(let i=0;i<48;i++){
+   const x=97+i*.294;
+   box(x,6.8,16.285,.16,13.5,.087,i%4?0xb77d55:0xcd9564);
+   const top=5+1.45*Math.cos(i*.134);
+   box(x,top/2,16.238,.158,top,.04,i%3?0x124c83:0x1a659b);
+  }
+  for(const x of [109,114.5])box(x,11.93,16.1,.05,11.48,.05,steel);
+  sign(111.8,5.8,16.1,7.2,.84,Math.PI,'< 游泳馆   ·   篮球馆 >','< POOL  ·  ARENA >','#12626f');
+  // Counter and canopy stay within the bar footprint. Three pendants
+  // light the worktop and the shelf behind it.
+  box(111.7,3.37,38.5,1.24,.16,6,0xa7633a);
+  for(const dz of [-2.8,2.8])box(112.12,2.21,38.5+dz,.17,2.24,.2,ink);
+  for(let i=-11;i<=11;i++)box(111.056,.53,38.5+i*.254,.041,.95,.086,0xe6ba92);
+  for(const y of [1.55,2.17])box(112.05,y,38.5,.43,.073,5.5,0xc18755);
+  for(const z of [36.6,38.5,40.4]){
+   box(111.49,2.93,z,.034,.79,.034,ink);
+   box(111.49,2.51,z,.36,.19,.34,0xd9a344);
+   box(111.49,2.4,z,.32,.034,.31,0xffeedb,0,1);
+   for(let i=-1;i<=1;i++)box(112,1.78,z+i*.34,.21,.37,.226,i?0xe8c49a:0x28736e);
+  }
+  box(111.65,1.46,38.5,.6,.65,1.08,ink);
+  box(111.33,1.62,38.5,.058,.22,1.05,steel);
+  // Suspended practice backboards in the retracted position.
+  for(const side of [-1,1]){
+   const z=26.6+side*11.9;
+   for(const dx of [-.67,.67])box(34.7+dx,12.05,z,.092,11.33,.092,steel);
+   box(34.7,5.91,z,1.86,1.09,.10,white);
+   box(34.7,5.445,z-side*.29,.40,.055,.45,0xd24a27);
+  }
  }
  for(const set of [bars,balls]){
   set.matrices=set.matrices.slice(0,set.count*16);set.colors=set.colors.slice(0,set.count*3);
@@ -309,13 +385,24 @@ export function fieldHouse(T,cube,s,j){
  // layout for reuse. The root matrix is charged separately by view.ts.
  mesh.userData.roomBytes=10*(atlas.image.width*atlas.image.height+1024*256+lines.image.width*lines.image.height)
    +2*(mesh.instanceColor.array.byteLength+balls.count*76);
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let language=j.lang,revision=s.field111.revision;
  mesh.userData.sync=()=>{
-  uniforms.clock111.value=(performance.now()*.001)%4096;
+  uniforms.clock111.value=j.quiet||reduced?.matches?0:(performance.now()*.001)%4096;
   if(language!==j.lang||revision!==s.field111.revision){
    language=j.lang;revision=s.field111.revision;paint();
   }
  };
- mat.addEventListener('dispose',()=>{atlas.dispose();contact.dispose();lines.dispose();if(orbs){orbs.geometry.dispose();orbs.dispose();}});
+ function release(){
+  mat.removeEventListener('dispose',release);
+  // These canvases are private to one floor. Three releases GPU textures,
+  // but the old 2D backing stores may otherwise outlive several floor changes.
+  for(const texture of [atlas,contact,lines]){
+   texture.dispose();
+   texture.image.width=texture.image.height=1;
+  }
+  if(orbs){orbs.geometry.dispose();orbs.dispose();}
+ }
+ mat.addEventListener('dispose',release);
  return mesh;
 }

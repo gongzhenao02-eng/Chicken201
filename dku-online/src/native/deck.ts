@@ -54,12 +54,14 @@ export function travelDeck(s,j,toggle,locale=globalThis.CampusLocale) {
   return (show:boolean)=>{
     if(deck.hidden===show)deck.hidden=!show;
     if(!show)return;
-    const third=j.view===4,zh=j.lang==='zh',state=(locale?.state.lang??j.lang)+third;
+    const riding=!!s.ride120?.mounted;
+    const third=j.view===4,zh=j.lang==='zh',state=(locale?.state.lang??j.lang)+third+riding;
     if(previous!==state){
       previous=state;
       const translate=locale?.text??(text=>text);
-      label(jump,zh?'跳跃':translate('Jump'),'Space');
-      label(dash,zh?'冲刺':translate('Dash'),'C');
+      label(jump,riding?(zh?'刹车':translate('Brake')):zh?'跳跃':translate('Jump'),'Space');
+      label(dash,riding?(zh?'加速':translate('Boost')):zh?'冲刺':translate('Dash'),'C');
+      jump.querySelector('path').setAttribute('d',riding?'M10 8V24M14 8V24M19 8V24M23 8V24':'M6 16L16 6L26 16 M10 20L16 14L22 20 M4 24Q16 29 28 24');
       label(lens,zh?(third?'俯视':'跟随'):translate(third?'Above':'Follow'),'T');
       deck.dataset.view=third?'chase':'overview';
     }

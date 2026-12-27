@@ -1,4 +1,49 @@
-# DKU Online · V117
+# DKU Online · 底片上的第七人 / The Seventh Figure · V117.11
+
+单人校园按 J 开始《底片上的第七人》。六处取证、四位证人、三次推理。手记保存进度。按 Shift + M 搜地点。
+室外按 Shift + F 选步行、滑板、自行车或滑板车。骑车时空格刹车、F 下车。两人用同一浏览器打开同源 HTTP 页面，各按 K 开启本机相遇。跨设备服务器房间支持挥手和公共地标，暂不支持定向结伴。
+
+In solo mode press J for The Seventh Figure. Collect evidence and interview four witnesses across six buildings. Use Shift + F outdoors for the bike, scooter, board or walking. Space brakes on the bike and scooter. Press F to get off.
+Press K to opt in to encounters in two tabs on the same browser and HTTP origin. Each player must opt in. Pairing is local to this browser. The existing online room supports waves and public markers.
+
+# DKU Online · 室内漫游 / Guided routes · V117.10
+
+单人模式收起平板，按 **Shift + M**。搜索 **LIB 4107**、**IB 2049**、**E3011** 或 **临湖健身房**。选中搜索结果后，可点「前往」直接到达。从同楼其他楼层或社区中心另一栋楼，可以点「沿路线走」。角色会走到对应的平台，换层后继续步行。路线上有楼梯时可改用电梯。按 Esc 可取消路线。点地图上方的 + 放大后可拖动，点比例数字复位。
+
+在天文台选择「模拟星空」切换示意夜景。星空不对应实时天象。部分房号只核实到楼层与用途，门位和家具为简化或推定。室内场景仅供游戏探索。
+
+In solo mode, put the tablet away and press **Shift + M**. Search for LIB 4107, IB 2049 or E3011. Choose Visit for a direct transfer, or Follow route within the same building or between the community wings. Transfers use matching landings. Select Use lifts when available. Esc cancels the walk. Zoom with +, drag the map and tap the percentage to reset. The observatory's star preview is an illustration.
+
+# DKU Online · 寻路与公共空间 / Room finder · V117.9
+
+在单人校园收起平板，按 **Shift + M**。直接搜索 **IB1046**、**AB 2202**、**LIB 3015** 或 **蓝厅**。上、下键切换搜索结果，回车查看楼层。点「前往」可跨楼到达，当前位置与目标同层时默认步行。输入框支持中英文、全角房号和空格。查看预览不会移动角色。Esc 先清除结果。
+
+建议路线从 LIB 3015 茶室开始，向西看木格栅，转到 IB 三层俯瞰中庭，再到社区东楼 E3110 看剧场。到连桥入口按 Q 去西楼餐厅。最后去 AB 2202，搜 2206 并步行通过三间蓝厅。住宅与体育馆沿用原有入口和交互。导览仅供游戏使用。AB 等推定区域仍需实拍和图纸核对。
+
+In solo mode, press **Shift + M** with the tablet closed. Search for **IB1046**, **AB 2202**, **LIB 3015**, or **Blue Room**. Arrow keys and Enter preview a result. Choose Visit to change floors or Walk to for a route on this floor. Escape clears the search. All locations and furnishings are approximations for in-game use.
+
+# DKU Online · 室内楼层图 / Floor plans · V117.8
+
+进入单人校园后收起平板。按 **Shift + M** 打开公共建筑目录，或在校园地图点「公共建筑 · 楼层图与漫游」。选择楼层，点地点或可通行的地面。同一层默认按实地路线步行，也可以切换到直接到达。
+
+- **M** 查看所在楼层，靠近楼梯或电梯按 **Q** 换层。已更改互动键时，请使用自定义按键。
+- **AB** 原有三层中庭、主楼梯、教室和展廊保留。从中庭的 M 地图进入「教学翼」，也可以在总目录选 AB。教学翼分区按校方房号和用途推定，与中庭之间通过场景切换连接。
+- **CCTE / CCTW** 到三楼后，选择「三层连桥入口」，到达后按 Q 走到另一侧。**IB** 的二、三层均可绕过中庭。**LIB** 从东门进，三层向西到茶室与花园。
+- 体育馆在目录下方有独立入口，进馆后按 M。联机版本保留原来的公共室内，防止地图与服务器碰撞不一致。
+- 楼层标注区分公开图纸和推定布局。尺寸、家具、门位都可能有出入。请勿用于现实导航。
+
+Put the tablet away in solo mode, then press **Shift + M** for the building directory or **M** for your local map. Pick a floor, then a stop or walkable point. Switch between walking and instant travel on the current level. Use **Q** at landings and the Level 3 community bridge. AB's teaching wing connects to its original atrium through the map. The Sports Complex retains a dedicated map. Approximate areas are labeled. The online server keeps its original collision maps. Game use only.
+
+# DKU Online · 水庭回声 / Courtyard Echoes · V117.7
+
+按 **B** 开启或暂停音乐。按 **Shift + B** 打开播放器，在「室内漫游」下直接选站。也可以打开 DKU OS 桌面的「音乐」、进入「校园地图 → 校园探索」或使用「设置 → 通用」。跟随场景时，音乐会随地点、夜色和星空切换。手动选曲后会保持所选曲目。选择「专辑循环」可连续听完五首曲子。选择「原版自动切换」可以听回 V117 的两首曲子。
+
+Press **B** to play or pause. **Shift + B** opens the player. Choose a stop in **Indoor walks**, or open **Music** from the home screen. Other entries include **Campus Map → Campus tours** or **Settings → General**. Follow scene responds to place, night and the starry theme. Pick an individual track to keep it playing, use Loop album for all five new recordings, or choose Original pair for the two V117 tracks.
+
+- 学术楼和宿舍按 **M** 查看楼层和目标。F 栋画廊从红门通往西翼。尽头的展厅在开启星月夜后会变化。按 **Q** 互动，改过按键时请使用你设置的键。综合体育馆的隐藏区域仍要在游戏中发现。
+- Press **M** inside the Academic Building and residences. The red doors in Hall F lead to the west wing. Return to the final gallery with the starry theme on. Use **Q** or your own interaction key. The hidden sports area remains part of the story.
+- 按 **Shift + P** 打开性能面板，在「环境」中导出报告。原有画质选项、V117 存档和室外校园都保留。
+- Press **Shift + P** for the performance panel. Export your report in Environment. V117 saves and graphics settings still work.
 
 选择语言后进入三维校园。在 DKU OS 中选择应用，按 Esc 返回桌面或收起平板。校园地图的路线、活动和社团仍可从今日校园进入。游戏中的 24 点、体育馆练习和 NPC 对话由当前场景接管输入。
 

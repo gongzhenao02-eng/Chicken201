@@ -72,7 +72,10 @@ export function TabletShell(){
   const css = document.createElement('link');
   css.rel='stylesheet';
   css.href=new URL('tablet.css',import.meta.url);
-  document.head.append(css);
+  const handset=document.createElement('link');
+  handset.rel='stylesheet';
+  handset.href=new URL('handset118.css',import.meta.url);
+  document.head.append(css,handset);
   const shell=document.createElement('div');
   shell.id='tablet';
   shell.dir='ltr';

@@ -35,6 +35,11 @@ const art = {
     <circle cx="38" cy="36" r="16"/><path d="M9 72C12 45 64 45 67 72q0 6-7 6H16q-7 0-7-6Z"/>`],
   profile:['#c299ff','#8951ef',`<circle cx="50" cy="50" r="36" stroke="white" stroke-width="5" fill="none"/>
     <circle cx="50" cy="40" r="14"/><path d="M23 74c3-23 51-23 54 0Q50 99 23 74Z"/>`],
+  music:['#5da9ac','#104b54',`
+    <circle cx="66" cy="32" r="17.6" fill="#ffdf99"/>
+    <path fill="#e6fff8" d="M11 41 36 28h24l29 13v4H11zm7 8h64v4H18zm3 20h58v4H21z"/>
+    <path fill="none" stroke="#e6fff8" stroke-width="4.5" d="M26 52v17m12-17v17m12-17v17m12-17v17m12-17v17"/>
+    <path stroke="#ffe4ab" fill="none" stroke-linecap="round" stroke-width="3" d="M13 78h40m9 0h21M31 84h34m-23 6h16"/>`],
   studio:['#e8e9ed','#969aa4',`<path fill="#262831" d="M12 39q0-8 8-8h11l6-9h26l6 9h11q8 0 8 8v32q0 8-8 8H20q-8 0-8-8Z"/>
     <circle cx="50" cy="54" r="21" fill="#c6c9d0"/><circle cx="50" cy="54" r="17" fill="#141521"/><circle cx="50" cy="54" r="11" fill="#354369"/>
     <circle cx="50" cy="54" r="7" fill="#181931"/><circle cx="46" cy="49" r="4" fill="#8cbef7"/><circle cx="78" cy="40" r="4" fill="#ffcd57"/>`],

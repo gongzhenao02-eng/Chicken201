@@ -85,3 +85,13 @@ p.attach(renderer);p.begin(now,true,false,false);render();
 assert.equal(api.snapshot().gpu.supported,false);
 p.detach();
 console.log('Profile gating, frame/submit separation, stalls, privacy, pass aggregation and GPU availability passed.');
+
+document.hidden=false;
+now+=16;p.begin(now,true,true,false);p.submitted(0,0,0);p.end();
+now+=20000;p.begin(now,true,false,false);p.waiting([]);p.end();
+now+=16;p.begin(now,true,false,false);p.waiting([]);p.end();
+now+=16;p.begin(now,true,false,false);p.submitted(0,0,0);p.end();
+const resumed=api.snapshot();
+assert.equal(resumed.rows.at(-1)[resumed.fields.indexOf('submitIntervalMs')],32);
+assert.equal(resumed.summary.overall.submissions.maxMs,826);
+console.log('PASS menu delay excluded across interrupted streaming submissions');

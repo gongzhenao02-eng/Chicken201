@@ -1,0 +1,55 @@
+/* Preserve a full reading column on small screens. The entire settings
+   index remains reachable in one horizontally scrollable, searchable row. */
+@container (max-width: 625px) {
+  #tablet .os-window.split-settings {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+  }
+  #tablet .split-settings .preferences {
+    display:flex;align-items:center;gap:7px;overflow:auto hidden;
+    scrollbar-width:thin;padding:6px 10px;
+    border:0;border-block-end:1px solid #162f5017;
+    scroll-padding-inline-start:56px;overscroll-behavior-inline:contain;
+  }
+  #tablet .split-settings .preferences label {
+    order:-1;position:sticky;left:0;z-index:2;flex:none;
+    width:40px;height:40px;gap:0;cursor:text;padding:0;
+    box-shadow:-11px 0 #f0f2f7,0 0 0 4px #f0f2f7;
+  }
+  #tablet .split-settings .preferences label svg {position:absolute;left:11px;pointer-events:none}
+  #tablet .split-settings .preferences input {
+    position:relative;background:transparent;padding:0 4px 0 36px;height:40px;
+    border-radius:10px;box-sizing:border-box;font-size:16px;
+  }
+  #tablet .split-settings .preferences label:focus-within,
+  #tablet .split-settings .preferences label:has(input:not(:placeholder-shown)) {width:min(53cqw,200px)}
+  #tablet .split-settings .preferences :is(.preference-groups,.os-tabs,.app-list) {
+    display:flex;align-items:center;gap:5px;padding:0;margin:0;overflow:visible;flex:none
+  }
+  #tablet .split-settings .preferences button {
+    flex:none;width:auto;min-height:40px;gap:7px;font-size:14px;white-space:nowrap;
+    padding:7px 11px;line-height:1.24;
+  }
+  #tablet .split-settings .preferences h3 {font-size:13px;margin:0 2px 0 5px;white-space:nowrap}
+  #tablet .split-settings .preferences p {white-space:nowrap;margin:0}
+  #tablet .split-settings .preferences .os-tabs .os-icon {display:none}
+  #tablet .split-settings .os-content,#tablet .split-settings .app-preferences {grid-row:3;min-height:0}
+  #tablet .split-settings dialog[data-page] {--pad:max(11px,3cqw)}
+}
+
+/* Fifteen launchers. Keep three even rows in landscape and let very
+   shallow displays scroll the grid independently of the dock. */
+@container (aspect-ratio > 11/10) {
+  #tablet .os-home .launcher {
+    inset:10% 9% 23%;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    align-content:space-evenly;row-gap:min(3cqh,20px);overflow:auto;
+    --size:max(30px,min(8.7cqw,11cqh,103px));
+    padding:4px 0;scrollbar-width:thin;
+  }
+}
+@container (max-height:400px) {
+  #tablet .os-home .launcher {inset:13% 3% 25%;row-gap:2cqh;overflow:auto}
+  #tablet .os-home .shortcut {gap:3px;font-size:11px}
+  #tablet .os-home .os-dock {--size:min(8.4cqw,10cqh)}
+}

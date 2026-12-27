@@ -1,6 +1,7 @@
 import * as T from 'three';
 import g from './plan.mjs';
 import {stepHeight,fittings107} from './floor.mjs';
+import {installArt118,stoneFace118,slab118,ceiling118,carpet118,oak118,upholstery118,galleryWall118,signBack118} from './art118.mjs';
 const shaderHeader=`
 varying vec3 abP;
 varying vec3 abN;
@@ -30,6 +31,9 @@ const finishes={
  float val=(stripe-.43)*.956+phase*.29-.105;
  val*=1.-smoothstep(.85,2.8,length(fwidth(st))*7.);
  outgoingLight*=vec3(.695,.725,.763)*(.837+val+.14*abGrain(abP.xz,267.)-.08*(abSeam(st.x,.004)+abSeam(st.y,.004)));
+ // The third-floor carpet shares a slab with the exposed gallery soffit.
+ if(abN.y<-.98&&abs(abP.y-10.04)<.005&&abP.x>8.1&&abP.z< -7.54)
+  outgoingLight=vec3(.331,.321,.306)+outgoingLight*.35;
  `,
  Check:`
  vec2 c=abP.xz/.947;
@@ -40,34 +44,33 @@ const finishes={
  vec2 uv=abP.xz/vec2(.632,.638);
  if(abs(abN.y)>.9)outgoingLight*=1.-.27*max(abSeam(uv.x,.0043),abSeam(uv.y,.0043));
  `,
+ Slab:slab118,
  Terrazzo:`
  vec2 st=abP.xz;
  vec3 ray=normalize(abP-cameraPosition);
  float seam=max(abSeam(st.x/1.6,.00098),abSeam(st.y/1.6,.00098));
  float n=abGrain(st,338.)+.42*abGrain(st,87.);
- if(abN.y>.89){
-  outgoingLight*=.84+.12*n-.387*seam;
-  vec3 fres=reflect(ray,abN);
+ if(abPlane118.y>.89){
+  outgoingLight*=mix(.95,.84,abPolish118)+.12*n-.387*seam;
+  vec3 fres=reflect(ray,abPlane118);
   vec2 hit=st+fres.xz*min(22.,3.54/max(.098,fres.y));
   vec2 delta=abs(fract(hit/vec2(4.01,3.93)+.5)-.5)*vec2(3.99,3.93);
   float spec=exp(-dot(delta*vec2(1.1,3.7),delta*vec2(1.1,3.7)));
-  outgoingLight+=vec3(1.,.96,.87)*spec*.182*(1.-smoothstep(.09,.46,length(fwidth(hit))));
+  outgoingLight+=vec3(1.,.96,.87)*spec*mix(.06,.182,abPolish118)*(1.-smoothstep(.09,.46,length(fwidth(hit))));
   if(abP.y>9.9&&abs(abP.x)<1.326&&abP.z< -11.17){
    vec2 tile=abs(fract(hit/vec2(2.73,5.498)+.5)-.5)*vec2(2.73,5.498);
    float glow=1.-smoothstep(.09,.258,length(tile*vec2(.32,1.1)));
    outgoingLight+=vec3(.37,.385,.432)*glow;
   }
-  outgoingLight+=vec3(.035,.043,.057)*pow(1.-max(0.,dot(-ray,abN)),3.);
+  outgoingLight+=vec3(.035,.043,.057)*pow(1.-clamp(dot(-ray,abPlane118),0.,1.),3.);
  }
  `,
  Wall:`
  outgoingLight*=.91+abGrain(abP.xy+abP.zy,174.)*.036;
  float dark=1.-smoothstep(1.22,1.8,abs(abP.x));
  if(abP.y>10.24&&abP.z< -11.24&&abP.z> -45.7)outgoingLight*=1.-.4*dark;
- `,
- Rug:`
- outgoingLight*=.92+.17*abGrain(abP.xz,189.);
- `,
+ `+galleryWall118,
+ Rug:carpet118,
  Walnut:`
  outgoingLight*=.88+.14*abGrain(vec2(abP.x+abP.z,abP.y*12.),16.);
  `
@@ -193,7 +196,7 @@ uniform float abAmount;
 uniform mat4 abProject;
 `;
 const reflectionFragment=`
- if(abN.y>.94&&abAmount>0.&&abs(abP.y-abSurface)<.026){
+ if(abPlane118.y>.94&&abAmount>0.&&abs(abP.y-abSurface)<.026){
   vec4 clip=abProject*vec4(abP,1.);
   vec2 tc=clip.xy/max(.001,clip.w)*.5+.5;
   vec2 border=min(tc,vec2(1.)-tc);
@@ -203,7 +206,7 @@ const reflectionFragment=`
   float graze=pow(1.-facing,3.);
   float v=abGrain(abP.xz,296.);
   vec3 stoneImage=textureLod(abReflection,tc+vec2(v*.003),1.35+.78*facing).rgb;
-  outgoingLight=mix(outgoingLight,stoneImage,min(.317,.104+.278*graze)*abAmount*fade);
+  outgoingLight=mix(outgoingLight,stoneImage,min(.317,.104+.278*graze)*abAmount*fade*mix(.52,1.,abPolish118));
  }
 `;
 function shade(o,night,grounds,reflection,stars,skySource){
@@ -216,7 +219,7 @@ function shade(o,night,grounds,reflection,stars,skySource){
  let modify='',material;
  if(lit){
   cfg.map=old.map;cfg.map.anisotropy=4;cfg.color=new T.Color(.865,.865,.874);
-  modify=(finishes[matType]||'')+'\noutgoingLight*=mix(vec3(1.),vec3(.737,.696,.638),abNight);';
+  modify=(mirror?stoneFace118:'')+(finishes[matType]||'')+'\noutgoingLight*=mix(vec3(1.),vec3(.737,.696,.638),abNight);';
  }else if(tag==='Glass'){
   material=new T.MeshPhongMaterial({color:0x9bbec1,transparent:true,opacity:.088,depthWrite:false,shininess:92,specular:0x8c9b99,side:T.DoubleSide});
   material.forceSinglePass=true;o.renderOrder=5;
@@ -286,6 +289,8 @@ function shade(o,night,grounds,reflection,stars,skySource){
    float ripple=sin(dot(abP,vec3(2.,73.,1.))+sin(abP.x*2.4));
    outgoingLight*=.951+.085*abGrain(vec2(abP.x+abP.z,abP.y*22.),16.)+.033*ripple;
   `;
+  if(['Oak','Amber','Honey','Backing'].includes(tag))modify+=oak118;
+  if(tag==='Shadow')modify+=ceiling118;
   if(['Steel','Alloy','Bronze','Gold','Copper'].includes(tag))modify+=`
    vec3 v=reflect(ray,normal);
    float spec=pow(max(0.,dot(v,a)),39.)+.34*pow(max(0.,dot(v,b)),19.);
@@ -295,7 +300,7 @@ function shade(o,night,grounds,reflection,stars,skySource){
   if(['Navy','Ocean','Saffron','Ink','Lime','Moss','Pine','Sage','Linen'].includes(tag))modify+=`
    outgoingLight*=.966+.14*abGrain(abP.xz+abP.yy,226.);
    outgoingLight+=vec3(.058)*pow(1.-max(0.,dot(-ray,normal)),4.);
-  `;
+  `+upholstery118;
   if(tag==='Tread')modify+=`
    // The second flight climbs in the opposite direction. A fine brass
    // inlay and two dark grip grooves trace the actual leading edges.
@@ -324,7 +329,12 @@ function shade(o,night,grounds,reflection,stars,skySource){
   modify+='outgoingLight*=mix(vec3(1.),vec3(.82,.786,.73),abNight);';
  }
  material=material||new T.MeshBasicMaterial(cfg);material.name=k;o.material=material;
- if(modify){
+ if(pos&&tag==='Graphics'){
+  material.customProgramCacheKey=()=>'ab-floor-signs118';
+  material.onBeforeCompile=p=>{
+   p.vertexShader=p.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+signBack118);
+  };
+ }else if(modify){
   // Different palette entries often have exactly the same shader. Their
   // colours and texture bindings stay on the material, outside the program.
   const codeKey=[lit,mirror,tag==='Vista'&&!!grounds,modify].join('|');
@@ -413,67 +423,141 @@ function boomLength(boxes,cam,sin,cos,a,reach){
  }
  return reach<limit?Math.max(.018,reach-.082):limit;
 }
-export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource){
- const tree=[],night={value:0},boom=makeBoom107(cameraBoxes());
- const file=new URL('academic.glb',import.meta.url);
- const [result,grounds]=await Promise.all([
-  loader.loadAsync(file.href),
-  new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).catch(()=>null)
- ]);
- if(grounds){grounds.colorSpace=T.SRGBColorSpace;grounds.flipY=false;grounds.anisotropy=2;}
- const root=result.scene;root.name='AB · Academic Building';
- const reflection=floorReflection(r,s,root,night),pickable=[];
- root.traverse(o=>{
-  if(!o.isMesh)return;
-  shade(o,night,grounds,reflection,stars,skySource);
-  if(o.material.name.startsWith('Event.'))tree.push(o);
-  if(!['Glass','Frit','CobaltGlass'].includes(o.material.name))pickable.push(o);
- });
- root.visible=false;world.add(root);root.updateMatrixWorld(true);
- let seasonal=true;
- const marker=[.1-1.12,-2.17-1.12,0,.1+1.12,-2.17+1.12,6.1];
- const event=[marker];
- function toggle(on){
-  if(on===seasonal)return;
-  seasonal=on;for(const o of tree)o.visible=on;
-
+// The GLB and ground photograph are private to this mount. A loader may
+// finish even after the renderer has gone away. Dispose each shared GLB
+// resource once, including decoded bitmaps outside the JS heap.
+function releaseBuilding(root,grounds){
+ const textures=new Set(),images=new Set(),materials=new Set(),geometry=new Set();
+ if(grounds)textures.add(grounds);
+ if(root){
+  root.visible=false;root.removeFromParent();
+  root.traverse(o=>{
+   if(o.geometry)geometry.add(o.geometry);
+   if(o.material)for(const mat of [o.material].flat())materials.add(mat);
+  });
  }
- function pick(ray){
-  if(!ab.active()||!root.visible)return null;
-  for(const hit of ray.intersectObjects(pickable,false)){
-   if(!hit.object.visible)continue;
-   const {x,z,y}=hit.point,tag=hit.object.material.name;
-   if(!hit.face)continue;
-   if(hit.face.normal.y<.5&&tag!=='Tread')return null;
-   if(!['Lit.Terrazzo','Lit.Slab','Lit.Rug','Lit.Stripe','Lit.Check','Tread','Stripe','Lit.Wall','Stone','Graphite','Floor'].includes(tag))return null;
-   let best=null,delta=.229;
-   for(let k=0;k<5;k++){
-    const q=ab.field.point(x,-z,k);
-    if(!q||Math.abs(q.z-y)>=delta)continue;
-    delta=Math.abs(q.z-y);best=q;
+ for(const geo of geometry)geo.dispose();
+ for(const mat of materials){
+  for(const value of Object.values(mat))if(value?.isTexture)textures.add(value);
+  mat.dispose();
+ }
+ for(const texture of textures){
+  images.add(texture.image);texture.dispose();
+ }
+ // When Three's optional global cache is active, it owns the bitmap.
+ if(!T.Cache.enabled)for(const image of images)image?.close?.();
+}
+export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource,signal){
+ if(signal?.aborted)return null;
+ let root,grounds,reflection,releaseArt,released=false,committed=false,wake,poll;
+ const cancelled=new Promise(resolve=>wake=resolve);
+ const wait=job=>signal?Promise.race([job,cancelled]):job;
+ function dispose(){
+  if(released)return;
+  released=true;signal?.removeEventListener('abort',dispose);clearTimeout(poll);wake(null);
+  if(committed)ab.ready=false;
+  releaseArt?.();reflection?.dispose();releaseBuilding(root,grounds);
+ }
+ // Three r180 compileAsync polls material properties every 10 ms. Its timer
+ // cannot be stopped when renderer.dispose() clears those properties. Keep
+ // the same compile and readiness checks, with a timer owned by this mount.
+ function compile(target){
+  if(!signal||T.REVISION!=='180'||!r.compile||!r.properties?.get)
+   return wait(r.compileAsync(root,chase,target));
+  const materials=r.compile(root,chase,target);
+  return wait(new Promise((resolve,reject)=>{
+   function check(){
+    poll=undefined;
+    if(released)return resolve();
+    try{
+     for(const material of materials){
+      const program=r.properties.get(material).currentProgram;
+      if(!program||program.isReady())materials.delete(material);
+     }
+     if(materials.size)poll=setTimeout(check,10);
+     else resolve();
+    }catch(error){reject(error);}
    }
-   if(!best)return null;
-   return {scene:'academic-building',...ab.xy(x,-z),abLevel:best.k};
-  }
-  return null;
+   check();
+  }));
  }
- // Prevent the first indoor draw from synchronously linking every room and
- // mirror material. Compile the two targets in sequence as they share meshes.
- if(r.extensions.has('KHR_parallel_shader_compile')){
-  await r.compileAsync(root,chase,world);
-  if(mirrorTarget&&!reflection.lowPower()){
-   const previous=r.getRenderTarget();
-   let ready;
-   try{r.setRenderTarget(mirrorTarget);ready=r.compileAsync(root,chase);}
-   finally{r.setRenderTarget(previous);}
-   await ready;
+ signal?.addEventListener('abort',dispose,{once:true});
+ try{
+  const tree=[],night={value:0},boom=makeBoom107(cameraBoxes());
+  const file=new URL('academic.glb',import.meta.url);
+  await wait(Promise.all([
+   loader.loadAsync(file.href).then(result=>{
+    if(released)releaseBuilding(result.scene,null);else root=result.scene;
+   }),
+   new T.TextureLoader().loadAsync(new URL('grounds.jpg',import.meta.url).href).catch(()=>null).then(texture=>{
+    if(released)releaseBuilding(null,texture);else grounds=texture;
+   })
+  ]));
+  if(released)return null;
+  if(grounds){grounds.colorSpace=T.SRGBColorSpace;grounds.flipY=false;grounds.anisotropy=2;}
+  root.name='AB · Academic Building';
+  reflection=floorReflection(r,s,root,night);
+  const pickable=[];
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   shade(o,night,grounds,reflection,stars,skySource);
+   if(o.material.name.startsWith('Event.'))tree.push(o);
+   if(!['Glass','Frit','CobaltGlass'].includes(o.material.name))pickable.push(o);
+  });
+  // The new reliefs stay out of the original picking list and join both
+  // precompiled targets. All their surfaces are opaque and mirror-safe.
+  releaseArt=installArt118(root,night,ab);
+  root.visible=false;world.add(root);root.updateMatrixWorld(true);
+  let seasonal=true;
+  const marker=[.1-1.12,-2.17-1.12,0,.1+1.12,-2.17+1.12,6.1];
+  const event=[marker];
+  function toggle(on){
+   if(on===seasonal)return;
+   seasonal=on;for(const o of tree)o.visible=on;
+
   }
+  function pick(ray){
+   if(!ab.active()||!root.visible)return null;
+   for(const hit of ray.intersectObjects(pickable,false)){
+    if(!hit.object.visible)continue;
+    const {x,z,y}=hit.point,tag=hit.object.material.name;
+    if(!hit.face)continue;
+    if(hit.face.normal.y<.5&&tag!=='Tread')return null;
+    if(!['Lit.Terrazzo','Lit.Slab','Lit.Rug','Lit.Stripe','Lit.Check','Tread','Stripe','Lit.Wall','Stone','Graphite','Floor'].includes(tag))return null;
+    let best=null,delta=.229;
+    for(let k=0;k<5;k++){
+     const q=ab.field.point(x,-z,k);
+     if(!q||Math.abs(q.z-y)>=delta)continue;
+     delta=Math.abs(q.z-y);best=q;
+    }
+    if(!best)return null;
+    return {scene:'academic-building',...ab.xy(x,-z),abLevel:best.k};
+   }
+   return null;
+  }
+  // Prevent the first indoor draw from synchronously linking every room and
+  // mirror material. Compile the two targets in sequence as they share meshes.
+  if(r.extensions.has('KHR_parallel_shader_compile')){
+   await compile(world);
+   if(released)return null;
+   if(mirrorTarget&&!reflection.lowPower()){
+    const previous=r.getRenderTarget();
+    let ready;
+    try{r.setRenderTarget(mirrorTarget);ready=compile();}
+    finally{r.setRenderTarget(previous);}
+    await ready;
+    if(released)return null;
+   }
+  }
+  committed=ab.ready=true;
+  return {root,pick,reflect:reflection.reflect,dispose,update(active,mode){
+   if(released)return;
+   root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
+  },boom(aim,sin,cos,a,want){
+   const limit=boom(aim,sin,cos,a,want);
+   return seasonal?Math.min(limit,boomLength(event,aim,sin,cos,a,want)):limit;
+  }};
+ }catch(error){
+  dispose();throw error;
  }
- ab.ready=true;
- return {root,pick,reflect:reflection.reflect,dispose:()=>{grounds?.dispose();reflection.dispose()},update(active,mode){
-  root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
- },boom(aim,sin,cos,a,want){
-  const limit=boom(aim,sin,cos,a,want);
-  return seasonal?Math.min(limit,boomLength(event,aim,sin,cos,a,want)):limit;
- }};
 }

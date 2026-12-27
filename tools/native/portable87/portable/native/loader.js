@@ -2,6 +2,12 @@
 (() => {
   'use strict';
   const base = new URL('.',document.baseURI);
+  // The portable bundle has all regions on disk. Defer remote courtyards
+  // until they enter the view instead of unpacking them during indoor play.
+  // Keep the Web edition's per-tab override for prewarming and test runs.
+  let demand=true;
+  try { demand=window.sessionStorage.getItem('dku.stream115')!=='0'; } catch {}
+  document.documentElement?.toggleAttribute('data-stream115',demand);
   const manifest = new Map(Object.entries(window.DKU82Files).map(([name,v])=>[new URL(name,base).href,v]));
   const fetchNative = window.fetch.bind(window);
   const pending = new Map(), queue = [];

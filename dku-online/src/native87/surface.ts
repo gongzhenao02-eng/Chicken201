@@ -1511,12 +1511,24 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile');
   const safe=query.get('safe')==='1';
   let ready=false,enhanced=false,pin=null;
-  const lightweight=()=>safe||!parallel||mobile()||outdoor.starry93?.value>.5;
-  function programFor(kind){
+  // Three increments render.frame for each pass, including reflections.
+  // A preset/sky transition can only occur between these synchronous draws.
+  // Resolve the shader family once per pass, preserving independent palette,
+  // instance and sports-window uniforms for every material.
+  let pass=-1,sharedProgram=null;
+  function resolveProgram(){
     if(safe||mobile())return mobileShader;
     if(ready)return fragmentShader;
-    if(enhanced)return calibratedShader(kind);
-    return lightweight()?mobileShader:firstShader;
+    if(enhanced)return null; // profile-dependent site or facade family
+    return !parallel||outdoor.starry93?.value>.5?mobileShader:firstShader;
+  }
+  function programFor(kind,frame=undefined){
+    if(frame===undefined)return resolveProgram()??calibratedShader(kind);
+    if(frame!==pass){
+      pass=frame;
+      sharedProgram=resolveProgram();
+    }
+    return sharedProgram??calibratedShader(kind);
   }
   const companions=[];
   // KHR linking only. The complete material set is published in one
@@ -1567,7 +1579,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   function selectInstances(renderer,scene,camera,geometry,object){
     if(!this.defines.SPORTS_WINDOW){
       // Re-enter the light shader even after a high-detail visit.
-      const program=programFor(this.uniforms.profile26.value.x);
+      const program=programFor(this.uniforms.profile26.value.x,renderer.info?.render?.frame);
       if(this.fragmentShader!==program){
         this.fragmentShader=program;
         this.needsUpdate=true;
@@ -1667,6 +1679,8 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   return {update,reflection,furnishing,primeMaps,enrich,get enhanced(){return enhanced||ready;},get legacyReady(){return ready;},refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:(n,variant=0,planted=false)=>{
     const finish=material(["Relief",n,0,0,variant,1,1,1]);
     finish.uniforms.border94.value=planted;
+    // Each regular relief placement stays within the fixed survey pad.
+    finish.userData.affine120=!(n===24&&variant<0);
     return finish;
   },block:()=>material(["Distant",22,0,0,0,1,1,1]),basin:()=>material(['Fountain basin',21,0,0,0,.2,.3,.4])};
 }

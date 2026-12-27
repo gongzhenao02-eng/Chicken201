@@ -1,3 +1,4 @@
+import {interiorArt118,art118Shader} from './interior-art118.mjs';
 // These are the public, single-storey interiors. The immersive AB building
 // and the eight independent residence scenes own their own floor and camera.
 export function wallPlan(mask,w,h){
@@ -56,7 +57,7 @@ export function publicBoom(s,aim,sin,cos,angle,wanted){
   };
   if(!open(i,j))return 0;
   let limit=wanted;
-  if(angle>0)limit=Math.min(limit,Math.max(0,(5.12-aim.y)/Math.sin(angle)));
+  if(angle>0)limit=Math.min(limit,Math.max(0,((s.atlas119?.current?.f.h??5.5)-.38-aim.y)/Math.sin(angle)));
   while(Math.min(tx,tz)<limit+.16){
     const d=Math.min(tx,tz),a=tx<=tz,b=tz<=tx;
     if(a&&b&&(!open(i+stepX,j)||!open(i,j+stepZ)))return Math.max(0,d-.16);
@@ -79,8 +80,16 @@ function identity(id){
 }
 const vertex=`
 varying vec3 P,N,box,local;
+#ifdef CAMPUS_ART118
+// Perspective interpolation can round a constant material index either way.
+flat varying float role,label;
+#else
 varying float role,label;
+#endif
 uniform float cut;
+#ifdef CAMPUS_ART118
+flat varying vec3 finish118;
+#endif
 void main(){
  role=instanceColor.x;label=instanceColor.y;
  vec4 p=instanceMatrix*vec4(position,1.);
@@ -90,6 +99,25 @@ void main(){
  if(role>=6.&&role<=7.&&distance(cameraPosition.xz,instanceMatrix[3].xz-support)<3.35){
    gl_Position=vec4(2.,2.,2.,1.);return;
  }
+ #ifdef CAMPUS_ART118
+ if(role>=9.){
+   mat3 M=mat3(instanceMatrix);
+   box=vec3(length(M[0]),length(M[1]),length(M[2]));
+   float bottom=instanceMatrix[3].y-box.y*.5;
+   // The plan retains the counters and their plinths. Suppress overhead
+   // pieces in a cutaway or when a steep camera moves into a fitting.
+   if((cut>.5&&instanceMatrix[3].y+box.y*.5>1.22)||
+      (bottom>2.75&&cameraPosition.y>2.91&&
+        all(lessThan(abs(cameraPosition-instanceMatrix[3].xyz),box*.5+vec3(.29))))){
+     gl_Position=vec4(2.,2.,2.,1.);return;
+   }
+   float rgb=instanceColor.z;
+   finish118=vec3(floor(rgb/65536.),mod(floor(rgb/256.),256.),mod(rgb,256.))/255.;
+   P=p.xyz;N=normalize(M*normal);local=position;
+   gl_Position=projectionMatrix*viewMatrix*p;return;
+ }
+ finish118=vec3(0.);
+ #endif
  if(cut>.5&&role>0.5){
    if(role==1.)p.y=mix(.0,.86,position.y+.5);
    else if(role>=2.){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -100,7 +128,12 @@ void main(){
 }`;
 const fragment=`
 varying vec3 P,N,box,local;
+#ifdef CAMPUS_ART118
+// Perspective interpolation can round a constant material index either way.
+flat varying float role,label;
+#else
 varying float role,label;
+#endif
 uniform vec3 wood,accent;
 uniform vec2 player,texel,centre;
 uniform sampler2D contact,signs;
@@ -117,6 +150,9 @@ float lightAt(vec2 q){
  vec2 k=abs(mod(q+vec2(4.,3.),vec2(8.,6.))-vec2(4.,3.));
  return exp(-.22*dot(k,k));
 }
+#ifdef CAMPUS_ART118
+${art118Shader}
+#endif
 void main(){
  vec3 cream=vec3(.89,.86,.8),brass=vec3(.86,.66,.39),ink=accent*.58;
  vec3 hot=vec3(1.,.91,.695);
@@ -127,6 +163,14 @@ void main(){
    vec2 st=(q*scale+.5)*texel;
    float shade=texture2D(contact,st).r;
    float grit=hash(floor(q*230.))-.5;
+   #ifdef CAMPUS_ART118
+   if(venue<8.){
+   vec3 ray=normalize(P-cameraPosition);
+   vec2 projected=q+(5.45/max(.12,-ray.y))*ray.xz;
+   c=floor118(q,bath,shade,grit,projected,smoothstep(.13,.82,-ray.y));
+   }else
+   #endif
+   {
    bool timber=theme==0.||theme==1.||theme==2.||theme==5.;
    vec2 panel=vec2(q.x+.73*floor(q.y/.236),q.y);
    float variation=hash(floor(panel/vec2(1.93,.236)));
@@ -164,6 +208,16 @@ void main(){
    vec3 ray=normalize(P-cameraPosition);
    vec2 reflected=q+(5.45/max(.12,-ray.y))*ray.xz;
    c+=hot*.121*lightAt(reflected)*smoothstep(.13,.82,-ray.y);
+   #ifdef CAMPUS_ART118
+   if(theme==2.){
+     float sun=1.-max(night,stars);
+     float shadow=line(q.x+q.y*.634,1.771,.093)*.5+line(q.x+q.y*.634,7.084,.193)*.317;
+     float shimmer=.5+.5*cos(reflected.x*.477+3.211*sin(q.y+q.x*.122));
+     c+=vec3(.056,.133,.164)*sun*(1.-shadow)*(.75+.351*shimmer);
+     c-=vec3(.067,.06,.041)*shadow*sun;
+   }
+   #endif
+   }
  }else if(role<1.5){
    bool along=box.x>=box.z;
    float u=along?q.x:q.y,span=max(box.x,box.z);
@@ -226,6 +280,15 @@ void main(){
    if(abs(y-.866)<.039||abs(y-4.15)<.047)c=brass;
    if(abs(y-4.26)<.037)c=hot;
    c*=.76+.24*smoothstep(0.,.35,y);
+   #ifdef CAMPUS_ART118
+   if(theme==2.&&cut<.5&&y>.154&&y<4.642){
+     // Glazing follows the short facets of the curved pavilion too. The
+     // solid jambs, thresholds and collision edges remain exactly in place.
+     float reveal=span*(.5-abs(along?local.x:local.z));
+     float bar=max(line(u,1.758,.024),1.-smoothstep(.032,.052,abs(y-3.754)));
+     c=mix(reflectedShore118(u),vec3(.247,.346,.361),max(bar,1.-smoothstep(.032,.064,reveal)));
+   }
+   #endif
  }else if(role<2.5){
    c=mix(cream,vec3(.53,.56,.59),.23);
    c-=.067*max(line(q.x,1.2,.006),line(q.y,1.2,.006));
@@ -234,7 +297,14 @@ void main(){
    if(theme==2.)c=mix(wood,brass,.22+.085*sin(q.x*34.));
    if(theme==3.||theme==1.)c=mix(c,vec3(.83,.93,.98),.84*smoothstep(.8,1.,sin(q.x*.78)));
    if(theme==6.)c=mix(c,wood,.18+.12*line(q.y,.36,.04));
+   #ifdef CAMPUS_ART118
+   if(venue==6.)c=vec3(.894,.903,.911)+.074*bath-.145*max(line(q.x,.916,.007),line(q.y,.916,.007));
+   #endif
  }else if(role<3.5){
+   #ifdef CAMPUS_ART118
+   if(venue<8.)c=y>3.5?vec3(.822,.829,.824)*(.92+.068*N.y):mix(wood,accent,.35);
+   else
+   #endif
    c=mix(wood,accent,.35)*(.77+.16*abs(N.x+N.z));
  }else if(role<4.5){
    c=hot*1.18;
@@ -248,6 +318,10 @@ void main(){
    c=abs(front)>.5?texture2D(signs,vec2(a*front+.5,1.-(label+.5-local.y)/labelCount)).rgb:ink;
  }else if(role<7.5){
    c=mix(ink,brass,.38);
+ #ifdef CAMPUS_ART118
+ }else if(role>=9.){
+   c=art118(y,bath,d);
+ #endif
  }else{
    // Fluted glass leaves, metal rails and a band of safety glazing.
    float a=box.x<box.z?local.z:local.x;
@@ -343,13 +417,18 @@ export function publicInterior(T,cube,s,id,locale){
   const {meterScale:k}=s.data,info=s.data.scenes[id],{w,h,rooms}=info,mask=s.grids[id];
   const [theme,primary,timber]=identity(id);
   const bars=[],labels=[];
-  function add(role,x,y,z,a,b,c,label=0,offset=0){
-    bars.push([role,x,y,z,a,b,c,label,offset]);
+  function add(role,x,y,z,a,b,c,label=0,offset=0,yaw=0,roll=0){
+    bars.push([role,x,y,z,a,b,c,label,offset,yaw,roll]);
   }
-  const walls=wallPlan(mask,w,h);
+  const art=interiorArt118(s,id,add,labels);
+  // Only the two wall-attached desks need a revised lining. Door placement,
+  // contact shading and the camera always use the unmodified walk grid.
+  const walls=wallPlan(art?.lining||mask,w,h);
   // All wall centres are on the obstructed side of a cell edge. The sill
   // lip covers the gap from the wood slabs up to the recessed wall face.
-  for(const {axis,at,mid,length,normal} of walls){
+  for(const section of walls){
+    if(art?.wall(section))continue;
+    const {axis,at,mid,length,normal}=section;
     const a=mid/k,b=at/k+normal*.115,len=length/k+.094;
     const strip=(role,height,depth,span,rise,gauge)=>{
       if(axis)add(role,depth,height,a,gauge,rise,span);
@@ -425,6 +504,7 @@ export function publicInterior(T,cube,s,id,locale){
     sign(x,z,side,room.name,String(i+1).padStart(2,'0'),3.56);
     add(4,x,4.19,z,side?.14:4.6,.087,side?4.6:.14);
   }
+  art?.finish();
   if(!labels.length)labels.push(['DKU','01']);
   const {map:atlas,sync}=signSheet(T,labels,locale);
   const ao=new T.DataTexture(contactField(mask,w,h),w,h,T.RedFormat);
@@ -433,11 +513,15 @@ export function publicInterior(T,cube,s,id,locale){
     signs:{value:atlas},labelCount:{value:labels.length},scale:{value:k},theme:{value:theme},
     wood:{value:new T.Color(timber).convertLinearToSRGB()},accent:{value:new T.Color(primary).convertLinearToSRGB()},
     night:{value:0},stars:{value:0},cut:{value:0}};
-  const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment});
+  if(art)uniforms.venue={value:art.venue};
+  const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,defines:art?{CAMPUS_ART118:1}:{}});
   const mesh=new T.InstancedMesh(cube,mat,bars.length);
   const matrix=new T.Matrix4(),rgb=new T.Color();
-  for(const [i,[role,x,y,z,a,b,c,label,offset]] of bars.entries()){
-    mesh.setMatrixAt(i,matrix.makeScale(a,b,c).setPosition(x,y,z));
+  const size=new T.Vector3(),angles=new T.Euler();
+  for(const [i,[role,x,y,z,a,b,c,label,offset,yaw,roll]] of bars.entries()){
+    if(yaw||roll)matrix.makeRotationFromEuler(angles.set(0,yaw,roll,'YXZ')).scale(size.set(a,b,c));
+    else matrix.makeScale(a,b,c);
+    mesh.setMatrixAt(i,matrix.setPosition(x,y,z));
     mesh.setColorAt(i,rgb.setRGB(role,label,offset));
   }
   mesh.name='Public interior · '+id;

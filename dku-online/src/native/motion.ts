@@ -16,6 +16,7 @@ export class Motion {
   }
   ab?:ReturnType<typeof import('./ab/building.mjs').installAB>;
   dorm?:ReturnType<typeof import('../native87/residences101.mjs').installResidences>;
+  inCampus120?:(x:number,y:number)=>boolean;
   pendingSites=false;
   fair=true;
   // Toggling stalls must not strand a player inside a counter. Network
@@ -69,6 +70,7 @@ export class Motion {
     const m=this.data.scenes[scene];
     if(!m||!Number.isFinite(x+y)||x<0||y<0||x>m.w-1||y>m.h-1)return false;
     if(scene==='campus'&&(x>this.data.bounds[0]||y>this.data.bounds[1]))return false;
+    if(!network&&scene==='campus'&&this.inCampus120&&!this.inCampus120(x,y))return false;
     const i=Math.round(y)*m.w+Math.round(x);
     // Online prediction must use the same grid as the authoritative server.
     if(!this.fair&&!network&&scene==='campus'){
@@ -172,6 +174,10 @@ export class Motion {
       if(t.silent&&!t.live)continue;
       const dx=(t.live?.x??t.x)-this.x,dy=(t.live?.y??t.y)-this.y;
       const r=dx*dx+dy*dy,limit=this.ab?.active()?this.data.meterScale*2.36:t.kind==='CAT'?this.data.motion.cat:this.data.motion.reach;
+      if(this.atlas119?.active()){
+        if(r>=(this.data.meterScale*2.5)**2)continue;
+        if(![.18,.36,.54,.72,.9].every(f=>this.clear(this.x+dx*f,this.y+dy*f)))continue;
+      }
       if(t.kind==='CAT' && r<=limit*limit && ![.2,.4,.6,.8].every(f=>this.clear(this.x+dx*f,this.y+dy*f)))continue;
       if(r<distance&&r<=limit*limit){
         best=t.id;distance=r;
@@ -258,6 +264,8 @@ export class Motion {
         if(Math.abs(cx*door.dy-cy*door.dx)>door.width/2||!this.clear(p.x+cx,p.y+cy,this.scene,online))continue;
         const dest=outside?door.inside:(!network&&this.returnVia?.id===id?this.returnVia.point:door.outside),to=outside?door.scene:'campus';
         if(!this.clear(dest.x,dest.y,to,online))continue;
+        // A floor route may pass across an exit trigger without leaving the building.
+        if(assist&&this.atlas119?.active())continue;
         if(assist)return '';
         if(!network)return this.crossSolo(door,!outside&&this.returnVia?.id===id?this.returnVia:undefined);
         this.returnVia=null;this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=id;this.last=id;

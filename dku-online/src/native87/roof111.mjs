@@ -1,9 +1,10 @@
 // Fieldhouse structure in metres. One pass adds it to the host's instance
 // buffers. Seats, straps, lamps and steelwork need no independent draw calls.
+import {basketX as mid} from './nets111.mjs';
 const navy=0x092349,blue=0x154395,gold=0xf6bc51;
 const slate=0x27394a,steel=0x546e80,silver=0xb7c8ce,white=0xf1f6ef;
 const stone=0xcbbfa9,ink=0x112032;
-const mid=42,net=25.5;
+const net=25.5;
 
 export function buildRoof(kit,level=1){
   if(level===1)canopy(kit);else vault(kit);
@@ -13,7 +14,7 @@ export function buildRoof(kit,level=1){
 // On the upper gallery the host can draw the seated bowl below the slab.
 export function buildStand(kit){
   clock(kit);
-  stand(kit,31.5,52.5,14.5,8.5,6,3,10);
+  stand(kit,mid-10.5,mid+10.5,14.5,8.5,6,3,10);
 }
 
 // Co-planar acoustic rafts and dark catwalk rails over the main court.
@@ -86,7 +87,8 @@ function vault(kit){
   }
   // Steel tie bars, loading shoes, a blue lower chord and web gussets.
   for(let bay=-10;bay<=10;bay++){
-    const x=mid+65+bay*10;
+    // The top-floor trusses belong to the racket hall, independent of 1F.
+    const x=107+bay*10;
     for(let i=0;i<12;i++){
       const a=z(i),b=z(i+1),low=base(i),high=top(i);
       beam(x,high,a,x,top(i+1),b,.235,silver);
@@ -114,7 +116,7 @@ function vault(kit){
     // Lamps run parallel to the long spectator rows, leaving a clear central
     // lane for the scoreboard. Each fixture hangs from the adjacent girder.
     for(const i of [2,4,6,8,10]){
-      if(i===6&&Math.abs(x-mid)<7)continue;
+      if(i===6&&Math.abs(x-42)<7)continue;
       const p=z(i),y=base(i)-.96;
       for(const dir of [-1,1])beam(x,base(i),p,x+dir*1.23,y,p,.038,slate);
       box(x,y,p,3.65,.18,.665,slate);

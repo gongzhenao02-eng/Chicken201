@@ -173,7 +173,8 @@ export function installResidences(s){
     const plan=plans[a],path=findPath(a,pos(),key);
     if(!path.length)return host.toast(host.say('向空地移动一步再试。','Step into the open and try again.'));
     const [x,z]=path.at(-1),[u,v]=plan.zones[key],yaw=Math.atan2(x-u,v-z);
-    if(!plan.clear(x,z)||targetAt(a,x,z,yaw)!==key)return;
+    if(!plan.clear(x,z)||targetAt(a,x,z,yaw)!==key)
+      return host.toast(host.say('向空地移动一步再试。','Step into the open and try again.'));
     reset();s.x=x*scale;s.y=-z*scale;face(yaw);host.stop();
   }
   function interact(pick=''){
@@ -202,6 +203,20 @@ export function installResidences(s){
     host.stop();
   }
   function isDone(a){return a==='F'?s.gallery.owned:!!host.story.status(a).done;}
+  // One recommendation for the HUD and the M map. A guest who hasn't
+  // been met yet has a possible destination but no active quest hint.
+  let suggestion;
+  function objective(a,status){
+    const lead=api.secrets.hint(a),relay=lead?'':host.story.relay?.hint(a);
+    const lang=host.j.lang;
+    if(suggestion&&suggestion.a===a&&suggestion.lang===lang&&suggestion.status===status&&
+       suggestion.lead===lead&&suggestion.relay===relay)return suggestion;
+    const point=lead?api.secrets.goal(a):relay?'talk':status.done?'exit':!status.clue?'left':!status.solved?'right':'talk';
+    const hint=lead||relay||(status.done?host.say('印章已收录 · M 查看路线','Stamped · M for routes'):
+      host.say('寻找  ·  ','Find  ·  ')+host.story.label(a,point==='talk'?'npc':point));
+    suggestion={a,lang,status,lead,relay,point,hint};
+    return suggestion;
+  }
   function frame(visible){
     const a=letter();
     if(!visible||!a){if(!root.hidden)root.hidden=true;return;}
@@ -216,9 +231,7 @@ export function installResidences(s){
     }
     const [x,z]=pos();
     const point=targetAt(a,x,z,host.steering.orbit.yaw);
-    const goal=!status.clue?'left':!status.solved?'right':'npc';
-    const hint=point?'':api.secrets.hint(a)||host.story.relay?.hint(a)||(completed?host.say('印章已收录 · M 查看路线','Stamped · M for routes'):
-      host.say('寻找  ·  ','Find  ·  ')+host.story.label(a,goal));
+    const hint=point?'':objective(a,status).hint;
     if(lastHint!==hint)info.textContent=lastHint=hint;
     if(info.hidden!==!!point)info.hidden=!!point;
     const prompt=point?s.prefs.bind+'  ·  '+(point==='exit'?host.say('回到校园','Return outside'):point==='guest'?api.secrets.name(a):host.story.label(a,point==='talk'?'npc':point)):'';
@@ -243,7 +256,7 @@ export function installResidences(s){
       control(group,say('翻开手记','Open journal'),()=>host.show('platform94'),'journal');
       ninthButton(group,list,at,host);
       api.secrets.banner(list,at);
-      showPlan(list,at,pos(),host.steering.orbit.yaw,host,api.secrets);
+      showPlan(list,at,pos(),host.steering.orbit.yaw,host,api.secrets,objective(at,host.story.status(at)).point,visit);
     }
     host.story.relay?.banner(list,at);
     element(list,'p',s.scene!=='campus'?say('选择另一栋直接进入。返回校园后可开启步行带路。','Switch halls here. Return outside for walking directions.'):say('选择一栋直接进入，或跟着路线走到对应的门口。','Enter a hall or follow a walking route to its door.'));
@@ -308,13 +321,17 @@ function installCss(){
 #r101 [data-dorm=enter] b{color:var(--foil);border:1px solid currentColor;outline:1px solid color-mix(in srgb,var(--foil) 45%,transparent);outline-offset:-4px;border-radius:32px 32px 4px 4px;padding-top:9px;width:42px;flex:0 0 42px;height:55px;font:500 29px Georgia;text-align:center;line-height:1.36}
 #r101 [data-dorm=enter] span{display:flex;flex-direction:column;gap:5px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #r101 [data-dorm=enter] canvas{margin-left:auto;flex:0 0 auto;width:60px;height:60px}
-#r101 .diagram{border-radius:12px;background:#10242d;color:#fffdf4;padding:15px;margin:14px 0;display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:14px}
-#r101 .diagram canvas{width:100%;height:auto;border-radius:7px;display:block}
+#r101 .diagram{border-radius:12px;background:#10242d;color:#fffdf4;padding:15px;margin:14px 0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:14px}
+#r101 .diagram canvas{width:100%;height:auto;border-radius:7px;display:block;touch-action:manipulation}
 #r101 .diagram p{color:#a9c8d1;font:12px/1.4 system-ui;margin:6px 0}
 #r101 .diagram strong{color:#fff4d8;font:600 17px/1.38 system-ui}
-#r101 .diagram button{margin:4px 0;padding:5px 9px;min-height:33px;width:100%;text-align:left;font-size:13px;color:#eaf3f3;background:#203943;border:none;box-shadow:none;white-space:normal;border-radius:7px}
+#r101 .diagram .stops{display:grid;gap:5px;margin:8px 0}
+#r101 .diagram button{margin:0;padding:5px 9px;min-height:36px;width:100%;text-align:left;font-size:13px;color:#eaf3f3;background:#203943;border:none;box-shadow:none;white-space:normal;overflow-wrap:anywhere;border-radius:7px}
 #r101 .diagram button[aria-pressed=true]{background:#f6cf86;color:#1c323b}
-@container(max-width:590px){#r101 .diagram{grid-template-columns:1fr}#r101 .diagram canvas{max-width:360px;justify-self:center}#r101 .diagram button{width:48%;margin-right:1%}}
+#r101 .diagram button[data-go118]{min-height:42px;color:#10242d;background:#7edccc;text-align:center;font-weight:650}
+#r101 .diagram button:focus-visible{outline:2px solid #ffe4ac;outline-offset:2px}
+#r101 .diagram button:disabled{opacity:.55}
+@container(max-width:590px){#r101 .diagram{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px}#r101 .diagram canvas{max-width:360px;justify-self:center}#r101 .diagram .stops{grid-template-columns:repeat(2,minmax(0,1fr))}#r101 .diagram button{min-height:40px}}
 @container(max-width:558px) and (min-width:471px){#r101 [data-dorm=enter] canvas{display:none}}
 @container(max-width:286px){#r101 [data-dorm=enter] canvas{display:none}}
 #r101 [data-dorm=enter] strong{font:650 16px/1.25 system-ui;color:inherit}
@@ -332,6 +349,15 @@ function installCss(){
 #r101-hud button{cursor:pointer;pointer-events:auto;min-height:40px;touch-action:manipulation}
 #r101-hud span{background:#071621d9;color:var(--foil);font-weight:500}
 #r101-hud [data-dorm=point]{background:var(--foil);color:#101c21;font-size:15px}
-@media(max-width:680px){#r101-hud{top:max(58px,calc(env(safe-area-inset-top) + 48px));max-width:69vw}}
+/* Use the space between the notice board and the compass, whether the
+   board is open or folded. Keep the menu and the current action tappable. */
+@media(max-width:740px){
+  #r101-hud{top:var(--top90);left:calc(var(--left90) + var(--panel90) + 6px);right:calc(var(--right90) + var(--rail90) + 6px);transform:none;max-width:none;gap:5px}
+  #r101-hud button,#r101-hud span{padding:7px 6px;font-size:12px;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;text-align:center;text-wrap:balance;border-radius:13px}
+  #r101-hud [data-dorm=point]{font-size:13px}
+}
+@media(max-width:740px) and (max-height:580px) and (orientation:landscape){
+  #r101-hud{top:calc(var(--top90) + var(--tool90) + 6px)}
+}
 `;
 }

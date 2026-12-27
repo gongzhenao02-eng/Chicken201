@@ -40,7 +40,7 @@ const rotation=(axis,angle)=>new T.Quaternion().setFromAxisAngle(axis,angle);
 const between=(a,b)=>new T.Quaternion().setFromUnitVectors(a.clone().normalize(),b.clone().normalize());
 const {lerp,smoothstep,clamp,degToRad}=T.MathUtils;
 
-function sourceFrames(root,src,clip){
+function* sourceFrames(root,src,clip){
   let cache=donorCache.get(root);
   if(!cache)donorCache.set(root,cache=new WeakMap());
   if(cache.has(clip))return cache.get(clip);
@@ -65,7 +65,8 @@ function sourceFrames(root,src,clip){
   const pelvis=src.get('Hip'),matrix=new T.Matrix3().setFromMatrix4(pelvis.parent.matrixWorld);
   const count=Math.max(1,Math.round(clip.duration*30));
   const times=Float32Array.from({length:count+1},(_,i)=>i*clip.duration/count);
-  const poses=Array.from(times,time=>{
+  const poses=[];
+  for(const time of times){
     const deltas=new Map();
     for(const {name,parent,sample,basis,inverse} of joints){
       const q=new T.Quaternion().fromArray(sample.evaluate(time)).premultiply(basis).multiply(inverse);
@@ -73,8 +74,10 @@ function sourceFrames(root,src,clip){
       deltas.set(name,q.normalize());
     }
     const offset=hip?new T.Vector3().fromArray(hip.evaluate(time)).sub(pelvis.position).applyMatrix3(matrix):new T.Vector3();
-    return {deltas,offset};
-  });
+    poses.push({deltas,offset});
+    if(poses.length%8===0)yield;
+  }
+  // A cancelled guide must never leave a half-sampled donor in the cache.
   const result={times,poses};
   cache.set(clip,result);
   return result;
@@ -115,12 +118,13 @@ function hinge(start,end,pole,a,b){
 
 // Estimate the sole's contact point from the skinned mesh, including the
 // bend at the toe joint. A single ankle-to-toe distance misses long shoes.
-function shoeContacts(root,limbs,at,inverse,origin){
+function* shoeContacts(root,limbs,at,inverse,origin){
   const angle=.5,sin=Math.sin(angle),cos=Math.cos(angle);
   const toeSin=Math.sin(angle*.55),toeCos=Math.cos(angle*.55);
   const v=new T.Vector3();
-  root.traverse(mesh=>{
-    if(!mesh.isSkinnedMesh)return;
+  const meshes=[];
+  root.traverse(mesh=>{if(mesh.isSkinnedMesh)meshes.push(mesh);});
+  for(const mesh of meshes){
     const {skinIndex,skinWeight}=mesh.geometry.attributes;
     const feet=new Map();
     for(const limb of limbs){
@@ -130,6 +134,7 @@ function shoeContacts(root,limbs,at,inverse,origin){
       }
     }
     for(let j=0;j<skinIndex.count;j++){
+      if(j%1024===0)yield;
       const limb=feet.get(skinIndex.getX(j));
       if(!limb)continue;
       mesh.getVertexPosition(j,v).applyMatrix4(mesh.matrixWorld).sub(origin).applyQuaternion(inverse);
@@ -143,10 +148,10 @@ function shoeContacts(root,limbs,at,inverse,origin){
       const bend=(v.z-toe.z)*(toeSin-sin)-(v.y-toe.y)*(toeCos-cos);
       limb.reach=Math.max(limb.reach,v.z-ankle.z+(weight*bend-v.y*cos)/sin);
     }
-  });
+  }
 }
 
-function characterRig(root,dst,src){
+function* characterRig(root,dst,src){
   const hip=dst.get('Hip'),frame=worldQ(root.parent),inverse=frame.clone().invert();
   const origin=worldP(root);
   const point=node=>worldP(node).sub(origin).applyQuaternion(inverse);
@@ -169,7 +174,7 @@ function characterRig(root,dst,src){
       upperBind:between(upper,donor('Upperarm','Forearm')),
       foreBind:between(fore,donor('Forearm','Hand'))};
   });
-  shoeContacts(root,limbs,at,inverse,origin);
+  yield* shoeContacts(root,limbs,at,inverse,origin);
   return {rest,at,length,limbs,frame,toLocal,hip};
 }
 
@@ -338,10 +343,20 @@ function relaxGaitHands(clip,tracks,dst){
   }
 }
 
+// Keep a single numerical path. The editor, player and offline baker consume
+// it synchronously. Campus guides can pause between complete samples.
+function complete(iterator){
+  let step;
+  do{step=iterator.next();}while(!step.done);
+  return step.value;
+}
+export function gaitContactProfile(actor,mixer,clip){
+  return complete(gaitContactSteps(actor,mixer,clip));
+}
 // Estimate backward support-foot speed from the clip on the scaled actor.
 // Fit cadence to the observed travel speed, without translating the skeleton
 // or forcing all character proportions to share a single playback rate.
-export function gaitContactProfile(actor,mixer,clip){
+export function* gaitContactSteps(actor,mixer,clip){
   if(!clip||!(clip.duration>0))return null;
   const feet=['L','R'].map(side=>[actor.getObjectByName(side+'_Foot'),actor.getObjectByName(side+'_ToeBase')]);
   if(feet.some(pair=>pair.some(node=>!node)))return null;
@@ -358,6 +373,7 @@ export function gaitContactProfile(actor,mixer,clip){
         const p=worldP(foot).lerp(worldP(toe),.65);
         return v.copy(p).applyQuaternion(worldInverse).clone();
       }));
+      if(i%4===3)yield;
     }
   }finally{
     mixer.stopAllAction();mixer.uncacheAction(clip);mixer.setTime(0);
@@ -388,17 +404,24 @@ export function gaitPlaybackRate(speed,profile){
     ?T.MathUtils.clamp(speed/profile.forwardPerCycleSecond,.62,1.62):1;
 }
 
-export function makeActorClips(sourceRoot,targetRoot,animations,{exactBind=false}={}){
+export function makeActorClips(sourceRoot,targetRoot,animations,options={}){
+  return complete(actorClipSteps(sourceRoot,targetRoot,animations,options));
+}
+export function* actorClipSteps(sourceRoot,targetRoot,animations,{exactBind=false}={}){
   const src=sceneIndex(sourceRoot),dst=sceneIndex(targetRoot);
   if(essential.some(name=>!src.has(name)||!dst.has(name)))return [];
-  const rig=characterRig(targetRoot,dst,src);
+  yield;
+  const rig=yield* characterRig(targetRoot,dst,src);
   const ratio=rig.length/legLength(src);
   if(!(ratio>0&&Number.isFinite(ratio)))return [];
+  yield;
   const idle=exactBind&&animations.find(clip=>clip.name==='Idle');
-  const idlePose=idle?sourceFrames(sourceRoot,src,idle).poses[0]:null;
-  return animations.filter(clip=>actions.has(clip.name)&&clip.duration>0).flatMap(clip=>{
-    const {times,poses}=sourceFrames(sourceRoot,src,clip);
-    if(essential.some(name=>!/(Index|Ring)1$/.test(name)&&!poses[0].deltas.has(name)))return [];
+  const idlePose=idle?(yield* sourceFrames(sourceRoot,src,idle)).poses[0]:null;
+  const result=[];
+  for(const clip of animations){
+    if(!actions.has(clip.name)||!(clip.duration>0))continue;
+    const {times,poses}=yield* sourceFrames(sourceRoot,src,clip);
+    if(essential.some(name=>!/(Index|Ring)1$/.test(name)&&!poses[0].deltas.has(name)))continue;
     const tracks=[],channels=[];
     for(const track of clip.tracks){
       const {nodeName,propertyName}=T.PropertyBinding.parseTrackName(track.name);
@@ -430,6 +453,7 @@ export function makeActorClips(sourceRoot,targetRoot,animations,{exactBind=false
     const q=new T.Quaternion(),previous=new T.Quaternion();
     const upright=clip.name==='Sit down'?poses[0]:clip.name==='Stand up'?poses.at(-1):null;
     for(const [i,sample] of poses.entries()){
+      if(i%2===0)yield;
       const t=i/(poses.length-1);
       const {change,hip}=solvePose(rig,sample,clip.name,t,ratio,upright);
       if(exactBind&&upright){
@@ -456,7 +480,9 @@ export function makeActorClips(sourceRoot,targetRoot,animations,{exactBind=false
     }
     tracks.push(new T.VectorKeyframeTrack(rig.hip.uuid+'.position',times,positions));
     relaxGaitHands(clip,tracks,dst);
-    if(tracks.some(track=>!track.values.every(Number.isFinite)))return [];
-    return [new T.AnimationClip(clip.name,clip.duration,tracks)];
-  });
+    if(tracks.some(track=>!track.values.every(Number.isFinite)))continue;
+    result.push(new T.AnimationClip(clip.name,clip.duration,tracks));
+    yield;
+  }
+  return result;
 }

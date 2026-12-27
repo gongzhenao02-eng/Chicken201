@@ -1,0 +1,55 @@
+{
+ "version": 119,
+ "floors": [
+  [
+   {
+    "count": 7567,
+    "hash": "0da04e29d3f6118b4117a72b44cf307c331bc5fa87153718b381179e9a30853d"
+   },
+   {
+    "count": 457,
+    "hash": "c1b61b8cbe5c2925722539028058e7801662d0a4aadd1ae500c9c8ba3f40cebe"
+   }
+  ],
+  [
+   {
+    "count": 1973,
+    "hash": "393af50b58a378073af7c0260fe972c965d6269ee51b3239e88efe96dd551ff4"
+   },
+   {
+    "count": 2,
+    "hash": "4e02fbd623a2e97f0a2d9f00605257a298e32d7ea09fb64b60c92b5a9585f483"
+   }
+  ],
+  [
+   {
+    "count": 6024,
+    "hash": "9d4615abe8bf5de515c27838ddeeda9fd7e8e360d0f027aa3283afc5c4ecd1c5"
+   },
+   {
+    "count": 76,
+    "hash": "75e9f3538e96e54c51974e7633a2cbafd6c3d320537f4220286e9df9ba07bf2b"
+   }
+  ],
+  [
+   {
+    "count": 4998,
+    "hash": "6b56fd64f44e3a1372184891a5f75a562f027b3d720719dffdcd444d9b378746"
+   },
+   {
+    "count": 79,
+    "hash": "42e97e1ac51ad0f8d11a1077970441d93019c6c037faa3ecfcf03cc0e5c8010e"
+   }
+  ],
+  [
+   {
+    "count": 128,
+    "hash": "392be45f8937e9c62754dce4a86f6882a525af8df19004d133544d0d39138227"
+   },
+   {
+    "count": 1,
+    "hash": "45a63cf4bec4e3659c1005940e0d0221b8befaad5258dd37baaf5826a7701e12"
+   }
+  ]
+ ]
+}

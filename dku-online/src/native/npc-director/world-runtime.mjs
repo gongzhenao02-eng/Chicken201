@@ -14,17 +14,28 @@ export function createWorldDirector({motion,defaults,cast,storage}){
   s.grids['sports-complex']=motion.field111.guideFloor;
  }
  const scale=s.data.meterScale,base=new Map(defaults.map(n=>[n.id,n]));
- const coordinate=(p,scene)=>{
-  if(scene!=='campus')return [p[0]*scale,p[2]*scale];
-  const [u,v,x,z]=s.data.anchor;return [u+(p[0]-x)*scale,v+(p[2]-z)*scale];
- };
- const clear=(p,scene)=>{const [x,y]=coordinate(p,scene),r=scale*.22;
-  return [[0,0],[-r,0],[r,0],[0,r],[0,-r]].every(([a,b])=>s.clear(x+a,y+b,scene));};
+ // Only used synchronously by the director and crowd index. Callers unpack
+ // both values immediately, without retaining a pair for each guide/sample.
+ const tile=[0,0],radius=scale*.22;
+ function mapPoint(east,south,scene){
+  if(scene==='campus'){
+   const [u,v,x,z]=s.data.anchor;
+   tile[0]=u+(east-x)*scale;tile[1]=v+(south-z)*scale;
+  }else{tile[0]=east*scale;tile[1]=south*scale;}
+  return tile;
+ }
+ const coordinate=(p,scene)=>mapPoint(p[0],p[2],scene);
+ function clearAt(east,south,scene){
+  const [x,y]=mapPoint(east,south,scene);
+  return s.clear(x,y,scene)&&s.clear(x-radius,y,scene)&&s.clear(x+radius,y,scene)
+   &&s.clear(x,y+radius,scene)&&s.clear(x,y-radius,scene);
+ }
+ const clear=(p,scene)=>clearAt(p[0],p[2],scene);
  function clearSegment(a,b,scene){
   const d=Math.hypot(b[0]-a[0],b[2]-a[2]);if(d>110)return false;
   const n=Math.max(1,Math.ceil(d/.12));
   for(let i=0;i<=n;i++){
-   if(!clear([a[0]+(b[0]-a[0])*i/n,0,a[2]+(b[2]-a[2])*i/n],scene))return false;
+   if(!clearAt(a[0]+(b[0]-a[0])*i/n,a[2]+(b[2]-a[2])*i/n,scene))return false;
   }
   return true;
  }
@@ -106,7 +117,7 @@ export function createWorldDirector({motion,defaults,cast,storage}){
    npcs.set(id,row);
   }
   for(const [id,old] of previous)if(npcs.get(id)!==old)life.release(id);
-  rows=[...npcs.values()];
+  rows=Object.freeze([...npcs.values()]);
   for(const r of rows)if(r.n.profile?.memory===false)life.editMemory(r.n.id,'clear');
   if(active&&!npcs.has(active))close();
  }
@@ -120,20 +131,27 @@ export function createWorldDirector({motion,defaults,cast,storage}){
   if(disabled)return;
   const [x,z]=s.world(s.x,s.y);
   if(!paused&&!active)life.tick(rows,dt);
-  for(const r of npcs.values())if(life.canPatrol(r)&&r.scene===s.scene&&Math.hypot(r.frame.position[0]-x,r.frame.position[2]-z)<42)
-   r.frame=r.path.sample(dt,paused||!!active,p=>life.patrol(r,p));
+  for(const r of rows){
+   if(r.scene!==s.scene||!life.canPatrol(r))continue;
+   const dx=r.frame.position[0]-x,dz=r.frame.position[2]-z;
+   if(Math.abs(dx)<42&&Math.abs(dz)<42&&Math.hypot(dx,dz)<42)
+    r.frame=r.path.sample(dt,paused||!!active,r.patrol??=p=>life.patrol(r,p));
+  }
  }
- function nearby(max=2.35){
+ function nearby(max=2.35,nearest){
   if(asleep)return null;
   const [x,z]=s.world(s.x,s.y);
   let best=null,dist=max;
-  for(const r of npcs.values()){
-   const [u,,v]=r.frame.position,d=Math.hypot(u-x,v-z);
-   if(s.scene===r.scene&&d<=dist&&clearSegment([x,0,z],r.frame.position,r.scene)){best=r;dist=d;}
+  for(const r of rows){
+   if(r.scene!==s.scene)continue;
+   const dx=r.frame.position[0]-x,dz=r.frame.position[2]-z;
+   if(Math.abs(dx)>dist||Math.abs(dz)>dist)continue;
+   const d=Math.hypot(dx,dz);
+   if(d<=dist&&clearSegment([x,0,z],r.frame.position,r.scene)){best=r;dist=d;}
   }
   if(!best)return null;
   // Honor the host's target arbitration when an existing interaction is at least as close.
-  const existing=s.nearest();
+  const existing=nearest??s.nearest();
   const t=s.data.targets[existing]??s.data.moments?.[existing]??s.data.commons55?.clubs?.find(o=>o.id===existing);
   if(t&&Math.hypot((t.live?.x??t.x)-s.x,(t.live?.y??t.y)-s.y)/scale<=dist+.18)return null;
   return best;
@@ -160,7 +178,7 @@ export function createWorldDirector({motion,defaults,cast,storage}){
  sync();loadLife('guest');
  return {supportsScene,
   forEachTraveler(visit){if(!asleep)for(const r of rows)if(r.stops.length&&r.scene===s.scene)visit(r.frame.position[0],r.frame.position[2]);},
-  all:()=>rows.slice(),get:id=>npcs.get(id),active:()=>npcs.get(active),current:()=>line,nearby,tick,open,close,choose,selectTopic,selectLine,
+  roster:()=>rows,all:()=>rows.slice(),get:id=>npcs.get(id),active:()=>npcs.get(active),current:()=>line,nearby,tick,open,close,choose,selectTopic,selectLine,
   clock:life.clock,advanceTo:life.advanceTo,validateNpc,
   setPlanner(value){life.setPlanner(value);inspect=value?routeInspector(s,value):null;},memory:life.memory,remember,
   editMemory(id,action){life.editMemory(id,action);return life.save(rows);},
@@ -174,7 +192,7 @@ export function createWorldDirector({motion,defaults,cast,storage}){
   canBack:()=>!!session?.canBack(),
   previous(){if(session?.canBack())line=session.previous();return line;},
   resetDialogue(){session=null;line=null;},
-  selectedTip:()=>tip,setTip:s=>{tip=s;},coordinate,clear,clearSegment,
+  selectedTip:()=>tip,setTip:s=>{tip=s;},coordinate:(p,scene)=>coordinate(p,scene).slice(),clear,clearSegment,
   import(data){const result=store.import(data);sync();return result;},
   recovery:store.recovery,export:()=>store.export(),
   exportDefault:id=>npcs.get(id)?.n,

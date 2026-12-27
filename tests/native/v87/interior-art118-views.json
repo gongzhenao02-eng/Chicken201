@@ -1,0 +1,17 @@
+[
+  {"name":"ib-media","scene":"innovation-building","eye":[428.5,1.62,58.26],"to":[428.5,1.97,43.5],"grid":true,"fov":64},
+  {"name":"ib-photo","scene":"innovation-building","eye":[263.63,1.62,113.43],"to":[263.63,1.97,123.5],"grid":true,"fov":64},
+  {"name":"ib-form","scene":"innovation-building","eye":[451.5,1.62,58.26],"to":[451.5,1.97,43.5],"grid":true,"fov":64},
+  {"name":"ib-axis","scene":"innovation-building","eye":[185,1.62,73],"to":[205,2.3,73],"grid":true},
+  {"name":"cc-section","scene":"conference-center","eye":[52.08,1.62,58.86],"to":[52.08,1.97,73.5],"grid":true,"fov":64},
+  {"name":"cc-axis","scene":"conference-center","eye":[202,1.62,187],"to":[202,2.3,207],"grid":true},
+  {"name":"lib-shelf","scene":"library","eye":[39.3,1.62,9],"to":[30.5,1.97,9],"grid":true,"fov":64},
+  {"name":"ug3-kitchen","scene":"undergraduate-student-residence-courtyard-iii","eye":[250.7,1.62,26],"to":[259.5,1.97,26],"grid":true,"fov":64},
+  {"name":"srh-laundry","scene":"residence-hall","eye":[81.52,1.62,16],"to":[67.5,1.97,16],"grid":true,"fov":64},
+  {"name":"srh-printer","scene":"residence-hall","eye":[49.5,1.62,103.22],"to":[49.5,1.97,116.5],"grid":true,"fov":64},
+  {"name":"whu-research","scene":"whu-duke-research-institute","eye":[12.28,1.62,22.38],"to":[2.5,1.97,22.38],"grid":true,"fov":64},
+  {"name":"whu-axis","scene":"whu-duke-research-institute","eye":[26,1.62,78],"to":[25.999999999999996,2.3,98],"grid":true},
+  {"name":"whu-models","scene":"whu-duke-research-institute","eye":[23.2,1.62,12.68],"to":[23.2,1.97,2.5],"grid":true,"fov":64},
+  {"name":"wp-horizon","scene":"water-pavilion","eye":[54,1.62,26],"to":[54,2.21,3],"fov":69,"grid":true},
+  {"name":"wp-corner","scene":"water-pavilion","eye":[55,1.62,30],"to":[73,2.32,14],"fov":69,"grid":true}
+]
