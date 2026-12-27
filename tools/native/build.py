@@ -319,6 +319,9 @@ for name in ('cast','gestures'):
 for file in ('fieldbook.gd','journal_data.gd','journal.tres'):
     shutil.copy(Path('godot')/file,app)
 shutil.copytree('godot/native',app,dirs_exist_ok=True)
+if not release87:
+    # Both desktop targets use the shared campus controller and its timing ring.
+    shutil.copyfile('godot/native87/diagnostics94.gd',app/'diagnostics94.gd')
 def ignore_sources(folder,names):
     exclude=shutil.ignore_patterns('*.ts')(folder,names)
     if Path(folder).name=='npc-director':
