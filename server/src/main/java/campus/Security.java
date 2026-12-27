@@ -64,7 +64,7 @@ class Security {
                     r.setHeader("X-Frame-Options","SAMEORIGIN");
                     r.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
                 }
-                if(page.equals("/api/pond/ws")){
+                if(page.equals("/api/pond/ws") || page.equals("/api/arcade/ws")){
                     String origin=q.getHeader("Origin");
                     String host=q.getHeader("Host");
                     if(host==null||!((q.isSecure()?"https://":"http://")+host).equals(origin)||(!q.isSecure()&&!q.getRemoteAddr().equals("127.0.0.1")&&!q.getRemoteAddr().equals("0:0:0:0:0:0:0:1"))){r.sendError(403);return;}
@@ -84,7 +84,7 @@ class Security {
                                         .requestMatchers("/review.js").hasRole("DEVELOPER")
                                         .requestMatchers(
                                                 "/",
-                                                "/index.html","/meet/**","/native/**","/hub/**","/assets/**","/vendor/**","/walk.html","/design/**",
+                                                "/arcade/**","/index.html","/meet/**","/native/**","/hub/**","/assets/**","/vendor/**","/walk.html","/design/**",
                                                 "/profile.html","/lobby.js","/lobby.css","/world.html","/world.js","/world.css","/campus.css","/gestures.js",
                                                 "/forum/","/forum/index.html","/forum/styles.css","/forum/market.js","/forum/assets/hero.jpg",
                                                 "/campus-space.html","/DKU-Resources-91.html",

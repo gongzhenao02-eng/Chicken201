@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园游乐场 · DKU Arcade</title><link rel="stylesheet" href="arcade.css"></head>
+<body>
+<main id="home">
+ <header><a class="brand" href="./index.html"><b>✳</b> DKU <i>Arcade</i></a><nav><a href="/">返回校园 ↗</a><button id="identity">登录</button></nav></header>
+ <section class="intro"><div><small>DKU ONLINE　/　PLAY TOGETHER</small><h1>校园游乐场<span>.</span></h1><p>选一款，喊上朋友，即刻开场。</p></div>
+ <form id="invite"><input id="code" required placeholder="输入房间码" aria-label="房间码" maxlength="12"><button class="dark">加入 →</button></form></section>
+ <div id="games"></div>
+ <section class="bottom"><div><h2>正在组局 <em id="count">0</em></h2><button id="refresh">刷新 ↻</button></div><div id="rooms"></div></section>
+ <footer>DKU ARCADE　/　01 <span>按需下载 · 随时移除 · 保留本机记录</span></footer>
+</main>
+<dialog id="auth"><button class="close">×</button><small>DKU ONLINE</small><h2 id="authTitle">登录校园账号</h2>
+ <form id="login"><input name="username" placeholder="用户名" required autocomplete="username"><input id="nick" name="nickname" placeholder="昵称" hidden><input name="password" type="password" placeholder="密码" required autocomplete="current-password">
+ <button id="submit" class="dark">登录</button></form><button id="switch">注册新账号</button></dialog>
+<dialog id="create"><button class="close">×</button><small>CREATE ROOM</small><h2 id="title"></h2><p id="tip"></p>
+ <div id="courseArt" hidden></div><form id="settings"><label>模式<select id="mode"></select></label><label>起始场景<select id="level"></select></label><label>房间权限<select id="access"><option value="public">公开房间</option><option value="private">私人房间</option></select></label><button class="dark">进入准备区 →</button></form></dialog>
+<dialog id="progress"><h2>正在准备场景…</h2><progress></progress><button id="cancel">取消下载</button></dialog>
+<main id="play" hidden>
+ <canvas id="world"></canvas><div id="tags"></div>
+ <div id="top"><div class="chip" id="stage"></div><div id="clock" class="chip"></div><button id="viewMode" hidden>第三人称 V</button><button id="quality">画质</button><button id="leave">退出</button></div>
+ <div id="raceProgress" hidden><b></b><span></span></div><div id="score"></div><div id="notice"></div><div id="tutorial"></div><div id="power" hidden><div id="jumpPlan"></div><div id="track"><i></i><em></em><b></b></div></div>
+ <aside id="stationMap" hidden><button id="deckGrid" aria-expanded="false" aria-label="展开或缩小舱图"><canvas width="600" height="600"></canvas><i></i></button><div id="mapKey">舱图　·　点击放大 Ｇ</div><div id="mission"></div></aside>
+ <button id="contextAction" hidden></button><button id="terminal" hidden><strong></strong><canvas width="616" height="128"></canvas><span></span></button>
+ <section class="panel" id="lobby"><small id="roomCode"></small><h2 id="headline"></h2><div id="seats"></div>
+ <div class="bar"><button id="share">复制邀请</button><button id="ready" class="dark"></button><button id="change">换游戏</button></div></section>
+ <section class="panel" id="meeting" hidden><small>EMERGENCY　/　紧急会议</small><h2>谁是潜伏者？</h2><p id="ballot"></p><div id="votes"></div><div id="messages"></div>
+ <form id="chat"><input id="line" maxlength="100" placeholder="分享你的线索" autocomplete="off"><button class="dark">发送</button></form></section>
+</main>
+<output id="toast" hidden></output>
+<script type="module" src="app.js"></script></body></html>

@@ -16,6 +16,11 @@
   </dependencies>
   <build>
     <resources>
+      <resource>
+        <directory>${project.basedir}/../dku-online/vendor</directory>
+        <targetPath>static/vendor</targetPath>
+        <includes><include>three.module.js</include><include>three.core.min.js</include><include>THREE-LICENSE.txt</include></includes>
+      </resource>
       <resource><directory>src/main/resources</directory></resource>
       <resource>
         <directory>${project.basedir}/../images</directory>

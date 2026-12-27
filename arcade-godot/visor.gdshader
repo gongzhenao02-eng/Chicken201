@@ -1,0 +1,33 @@
+shader_type spatial;
+void fragment(){
+    vec3 n=NORMAL;
+    vec3 view=VIEW;
+    vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-view,n);
+    ALBEDO=vec3(.012,.048,.086);
+    ROUGHNESS=.19;
+    METALLIC=.48;
+  float incidence=clamp(dot(n,view),0.,1.);
+  float edge=pow(1.-incidence,3.);
+  float sky=smoothstep(-.25,.68,ray.y);
+  vec3 env=mix(vec3(.003,.008,.024),vec3(.029,.118,.183),sky);
+  vec2 pane=ray.xz/max(.19,ray.y);
+  float ceiling=smoothstep(.21,.5,ray.y);
+  float card=abs(abs(pane.x)-.62)-.098;
+  float rim=abs(abs(pane.x)-.82)-.028;
+  float strip=max(min(card,rim),abs(pane.y)-1.26);
+  float light=(1.-smoothstep(.0,.061,strip))*(.47+.52*smoothstep(.01,.064,abs(pane.y)));
+  float sheen=exp(-6.*abs(strip));
+  env+=vec3(.61,.83,1.)*ceiling*(.62*light+.28*sheen);
+  float horizon=1.-smoothstep(.006,.036,abs(ray.y+.078));
+  float glass=1.-smoothstep(.01,.08,abs(ray.y-.32));
+  env+=vec3(.095,.32,.47)*(horizon*.35+glass*.14);
+  env+=vec3(.26,.64,.89)*edge;
+  env+=vec3(1.,.51,.16)*.33*pow(max(dot(ray,normalize(vec3(.61,-.38,.52))),0.),16.);
+  env+=vec3(.13,.47,.83)*.24*pow(max(dot(ray,normalize(vec3(-.72,-.32,-.53))),0.),23.);
+    float band=1.-smoothstep(.025,.1,abs(ray.y+.33));
+    float window=1.-smoothstep(.32,.48,abs(ray.x));
+    vec3 coating=mix(vec3(.11,.79,.98),vec3(1.,.46,.1),smoothstep(.22,.64,edge));
+    env+=band*window*vec3(.06,.29,.36)*(.3+.7*smoothstep(.1,.17,fract(6.*ray.x)));
+    env+=coating*(.062+.38*edge)*(.6+.4*sky);
+    EMISSION=env;
+}
