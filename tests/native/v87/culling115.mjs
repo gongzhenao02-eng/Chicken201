@@ -21,7 +21,8 @@ const asset=await loader.parseAsync(modelBytes.buffer,'');
 const model=asset.scene;model.updateMatrixWorld(true);
 const {court,architecture}=await import('../../../dku-online/native/iris.mjs');
 const {campusBatches}=await import('../../../dku-online/native/blocks85.mjs');
-const {surveyTrimmer}=await import('../../../dku-online/native/trim85.mjs');
+const {surveyTrimmer}=await import(process.env.DKU_COMPACT_RUNS==='1'
+ ?'../../../dku-online/src/native87/trim85.mjs':'../../../dku-online/native/trim85.mjs');
 const {districts}=await import('../../../dku-online/native/distance36.mjs');
 const {campusOcclusion}=await import('../../../dku-online/src/native87/occlusion86.mjs');
 const ref=process.argv[2]||'ea61e16';
@@ -55,7 +56,10 @@ const cull=architecture(model,data.detailBands);
 const adjust=await districts(loader,asset,data,new T.RawShaderMaterial({name:'Distant',side:T.DoubleSide,uniforms:{profile26:{value:new T.Vector4(22)}}}));
 const packs=campusBatches(model);
 const trim=surveyTrimmer(batches,draw.active86);
-const base=reference(model,batches,draw.active86,true),filtered=campusOcclusion(model,batches,draw.active86,true);
+// Enable V119's third pass only when comparing against a revision that
+// already has reversible sub-range index buffers (e.g. e03f403).
+const runs119=process.env.DKU_COMPACT_RUNS==='1';
+const base=reference(model,batches,draw.active86,true,runs119),filtered=campusOcclusion(model,batches,draw.active86,true,runs119);
 const [u,v,e,s]=data.anchor,k=data.meterScale;
 const poses=data.loop83.path.map(([a,b])=>[(a-u)/k+e,(b-v)/k+s]);
 const cam=new T.PerspectiveCamera(48,16/9,.09,770);
@@ -66,7 +70,7 @@ assert(Number.isSafeInteger(n)&&n>0);
 const runs=Number(process.env.RUNS||1);
 assert(Number.isSafeInteger(runs)&&runs>0);
 const baseline=[],current=[],idleBase=[],idleCurrent=[];
-let triangles=0,calls=0,matrices=0,covered=0;
+let triangles=0,calls=0,matrices=0,covered=0,packed=0;
 const visible=[],records=new WeakMap();
 function measure(occ,times,first,record){
   const t=performance.now();
@@ -76,13 +80,22 @@ function measure(occ,times,first,record){
     const o=r.o,draw=o.geometry.drawRange;
     if(first){
       r.visible=o.visible;r.attr=o.instanceMatrix;r.size=o.count;
-      r.start=draw.start;r.length=draw.count;
+      r.start=draw.start;r.length=draw.count;r.geometry=o.geometry;
       if(record){
         if(!o.visible)covered++;
         else{calls++;triangles+=count(o);}
       }
     }else{
       assert(o.visible===r.visible&&o.count===r.size&&draw.start===r.start&&draw.count===r.length,o.name);
+      if(runs119&&o.geometry!==r.geometry){
+        assert(o.geometry!==r.source&&r.geometry!==r.source,o.name);
+        const a=o.geometry.index.array,b=r.geometry.index.array;
+        assert.equal(a.constructor,b.constructor);
+        assert.equal(a.length,b.length);
+        const start=draw.start,end=Math.min(start+draw.count,a.length);
+        for(let k=start;k<end;k++)assert.equal(a[k],b[k],o.name);
+        if(record)packed+=end-start;
+      }
       if(o.instanceMatrix!==r.attr){
         assert(o.instanceMatrix!==r.src&&r.attr!==r.src,o.name);
         const a=o.instanceMatrix.array,b=r.attr.array;
@@ -96,6 +109,7 @@ function measure(occ,times,first,record){
   times.push(elapsed+(performance.now()-restoreAt));
   for(const {o,src,total,offset,length0} of visible){
     const draw=o.geometry.drawRange;
+    if(runs119)assert.equal(o.geometry,records.get(o).source);
     assert(o.visible&&o.count===total&&o.instanceMatrix===src&&draw.start===offset&&draw.count===length0,o.name);
   }
 }
@@ -125,7 +139,7 @@ for(let sample=-Math.ceil(180/n)*n;sample<n*runs;sample++){
    if(!o.isMesh||!(o.layers.mask&1)||o.frustumCulled&&!f.intersectsObject(o))return;
    let r=records.get(o);
    if(!r){r={o};records.set(o,r);}
-   r.src=o.instanceMatrix;r.total=o.count;
+   r.src=o.instanceMatrix;r.total=o.count;r.source=o.geometry;
    r.offset=o.geometry.drawRange.start;r.length0=o.geometry.drawRange.count;
    visible.push(r);
  });
@@ -169,6 +183,6 @@ function testBounds(){
 }
 testBounds();
 const ms=a=>{a.sort((x,y)=>x-y);return [.5,.95].map(p=>+a[Math.ceil(a.length*p)-1].toFixed(3));};
-console.log(JSON.stringify({baseline:ref,views:n,runs,triangles,calls,covered,matrices,
+console.log(JSON.stringify({baseline:ref,views:n,runs,triangles,calls,covered,matrices,...runs119?{packed}:{},
   msP50P95:{base:ms(baseline),filtered:ms(current),idleBase:ms(idleBase),idleFiltered:ms(idleCurrent)}},null,2));
 assert(covered&&matrices&&calls&&triangles);

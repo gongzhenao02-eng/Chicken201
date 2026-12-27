@@ -311,7 +311,7 @@ function leafCards(g,material,variants){
       if((a===ix[j]&&b===ix[j+2]&&c===ix[j+1])||
          (a===ix[j+2]&&b===ix[j+1]&&c===ix[j])){
         paired[i/3]=1;paired[j/3]=2;
-        flags[a]=flags[b]=flags[c]=1;
+        flags[a]=flags[b]=flags[c]=255;
         count++;
         break;
       }
@@ -326,7 +326,10 @@ function leafCards(g,material,variants){
     reduced[n++]=a;reduced[n++]=b;reduced[n++]=c;
   }
   g.setIndex(new T.BufferAttribute(reduced,1));
-  g.setAttribute('leafCard',new T.BufferAttribute(flags,1));
+  // Store exactly 0/1 in a normalized U8 channel. On ANGLE/D3D the
+  // unnormalized byte-to-float conversion can require a new vertex
+  // executable at first use, after the parallel program has linked.
+  g.setAttribute('leafCard',new T.BufferAttribute(flags,1,true));
   if(!variants.has(material)){
     // Keep the existing shared weather uniforms. The same shader program
     // serves every species; no additional pass or per-frame CPU packing.
@@ -1128,6 +1131,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     return {...index,bounds,points,clips,trees};
   }
   const active=[],empty=spatialIndex([]);
+  // Only the two distant crown bands depend on projected depth. A small
+  // yaw change can move the same tree across both sides of a threshold.
+  // Preserve the richer band on retreat, never delay a nearer replacement.
+  const crownSeen=new Uint32Array(treeCapacity),crownBand=new Uint8Array(treeCapacity);
   let revision=0;
   function write(batch,cache,i,pose){
     cache.slots[i]=pose;
@@ -1230,6 +1237,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
        (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<.16&&
        (x-last.x)**2+(y-last.y)**2+(z-last.z)**2<.16&&
        (player.x-last.px)**2+(player.y-last.py)**2+(player.z-last.pz)**2<.16)return;
+    const continuing=reach&&!walk&&!sight&&last?.perspective&&!last.sight&&!last.walk&&scene===last.scene&&
+      currentLeaves===last.leaves&&full===last.full&&eco===last.eco&&
+      shimmer===last.shimmer&&mode===last.mode&&wet===last.wet&&
+      (ex-last.ex)**2+(ey-last.ey)**2+(ez-last.ez)**2<16;
     last={walk,full,fair,scene,sight,shimmer,clipped:!!frustum,perspective:!!reach,allowReflection,
       eco,mode,wet,leaves:currentLeaves,band,x,y,z,ex,ey,ez,sx,sy,angle,yaw,
       px:player.x,py:player.y,pz:player.z};
@@ -1377,12 +1388,19 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           if(shore&&distance2>4096)continue;
           // The long, open V84 avenues can expose hundreds of further crowns.
           // Use the existing second and third silhouettes beyond the foreground.
-          // Keep the nearest avenue intact and switch to the authored
-          // skyline silhouettes earlier as the software fog closes in.
-          const skyline=tree&&(walk?ahead>32:reach?ahead>(eco?39:full?82:63)*crownScale87:
-            !full&&(ry>(eco?33:52)||lod41>(eco?39:66)));
+          let skyline=false,remote=false;
+          if(tree&&walk){
+            // Do not cross V118's software fog or photo-mode boundaries.
+            skyline=ahead>32;remote=ahead>50;
+          }else if(tree&&reach){
+            const id=pose.placement88;
+            const previous=continuing&&crownSeen[id]===revision-1?crownBand[id]:2;
+            skyline=ahead>(eco?39:full?82:63)*crownScale87*(previous===0?1.06:1);
+            remote=skyline&&ahead>(eco?68:full?144:105)*crownScale87*(previous<2?1.06:1);
+            crownSeen[id]=revision;
+            crownBand[id]=remote?2:skyline?1:0;
+          }else if(tree)skyline=!full&&(ry>(eco?33:52)||lod41>(eco?39:66));
           const shallow=shore&&((walk&&ahead>24)||!full&&(ry>14||(reach?ahead:Math.sqrt(distance2))>(eco?9:16)));
-          const remote=skyline&&reach>0&&ahead>(walk?50:(eco?68:full?144:105)*crownScale87);
           let batch=skyline?(remote?ridge:horizon):
             (shore?shallow:far)&&alternate?alternate:base;
           if(currentLeaves===0&&bloom)batch=batches[remote?'ridgeblossom':skyline?'skyblossom':far?'farblossom':'blossom'];

@@ -405,7 +405,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
-    const layer=walk118.value?0:waterLayer(cam);
+    const selected=walk118.value?0:waterLayer(cam);
+    // Arrival and compact surfaces only sample the lake, plaza and
+    // fountain. The courtyard and loop use their own programs. A library
+    // or glazing pass cannot contribute until the exterior pair is live.
+    // Keep the selected surface's priority, including over another pond.
+    // Reset the history so the very first enhanced draw has a fresh image.
+    const delayed=selected===readingLayer||selected===visitorLayer||selected===galleryLayer;
+    const layer=delayed&&!finishes.enhanced?0:selected;
     if(lastLayer!==layer){then47=-1;lastLayer=layer;}
     fields47.live47.value=layer===layer47;
     if(layer===0||layer===layer47)unsetMirror();
