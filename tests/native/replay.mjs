@@ -111,11 +111,17 @@ for(const first of active){
     path.push([x,y,n]);
   }
   assert.equal(s.scene,first.scene);
+  // The landing is on the exit plane. Rounding it immediately can step
+  // back outside. Replay one real inward step before snapping to the grid.
+  path.push([-first.dx,-first.dy,1]);
+  assert.equal(s.step(-first.dx/1.5,-first.dy/1.5),'');
+  assert.equal(s.scene,first.scene);
   const {w,h}=data.scenes[s.scene],at=(x,y)=>Math.round(y)*w+Math.round(x);
   const root=at(s.x,s.y),queue=[root],prev=new Int32Array(w*h).fill(-1);
   prev[root]=root;
   const barriers=new Map();
-  for(const {inside:p,dx,dy} of exits){
+  // The entry door is a live exit in solo play, even before lock release.
+  for(const {inside:p,dx,dy} of [first,...exits]){
     for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++){
       const a=at(p.x+dx*j+i*dy,p.y+dy*j-i*dx),u=a%w-p.x,v=Math.floor(a/w)-p.y;
       const before=-u*dx-v*dy+data.motion.plane;
@@ -148,7 +154,7 @@ for(const first of active){
   }
   path.push([Math.round(s.x)-s.x,Math.round(s.y)-s.y,1],...segments.reverse(),[d.dx,d.dy,4]);
   const actual=execute('alt:'+first.id,path).filter(x=>x.startsWith('door:'));
-  if(actual.at(-1)!==d.id||runs.at(-1).scene!=='campus')failures.push([first.id,actual]);
+  if(actual.at(-2)!==first.id||actual.at(-1)!==d.id||runs.at(-1).scene!=='campus')failures.push([first.id,actual]);
   else alternate++;
 }
 fs.writeFileSync('build/native/isolated.json',JSON.stringify(isolated,null,2));

@@ -12,6 +12,7 @@ registerHooks({resolve(specifier,ctx,next){
   return next(specifier,ctx);
 }});
 globalThis.self=globalThis;
+const python=process.env.PYTHON||(process.platform==='win32'?'python':'python3');
 let decoded=0;
 globalThis.createImageBitmap=async blob=>{
   // On macOS a synchronous pipe can block while Pillow waits for EOF.
@@ -21,10 +22,11 @@ globalThis.createImageBitmap=async blob=>{
   let child;
   try{
     fs.writeFileSync(file,Buffer.from(await blob.arrayBuffer()));
-    child=spawnSync('python3',['-c','import sys;from PIL import Image; im=Image.open(sys.argv[1]); im.load();print(im.width,im.height)',file],{timeout:15000});
+    child=spawnSync(python,['-c','import sys;from PIL import Image; im=Image.open(sys.argv[1]); im.load();print(im.width,im.height)',file],{timeout:15000});
   }finally{
     fs.rmSync(folder,{recursive:true,force:true});
   }
+  if(child.error)throw child.error;
   assert.equal(child.status,0,child.stderr.toString());
   const [width,height]=child.stdout.toString().trim().split(' ').map(Number);
   decoded++;
@@ -128,25 +130,32 @@ async function inspect(path,source,web=false){
   // Baselines include instance multiplicity. The excluded shells are
   // replaced separately in iris.bin, not drawn on top of their originals.
   assert.equal(meshes,source?report.drawnPrimitives:5897);
-  // The 74fcf51 shell had 44,842 fewer triangles than the authoring GLB.
-  // Both sports hall meshes pick up the sloping drip and the paired pier
-  // caps. Pin the change to those nodes so unrelated growth cannot pass.
-  const details71 = new Map([
-    ['SC | Concourse | visible structure',8552],
-    ['SC | West hall frame | individually jointed cladding',3140]
+  // The default shell includes the hall69 changes in dde1734. Pin each
+  // sports component so missing glazing cannot hide behind extra cladding.
+  const hall = new Map([
+    ['SC | Concourse | full-height glazing',1208],
+    ['SC | Concourse | ceiling lights behind glass',612],
+    ['SC | Concourse | visible structure',9512],
+    ['SC | Perimeter | folded edge metal',15090],
+    ['SC | Main entry | canopy and landing',204],
+    ['SC | Upper halls | full-height glazing',1162],
+    ['SC | West hall frame | individually jointed cladding',3714],
+    ['SC | West hall | continuous shadow louvers',746],
+    ['SC | East plaza | low reflecting basin',12],
+    ['SC | East plaza | modeled water surface',12],
+    ['SC | East plaza | coping',48],
+    ['SC | East plaza | fountain nozzle rings',120],
+    ['SC | Roof | slim folded perimeter coping',96]
   ]);
-  const perNode71=220, added71=details71.size*perNode71;
-  // Count the sports hall and both paired staff wings independently so
-  // an accidental return to the sealed facade cannot pass on totals.
-  assert.equal(triangles,source?report.drawnTriangles:1199644+added71);
+  assert.equal(triangles,source?report.drawnTriangles:1199369);
   if(!source){
-    for (const [name,previous] of details71){
+    for (const [name,expected] of hall){
       const count=doc.nodes.filter(n=>n.name===name && n.mesh!==undefined)
         .flatMap(n=>doc.meshes[n.mesh].primitives)
         .reduce((sum,p)=>sum+doc.accessors[p.indices].count/3,0);
-      assert.equal(count,previous+perNode71,name);
+      assert.equal(count,expected,name);
     }
-    for(const [prefix,count] of [['SC | ',29958+added71],['OC | 07D | ',16812],['OC | 07F | ',26712],
+    for(const [prefix,count] of [['SC | ',32536],['OC | 07D | ',16812],['OC | 07F | ',26712],
                                 ['15D | ',18434],['15H | ',22220]]){
       let total=0;
       for(const node of doc.nodes){
