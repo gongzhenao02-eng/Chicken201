@@ -134,9 +134,13 @@ for name in d['relief36']:
     assert 0<iris['accessors'][spec[name]['attributes']['POSITION']]['count']<65536
 # 3733–47. The 22 eastern B stacks and the 18 eastern C stacks
 # now have their own frames, including two lower projecting ends.
-# The two six-bay stairwells replace 3+4 stacks. The short tips of
-# D and its narrow glazed slot replace another 15 four-high stacks.
-for prefix,expected in [('fwScreen',6),('fwScoot',87-3+5+6+25-7-4+3),('fwShelter',7),('fwCycleRoof',6),('fwFineReveal',2536-4*(2+3+4+3+4+15)-3*(22+18)),
+# Four-high stacks removed in colleges69.end_panes: A east of JOINT
+# (12), south (2), west (2), north (4), plus E (3). north69.core_mask
+# removes D (4+15) and H (3). The east return of A has its own windows.
+assert not any(241.024<x<252.99 and -94.48<z< -71.18
+               for key,rows in layout.items() if key.startswith('fwFineReveal')
+               for x,_,z,*_ in rows), '15A east return still has legacy reveals'
+for prefix,expected in [('fwScreen',6),('fwScoot',87-3+5+6+25-7-4+3),('fwShelter',7),('fwCycleRoof',6),('fwFineReveal',2536-4*(12+2+2+4+3+4+15+3)-3*(22+18)),
                         ('fwFluted',4),('fwCrownSteps',1),('fwRedEntry',6),('fw69StairEnd',2),('fwStandStair',2)]:
     assert sum(len(v) for key,v in layout.items() if key.startswith(prefix))==expected,prefix
 print('PASS 52 survey anchors, 6 stepped aisles, 2 side flights, terrace, dome,',count,'path samples and',len(d['relief36']),'mesh slots')
