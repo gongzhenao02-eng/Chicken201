@@ -39,9 +39,10 @@ func end(game):
     var finish=Time.get_ticks_usec()
     var viewport=game.get_viewport()
     var size=viewport.get_visible_rect().size*viewport.scaling_3d_scale
-    var flags=int(game.active)+int(game.panel.visible)*2+int(game.moving)*4+int(game.world.starry)*8+int(game.gallery.room!=null)*16+int(game.s.scene!="campus")*32
+    var flags=int(game.active)+int(game.panel.visible)*2+int(game.moving)*4+int(game.gallery and game.world.starry)*8+int(game.gallery and game.gallery.room!=null)*16+int(game.s.scene!="campus")*32
     var count=0
-    for batch in game.world.flowers.batches.values():count+=batch.changes94
+    if game.gallery:
+        for batch in game.world.flowers.batches.values():count+=batch.changes94
     var offset=(frames%CAP)*FIELDS.size()
     var sample=[previous,finish-start,Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT),Performance.get_monitor(Performance.MEMORY_STATIC),Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED),roundi(size.x),roundi(size.y),count-writes if frames else 0,flags,npc,world,saved,gallery]
     for i in sample.size():ring[offset+i]=sample[i]
