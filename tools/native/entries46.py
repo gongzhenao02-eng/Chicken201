@@ -25,13 +25,16 @@ def limestone(add,wide,h,t,projection):
         for i in range(4):
             add(u,h*(i+.5)/4,projection*.5+.021,t,h/4-.014,projection,STONE)
         add(u,h*.5,.13,t+.056,h,.16,SHADOW)
-    add(0,h+t*.5,projection*.5,wide+2*t,t,projection,STONE)
-    add(0,h-.038,projection*.5,wide,.074,projection-.008,DRIP)
+    # The door transom continues behind the head. Keep its glazing and
+    # motion sensor clear of the stone and the underside of the return.
+    back=.57
+    add(0,h+t*.5,(projection+back)*.5,wide+2*t,t,projection-back,STONE)
+    add(0,h-.038,(projection+back)*.5,wide,.074,projection-back-.008,DRIP)
     add(0,h-.066,projection-.084,wide,.03,.021,SHADOW)
     for i in range(1,9):
         add((wide+2*t)*(i/9-.5),h+t*.5,projection+.006,.013,t,.014,DRIP)
     for i in (-.36,-.12,.12,.36):
-        add(i*wide,h-.081,projection*.57,.33,.036,.127,'ffcb7b')
+        add(i*wide,h-.081,(projection+back)*.5,.33,.036,.127,'ffcb7b')
 
 
 def innovation(add,model,floor):
@@ -64,7 +67,8 @@ def prepare(data,box):
             from innovation65 import TOP
             innovation(offset,a,.68 if i==9 else TOP)
         elif i==15:
-            limestone(frame(box,x,z,nx,nz),4.756,3.478,.249,1.16)
+            # Photo 983. One low frame below the independent screen.
+            limestone(frame(box,x,z,nx,nz),4.756,2.754,.208,1.16)
     data['infill46']=infill(box)
     return model['rows']
 

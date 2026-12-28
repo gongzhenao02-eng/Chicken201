@@ -360,17 +360,9 @@ def _library():
         plane.box(w*.5,17.987,.339,w,.491,.036,'404b71','354355',True,layer='L')
         plane.box(w*.5,18.475,.344,w,.084,.068,'182431','a2abb2',True,layer='L')
         plane.box(w*.5,9.436,.167,w,.078,.109,'abb7b9','cbd0ce',True,layer='L')
-    # Keep the east doorway and its visible dark mat clear.
-    for side in (-1,1):
-        z=51.88+side*2.466
-        f2=Frame((121.151,z))
-        f2.box(.403,.071,0,1.19,3.107,.142,'666861','94978f')
-        f2.box(1.022,.076,0,.066,3.105,.165,'b5b3a9',layer='F')
+    # Photo 983. entries46 supplies the single limestone surround.
+    # Keep the transom glass visible below the independent silver sill.
     mat=Frame((124.151,51.88))
-    # Narrow bronze return and light anodized jamb around the doorway.
-    mat.box(-1.817,2.732,0,.311,.412,5.096,'a39f93','cdc7b8',True)
-    for a in (-1,1):
-        mat.box(-1.852,.08,2.332*a,.286,2.722,.372,'b5afa0','d5d4cc')
     # Dark paving continues behind the projecting screen south of the door.
     mat.rect(-.989,14.12,3.767,19.922,.064,'696668','M')
     for j in range(12):

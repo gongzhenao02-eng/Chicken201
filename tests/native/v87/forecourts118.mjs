@@ -1,0 +1,79 @@
+// Approach the surveyed facades on foot using the built Web118 masks.
+// Coordinates are in metres, +z south. The pond bridge is a solo side door.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {Motion} from '../../../dku-online/native/motion.mjs';
+import {terrain} from '../../../dku-online/native/site.mjs';
+import {installAtlas119} from '../../../dku-online/native/atlas119.mjs';
+import {installBoundary120} from '../../../dku-online/native/boundary120.mjs';
+
+const read=name=>readFileSync(new URL('../../../dku-online/native/pack/'+name,import.meta.url));
+const data=JSON.parse(read('campus.json'));
+const grids=Object.fromEntries(Object.keys(data.scenes).map(id=>[id,read(id+'.stand')]));
+const s=new Motion(data,grids);
+installBoundary120(s);
+const atlas=installAtlas119(s);
+const blob=gunzipSync(read('landmarks.bin'));
+s.terrain=terrain(s,JSON.parse(blob.toString('utf8',20,20+blob.readUInt32LE(12))).scenes[0].extras);
+s.grids.campus=s.terrain.bits;
+s.fair=false;
+s.stroll=true;
+const [u,v,e,b]=data.anchor,k=data.meterScale;
+const point=(x,z)=>({x:u+(x-e)*k,y:v+(z-b)*k});
+function start(x,z){
+  Object.assign(s,point(x,z));
+  assert.equal(s.scene,'campus');
+  assert(s.clear(s.x,s.y));
+}
+function walk(x,z){
+  const p=point(x,z);
+  for(let i=0;i<3000;i++){
+    const dx=p.x-s.x,dy=p.y-s.y;
+    if(Math.hypot(dx,dy)<.1)return;
+    assert.equal(s.step(dx,dy),'');
+    assert(s.clear(s.x,s.y));
+  }
+  assert.fail('blocked before '+[x,z]+' at '+s.world(s.x,s.y));
+}
+const [sign]=data.iris.campus.fw65NorthDirectory;
+assert.equal(data.iris.campus.fw65NorthDirectory.length,1);
+for(let i=-9;i<=9;i++){
+  const p=point(sign[0]+i*.1,sign[2]);
+  assert(!s.clear(p.x,p.y),'walkable sign footprint');
+  assert(!s.clear(p.x,p.y,'campus',true),'sign outside original planting bed');
+  const saved={scene:'campus',...p};
+  s.terrain.relocate(saved);
+  assert(s.clear(saved.x,saved.y)&&Math.hypot(p.x-saved.x,p.y-saved.y)<k);
+}
+for(const [no,waypoints] of [
+  [10,[[-148.2,67],[-148.2,112.8]]],
+  [15,[[142,51.885],[124.43,51.885]]],
+  [57,[[164,52.78],[205.47,52.78]]],
+  [27,[[-211.45,-68.35],[-211.45,-88],[-213.23,-96],[-213.23,-118.69]]],
+]){
+  const door=data.doors.find(d=>d.no===no);
+  const side=no===27?data.commons55.passages.find(p=>p.id===door.id):null;
+  if(no===27)assert(side);
+  const dest=side?.point??door.outside;
+  start(...waypoints[0]);
+  for(const p of waypoints.slice(1))walk(...p);
+  assert.equal(s.doorHint()?.id,door.id);
+  assert.equal(s.doorHint().side,!!side);
+  for(let i=0;i<120&&s.scene==='campus';i++)s.step(-(side?.nx??door.dx),-(side?.nz??door.dy));
+  assert.equal(s.scene,door.scene);
+  assert.equal(s.last,door.id);
+  atlas.arrive();
+  assert(s.clear(s.x,s.y));
+  for(let i=0;i<120&&s.scene!=='campus';i++)s.step(door.dx,door.dy);
+  assert.equal(s.scene,'campus');
+  atlas.arrive();
+  assert(Math.hypot(s.x-dest.x,s.y-dest.y)<.01);
+  assert(s.clear(s.x,s.y));
+  for(const p of waypoints.slice(0,-1).reverse())walk(...p);
+  console.log('PASS',door.id,side?'side':'main',s.world(dest.x,dest.y));
+}
+start(280,-65);
+walk(344,-65);
+walk(280,-65);
+console.log('PASS track approach in both directions');

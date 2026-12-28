@@ -187,7 +187,28 @@ def stone_cap(a,u,f):
         quad(a.s,'cdcfc7',[pts[i] for i in face],g,True)
 
 
+def north_directory(S,put):
+    # 5019, 5015 and the head-on bridge view. The sign is on the
+    # approach lawn, not on the steps between the two glass rails.
+    # Both feet lie on the lawn, outside the through path.
+    from wayfinding67 import logo,text
+    s=S()
+    x,z=-143.65,79.35
+    for side in (-1,1):
+        box(s,'27313c',x+side*.867,.916,z,.084,1.81,.135)
+    box(s,'152d51',x,1.054,z,1.664,1.508,.12)
+    for normal in (-1,1):
+        a=Plane(s,x,z,0,normal)
+        logo(a,0,1.582,.064,.245,white=True)
+        for label,y,w,h in [('INNOVATION',1.292,1.38,.153),
+                            ('BUILDING',1.065,1.024,.153),('创新楼',.684,.718,.225)]:
+            text(a,0,y,.065,label,w,h,'ffffff')
+    # Use the opaque sign palette. Finish 38 treats navy as vision glass.
+    put('fw65NorthDirectory',s,x,z,24)
+
+
 def back(S,put):
+    north_directory(S,put)
     s=S()
     paving(s,NORTH)
     for f in (LEFT,RIGHT,BRIDGE):steps(s,f)

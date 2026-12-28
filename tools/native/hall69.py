@@ -287,7 +287,9 @@ def ramp_front(g):
     g.low_wing=False
     w.strip(-324.118,-264.983,SHORT,LEDGE,1.019,39,(11.451,))
     w.strip(-324.118,-SC_JOINT,LEDGE,hall_height(CROWN),1.019,1)
-    w.strip(-SC_JOINT,-264.983,LEDGE,CROWN,1.019,39,(17.061,21.11,))
+    # IMG_3568. Two banks of windows separated by a dark spandrel
+    # inside the high stone frame. Leave the clerestory uninterrupted.
+    w.strip(-SC_JOINT,-264.983,LEDGE,CROWN,1.019,39,panels=((17.49,19.12),))
     w.block(-324.118,-264.983,SHORT-.21,SHORT,-.068,1.599,PIER)
     w.block(-323.926,-264.983,SHORT-.264,SHORT-.21,-.068,1.554,DARK)
     last=324.118

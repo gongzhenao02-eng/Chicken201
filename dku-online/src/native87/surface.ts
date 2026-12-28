@@ -859,6 +859,10 @@ const fragmentShader=`
       if(profile26.w==68.){
         vec3 sheet=mix(vec3(.249,.26,.273),vec3(.493,.493,.481),smoothstep(.08,.91,facing));
         if(westEnd)sheet*=vec3(.421,.467,.512);
+        // IMG_3568. Only the track-facing spandrels of ramp_front
+        // share the dark blue-grey finish between window banks.
+        if(p.z< -46.2 && abs(face36.z)>.98 && p.x>264.98)
+          sheet=mix(vec3(.185,.21,.254),vec3(.222,.256,.301),facing);
         surfaceColor=vec4(mist28(tone36((sheet+.057*(field56(plane*.743).r-.5))*(1.-.75*night)),depthJade),1.);
         return;
       }
