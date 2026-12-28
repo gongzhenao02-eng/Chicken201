@@ -292,12 +292,17 @@ def trim(name,p,t):
         t=t[~pane]
         assert not ((np.ptp(p[t,0],axis=1)>.3)&(np.ptp(p[t,1],axis=1)>1.1)&
                     (p[t,2].max(1)<.46)).any()
-    elif name in ('fw48Bay15F','fw48Bay15G','fw48Bay15B','fw48Bay15C'):
+    elif name=='fw48Bay15C':
+        if __package__:
+            from .east_court import media_front
+        else:
+            from east_court import media_front
+        t=media_front(z,t)
+    elif name in ('fw48Bay15F','fw48Bay15G','fw48Bay15B'):
         # Each vestibule batch owns three doors on different elevations.
         # Remove only the court-facing assembly (including its opaque
         # inner doors), now part of the recessed, glazed entrance.
-        old={'fw48Bay15F':z< -131.,'fw48Bay15G':z> -146.,
-             'fw48Bay15B':z< -141.,'fw48Bay15C':z> -158.}[name]
+        old={'fw48Bay15F':z< -131.,'fw48Bay15G':z> -146.,'fw48Bay15B':z< -141.}[name]
         assert old.any() and not old.all() and (old[t].any(1)==old[t].all(1)).all()
         t=t[~old[t].any(1)]
     elif name=='fw48Bay08':

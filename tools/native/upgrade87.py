@@ -36,7 +36,8 @@ def compile_outdoors(stage):
         folder.mkdir()
         for script in (tools/folder.name).glob('*.py'):
             shutil.copyfile(script, folder/script.name)
-    for name in ('flight.py','ab_court.py','entry_arcade.py','graduate.py','north_yard.py','sports_west.py'):
+    for name in ('flight.py','ab_court.py','entry_arcade.py','east_court.py',
+                 'graduate.py','north_yard.py','sports_west.py'):
         shutil.copyfile(exterior/name,loop/name)
     if str(tools.parent/'cast') not in sys.path:
         sys.path.insert(0,str(tools.parent/'cast'))

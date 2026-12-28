@@ -15,6 +15,11 @@ C_EXTENT=(235.975,246.782)
 B_FRONT,C_FRONT=-145.996,-144.65
 B_WALL,C_WALL=-134.43,-154.69
 B_X,C_X=210.392058824,205.495823529
+# IMG_3862. The pickup point uses the existing door 39 assembly. Its survey
+# mesh is named for the courtyard, whereas the directory calls it 15B 1003.
+MEDIA_DEPTH=.883
+MEDIA_CENTER=C_X+1.264
+MEDIA_SPAN=7.326
 B_STAIR=(220.437,228.414)
 C_LINK=(220.942,225.938)
 # The long back walls have different jambs on the other elevations.
@@ -60,6 +65,27 @@ def upper_cut(i,material,p,idx,x,z):
     return cut
 
 
+def media_front(z,triangles):
+    """Recess the signed doorway as one piece and replace only opaque panes."""
+    near=z> -158.
+    assert near.any() and not near.all()
+    assert (near[triangles].any(1)==near[triangles].all(1)).all()
+    # The instance origin is rounded to a millimetre. Register to the back
+    # of the red jamb in fronts51.low_hall before matching the thin panels.
+    datum=z[near].min()-.69+1.627/2
+    assert abs(datum-C_EDGE)<.001
+    depth=z[triangles]-datum
+    keep=np.ones(len(triangles),dtype=bool)
+    # Backing, door backing, leaves with transoms, and four fixed lights.
+    # The threshold, contrast strips, handles and lettering stay intact.
+    for lo,hi,count in ((.088,.274,1),(.7555,.8285,1),(.862,.904,4),(.8345,.9215,4)):
+        panel=((abs(depth-lo)<.0001)|(abs(depth-hi)<.0001)).all(1)
+        assert panel.sum()==12*count
+        keep[panel]=False
+    z[near]+=C_EDGE-datum-MEDIA_DEPTH
+    return triangles[keep]
+
+
 def register(rules):
     table=rules['iris']['campus']
     def remove(key,condition):
@@ -101,11 +127,11 @@ def register(rules):
               'v41Meadow57Sorrel','v41Meadow57Liriope'):
         remove(k,lambda x,z:169.8<x<246.9 and -154.<z< -136. and
                (k.startswith('fw43') or not any(a+.4<x<b-.4 and c+.4<z<d-.4 for a,c,b,d in BEDS)))
-    # The shortened side light has its own markings in curtain(). The
-    # old strip would project beyond its jamb into the open arcade.
+    # courts67.media carries its own contrast band. The old extra strip
+    # would project beyond the short left sidelight into the open arcade.
     remove('fw81033',lambda x,z:abs(x-C_X)<.005)
     for row in table['fw82035']:
-        if 201.<row[0]<210.:row[2]=C_EDGE+.302
+        if 201.<row[0]<210.:row[2]=C_EDGE+1.287-MEDIA_DEPTH
 
 
 def ground_masks(grass,road):
@@ -220,7 +246,7 @@ def tall_glass(f,bounds,front,side,stair):
 
 def c_lobbies(f):
     """Keep the existing landing and the two door assemblies distinct."""
-    from residence_court import curtain,glass
+    from residence_court import glass
     for left,right,x in ((203.024,211.477,C_X),(225.938,235.975,229.78)):
         w=right-left
         mid=(left+right)*.5
@@ -239,9 +265,12 @@ def c_lobbies(f):
             g.box(235.,.015,.069,1.972,4.236,.144,'515e61')
             g.box(229.78,3.521,.086,8.61,.622,.091,'493638')
         else:
-            curtain(g,left,right,x)
-            g.box(mid,3.512,.307,w,.656,.736,'606b70',base=True)
-            g.box(mid,3.508,.677,w,.058,.053,'434b50')
+            # The original surround still owns the joinery, downlights,
+            # decals and room number. A second curtain would cover them.
+            lo,hi=MEDIA_CENTER-MEDIA_SPAN/2,MEDIA_CENTER+MEDIA_SPAN/2
+            glass(g,lo,hi,.103,3.535,0.)
+            g.box((hi+right)/2,.015,-.048,right-hi,4.114,.142,'626e72')
+            g.box(MEDIA_CENTER,4.033,-.038,MEDIA_SPAN+.53,.104,.152,'494e53')
         for k in (-1,1):
             g.box(x+.546*k,.077,-4.223,1.063,2.815,.17,'405358')
             g.box(x+.116*k,1.16,-4.094,.036,.349,.066,'babbab')
