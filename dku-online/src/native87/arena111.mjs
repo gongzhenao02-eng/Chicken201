@@ -22,7 +22,7 @@ function buildPlan(T,s,withRigs){
   return {count:0,matrices:new Float32Array(size*16),colors:new Float32Array(size*3)};
  }
  let bars=batch(256),balls=batch(32);
- const players=[];
+ const drums=batch(level===3?80:0),players=[];
  function player(i){
   if(!withRigs){buildPlayers(root,i);return;}
   // Record only the athlete in a separate pair of batches. The shared
@@ -55,6 +55,11 @@ function buildPlan(T,s,withRigs){
   return {
    box(x,y,z,a,b,c,t,yaw=0,g=0){
     put(x+dx,y+dy,z,a,b,c,t,0,yaw,g>.24?9:t===0x159eca||t===0x09587d?5:0);
+   },
+   detail(x,y,z,a,b,c,t){put(x+dx,y+dy,z,a,b,c,t,0,0,12);},
+   drum(x,y,z,r,width,t,ring=false){
+    m.makeRotationZ(half).scale(scale.set(r,width,r)).setPosition(x+dx,y+dy,z);
+    append(drums,t,ring?13:14);
    },
    slab(x,y,z,a,b,c,t,pitch,yaw=0){put(x+dx,y+dy,z,a,b,c,t,pitch,yaw);},
    beam(x,y,z,a,b,c,d,t,g=0){
@@ -327,10 +332,10 @@ function buildPlan(T,s,withRigs){
    box(34.7,5.445,z-side*.29,.40,.055,.45,0xd24a27);
   }
  }
- for(const set of [bars,balls]){
+ for(const set of [bars,balls,drums]){
   set.matrices=set.matrices.slice(0,set.count*16);set.colors=set.colors.slice(0,set.count*3);
  }
- return {bars,balls,players,labels,shadows:footprints(level)};
+ return {bars,balls,drums,players,labels,shadows:footprints(level)};
 }
 
 function layout(T,s,withRigs){
@@ -355,7 +360,7 @@ export function fieldProgram(T,uniforms={}){
 }
 
 export function fieldHouse(T,cube,s,j,withRigs=false){
- const {level}=s.field111,{bars,balls,labels,shadows,players}=layout(T,s,withRigs);
+ const {level}=s.field111,{bars,balls,drums,labels,shadows,players}=layout(T,s,withRigs);
  // Preserve a transparent gutter below the final row so the mipmapped
  // signs have identical edge filtering near the bottom of the atlas.
  const cols=4,rows=Math.min(8,Math.ceil(labels.length/cols)+1);
@@ -398,6 +403,8 @@ export function fieldHouse(T,cube,s,j,withRigs=false){
  }
  const mesh=batch(cube,bars),orbs=balls.count?batch(new T.SphereGeometry(1,10,7),balls):null;
  if(orbs)mesh.add(orbs);
+ const wheels=drums.count?batch(new T.CylinderGeometry(1,1,1,32),drums):null;
+ if(wheels)mesh.add(wheels);
  const standIns=[],residents=mesh.userData.residents=[];
  const ballShape=orbs?.geometry||(players.length?new T.SphereGeometry(1,10,7):null);
  for(const a of players){
@@ -410,7 +417,7 @@ export function fieldHouse(T,cube,s,j,withRigs=false){
  // Estimate both CPU backing and GPU mipmaps when considering a detached
  // layout for reuse. The root matrix is charged separately by view.ts.
  mesh.userData.roomBytes=10*(atlas.image.width*atlas.image.height+1024*256+lines.image.width*lines.image.height)
-   +2*(mesh.instanceColor.array.byteLength+balls.count*76+standIns.reduce((n,a)=>n+a.count*76,0));
+   +2*(mesh.instanceColor.array.byteLength+(balls.count+drums.count)*76+standIns.reduce((n,a)=>n+a.count*76,0));
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let language=j.lang,revision=s.field111.revision;
  mesh.userData.sync=()=>{
@@ -428,6 +435,7 @@ export function fieldHouse(T,cube,s,j,withRigs=false){
    texture.image.width=texture.image.height=1;
   }
   for(const a of standIns)a.dispose();
+  wheels?.geometry.dispose();wheels?.dispose();
   ballShape?.dispose();orbs?.dispose();
  }
  mat.addEventListener('dispose',release);

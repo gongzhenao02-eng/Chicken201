@@ -82,27 +82,29 @@ def ribbon(a,left,right,n,base,glass_h,band_h,levels,d):
         a(u,lo+.585,d+.13,w,.013,.063,'a5acab')
 
 
+def end_lights(a,u,d,w,n,top):
+    # 3958. Opaque pans between three glazed rows, including the head
+    # under the cap. Carry the same courses around the short return.
+    for lo,hi,end in ((.18,3.87,6.28),(6.28,9.69,11.86),(11.86,15.79,top)):
+        curtain(a,u,d,w,n,[lo,lo+.64,hi],'858b8e')
+        panel(a,u,(hi+end)*.5,d+.059,w,end-hi-.038,n,1,'74787c')
+
+
 def west(S,put):
     # 3958. From the right edge of the photograph, the stone corner,
     # a narrow slot, staggered stone, then glass within the stone hood.
     s=S()
     r=Plane(s,0,-34.219,0,-1)
     pier(r,-41.255,.577,.073,18.92,.773,-.117)
-    curtain(r,-42.225,.385,1.355,1,[.147,4.103,8.825,13.43,18.428])
+    end_lights(r,-42.225,.385,1.355,1,18.52)
     masonry(r,42.901,52.167,.074,18.902,.838,-.147)
-    curtain(r,-52.912,.168,1.5,1,[.152,4.103,8.825,13.43,18.428])
+    end_lights(r,-52.912,.168,1.5,1,18.52)
     # The west wall returns 1.55 m before it meets the recessed slot.
     side=Plane(s,53.638,0,-1,0)
-    curtain(side,-35.152,.078,1.751,2,[.198,4.11,8.825,13.43,18.43])
+    end_lights(side,-35.152,.078,1.751,2,18.52)
     cap(r,-53.628,-40.973,18.717,.409,.897,-.103)
     a=Plane(s,0,WEST,0,-1)
-    curtain(a,-54.994,.192,2.745,2,[.18,3.821,9.873,14.391,18.142])
-    for x in (52.912,54.311,55.674):
-        frame=r if x==52.912 else a
-        d=.356 if frame==r else .391
-        for h in (4.331,9.261,14.011):
-            panel(frame,-x,h,d,1.348,.755,2,1,'878986')
-            for j in range(8):frame(-x,h-.289+.083*j,d+.039,1.315,.019,.026,'525756')
+    end_lights(a,-54.994,.192,2.745,2,18.12)
     pier(a,-56.437,.681,.084,18.916,1.153,-.084)
     cap(a,-56.48,-53.62,18.501,.777,1.191,-.064)
     # From the north branch, stop flush with both the door and walk.

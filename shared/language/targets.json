@@ -2214,11 +2214,17 @@
     "aliases": [
       "Outdoor",
       "Basketball",
-      "Court"
+      "Court",
+      "匹克球",
+      "匹克球场",
+      "一期匹克球场",
+      "Pickleball",
+      "Pickleball Court",
+      "Pickleball Courts"
     ],
     "body": [
-      "校方总图标出了创新楼附近的室外篮球场。这个页面的示意图用于游戏内找路；实地可用总图与体育活动说明核对。",
-      "Use the campus map to locate the outdoor courts and check Athletics for scheduling."
+      "创新楼附近的一期室外篮球场也可打匹克球。",
+      "The Phase 1 outdoor basketball court near the Innovation Building is also used for pickleball."
     ]
   },
   "place:residence-hall": {
@@ -2388,6 +2394,19 @@
     "aliases": [
       "社团集合点",
       "club meeting point"
+    ]
+  },
+  "point:media-arts-cage": {
+    "title": [
+      "15B 1003 · 媒体艺术设备室门外",
+      "15B 1003 · Media Arts Equipment Cage entrance"
+    ],
+    "aliases": [
+      "15B 1003",
+      "媒体艺术设备室",
+      "媒体艺术器材室",
+      "Media Arts Equipment Cage",
+      "Media Arts Cage"
     ]
   },
   "point:lake": {

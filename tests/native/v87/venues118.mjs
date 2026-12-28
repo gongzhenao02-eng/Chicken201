@@ -32,6 +32,7 @@ const {sections,clearHall,galleryScene}=await import(src('gallery94'));
 const {westPoint}=await import(src('annex108'));
 const {hall94}=await import(src('hall94'));
 const {sports,installCourt,stations,ninth}=await import(src('playbook111'));
+const {gymBounds,studioRows}=await import(src('gym111'));
 const {publicBoom}=await import(src('hallways107'));
 const {Motion}=await import(new URL('native/motion.mjs',web));
 hooks.deregister();
@@ -112,6 +113,32 @@ function checkCourt(mesh,first,level){
    }
  }
 }
+function checkStudios(mesh){
+ const drums=mesh.children.find(o=>o.geometry.type==='CylinderGeometry');
+ const bounds=gymBounds(3),centres=new Map();
+ for(let i=0;i<drums.count;i++){
+   drums.getMatrixAt(i,matrix);
+   const {x,y,z}=v().setFromMatrixPosition(matrix);
+   const radius=v().setFromMatrixColumn(matrix,0).length();
+   if(radius<.2)continue; // pedal guard
+   const kind=Math.floor(drums.instanceColor.getX(i)/2)===13?'rower':'spin';
+   const footprint=bounds.find(([a,b,c,d])=>x>a&&x<b&&z-radius>c&&z+radius<d);
+   assert(footprint&&y-radius>.038&&!centres.has(footprint));
+   centres.set(footprint,kind);
+ }
+ for(const {kind,x,rows,columns,pitch,width,depth} of studioRows){
+   for(const z of rows)for(let i=0;i<columns;i++){
+     const u=x+i*pitch;
+     const rect=bounds.find(([a,b,c,d])=>a===u-width/2&&b===u+width/2&&c===z-depth/2&&d===z+depth/2);
+     assert.equal(centres.get(rect),kind);
+     assert(!s.clear(u*k,z*k),'walkable equipment');
+     assert(s.clear((u+pitch/2)*k,z*k),'blocked aisle');
+   }
+   const count=[...centres.values()].filter(v=>v===kind).length;
+   assert.equal(count,rows.length*columns);
+   console.log(kind,count,'flywheels and matching footprints');
+ }
+}
 let before=0,after=0;
 for(let level=1;level<=5;level++){
  court.select(level);
@@ -128,6 +155,7 @@ for(let level=1;level<=5;level++){
  // mesh reference, which also covers the trim and all V119 additions.
  if(level!==1&&level!==3)assert.deepEqual(measure(mesh,fixture),fixture);
  assert.deepEqual(measure(mesh),updated.floors[level-1]);
+ if(level===3)checkStudios(mesh);
  checkCourt(mesh,fixture[0].count,level);
  before+=fixture.reduce((v,m)=>v+m.count,0);
  after+=[mesh,...mesh.children].reduce((v,m)=>v+m.count,0);

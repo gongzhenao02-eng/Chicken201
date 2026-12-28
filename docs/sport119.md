@@ -15,6 +15,12 @@
 
 [开馆公告](https://athletics.dukekunshan.edu.cn/latest-in-athletics/its-go-time/)确认公共场馆共四层。实景首层图在中庭南北标有入口，游戏为兼容校园路网和旧存档保留南、西、东三扇可用门。建筑总尺度、开间、场边净距、柜台、楼梯形态与位置均有简化。隐藏剧情和人物为游戏内容，导览仅供游戏使用。
 
+## 三层器材
+
+[单车实拍](https://newstatic.dukekunshan.edu.cn/dkumain/wp-content/uploads/athletics/2024/08/24114500/s_Indoor-facilities-2.webp)可见黄色宽车架、双叉和黑色传动罩。[划船机实拍](https://newstatic.dukekunshan.edu.cn/dkumain/wp-content/uploads/athletics/2024/08/24114455/s_Indoor-facilities-1.webp)可见深色圆筒、黄色细环与斜支架。模型按照片估计比例。
+
+[校方场地介绍](https://athletics.dukekunshan.edu.cn/sport-complex/facilities/)只说明两类器材合计 30 台。照片无法确认完整排数与各类台数。游戏暂沿用原有 30 辆单车和 10 台划船机，比官网合计多 10 台。待核实后调整 [gym111.mjs](../dku-online/src/native87/gym111.mjs) 的 `studioRows`，模型、地图与碰撞共用该配置。跑步机独立计数。
+
 ## 实现与回归检查
 
 单人场馆采用向西为正的 X 轴、向北为正的 Z 轴。相对校园旋转 180°，门法向随场景切换。地图、模型与交互共用内场坐标。联机恢复原始门对象和站立区域。现有活动、场边剧情、分数和存档格式保留。

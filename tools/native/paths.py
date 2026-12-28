@@ -87,6 +87,9 @@ def compile_routes(d):
     assert set(d['terms'])-set(d['targets'])=={'events'}
     d['targets']['resource:eprint']['anchor']='door:library-east-1ujcrvu'
     d['targets']['resource:clubs']['anchor']='point:clubs'
+    # IMG_3862. The 15B pickup point is outside the doors, not a building.
+    for key in ('resource:media-catalog','resource:media-loans'):
+        d['targets'][key]['anchor']='point:media-arts-cage'
     import unicodedata
     def norm(x):
         return re.sub(r'[\s\-·_:/’\'.,，。？?]+','',unicodedata.normalize('NFKC',x).lower())

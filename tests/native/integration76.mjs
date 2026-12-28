@@ -41,10 +41,10 @@ assert.equal(data.doors.length??Object.keys(data.doors).length,72);
 // V91 also publishes loop destinations, some of which reuse existing IDs.
 const shared=read('../../shared/language/targets.json');
 const targetIds=new Set([...Object.keys(shared),...data.footways.map(row=>row[0])]);
-assert.equal(targetIds.size,461);
+assert.equal(targetIds.size,462);
 for(const site of data.loop83?.sites??[])targetIds.add('place:'+site.id);
 assert.deepEqual(new Set(Object.keys(data.targets)),targetIds);
-if(data.loop83)assert.equal(targetIds.size,475);
+if(data.loop83)assert.equal(targetIds.size,476);
 const directory=read('../../server/src/main/resources/static/journal/services.json');
 const grouped=data.hub91.groups.flatMap(group=>group.items);
 assert.equal(data.hub91.groups.length,9);

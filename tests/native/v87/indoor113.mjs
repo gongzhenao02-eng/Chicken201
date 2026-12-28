@@ -81,7 +81,7 @@ for(const level of levels){
  check(m,other);
  const first=ref&&old(T,cube,s,j);
  if(first)check(first,m);
- instances+=m.count+(m.children[0]?.count||0);
+ instances+=m.count+m.children.reduce((sum,part)=>sum+part.count,0);
  const u=m.material.uniforms;
  const pixels=mesh=>['panels','paint','shade'].reduce((n,k)=>{
   const {width,height}=mesh.material.uniforms[k].value.image;

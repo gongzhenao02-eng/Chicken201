@@ -71,10 +71,10 @@ export function approachLevel(x,z){
       return x< -204.68?.255:steps(-203.125-x,.575,.08,.5,4,.037);
     if(Math.abs(x+200.25)<.875 && z>137.58 && z<139.17)return steps(z-137.625,.575,.13,.5,4,.037);
   }else if(z>=149.39 && z<=157.47){
-    if(Math.abs(z-150.805)<1.395 && x>=-143.59 && x<=-141.7)
-      return x> -142.03?.004:steps(x+143.59,.68,.125,.375,5,.037);
-    if(Math.abs(x+149.547)<5.95){
-      if(z>=154.73)return steps(z-154.77,.68,.106,.45,6,.046);
+    // 4978 / 4988. The exposed end turns east around the same risers.
+    if(x>=-155.502 && x<=-131.7){
+      const d=Math.max(x+134.4,z-154.77);
+      if(d>=-.04)return steps(d,.68,.106,.45,6,.046);
       return Math.abs(x+149.547)<4.797 && Math.abs(z-151.384)<.84?.696:.671;
     }
   }

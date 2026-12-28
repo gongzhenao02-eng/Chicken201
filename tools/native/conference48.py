@@ -136,7 +136,6 @@ def waterside(S,put):
         for (d,y),(e,t) in zip(pts,pts[1:]):a.line(EDGE,(u,y,d),(u,t,e),.033)
     a(0,.571,1.021,6.689,.027,.961,'252727')
     for j in range(28):a(0,.586,.569+.033*j,6.657,.003,.006,'373734')
-    a(-4.207,7.81,.681,.241,14.26,.064,'334244')
     put('fw48Quay',s,x,LOBBY,38)
     # Rebuild the long white lattice outside the recessed strips of glass.
     # Keep the colonnade attached to the wall, leaving the bench lane open.
@@ -149,11 +148,12 @@ def waterside(S,put):
         for i in range(n+1):
             u=step*(i-.5*n)
             if k and i==n:break
-            a(u,7.96,.383,.161,15.052,.188,IVORY)
-            a(u+.066,8.31,.31,.052,14.78,.361,EDGE)
-            a(u,9.817,.164,.756,10.435,.407,STONE)
-            for h in range(6,15):
-                a(u,h-.035,.373,.751,.013,.015,'979688')
+            if k or i not in (3,n):
+                a(u,7.96,.383,.161,15.052,.188,IVORY)
+                a(u+.066,8.31,.31,.052,14.78,.361,EDGE)
+                a(u,9.817,.164,.756,10.435,.407,STONE)
+                for h in range(6,15):
+                    a(u,h-.035,.373,.751,.013,.015,'979688')
             if i==n:break
             u+=step*.5
             from lakeside67 import waterside_bay
@@ -161,15 +161,11 @@ def waterside(S,put):
         for h in (4.704,8.251,11.756):
             a(0,h,.991,span+.27,.163,.237,IVORY)
         if not k:
-            slot=-step*.5
-            for l,r in ((-span*.5,slot-.419),(slot+.419,span*.5+.142)):
+            from lakeside67 import quay_joint
+            left,right=quay_joint(a,-step*.5,step)
+            for l,r in ((-span*.5,left),(right,span*.5+.142)):
                 a((l+r)*.5,15.61,-1.79,r-l,.458,5.771,STONE)
                 a((l+r)*.5,15.322,-1.52,r-l,.114,5.047,DARK)
-            for side in (-1,1):
-                a(slot+side*.437,15.31,-1.903,.096,.99,5.609,IVORY)
-            a(slot,15.325,-1.251,.837,1.022,.316,'8b8982')
-            for y in (15.045,15.526):
-                a(slot,y,-1.076,.838,.012,.037,'605c55')
         else:
             a(-.07,15.61,-1.79,span+.14,.458,5.771,STONE)
             a(-.07,15.322,-1.52,span+.14,.114,5.047,DARK)

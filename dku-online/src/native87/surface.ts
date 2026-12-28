@@ -462,7 +462,7 @@ const fragmentShader=`
         stone=east?vec3(.642,.646,.637):vec3(.738,.719,.678);
         shift=0.;
       }
-    }else if(k==26. && abs(p.x+149.547)<5.97 && p.z>149.38 && p.z<157.47){
+    }else if(k==26. && p.x> -155.51 && p.x< -131.7 && p.z>149.38 && p.z<157.47){
       if(p.z<154.77){
         // IMG_4979. Half-lap bond stops at the dark entrance mat.
         if(abs(p.y-.6725)>.0021)return;
@@ -508,13 +508,13 @@ const fragmentShader=`
         shift=0.;
         edge=run-mod(d,run);
       }
-    }else if(k==28. && abs(p.z-150.805)<1.395 && p.x> -143.59 && p.x< -142.09){
-      float d=p.x+143.59;
-      if(abs(p.y-(.555-.125*floor(d/.375)))>.002)return;
+    }else if(k==28. && p.z>149.39 && p.z<157.47 && p.x> -134.4 && p.x< -131.7){
+      float d=p.x+134.4;
+      if(abs(p.y-(.574-.106*floor(d/.45)))>.002)return;
       uv=vec2(p.z-149.41,d);
-      pitch=vec2(.93,.375);
+      pitch=vec2(.93,.45);
       shift=0.;
-      edge=.375-mod(d,.375);
+      edge=mod(d,.45)+.008;
     }else if(k==28. && p.x> -203.126 && p.x< -199.349 &&
              p.z>119.874 && p.z<137.626 && abs(p.y-.575)<.001){
       // West gallery. Keep the surveyed transverse joint every 0.612 m.
@@ -859,6 +859,10 @@ const fragmentShader=`
       if(profile26.w==68.){
         vec3 sheet=mix(vec3(.249,.26,.273),vec3(.493,.493,.481),smoothstep(.08,.91,facing));
         if(westEnd)sheet*=vec3(.421,.467,.512);
+        // IMG_3568. Only the track-facing spandrels of ramp_front
+        // share the dark blue-grey finish between window banks.
+        if(p.z< -46.2 && abs(face36.z)>.98 && p.x>264.98)
+          sheet=mix(vec3(.185,.21,.254),vec3(.222,.256,.301),facing);
         surfaceColor=vec4(mist28(tone36((sheet+.057*(field56(plane*.743).r-.5))*(1.-.75*night)),depthJade),1.);
         return;
       }

@@ -93,19 +93,24 @@ export function outdoorSolids(data,graph,bits,moved){
   }
   // A lattice cell is ~48 cm across. Include the nearest cell at centre,
   // but no extra halo beyond the player's shoulder and the actual solid.
-  function stamp(x,z,a,r,h=0){
+  function stamp(x,z,a,r,h=0,reclaim=false){
     const ox=u+(x-e)*S,oy=v+(z-f)*S,cos=Math.cos(a),sin=Math.sin(a);
     const radius=(r+.29)*S,half=h*S;
     const ex=radius+Math.abs(cos)*half,ey=radius+Math.abs(sin)*half;
     for(let i=Math.ceil(ox-ex);i<=ox+ex;i++)for(let j=Math.ceil(oy-ey);j<=oy+ey;j++){
       const dx=i-ox,dy=j-oy;
       const l=Math.max(0,Math.abs(dx*cos-dy*sin)-half),d=dx*sin+dy*cos;
-      if(l*l+d*d<=radius*radius)block(i,j);
+      if(l*l+d*d>radius*radius)continue;
+      // A journal may sit on a former tree cell once open only in solo.
+      if(reclaim&&vacant.has(i+j*w))moved.add(i+j*w);
+      block(i,j);
     }
   }
   for(let n=0;n<=6;n++)for(const [x,,z,k] of objects['canopy'+n]||[]){
     stamp(x,z,0,Math.min(.225,Math.max(.09,k*.112)));
   }
+  // Only the new IB sign reclaims part of a previously accessible bed.
+  for(const [x,,z,k,a] of objects.fw65NorthDirectory||[])stamp(x,z,a,.068*k,.867*k,true);
   // Survey dimensions from lakeshore42 and ground41. Rounded ends around
   // the seats and planters avoid snagging the avatar on their outer corners.
   for(const [name,r,half] of [

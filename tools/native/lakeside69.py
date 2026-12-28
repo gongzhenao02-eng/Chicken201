@@ -42,11 +42,10 @@ def stone_return(a):
     a(-3.73,15.401,2.162,.129,.13,.259,'babcb7')
     a(-3.73,15.343,2.275,.104,.069,.064,'313535')
     # The white framing returns to the wall. No glazing on the outside
-    # return adjacent to the access ramp. Keep the high-contrast slit.
+    # return adjacent to the access ramp. The slit belongs to bay 6.
     a(-4.191,7.844,-.095,.081,14.624,3.59,'dbd9d3')
     for j in range(1,6):
         a(-4.239,7.844,1.76-.617*j,.018,14.618,.018,'a2a29d')
-    a(-4.364,7.707,.623,.236,14.483,.087,'374853')
     # Flush service cover and four triangular corners near the stone run.
     a(-4.956,.04,5.851,.849,.038,.841,'737069')
     a(-4.956,.061,5.851,.809,.012,.802,'b1aea4')

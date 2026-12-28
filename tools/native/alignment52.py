@@ -164,7 +164,9 @@ def graduate(a):
         a(u,4.213,1.003,right-left,.142,.039,'373d3e')
         a(u,.263,1.028,right-left,.482,.129,'505052')
     for k in (-2,-1,1,2,3,4,5,6):
-        u=k*pitch
+        # 3971. Only the two ground-floor lights beside the recess
+        # share a shorter bay. The regular classroom run resumes at k=3.
+        u={1:3.18,2:5.85}.get(k,k*pitch)
         if u-1.<x0 or u+1.>end:continue
         a(u,2.293,1.012,1.707,3.103,.065,'333739')
         curtain(a,u,1.089,1.519,1,[.781,1.745,3.782],'848e8f')

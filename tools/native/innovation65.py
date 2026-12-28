@@ -2,6 +2,7 @@
 Rises and runs are estimates from 4085–4095, 4977–4981 and 5015, in metres.
 """
 from dataclasses import dataclass
+from exterior87.field_entries import IB_EAST,IB_COUNT,IB_RUN,IB_RISE,IB_TOE
 from math import ceil, cos, floor, pi, sin
 from survey_parts52 import Plane, box, quad, tile
 
@@ -54,10 +55,7 @@ GALLERY=Flight(-201.55,119.875,0,-1,2.54)
 # other flights and the long southern ramp keep their original levels.
 PLAZA=Flight(-203.125,133.79,-1,0,3.36,rise=.08,base=.255)
 SIDE=Flight(-200.25,137.625,0,1,1.75)
-# The existing south landing is higher. Return the exposed east edge to
-# the colonnade without changing the six front steps or crossing the posts.
-RETURN=Flight(-143.59,150.805,1,0,2.79,5,.125,.375)
-FLIGHTS=(BRIDGE,LEFT,RIGHT,EAST,GALLERY,PLAZA,SIDE,RETURN)
+FLIGHTS=(BRIDGE,LEFT,RIGHT,EAST,GALLERY,PLAZA,SIDE)
 NORTH=(LEFT.x,RIGHT.x,BRIDGE.z,116.25)
 WEST=(PLAZA.x,-199.35,GALLERY.z,SIDE.z)
 DIVIDER=-201.125
@@ -74,6 +72,12 @@ def heights(grid):
             for j in range(ceil(z0*4),floor(z1*4)+1):
                 h=level(i*.25,j*.25)
                 if h is not None:grid[i*8192+j]=round(h*1000)
+    # The east and south faces are one L-shaped stair. Each corner
+    # belongs to the lower of the two treads.
+    def south(x,z):
+        d=max(0.,x-IB_EAST,z-154.77)
+        return .68 if not d else .68-IB_RISE*min(IB_COUNT,1+int(d/IB_RUN))
+    stamp(-155.502,IB_TOE,149.39,157.47,south)
     stamp(-155.47,-143.62,157.47,161.572,lambda x,z:.04)
     for rect in (NORTH,WEST):
         stamp(*rect,lambda x,z:TOP)
@@ -187,7 +191,28 @@ def stone_cap(a,u,f):
         quad(a.s,'cdcfc7',[pts[i] for i in face],g,True)
 
 
+def north_directory(S,put):
+    # 5019, 5015 and the head-on bridge view. The sign is on the
+    # approach lawn, not on the steps between the two glass rails.
+    # Both feet lie on the lawn, outside the through path.
+    from wayfinding67 import logo,text
+    s=S()
+    x,z=-143.65,79.35
+    for side in (-1,1):
+        box(s,'27313c',x+side*.867,.916,z,.084,1.81,.135)
+    box(s,'152d51',x,1.054,z,1.664,1.508,.12)
+    for normal in (-1,1):
+        a=Plane(s,x,z,0,normal)
+        logo(a,0,1.582,.064,.245,white=True)
+        for label,y,w,h in [('INNOVATION',1.292,1.38,.153),
+                            ('BUILDING',1.065,1.024,.153),('创新楼',.684,.718,.225)]:
+            text(a,0,y,.065,label,w,h,'ffffff')
+    # Use the opaque sign palette. Finish 38 treats navy as vision glass.
+    put('fw65NorthDirectory',s,x,z,24)
+
+
 def back(S,put):
+    north_directory(S,put)
     s=S()
     paving(s,NORTH)
     for f in (LEFT,RIGHT,BRIDGE):steps(s,f)
@@ -358,11 +383,17 @@ def install(S,put):
     back(S,put)
     west(S,put)
     s=S()
-    steps(s,RETURN)
-    # Protect the remaining edge of the south landing.
-    for j in range(3):
-        box(s,'a8a9a5',-143.506,.413,152.63+j*.856,.226,.82,.846)
-    box(s,'c7c6c0',-143.506,.85,153.486,.272,.068,2.604)
-    axis=Plane(s,RETURN.x,RETURN.z,1,0)
-    rail(axis,-1.252,RETURN.length,RETURN.slope)
-    put('fw65SouthReturn',s,-143,152,28)
+    # IMG_4988. Turn every tread at the same corner as the front flight.
+    for i in range(IB_COUNT):
+        x=IB_EAST+i*IB_RUN
+        y=.68-(i+1)*IB_RISE
+        end=154.77+(i+1)*IB_RUN
+        z=(149.39+end)/2
+        length=end-149.39
+        box(s,'8f918b',x+IB_RUN/2,y/2,z,IB_RUN-.001,y,length)
+        box(s,'9e9f9b',x+.004,y+.052,z-IB_RUN/2,.015,.104,length-IB_RUN)
+        box(s,'c0bbb1',x+.015,y+.102,z-IB_RUN/2,.047,.024,length-IB_RUN)
+        box(s,'545957',x+.013,y+.077,z-IB_RUN/2,.025,.018,length-IB_RUN)
+    axis=Plane(s,IB_EAST,150.12,1,0)
+    rail(axis,0,IB_COUNT*IB_RUN,lambda d:.68-IB_COUNT*IB_RISE*max(0,min(1,d/(IB_COUNT*IB_RUN))))
+    put('fw65SouthReturn',s,IB_EAST,152,28)

@@ -341,14 +341,6 @@ def entrance(data):
                 'fw81060','fw81061','fw81062'):
         (row,)=data['iris']['campus'][key]
         row[0]=round(row[0]+CC_DELTA,4)
-    # The old east-door lintel and its eight joint covers pierced the
-    # outer glazing above the new drip. Recess the surround together,
-    # retaining the glass door, stone jambs, portal plane and lamps.
-    boxes=data['scenes']['campus']['boxes']
-    trim=[r for col in ('e4e0d4','a0a3a0') for r in boxes[col]
-          if abs(r[1]-3.6025)<.001 and 121.63<r[0]<122.27 and abs(r[2]-51.8847)<2.55]
-    assert len(trim)==9
-    for r in trim:r[0]=round(r[0]-.231,5)
     # The four disconnected wood boxes belong to these two raised
     # edges. The new seating is built into the stone in axis87._lawn.
     # Keep independent interactive seats and indoor furniture untouched.

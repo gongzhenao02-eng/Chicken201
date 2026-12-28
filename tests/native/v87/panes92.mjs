@@ -69,9 +69,14 @@ assert.deepEqual(bays,new Array(33).fill(9));
 // Include all eight seam covers in the same clearance check.
 const surrounds=campus.scenes.campus.boxes;
 const head=[...surrounds.e4e0d4,...surrounds.a0a3a0].filter(([x,y,z])=>
-    Math.abs(y-3.6025)<.001&&x>121.31&&x<122.4&&Math.abs(z-51.8847)<2.55);
+    Math.abs(y-2.858)<.001&&x>121.31&&x<122.4&&Math.abs(z-51.8847)<2.55);
 assert.equal(head.length,9);
-for(const [x,,,width] of head)assert(x+width*.5<122.065,'east door head crosses the glass');
+for(const [x,y,,width,height] of head){
+  assert(x-width*.5>121.64,'east door head crosses the transom');
+  assert(y+height*.5<3.386-.4,'east door head overlaps the projecting screen');
+}
+assert(!surrounds.e4e0d4.some(([x,y,z])=>x>121&&x<122.5&&Math.abs(z-51.8847)<.01&&y>3&&y<4),
+  'duplicate high lintel');
 // The four passes over each blade are the lid, lower face and two
 // cheeks. Check the actual asset in the web payload. An even split
 // into six looked plausible from outside, but occluded the inner run.
@@ -111,3 +116,21 @@ for(let i=1;i<rows.length;i++){
 }
 console.log('Measured',rows.length,'roof bays and 36 sloping blades');
 console.log('Matched both glass UV streams for',found.size,'primitives, library east',bays.length,'bays x 9 lights');
+
+// IMG_3568. The opaque centre strip belongs only in the high north
+// windows, above the unbroken clerestory. Validate the exported quads.
+const hall=glb.nodes.find(n=>n.name==='SC | Upper halls | full-height glazing');
+const strip=glb.meshes[hall.mesh].primitives.find(p=>glb.materials[p.material].name==='SC | blue spandrel');
+const pos=strip.attributes.POSITION,offset=source(pos);
+const sections=[];
+for(let i=0;i<glb.accessors[pos].count;i+=4){
+  const corners=Array.from({length:4},(_,j)=>[0,4,8].map(k=>bytes.readFloatLE(offset+12*(i+j)+k)));
+  if(!corners.every(([x,,z])=>x>264.98&&x<322.97&&Math.abs(z+47.332)<.001))continue;
+  const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+  assert(Math.abs(Math.min(...ys)-17.49)<.001&&Math.abs(Math.max(...ys)-19.12)<.001);
+  sections.push([Math.min(...xs),Math.max(...xs)]);
+}
+sections.sort((a,b)=>a[0]-b[0]);
+assert.equal(sections.length,39);
+for(let i=1;i<sections.length;i++)assert.equal(sections[i-1][1],sections[i][0]);
+console.log('Track-facing spandrel spans',sections.length,'contiguous modules');

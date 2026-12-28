@@ -287,7 +287,9 @@ def ramp_front(g):
     g.low_wing=False
     w.strip(-324.118,-264.983,SHORT,LEDGE,1.019,39,(11.451,))
     w.strip(-324.118,-SC_JOINT,LEDGE,hall_height(CROWN),1.019,1)
-    w.strip(-SC_JOINT,-264.983,LEDGE,CROWN,1.019,39,(17.061,21.11,))
+    # IMG_3568. Two banks of windows separated by a dark spandrel
+    # inside the high stone frame. Leave the clerestory uninterrupted.
+    w.strip(-SC_JOINT,-264.983,LEDGE,CROWN,1.019,39,panels=((17.49,19.12),))
     w.block(-324.118,-264.983,SHORT-.21,SHORT,-.068,1.599,PIER)
     w.block(-323.926,-264.983,SHORT-.264,SHORT-.21,-.068,1.554,DARK)
     last=324.118
@@ -361,12 +363,13 @@ def blade(w,a,b,y,d,r=.637,height=.123):
     w.panel(a,b,y-height,y-.052,d+r+.003,DARK)
 
 
-def blades(w,a,b,lo,hi,d,r,count):
+def blades(w,a,b,lo,hi,d,r,count,hanger=None):
     for i in range(count):
         blade(w,a,b,lo+(hi-lo)*i/(count-1),d,r)
+    if hanger is None:hanger=r*.421
     for j in range(1,ceil((b-a)/3.68)):
         x=a+j*(b-a)/ceil((b-a)/3.68)
-        w.block(x-.024,x+.024,lo-.123,hi,d-.026,d+r*.421,DARK)
+        w.block(x-.024,x+.024,lo-.123,hi,d-.026,d+hanger,DARK)
 
 
 def sunroom(g):
@@ -430,18 +433,46 @@ def loft(w,a,b,lo,hi,split):
         blades(w,a,b,low,high,1.17,1.208,5 if hi-lo>9 else 4)
 
 
-def frame(w,a,b,lo,hi,d):
+def southwest_loft(g):
+    """3701, 3705. Turn each course at its own depth inside the stone frame."""
+    west=Wall(g,LEFT,0.,-1,0)
+    south=Wall(g,0.,WALL,0,1)
+    start,end=-18.697,227.337
+    # Butt the short return against the long face. Extending the glazing
+    # or blades to the slab edge left exposed ends beyond the corner.
+    def runs(back,front):
+        return ((west,start,WALL+back),(south,LEFT-front,end))
+
+    for w,a,b in runs(1.049,1.049):
+        w.strip(a,b,12.741,24.399,1.049,round((b-a)/1.568),(16.85,18.6,22.15))
+    # Heights estimated against the existing head and sill in 3705.
+    for lo,hi in ((16.85,18.6),(22.15,24.399)):
+        for w,a,b in runs(1.059,1.431):
+            w.block(a,b,lo,hi,1.059,1.431,DARK)
+        for w,a,b in runs(1.448,1.448):
+            count=ceil((b-a)/1.612)
+            width=(b-a)/count
+            for j in range(count):
+                w.panel(a+j*width+.009,a+(j+1)*width-.009,lo+.016,hi-.016,1.448,SOFFIT)
+    for w,a,b in runs(1.17,2.378):
+        for lo,hi in ((13.21,16.78),(18.85,22.08)):
+            blades(w,a,b,lo,hi,1.17,1.208,4,hanger=.091)
+
+
+def frame(w,a,b,lo,hi,d,back=1.011,trim=None):
     # The faces of the return are continuous with the head. The reveal
     # is fully capped, including the underside seen in 3690 and 3701.
-    w.block(a,b,hi-.395,hi,1.011,d,IVORY)
-    w.block(a,b,lo,lo+.42,1.011,d,IVORY)
+    w.block(a,b,hi-.395,hi,back,d,IVORY)
+    w.block(a,b,lo,lo+.42,back,d,IVORY)
     for y in (lo-.003,hi-.399):
         for j in range(1,round((b-a)/1.196)):
             u=a+(b-a)*j/round((b-a)/1.196)
             w.g.face(JOINT,[w.p(x,y,t) for x,t in
-                         ((u,1.01),(u+.014,1.01),(u+.014,d),(u,d))])
+                         ((u,back-.001),(u+.014,back-.001),(u+.014,d),(u,d))])
         for t in (1.837,2.639):
             w.g.face(JOINT,[w.p(x,y,z) for x,z in ((a,t),(b,t),(b,t+.013),(a,t+.013))])
+    # Sill and head trims meet at the glazing return, inside the overhang.
+    if trim is not None:a,b=trim
     w.seam(a,b,lo+.463,1.062,.641,.094,DARK)
     w.seam(a,b,hi-.443,1.062,.715,.092,DARK)
 
@@ -454,7 +485,7 @@ def south_frames(g):
     end=273.176
     lo=12.321
     high=24.794
-    frame(w,edge,end,lo,high,3.719)
+    frame(w,edge,end,lo,high,3.719,trim=(LEFT-1.777,end))
     w.block(edge,end,CROWN-.185,high-.365,-.622,1.164,SOFFIT)
     # Close the narrow top return to the main roof shell.
     w.block(edge,end,high-.22,high,-.645,1.041,PIER)
@@ -465,8 +496,8 @@ def south_frames(g):
     for j in range(5):
         y=lo+.419+j*2.327
         w.panel(270.954,272.793,y,y+2.302,3.139,JOINT)
-    for a,b in ((edge,227.337),(230.824,267.191)):
-        loft(w,a,b,lo+.419,high-.394,18.424)
+    southwest_loft(g)
+    loft(w,230.824,267.191,lo+.419,high-.394,18.424)
     w.strip(end,276.916,lo,CROWN,1.048,3,(15.085,19.043))
     # End cap on the extra head height of the western hall.
     w.block(end-.189,end,23.051,24.794,-.601,1.045,PIER)
@@ -680,10 +711,11 @@ def west(g):
     w.strip(-18.907,-15.086,7.165,12.321,-1.857,3,(9.571,))
     w.strip(-15.086,-8.953,corner,12.321,-1.857,4,(9.571,))
     w.block(-18.983,-8.927,12.07,12.328,-2.04,.877,COOL)
-    w.block(-18.951,-18.697,12.315,24.786,-1.281,1.89,IVORY)
+    projection=2.85  # Estimated overhang beyond the blade noses.
+    w.block(-18.951,-18.697,12.315,24.786,-1.281,projection,IVORY)
     w.block(-18.968,-18.691,7.132,12.315,-1.868,.357,JOINT)
-    frame(w,-18.697,-6.275,12.321,24.794,1.893)
-    loft(w,-18.697,-6.275,12.738,24.401,18.424)
+    frame(w,-18.697,WALL+3.719,12.321,24.794,projection,back=LEFT-223.582,
+          trim=(-18.697,WALL+1.043))
     # Deep reveal visible from the west walk (MOV_3703).
     w.block(-15.284,-15.038,.019,6.968,-6.596,1.096,COOL)
     # The horizontal seams turn into the reveal, with a clear view

@@ -39,6 +39,14 @@ try{
  await page.goto((process.env.TABLET_URL||'http://127.0.0.1:8198/native/')+(process.env.RAW119?'?modules=raw':''),{waitUntil:'domcontentloaded',timeout:120000});await entry();console.log('entry');
  await show('Shift+m');assert.equal(await sel.locator('option').count(),14);
  const query=plan.locator('input[type=search]');
+ // A 15B pickup opens a campus card. Keep unrelated room numbers indoors.
+ for(const q of ['15B 1003','Media Arts Equipment Cage','媒体艺术设备室']){
+   await query.fill(q);
+   assert.equal(await plan.locator('.pl-results button').count(),1);
+   assert.match(await btn('hit-0').innerText(),/15B 1003.*媒体艺术设备室门外/);
+ }
+ await query.fill('LIB1003');assert.match(await btn('hit-0').innerText(),/LIB.*1003.*阅享空间/);
+ await query.fill('IB1042');assert.match(await btn('hit-0').innerText(),/IB.*1042.*媒体艺术机房/);
  await query.fill('zzz999999');assert.equal(await btn('hit-0').count(),0);
  await query.fill('ＩＢ－１０４６');await query.press('Enter');
  assert.equal(await sel.inputValue(),'innovation-building');
@@ -58,6 +66,21 @@ try{
  await query.fill('2206');await query.press('Enter');assert.match(await btn('target').innerText(),/2206/);
  await shot('route');
  await go('library');await shot('lib');await show();await shot('map');
+ // From the LIB east entrance, follow a cross-floor route into 2101A.
+ await query.fill('Game Studio');
+ assert.match(await btn('hit-0').innerText(),/LIB\s+2F.*2101A.*游戏创研坊/);
+ await query.press('Enter');await shot('2101A-map');await btn('guide').click();
+ await page.waitForFunction(()=>{
+   const v=JSON.parse(localStorage.getItem('dku.native.v2.guest')),k=2.0902826968889388;
+   return v.progress.includes('floor119/library/2')&&Math.hypot(v.x/k-66.225,v.y/k-39.33)<.05;
+ },null,{timeout:125000});
+ await check('library',2);await shot('2101A');await show();
+ await query.fill('LIB 2F 打印');
+ const hits=await plan.locator('.pl-results button').allInnerTexts();
+ assert.equal(hits.length,2);assert.match(hits.join(' '),/2022/);assert.match(hits.join(' '),/2120/);
+ await shot('printers');await query.fill('LIB2120');await query.press('Enter');
+ assert.match(await btn('target').innerText(),/2120.*推定/);
+ await shot('2120-map');
  await btn('level-3').click();await btn('arrive').click();await check('library',3);await shot('lib3');
  await show();await go('community-center-e',3);await show();await btn('mode').click();await btn('bridge').click();await check('community-center-e',3);
  await key('q');await page.waitForTimeout(1100);await check('community-center-w',3);
