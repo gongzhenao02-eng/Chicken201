@@ -2,14 +2,20 @@
 from pathlib import Path
 import json,shutil,os,subprocess,sys
 from release_archive import atomic_zip
+from offline_manifest import offline_members, read_manifest, verify_offline
 os.chdir(Path(__file__).resolve().parents[2])
 r=Path('build/native')
 web=Path('dku-online')
 release=r/'release'
 release.mkdir(exist_ok=True)
-files=json.loads((r/'static.json').read_text())['files']
-def archive(name,entries):
-    with atomic_zip(release/name,compresslevel=4) as z:
+offline=read_manifest(r/'static.json')
+files=offline['files']
+def validate_web(z):
+    if read_manifest(r/'static.json') != offline:
+        raise ValueError('Offline manifest changed during packaging')
+    verify_offline(z,offline,legacy=requested is None)
+def archive(name,entries,*,validate=None):
+    with atomic_zip(release/name,compresslevel=4,validate=validate) as z:
         for file,path in sorted(entries.items()):
             if file.is_absolute() or '..' in file.parts:
                 raise ValueError(f'Invalid archive entry: {file}')
@@ -47,8 +53,10 @@ if Path('viewer.js') in webpaths:
     original=webpaths[Path('viewer.js')].read_bytes()
     viewer.write_bytes(original.replace(b'./assets/dku-campus.glb',b'./assets/dku-campus-geometry.glb'))
     webpaths[Path('viewer.js')]=viewer
-for key in [*files,'sw.js']:
-    path=(web/'native'/key).resolve().relative_to(web.resolve())
+for key in [*offline_members(files),'native/sw.js']:
+    path=Path(key)
+    if (web/path).resolve() != web.resolve()/path:
+        raise ValueError(f'Redirected offline asset: {key}')
     webpaths[path]=web/path
 redirect=r/'walk.html'
 redirect.write_text('<!doctype html><meta charset=utf-8><title>DKU Online</title><a href="./native/">DKU Online</a><script>location.replace("./native/"+location.search+location.hash)</script>')
@@ -79,7 +87,7 @@ if requested:
     for guide_dir in ('performance85','performance86'):
         key=Path(guide_dir)/'README.md'
         webpaths[key]=notes/key
-    archive(f'DKU-Web-{version}.zip',webpaths)
+    archive(f'DKU-Web-{version}.zip',webpaths,validate=validate_web)
     if '--web-only' not in sys.argv:
         app=r/'app87'
         data=json.loads((app/'pack/campus.json').read_bytes())
@@ -97,7 +105,7 @@ if requested:
         archive(f'DKU-Godot-V{native_version}.zip' if version>=104 else 'DKU-Godot-91-project.zip',entries)
     print(f'Web V{version} packages in',release)
     raise SystemExit(0)
-archive('DKU-Web-26.zip',webpaths)
+archive('DKU-Web-26.zip',webpaths,validate=validate_web)
 app=r/'app'
 clean=r/'desktop'
 clean.mkdir(exist_ok=True)

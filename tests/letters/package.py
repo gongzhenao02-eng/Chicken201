@@ -3,9 +3,14 @@ from pathlib import Path
 import gzip,hashlib,json,os,subprocess,sys,zipfile,tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'tools/native'))
 from release_archive import atomic_zip
+from offline_manifest import verify_bundle, verify_offline, web_names
 root=Path(os.environ.get('JOURNAL_OUTPUT','build/letters'))
 root.mkdir(parents=True,exist_ok=True)
 target=root/os.environ.get('JOURNAL_NAME','DKU-Journal-04.jar')
+offline=None
+def validate_bundle(bundle):
+    if offline is not None:
+        verify_bundle(bundle,offline,indexed)
 with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-campus-1.0.0.jar') as base:
     if 'META-INF/MANIFEST.MF' not in base.namelist() or b'Main-Class:' not in base.read('META-INF/MANIFEST.MF'):
         raise zipfile.BadZipFile('Missing launch manifest in the base JAR')
@@ -16,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
     out=Path(tmp)/'classes'
     out.mkdir()
     subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-proc:none','-parameters','-encoding','UTF-8','-d',out,'-cp',os.pathsep.join(cp),*sorted(Path('server/src/main/java').rglob('*.java'))],check=True)
-    with atomic_zip(target) as z:
+    with atomic_zip(target,validate=validate_bundle) as z:
         z.writestr("BOOT-INF/classes/",b"")
         for directory in ("db","db/migration","geometry","static","META-INF","campus","static/journal","static/journal/language","static/journal/design"):
             z.writestr("BOOT-INF/classes/"+directory+"/",b"")
@@ -44,12 +49,14 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
             with zipfile.ZipFile(os.environ['INCLUDE_GAME']) as game:
                 # A failed older packager could leave a valid but partial ZIP.
                 # Older releases may predate the launcher's inventory.
-                names=set(game.namelist())
+                names=web_names(game)
                 required={'native/index.html'}
                 if 'campus-files.json' in names:
                     required.update(json.loads(game.read('campus-files.json')))
                 if not required <= names:
                     raise zipfile.BadZipFile(f'Missing Web release entries: {sorted(required - names)}')
+                if 'native/sw.js' in names:
+                    offline=verify_offline(game)
                 tablet='native/tablet/entry.mjs' in names
                 for name in game.namelist():
                     if (name.startswith(('native/','assets/','vendor/','design/','hub/')) or name in public) and '..' not in name.split('/'):

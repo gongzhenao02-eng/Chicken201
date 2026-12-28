@@ -1,6 +1,7 @@
 """Run both packaging scripts on disposable inputs, without a build or a server."""
 from contextlib import redirect_stdout
 import errno
+import gzip
 import hashlib
 import io
 import json
@@ -18,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[3]
 RELEASE = Path('build/native/release')
 WEB = RELEASE/'DKU-Web-91.zip'
 JAR = RELEASE/'combined.jar'
+NATIVE = Path('dku-online/native')
+STATIC = Path('build/native/static.json')
 
 
 def put(path, data=b'fixture'):
@@ -29,6 +32,12 @@ def put(path, data=b'fixture'):
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def worker(files, revision=None):
+    encoded = json.dumps(files)
+    revision = revision or hashlib.sha256(encoded.encode()).hexdigest()
+    return f'const revision="{revision}", files={encoded};\n// test worker\n'.encode()
 
 
 class ReleaseTest(unittest.TestCase):
@@ -47,11 +56,15 @@ class ReleaseTest(unittest.TestCase):
         put('tools/native/web-statics.txt', b'a.js\nz.txt\n')
         put('dku-online/a.js', b'// public')
         put('dku-online/z.txt')
-        files = ['pack/iris86.json', 'pack/loop83.bin']
-        put('build/native/static.json', json.dumps({'files': files}).encode())
-        for name in [*files, 'sw.js']:
-            put(Path('dku-online/native')/name)
-        put('dku-online/native/pack/campus.json', b'{"hub91":{"groups":[]}}')
+        inputs = {'../assets/model.glb': b'model', '../vendor/lib.js': b'// vendor',
+                  'index.html': b'campus', 'pack/campus.json': b'{"hub91":{"groups":[]}}',
+                  'pack/iris86.json': b'{}', 'pack/loop83.bin': b'old',
+                  'tablet/entry.mjs': b'// tablet\n'*250, 'test file.txt': b'space'}
+        self.files = {name: digest(put(NATIVE/name, data)) for name, data in sorted(inputs.items())}
+        manifest = dict(files=self.files, revision=hashlib.sha256(json.dumps(self.files).encode()).hexdigest(),
+                        bytes=sum(map(len, inputs.values())))
+        put(STATIC, json.dumps(manifest).encode())
+        put(NATIVE/'sw.js', worker(self.files))
         for name in ['Start-DKU.cjs', 'Start-DKU.txt', 'Open-Campus.cjs', '启动DKU校园.cmd',
                      'release87/PLAY91.md', 'release87/performance85/README.md', 'release87/performance86/README.md']:
             put(Path('tools/native')/name)
@@ -115,6 +128,146 @@ class ReleaseTest(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     self.build(target)
                 self.unchanged(target, old)
+
+    def test_offline_mismatch(self):
+        static = STATIC.read_bytes()
+        for case in ('asset', 'revision', 'files', 'both wrong', 'rewritten game'):
+            with self.subTest(case=case):
+                put(STATIC, static)
+                put(NATIVE/'pack/loop83.bin', b'old')
+                put(NATIVE/'sw.js', worker(self.files))
+                target = WEB
+                if case == 'asset':
+                    put(NATIVE/'pack/loop83.bin', b'new')
+                elif case in ('revision', 'both wrong'):
+                    put(NATIVE/'sw.js', worker(self.files, '0'*64))
+                    if case == 'both wrong':
+                        put(STATIC, json.dumps({**json.loads(static), 'revision': '0'*64}).encode())
+                elif case == 'files':
+                    put(NATIVE/'sw.js', worker({**self.files, 'pack/loop83.bin': '0'*64}))
+                else:
+                    self.build(WEB)
+                    with ZipFile(WEB) as valid, ZipFile('game.zip', 'w') as rewritten:
+                        for name in valid.namelist():
+                            rewritten.writestr(name, b'new' if name == 'native/pack/loop83.bin' else valid.read(name))
+                    with ZipFile('game.zip') as rewritten:
+                        self.assertIsNone(rewritten.testzip())
+                    target = JAR
+                old = self.previous(target)
+                with self.assertRaises((ValueError, BadZipFile)):
+                    self.build(target)
+                self.unchanged(target, old)
+
+    def test_offline_paths(self):
+        old = self.previous(WEB)
+        original = STATIC.read_text()
+        for key in ('../private.txt', '../../outside', '/absolute', 'pack/./loop83.bin',
+                    'pack/../loop83.bin', 'pack/%2e%2e/file', 'pack\\file', 'pack/file?x', 'sw.js'):
+            with self.subTest(key=key):
+                files = {**self.files, key: '0'*64}
+                put(STATIC, json.dumps({**json.loads(original), 'files': files}).encode())
+                with self.assertRaisesRegex(ValueError, 'offline path'):
+                    self.build(WEB)
+                self.unchanged(WEB, old)
+        entry = '"pack/loop83.bin": "' + self.files['pack/loop83.bin'] + '"'
+        put(STATIC, original.replace(entry, entry+', '+entry).encode())
+        with self.assertRaisesRegex(ValueError, 'Duplicate manifest key'):
+            self.build(WEB)
+        self.unchanged(WEB, old)
+
+    def test_valid_and_legacy_worker(self):
+        self.build(WEB)
+        body = b'// legacy worker\n'
+        revision = hashlib.sha256(json.dumps(self.files).encode()+body).hexdigest()
+        legacy = worker(self.files, revision).splitlines()[0]+b'\n'+body
+        for variant in ('current', 'legacy'):
+            with self.subTest(variant=variant):
+                with ZipFile(WEB) as web, ZipFile('game.zip', 'w') as game:
+                    for name in web.namelist():
+                        data = legacy if variant == 'legacy' and name == 'native/sw.js' else web.read(name)
+                        game.writestr(name, data)
+                self.build(JAR)
+                with ZipFile(JAR) as jar, ZipFile('game.zip') as game:
+                    for key in ['assets/model.glb', 'vendor/lib.js', 'native/test file.txt', 'native/sw.js']:
+                        self.assertEqual(jar.read('BOOT-INF/classes/static/'+key), game.read(key))
+
+    def test_duplicate_web_input(self):
+        self.build(WEB)
+        old = self.previous(JAR)
+        for key in ('native/index.html', 'native/./index.html'):
+            with self.subTest(key=key):
+                shutil.copyfile(WEB, 'game.zip')
+                with ZipFile('game.zip', 'a') as game:
+                    if key in game.namelist():
+                        with self.assertWarns(UserWarning):
+                            game.writestr(key, b'campus')
+                    else:
+                        game.writestr(key, b'campus')
+                with self.assertRaises(BadZipFile):
+                    self.build(JAR)
+                self.unchanged(JAR, old)
+
+    def test_changed_during_write(self):
+        # The source and input ZIP stay valid. Only the bytes written to the
+        # pending archive differ, and zipfile calculates a valid CRC for them.
+        self.build(WEB)
+        shutil.copyfile(WEB, 'game.zip')
+        write, writestr = ZipFile.write, ZipFile.writestr
+        asset = 'native/pack/loop83.bin'
+
+        def change_file(z, path, name):
+            if Path(name).as_posix() == asset:
+                return writestr(z, name, b'new')
+            return write(z, path, name)
+
+        def change_member(z, name, data, *args):
+            if name == 'BOOT-INF/classes/static/'+asset:
+                data = b'new'
+            return writestr(z, name, data, *args)
+
+        for target, method, change in [(WEB, 'write', change_file), (JAR, 'writestr', change_member)]:
+            with self.subTest(target=target):
+                old = self.previous(target)
+                with patch.object(ZipFile, method, change), self.assertRaisesRegex(BadZipFile, 'SHA-256'):
+                    self.build(target)
+                self.unchanged(target, old)
+
+        def change_manifest(z, path, name):
+            if Path(name).as_posix() == asset:
+                spec = json.loads(STATIC.read_bytes())
+                put(STATIC, json.dumps({**spec, 'revision': '0'*64}).encode())
+            return write(z, path, name)
+
+        old = self.previous(WEB)
+        with patch.object(ZipFile, 'write', change_manifest), self.assertRaisesRegex(ValueError, 'manifest changed'):
+            self.build(WEB)
+        self.unchanged(WEB, old)
+
+    def test_inconsistent_gzip(self):
+        self.build(WEB)
+        shutil.copyfile(WEB, 'game.zip')
+        old = self.previous(JAR)
+        wrong = gzip.compress(b'wrong content'*200, mtime=0)
+        write = ZipFile.writestr
+        for case, error in [('wrong decoded bytes', 'Decoded SHA-256'), ('wrong blob', 'Compressed SHA-256'),
+                            ('wrong index', 'index changed'), ('worker body', 'Identity SHA-256')]:
+            with self.subTest(case=case):
+                def inject(z, name, data, *args):
+                    if case == 'worker body' and name == 'BOOT-INF/classes/static/native/sw.js':
+                        data = data.replace(b'// test worker', b'// next worker')
+                    if isinstance(name, str) and name.startswith('BOOT-INF/classes/web115/'):
+                        if case == 'wrong blob' and name.endswith('.gz'):
+                            # Changing gzip MTIME preserves both length and decoded bytes.
+                            data = data[:4] + bytes([data[4] ^ 1]) + data[5:]
+                        if case == 'wrong index' and name.endswith('assets.tsv'):
+                            data = data.replace(self.files['tablet/entry.mjs'], '0'*64)
+                    return write(z, name, data, *args)
+
+                fault = (patch('gzip.compress', return_value=wrong) if case == 'wrong decoded bytes'
+                         else patch.object(ZipFile, 'writestr', inject))
+                with fault, self.assertRaisesRegex(BadZipFile, error):
+                    self.build(JAR)
+                self.unchanged(JAR, old)
 
     def test_invalid_source(self):
         put('dku-online/a.js', b'FrameHost')

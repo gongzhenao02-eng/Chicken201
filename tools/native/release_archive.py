@@ -7,7 +7,7 @@ from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 
 @contextmanager
-def atomic_zip(target, *, compresslevel=None):
+def atomic_zip(target, *, compresslevel=None, validate=None):
     # Exclusive creation beside the destination keeps the normal umask and
     # guarantees that the final rename stays on the same filesystem.
     pending = target.with_name(f'.{target.name}.{uuid4().hex}.tmp')
@@ -26,6 +26,8 @@ def atomic_zip(target, *, compresslevel=None):
             bad = check.testzip()
             if bad is not None:
                 raise BadZipFile(f'Invalid entry in {target}: {bad}')
+            if validate is not None:
+                validate(check)
         try:
             mode = S_IMODE(target.stat().st_mode)
         except FileNotFoundError:
