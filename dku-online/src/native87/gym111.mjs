@@ -4,6 +4,15 @@ const ink=0x182635,black=0x101925,slate=0x354a58,steel=0x899da7,silver=0xc5d3d6,
   white=0xf5f1df,teal=0x168782,blue=0x145085,navy=0x12355f,red=0xd74b3d,
   amber=0xf3b44c,dusk=0x875348,oak=0xc58e55,maple=0xdcb983,light=0xfff6d2;
 const side=[-1,1];
+const yellow=0xffc409,rubber=0x17181e,carbon=0x303138,alloy=0x505159;
+
+// Athletics publishes a combined 30, without a breakdown. Preserve the
+// legacy grids until a full inventory is available. Treadmills are separate.
+// https://athletics.dukekunshan.edu.cn/sport-complex/facilities/
+export const studioRows=[
+  {kind:'rower',x:135,rows:[17.3],columns:10,pitch:2,width:.76,depth:2.56},
+  {kind:'spin',x:161,rows:[11.65,15.65,19.65],columns:10,pitch:2,width:.75,depth:1.57}
+];
 
 // Squash and studios on 2F. Fitness on 3F. Table tennis on 4F. The two metres
 // either side of the central cross aisle remain continuous on both floors.
@@ -44,12 +53,10 @@ function place(level,kit){
       tiles(kit,144,34.8,23,14);
       tiles(kit,170,34.8,23,14);
     }
-    for(let i=0;i<10;i++){
-      const x=135+i*2;
-      fixture(treadmill,x,11.6,.92,2.04,i);
-      fixture(rower,x,17.3,.76,2.56);
-      for(let j=0;j<3;j++)fixture(spin,161+i*2,11.65+j*4,.75,1.57,i+j);
-    }
+    for(let i=0;i<10;i++)fixture(treadmill,135+i*2,11.6,.92,2.04,i);
+    for(const {kind,x,rows,columns,pitch,width,depth} of studioRows)
+      for(const z of rows)for(let i=0;i<columns;i++)
+        fixture(kind==='spin'?spin:rower,x+i*pitch,z,width,depth);
     fixture(mirror,144,28.2,22,.21,22,false);
     fixture(mirror,170,28.2,22,.21,22,false);
     for(let i=0;i<4;i++){
@@ -225,57 +232,69 @@ function treadmill(kit,x,z,i){
   if(i%3===0)box(x+.255,1.409,z-.53,.086,.175,.086,amber);
 }
 
-// The rim, hub and radial spokes all sit in one vertical YZ plane.
-function wheel({beam,box},x,y,z,r,tone){
-  const n=12;
-  for(let i=0;i<n;i++){
-    const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;
-    const u=y+r*Math.sin(a),v=z+r*Math.cos(a);
-    beam(x,u,v,x,y+r*Math.sin(b),z+r*Math.cos(b),.055,tone);
-    if(!(i%3))beam(x,y,z,x,u,v,.031,steel);
-  }
-  box(x,y,z,.129,.081,.081,ink);
+// A rectangular section in the side elevation. Unlike a square beam,
+// the pressed frame can be broad in profile and narrow between the pedals.
+function strut({slab},x,y,z,Y,Z,width,depth,tone){
+  slab(x,(y+Y)/2,(z+Z)/2,width,Math.hypot(Y-y,Z-z),depth,tone,Math.atan2(Z-z,Y-y));
 }
 function rower(kit,x,z){
-  const {box,beam}=kit;
-  box(x,.309,z+.26,.112,.114,2,steel);
+  const {box,beam,drum}=kit;
+  box(x,.309,z+.26,.112,.114,2,carbon);
+  box(x,.368,z+.55,.086,.008,1.41,steel);
   for(const s of side){
-    const b=z+s*1.08;
-    box(x,.078,b,.739,.078,.112,ink);
-    beam(x,.118,b,x,.308,b-s*.09,.077,slate);
-    beam(x+.155*s,.147,z+.004,x+.155*s,.429,z-.21,.135,ink);
-    box(x+.155*s,.314,z-.01,.168,.043,.068,amber);
+    box(x,.077,z+s*1.08,.739,.078,.112,rubber);
+    const a=x+.155*s;
+    strut(kit,a,.144,z+.012,.447,z-.21,.165,.075,rubber);
+    box(a,.314,z-.062,.176,.041,.089,alloy);
+    box(x+s*.277,.067,z-1.14,.074,.058,.061,carbon);
   }
-  box(x,.384,z+.605,.36,.109,.274,black);
-  wheel(kit,x,.417,z-.775,.278,teal);
-  beam(x,.29,z-.55,x,.89,z-.609,.056,slate);
-  beam(x,.434,z-.712,x,.508,z-.243,.032,ink);
-  box(x,.508,z-.243,.492,.053,.066,black);
-  consolePanel(kit,x,.965,z-.609,.264);
+  strut(kit,x,.105,z+1.08,.308,z+.99,.109,.085,carbon);
+  strut(kit,x,.096,z-1.08,.476,z-.56,.143,.153,carbon);
+  strut(kit,x,.313,z-.12,.568,z-.777,.158,.177,carbon);
+  box(x,.416,z+.605,.35,.094,.274,rubber);
+  box(x,.469,z+.605,.335,.032,.247,alloy);
+  // End caps and yellow ring are shaded on the closed cylinder.
+  drum(x,.567,z-.775,.252,.34,rubber,true);
+  strut(kit,x,.691,z-.662,.976,z-.305,.069,.06,alloy);
+  beam(x,.597,z-.69,x,.874,z-.286,.027,rubber);
+  box(x,.874,z-.286,.514,.048,.054,rubber);
+  consolePanel(kit,x,1.059,z-.305,.246);
 }
-function spin(kit,x,z,i){
-  const {box,beam}=kit;
-  const tone=i%5===0?teal:0xd18b3b;
+function spin(kit,x,z){
+  const {box,beam,drum,detail}=kit;
   for(const s of side){
-    box(x,.089,z+s*.588,.682,.082,.092,ink);
-    beam(x,.12,z+s*.577,x,.388,z+.084,.082,slate);
-    const a=x+s*.12;
-    beam(a,.388,z+.084,a,.388+s*.153,z+.106,.026,steel);
-    box(a+s*.07,.388+s*.153,z+.106,.148,.045,.097,black);
-    beam(x+.261*s,1.124,z-.446,x+.261*s,1.191,z-.618,.045,ink);
+    box(x,.079,z+s*.546,.682,.082,.093,rubber);
+    // Two fork blades straddle the flywheel, outside its guard.
+    strut(kit,x+s*.086,.105,z-.546,.786,z-.367,.048,.087,yellow);
+    const a=x+s*.129;
+    beam(a,.369,z+.178,a,.369+s*.154,z+.157,.031,alloy);
+    box(a+s*.068,.369+s*.154,z+.157,.145,.041,.095,rubber);
+    detail(a+s*.077,.404+s*.154,z+.157,.089,.031,.022,steel);
+    const grip=x+s*.242;
+    beam(grip,1.074,z-.345,grip,1.121,z-.604,.046,rubber);
+    beam(grip,1.121,z-.604,grip-s*.035,1.168,z-.659,.046,rubber);
   }
-  wheel(kit,x,.344,z-.448,.263,tone);
-  beam(x,.119,z-.588,x,.937,z-.377,.078,slate);
-  beam(x,.877,z-.392,x,1.114,z-.45,.041,silver);
-  beam(x,.388,z+.084,x,.891,z+.278,.103,tone);
-  beam(x,.888,z+.278,x,1.037,z+.318,.046,steel);
-  beam(x,.784,z+.24,x,.742,z-.449,.064,ink);
-  box(x,1.067,z+.31,.223,.089,.256,black);
-  box(x,1.043,z+.137,.117,.065,.124,black);
-  box(x,.381,z+.084,.261,.062,.064,silver);
-  box(x,1.125,z-.446,.574,.053,.062,ink);
-  box(x,1.184,z-.541,.15,.117,.038,slate);
-  box(x,1.186,z-.521,.121,.065,.006,0x91f1d3,0,.31);
+  drum(x,.387,z-.373,.268,.105,rubber);
+  drum(x,.369,z+.178,.135,.175,carbon);
+  box(x,.369,z+.178,.277,.056,.056,alloy);
+  box(x,.376,z-.101,.119,.233,.571,carbon);
+  strut(kit,x,.38,z+.178,.806,z-.364,.107,.164,yellow);
+  strut(kit,x,.742,z-.386,.892,z-.341,.161,.144,yellow);
+  strut(kit,x,.094,z+.546,.815,z+.285,.122,.142,carbon);
+  strut(kit,x,.124,z+.517,.367,z+.178,.111,.114,carbon);
+  strut(kit,x,.789,z+.292,.991,z+.349,.058,.073,alloy);
+  box(x,.993,z+.32,.098,.055,.264,carbon);
+  box(x,1.035,z+.359,.219,.063,.192,rubber);
+  box(x,1.029,z+.223,.093,.049,.115,rubber);
+  strut(kit,x,.877,z-.343,1.076,z-.302,.094,.103,carbon);
+  box(x,1.073,z-.34,.523,.054,.092,rubber);
+  beam(x,1.079,z-.34,x,1.121,z-.504,.042,carbon);
+  box(x,1.167,z-.516,.128,.134,.038,rubber);
+  detail(x,1.17,z-.495,.105,.101,.007,0x526675);
+  for(const [y,d] of [[.796,-.205],[.782,.232]]){
+    detail(x,y,z+d,.043,.112,.045,steel);
+    detail(x,y+.063,z+d,.076,.046,.072,rubber);
+  }
 }
 function cage({box,beam},x,z,k){
   const tone=k%2?red:blue;

@@ -216,7 +216,7 @@ function lobby() {
   prop(f,'exhibit',74.8,17.7,4.9,1.13);
   prop(f,'plant',78.9,10.2,1.1,1.1);
   spot(f,73,15.7,'新书、杂志与教师作品','New books, periodicals and faculty works');
-  // Southern row of classrooms, the SW print corner and the game studio.
+  // Southern row of classrooms, the SW print corner and room 1131.
   classrooms(f,[9.2,16.8,26.6,36.4,46.2,56]);
   run(f,'E',[31.5,42,50],0,7,{ends:'L'});
   prop(f,'printer',2,46,2.6,1.3,270);
@@ -226,9 +226,8 @@ function lobby() {
   run(f,'W',[31.5,35.6,39.7],9.2,13.2,{gap:1.8});
   for(const y of [31.5,35.6])discussion(f,'W',9.2,y,13.2,y+4.1);
   run(f,'N',[13.2,20.2],31.5,39.7,{ends:'R'});
-  prop(f,'screen',16.7,39,4.85,.34,180);
-  prop(f,'lab',16.7,36.55,4.2,1.3,180);
-  spot(f,16.7,33.3,'1131 游戏创研坊','1131 Game Studio');
+  // The current use of the former studio is unconfirmed.
+  lintel(f,1131,16.7,31.5,'N',ink);
   // The stepped seating runs beside the public stair along the south
   // edge of the atrium. Keep the 1F east-west sightline at y=24.5 clear.
   stair(f,36,29.45,1,0,14.7,2.65);
@@ -473,7 +472,51 @@ function collaboration() {
   spot(f,42.16,36.65,'2110 数据可视化工作坊','2110 Data and Visualization Studio');
   for(const x of [11.32,33.42,55.55])beam(f,x,23.8,.16,18.4);
   for(const x of [11,31.8,55.2,69.8])for(const y of [7.75,40.65])prop(f,'column',x,y,.5,.5);
+  // Keep the pre-update mask available for saves under the new fixtures.
+  f.previous={walls:f.walls.length,props:f.props.length};
+  gameStudio(f);
+  printer2120(f);
   return f;
+}
+
+// 2026 guide, 2F: second printer just south of the southwest lift.
+// The machine position is approximate. Leave the corridor open.
+function printer2120(f){
+  const x=29.65,y=37.99;
+  custom(f,'printer',x,y,.94,.91);
+  const part=(u,v,z,w,d,h,c)=>extra(f,x+u,y+v,z,w,d,h,c);
+  part(0,0,.076,.79,.73,.152,graphite);
+  part(0,0,.511,.86,.76,.76,paper);
+  for(const z of [.261,.481,.701]){
+    part(0,.384,z,.81,.027,.196,0xd8dede);
+    part(0,.403,z+.055,.246,.018,.027,graphite);
+  }
+  part(0,0,.982,.84,.74,.204,graphite);
+  part(0,.193,.898,.49,.35,.015,paper);
+  part(0,0,1.15,.908,.792,.146,paper);
+  part(-.103,-.047,1.266,.65,.55,.095,pewter);
+  part(.216,.38,1.195,.315,.106,.175,graphite);
+  part(.216,.437,1.195,.272,.01,.134,indigo);
+  for(const [i,c] of [0x12a9cf,0xca387a,amber,ink].entries())
+    part(.158+i*.039,.445,1.193,.026,.004,.063,c);
+  spot(f,x,39.02,'2120 公共打印点 · 理光彩印（位置推定）','2120 Public printer · Ricoh color (approx.)');
+  mounted(f,x,y,2.47,3.25);
+}
+
+// The west door opens into the 2101 lobby. Share the existing partition
+// with 2101B without obstructing its north entrance or the stair landing.
+function gameStudio(f){
+  wall(f,64,36.86,68.45,36.86);
+  wall(f,68.45,36.86,68.45,40.2);
+  opening(f,'y',36.86,40.2,64,39.12,1.64);
+  wall(f,67.2,40.2,68.45,40.2);
+  spot(f,66.225,39.33,'2101A 游戏创研坊','2101A Game Studio');
+  mounted(f,63.86,39.12,2.77,2.93,halfPi);
+  beam(f,66.225,38.51,4.26,.12);
+  extra(f,68.32,38.52,1.92,.09,2.26,1.29,graphite);
+  extra(f,68.266,38.52,1.92,.02,2.17,1.2,indigo,0,9);
+  // The default arrival camera looks north. Keep both screens in view.
+  equipment(f,66.225,37.66);
 }
 
 // DKU's stacks have pale steel shelves inside dark timber end frames.
@@ -1051,29 +1094,35 @@ function mediaRooms(f){
     for(let n=0;n<8;n++)extra(f,x-1.55+n*.443,5.17,f.h-.289,.108,4.988,.221,oak,0,3);
   }
 }
-function equipment(f){
-  // Two workstations with white speakers and the flight controls visible in
-  // the library's Game Studio photographs, on the existing 4.2 m workbench.
-  const i=f.props.findIndex(([type,x,y])=>type==='lab'&&x===16.7&&y===36.55);
-  f.customProps.push(i);
-  extra(f,16.7,36.55,.757,4.196,1.268,.079,0xe6c8a5,0,3);
-  for(const x of [14.777,16.7,18.623])extra(f,x,36.55,.372,.067,1.04,.711,graphite);
-  for(const [n,x] of [15.76,17.612].entries()){
-    extra(f,x+.691,36.746,1.095,.318,.494,.582,graphite);
-    for(let j=0;j<7;j++)extra(f,x+.691,36.493,.991+j*.039,.267,.017,.017,0x536172);
-    extra(f,x,36.779,.823,.475,.276,.052,pewter);
-    extra(f,x,36.788,.962,.069,.061,.257,pewter);
-    extra(f,x,36.806,1.244,.921,.063,.475,graphite);
-    extra(f,x,36.767,1.244,.883,.02,.433,0x246ba2,0,9);
-    extra(f,x-.073,36.281,.833,.586,.194,.063,graphite);
-    for(let j=0;j<8;j++)extra(f,x-.282+j*.059,36.278,.868,.037,.153,.011,j%2?pewter:0x4ba4db);
-    extra(f,x-.659,36.793,.991,.207,.218,.394,paper);
-    for(const z of [.925,1.099])extra(f,x-.659,36.675,z,.109,.024,.104,graphite);
-    if(n){
-      extra(f,x+.382,36.292,.829,.232,.235,.067,graphite);
-      extra(f,x+.382,36.292,.974,.06,.073,.234,graphite);
-      extra(f,x+.382,36.274,1.095,.085,.12,.092,ink);
-      extra(f,x+.382,36.215,1.081,.049,.024,.041,0xc74a33);
+function equipment(f,cx,y){
+  // Keep the detailed workstations and their collision footprint together.
+  custom(f,'lab',cx,y,4.2,1.3);
+  extra(f,cx,y,.757,4.196,1.268,.079,0xe6c8a5,0,3);
+  for(const x of [cx-1.923,cx,cx+1.923])extra(f,x,y,.372,.067,1.04,.711,graphite);
+  for(const [n,x] of [cx+.94,cx-.912].entries()){
+    extra(f,x-.691,y-.196,1.095,.318,.494,.582,graphite);
+    for(let j=0;j<7;j++)extra(f,x-.691,y+.057,.991+j*.039,.267,.017,.017,0x536172);
+    extra(f,x,y-.229,.823,.475,.276,.052,pewter);
+    extra(f,x,y-.238,.962,.069,.061,.257,pewter);
+    extra(f,x,y-.256,1.244,.921,.063,.475,graphite);
+    extra(f,x,y-.217,1.244,.883,.02,.433,0x246ba2,0,9);
+    extra(f,x+.073,y+.269,.833,.586,.194,.063,graphite);
+    for(let j=0;j<8;j++)extra(f,x+.282-j*.059,y+.272,.868,.037,.153,.011,j%2?pewter:0x4ba4db);
+    extra(f,x+.659,y-.243,.991,.207,.218,.394,paper);
+    for(const z of [.925,1.099])extra(f,x+.659,y-.125,z,.109,.024,.104,graphite);
+    if(!n){
+      // One controller at the first keyboard, flight stick at the other.
+      const u=x-.408;
+      extra(f,u,y+.275,.828,.195,.112,.061,graphite);
+      for(const s of [-1,1]){
+        extra(f,u+s*.085,y+.321,.827,.058,.119,.055,ink,-s*.3);
+        octagon(f,u+s*.046,y+.27,.865,.033,.022,pewter);
+      }
+    }else{
+      extra(f,x-.382,y+.258,.829,.232,.235,.067,graphite);
+      extra(f,x-.382,y+.258,.974,.06,.073,.234,graphite);
+      extra(f,x-.382,y+.276,1.095,.085,.12,.092,ink);
+      extra(f,x-.382,y+.335,1.081,.049,.024,.041,0xc74a33);
     }
   }
 }
@@ -1136,7 +1185,6 @@ returnStair(floors[0],floors[0].h,floors[1].h);
 for(const [i,f] of floors.entries()){
   roomIndex(f,i);
   studyFurniture(f);
-  if(i===0)equipment(f);
   if(i===1){projectionRoom(f);dataStudio(f);}
   if(i===3){mediaRooms(f);soundLab(f);presentationBoards(f);}
   registerCores(f);

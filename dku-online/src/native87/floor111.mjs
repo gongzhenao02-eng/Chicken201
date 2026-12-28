@@ -117,6 +117,8 @@ void main(){
  role=floor(instanceColor.r*.5+.001);
  vC=instanceColor-vec3(role*2.,0.,0.);
  gl_Position=projectionMatrix*modelViewMatrix*p;
+ // Keep the silhouette at distance, cull subpixel knobs and pedal trim.
+ if(role==12.&&distance(cameraPosition,instanceMatrix[3].xyz)>12.)gl_Position=vec4(2.,2.,2.,1.);
 }`;
 export const fragment111=`
 varying vec3 vP,vN,vC,vL;
@@ -201,6 +203,16 @@ void main(){
   ${poolLight118}
  }else if(role==6.){
   col=waves118(vec2(q.y,h));lit=.919;
+ }else if(role==13.||role==14.){
+  // Local Y runs across the axle. Filter the end-cap trim as it recedes.
+  float r=length(vL.xz),aa=max(.002,fwidth(r));
+  if(abs(n.x)>.9){
+   float rim=1.-smoothstep(.035,.035+aa,abs(r-.876));
+   col=mix(vec3(.18,.18,.20),vC,smoothstep(.79,.96,r));
+   col=mix(col,role==13.?vec3(1.,.802,.045):vec3(.235,.24,.26),rim*min(1.,.085/aa));
+  }else{
+   col+=.086*spec+.045*step(.356,abs(vL.y));
+  }
  }else if(role==10.){
   col=windows118(p,ray);light=.14;lit=1.;
  }else if(role==11.){

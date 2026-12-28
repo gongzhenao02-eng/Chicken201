@@ -14,7 +14,8 @@ function eligible(o){
     c.array instanceof Float32Array&&!o.morphTexture&&s.isShaderMaterial&&
     (s.uniforms.labelCount||s.uniforms.level)&&
     (g.type==='BoxGeometry'&&g.parameters.width===1&&g.parameters.height===1&&g.parameters.depth===1||
-     g.type==='SphereGeometry'&&g.parameters.radius===1);
+     g.type==='SphereGeometry'&&g.parameters.radius===1||
+     g.type==='CylinderGeometry'&&g.parameters.radiusTop===1&&g.parameters.radiusBottom===1&&g.parameters.height===1);
 }
 function create(o){
   const {instanceMatrix:m,instanceColor:c,geometry:g,count,material}=o;

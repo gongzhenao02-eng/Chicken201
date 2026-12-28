@@ -6,12 +6,14 @@ import {planIndex119,search119} from '../../../dku-online/src/native87/map119.mj
 import {prepare} from '../../../dku-online/src/native87/footprint119.mjs';
 import {field119,structure119} from '../../../dku-online/src/native87/interiors119.mjs';
 const rows=planIndex119(buildings119);
-assert.equal(rows.length,332);
+assert.equal(rows.length,333);
 for(const row of rows)for(const text of row.names){
  assert(search119(rows,text).includes(row),text);
 }
 for(const [q,code,floor,token] of [
  ['ＩＢ－１０４６','IB',1,'1046'],['AB2204','AB',2,'2204'],['Blue Room','AB',2,'2202'],
+ ['LIB 2101A','LIB',2,'游戏创研坊'],['Game Studio','LIB',2,'2101A'],['LIB2101B','LIB',2,'影音'],
+ ['LIB 2120','LIB',2,'公共打印点'],['LIB2022','LIB',2,'公共打印点'],
  ['LIB 3015','LIB',3,'茶室'],['茶室','LIB',3,'3015'],['CCT E3110','CCTE',3,'3110'],
  ['W3001','CCTW',3,'3001'],['蓝厅 C','AB',2,'2206'],
  ['AB2A33','AB',2,'2A33'],['CCT E4115','CCTE',4,'4115'],['IB3019','IB',3,'3019'],
@@ -21,7 +23,12 @@ for(const [q,code,floor,token] of [
  assert.equal(row?.b.code,code,q);assert.equal(row.level+1,floor);
  assert(row.names[0].includes(token),q);
 }
-for(const q of ['',' --- ','xxxx9977'])assert.equal(search119(rows,q).length,0);
+for(const query of ['公共打印','Public printer']){
+ const printers=search119(rows,query).filter(r=>r.b.code==='LIB'&&r.level===1);
+ assert.deepEqual(printers.map(r=>r.names[0].slice(0,4)).sort(),['2022','2120']);
+}
+assert.equal(search119(rows,'Game Studio').length,1);
+for(const q of ['',' --- ','xxxx9977','LIB1131'])assert.equal(search119(rows,q).length,0);
 const records=[];
 for(const b of buildings119)for(const [i,f] of b.floors.entries()){
  const g=prepare(b,i,2.0902826968889388),items=[];
