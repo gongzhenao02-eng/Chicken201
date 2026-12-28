@@ -266,7 +266,7 @@ window.Hub.initialize.exchange115=()=>{
       const note=live?t('查看频道里的真实提问。请在回复前核对发布范围。','Questions from your channels. Check the audience before replying.'):
         t('离线版可整理问题和复制草稿。连接项目服务器后才能交流。','Draft and copy questions offline. Discussions require the project server.');
       const pager='<div class="ex-tabs">'+tabs.map(([k,name])=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(k===view)+'">'+name+'</button>').join('')+'</div>';
-      shell('<div class="ex-hero"><div><a href="#forums">'+icon('arrowLeft',15)+t(' 论坛导航',' Forums')+'</a><h1>'+title+'</h1><p>'+note+'</p><div class="ex-hero-actions"><a href="'+esc(link('commons',{compose:1,topic:pick==='ITEMS'?'LOST':pick,place:at}))+'">'+icon('plus',17)+t('写一条求助','Write a post')+'</a>'+
+      shell('<div class="ex-hero"><div><a href="#forums">'+icon('arrowLeft',15)+' '+H.labels.forums+'</a><h1>'+title+'</h1><p>'+note+'</p><div class="ex-hero-actions"><a href="'+esc(link('commons',{compose:1,topic:pick==='ITEMS'?'LOST':pick,place:at}))+'">'+icon('plus',17)+t('写一条求助','Write a post')+'</a>'+
         (saved?'<a href="#commons?compose=draft">'+t('继续草稿','Resume draft')+'</a>':'')+(live&&!user?button('login',t('登录或注册','Sign in or register'),'light'):'')+'</div></div><img alt="" src="'+esc(H.asset('community'))+'"></div>'+
         '<div class="ex-grid"><section><form class="ex-tools"><label>'+icon('search',16)+'<input type="search" name="q" maxlength="100" value="'+esc(query)+'" placeholder="'+t('搜索标题或内容','Search questions')+'" aria-label="'+t('搜索提问','Search questions')+'"></label>'+
         '<label>'+selectPlace(at,true)+'</label><button class="ex-btn primary" type="submit">'+t('查找','Search')+'</button></form>'+

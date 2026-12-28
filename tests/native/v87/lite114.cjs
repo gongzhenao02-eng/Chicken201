@@ -40,7 +40,8 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
     assert.ok(!/Unable to open this page|页面未能加载/.test(labels),hash);
     if(hash==='#forums')boards=await p.locator('[data-board]').evaluateAll(xs=>xs.map(x=>x.href));
    }
-   assert.equal(boards.length,10);
+   assert.equal(boards.length,7);
+   for(const url of boards)assert.doesNotMatch(url,/social\.html|rooms\.html|tab=space/);
    assert.equal(boards.filter(x=>new URL(x).searchParams.get('app')==='projects').length,1);
    await p.click('#campus');
    await check('#at-b');
@@ -78,7 +79,7 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    }
    await goto('DKU-Resources-91.html');
    await p.waitForTimeout(150);
-   console.log(lang,'all ten boards, local Projects and return link + older directory reached. Failed files so far',missing.size,'errors',errors.length);
+   console.log(lang,'all seven boards, local Projects and return link + older directory reached. Failed files so far',missing.size,'errors',errors.length);
    await p.close();
   }
   console.log({missing:[...missing].slice(0,8),errors:errors.slice(0,5),external:[...external].slice(0,7)});

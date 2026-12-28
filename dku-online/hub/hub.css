@@ -172,5 +172,23 @@ svg{flex:none;vertical-align:middle}
 @media(max-width:745px){.h-nav{gap:0}}
 @media(max-width:398px){.h-nav a{font-size:11px}}
 
+/* Render the embedded toolbar before the parent stylesheet arrives. */
+html[data-tablet] .h-top{background:transparent;color:var(--ink)}
+html[data-tablet] .h-top .h-bar{display:block;min-height:0;width:94%;max-width:1280px;padding:10px 0 0}
+html[data-tablet] .h-top .h-actions{gap:6px;flex-wrap:wrap}
+html[data-tablet] .h-tool,html[data-tablet] .h-actions button[data-locale112]{display:inline-flex;align-items:center;gap:6px;padding:0 11px;min-height:40px;border-radius:10px;color:#1258a2;font-size:14px;font-weight:600}
+html[data-tablet] .h-tool:hover,html[data-tablet] .h-actions button[data-locale112]:hover{background:#e0ebf8}
+html[data-tablet] .h-top .h-actions #find{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:40px;width:auto;margin-left:auto;padding:0 14px;background:#e5eaf2;color:#354563;border:0;border-radius:11px}
+html[data-tablet] .h-top .h-actions #find :is(span,kbd){display:none}
+html[data-tablet] .h-top .h-actions #find:after{content:attr(aria-label);font:500 14px system-ui}
+@media(max-width:760px){
+ html[data-tablet] .h-top .h-actions #find{padding:0 10px}
+ html[data-tablet] .h-top .h-actions #find:after{content:none}
+ html[data-tablet] .h-tool,html[data-tablet] .h-actions button[data-locale112]{padding:0 6px;font-size:13px}
+}
+@media(max-width:520px){
+ html[data-tablet] .h-tool svg{display:none}
+}
+
 .rejoin116:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#e7f4f3;color:#154f54;border-radius:12px;font-size:14px;padding:12px 16px;margin-top:12px}
 .rejoin116 button{background:#155e64;color:white;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
