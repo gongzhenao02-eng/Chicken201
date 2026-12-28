@@ -24,6 +24,9 @@ for check in budget86 resolution program86 ab-appearance approaches ib-pools wat
   node "tests/native/v87/$check.mjs"
 done
 node tests/native/v87/ninth113.cjs
+node tests/native/campus55.mjs
+python3 -B tests/native/forecourts118.py
+node tests/native/v87/forecourts118.mjs
 python3 -B tests/native/v87/residence_geometry.py
 node tests/native/v87/north-court.mjs
 node tests/native/v87/pacing113.mjs

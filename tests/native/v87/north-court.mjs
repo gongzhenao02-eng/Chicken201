@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {Motion} from '../../../dku-online/native/motion.mjs';
+import {Passage} from '../../../dku-online/native/passage.mjs';
 import {terrain} from '../../../dku-online/native/site.mjs';
 import {router} from '../../../dku-online/native/route.mjs';
 import {installBoundary120} from '../../../dku-online/native/boundary120.mjs';
@@ -68,8 +69,28 @@ assert(!table.fwZebra.some(([x,,z])=>x===-46&&z===-144));
 for(const kind of ['rack','bicycle','parcel']){
   assert(!table[kind].some(([x,,z])=>x>96&&x<111&&z> -143&&z< -132),kind);
 }
+const studyDoors=[[42,-135.78],[35,-146],[39,-153.744],[46,-145.176]];
 for(const installed of [false,true]){
   if(installed){s.terrain=site;s.grids.campus=site.bits;}
+  // The pickup point and the dorm doors came from separate surveys. A
+  // connected graph alone cannot tell if a pilot gets stuck on a column.
+  const planner=router(data,installed?site.graph:data.nav),pilot=new Passage(s);
+  const cage=data.targets['point:media-arts-cage'],court=data.targets['place:outdoor-basketball-court'];
+  for(const [no] of studyDoors){
+    const {outside}=data.doors.find(d=>d.no===no);
+    for(const id of [cage.id,'resource:media-loans','resource:media-catalog',court.id,'place:library']){
+      start(outside.east,-outside.north);
+      const trip=planner.plan(s,id),label=[no,id,installed].join(' ');
+      assert(pilot.start(trip),label);
+      let event='';
+      for(let n=0;n<50000&&!event;n++)event=pilot.tick();
+      assert.equal(event,'arrived',label);
+      assert.equal(s.scene,'campus',label);
+      if(id==='place:library')assert(data.targets[id].doors.includes(trip.goal),label);
+      const end=id==='place:library'?s.doors[trip.goal].outside:id===court.id?court:cage;
+      assert(Math.hypot(s.x-end.x,s.y-end.y)<.02,label);
+    }
+  }
   for(const [x,,z] of courtTrees)check(x,z,false);
   // Along the narrow return on the west side of G's red study.
   walk(60.57,-143.1,0,1,9.7);
@@ -160,7 +181,7 @@ for(const installed of [false,true]){
   }
 }
 const nav=router(data,site.graph);
-for(const [no,face] of [[42,-135.78],[35,-146],[39,-153.744],[46,-145.176]]){
+for(const [no,face] of studyDoors){
   const d=data.doors.find(d=>d.no===no);
   assert(Math.abs(d.localAnchor[2]-face)<.00001);
   assert(Math.abs(d.sill.north+face)<.00001);
@@ -188,4 +209,4 @@ for(const [no,face] of [[42,-135.78],[35,-146],[39,-153.744],[46,-145.176]]){
     assert.deepEqual([s.x,s.y],[d.outside.x,d.outside.y]);
   }
 }
-console.log('PASS AB, pitch gates, SVB, eight exterior bays, E/F walk, seven through bays, saves, routes and four doors');
+console.log('PASS AB, pitch gates, SVB, eight exterior bays, E/F walk, seven through bays, saves, 40 guided walks and four doors');

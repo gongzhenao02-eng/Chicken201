@@ -55,6 +55,7 @@ def ground_masks(grass, road):
     use signed distance to the actual segments, not a staircase of tiles.
     """
     from PIL import Image
+    from campus55 import B13_WALK_Z
     turf,tar=np.array(grass),np.array(road)
     def region(left,top,right,bottom):
         x0,x1=np.rint(1024+2.5*np.array([left,right])).astype(int)
@@ -86,7 +87,10 @@ def ground_masks(grass, road):
     lane=(x>=-127.6)&(x< -124.+shoulder)&(z>=-149.6)
     r[:]=lane*255
     g[(x>=-128.)|(z< -147.6)]=0
-    g[(x< -128.)&(z>=-147.6)]=255
+    # Keep the B13 pavement through the two-metre verge. The drive itself
+    # still follows the lane mask above, including both flared shoulders.
+    north,south=B13_WALK_Z
+    g[(x< -128.)&(z>=-147.6)&((z<north)|(z>south))]=255
     # Narrow service lane on the building side of the planted median.
     x,z,g,r=region(-128.,-78.4,-74.4,-70.4)
     lane=(z< -73.6)&(x>=-127.6)&(x< -77.2)&(x-z<-.8)

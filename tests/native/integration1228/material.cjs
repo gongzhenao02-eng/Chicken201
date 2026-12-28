@@ -82,6 +82,9 @@ function distant(facets){
   // compiled incoming and calibrated variants deliberately prune whole calls.
   const compact=shader=>shader.replace(/\s+/g,'');
   const markers={
+    pitchTurf:'vec2d=vec2(30.2,26.2)-abs(p.xz+vec2(87.,120.6))',
+    ibReturn:'edge=mod(d,.45)+.008',
+    trackBand:'abs(face36.z)>.98&&p.x>264.98',
     dryEntrance:'poolBox=coord26.x<basinEast92.x-.001?',
     ibPanels:'vec2panel=(p.xy+vec2(149.177,-4.19))',
     enamel:'floatsatin=noise56(q*vec2(4.2,1.17))',

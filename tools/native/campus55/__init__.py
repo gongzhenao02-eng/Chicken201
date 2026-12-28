@@ -2,6 +2,10 @@
 from .form import make
 import numpy as np
 
+# The residence bridge walk cuts through the western verge of the AB drive.
+# Use the same edges when drawing the path and the adjoining pitch grounds.
+B13_WALK_Z = (-119.31, -114.65)
+
 def all_zones():
     from . import passage,residence,fair,places,court
     return passage.zones+court.garden+residence.zones+fair.zones+places.zones
@@ -49,10 +53,11 @@ def surfaces(lawn,street,uv):
     rect(108.38,-44.23,121.08,-35.24)
     rect(118.88,-46.07,130.5,-10.09)
     rect(-278,-126,-149,-108.33,255)
-    rect(-265,-119.31,-155,-114.65)
+    north,south=B13_WALK_Z
+    rect(-265,north,-155,south)
     # B13, east link. Continue the same paving through the tree shadows
     # to the north-south drive. Keep its irregular asphalt edge intact.
-    lawn.rectangle([uv(-155,-119.31),uv(-127,-114.65)],0)
+    lawn.rectangle([uv(-155,north),uv(-127,south)],0)
     rect(-221.6,-123.71,-206.21,-109.32)
     rect(-217.42,-111.04,-207.55,-85.69)
     rect(-196,-115.6,-178,-108.16)
