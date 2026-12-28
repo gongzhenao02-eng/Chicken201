@@ -74,7 +74,21 @@ def reference(root, stage):
     require(len([k for k in stock if k.startswith('welcome121')]) == 10, 'Orientation module count')
     updated = proof['modelDelta'] if stage != 'A' else {}
     require(updated.keys() <= stock.keys(), 'A model update must not remove archive resources')
-    return old, stock, {**stock, **updated}, proof['A' if stage == 'A' else 'B']
+    expected = {**stock, **updated}
+    lock = proof['A' if stage == 'A' else 'B']
+    if stage == 'courts':
+        # The original A–D model remains independently reproducible. Pin
+        # only reviewed differences for the combined residence/field pass.
+        survey = read(HERE/'courts118.json')
+        require(canonical(survey) == 'a2ded0adaaa73a4bb3ccdae31f82c480361798ed6fa63dd15716f72b314af8ec',
+                'Review the combined survey reference before changing it')
+        delta = survey.pop('delta')
+        decoded = survey.pop('decoded')
+        require(delta.keys() <= expected.keys() and decoded.keys() <= lock['decoded'].keys(),
+                'Unexpected resource set in survey reference')
+        expected.update(delta)
+        lock = {**lock, **survey, 'decoded': {**lock['decoded'], **decoded}}
+    return old, stock, expected, lock
 
 
 def verify_install(root, web, manifest, expected):
@@ -142,7 +156,7 @@ def verify_world(root, web, files, lock):
     require(data.pop('sourceHash') == source and data.pop('contentRevision') == world, 'Web and shared revision')
     require(data.pop('modelHash') == shared['modelHash'] == files[MODEL] ==
             file_hash(build/'app/campus.bin'), 'Web/standalone GLB drift')
-    # pond.py publishes the shared 461-target world before Web-only additions.
+    # pond.py publishes the shared world before the 14 Web-only additions.
     expected = {k: shared[k] for k in ('motion', 'bounds', 'spawn', 'meterScale', 'travel')}
     expected['contentRevision'] = world
     expected['gaits'] = {k: v * shared['meterScale'] for k, v in shared['cast']['gaits'].items()}
@@ -151,8 +165,13 @@ def verify_world(root, web, files, lock):
     keys = ('id','dx','dy','width','trigger','inside','outside','scene')
     expected['doors'] = [{k: d[k] for k in keys} for d in shared['doors'] if d['active']]
     require(pond == expected, 'Server projection differs from the shared world')
-    require(len(data['scenes']) == 25 and len(data['doors']) == 72 and len(data['targets']) == 475
-            and len(shared['targets']) == 461 and len(pond['doors']) == 66, 'Scene and portal counts')
+    count = lock.get('sharedTargets', 461)
+    require(len(data['scenes']) == 25 and len(data['doors']) == 72 and len(data['targets']) == count + 14
+            and len(shared['targets']) == count and len(pond['doors']) == 66, 'Scene and portal counts')
+    if 'sharedTargets' in lock:
+        key = 'point:media-arts-cage'
+        require(key in pond['targets'] and shared['targets'][key] == data['targets'][key]
+                and data['targets'][key]['kind'] == 'POINT', '15B stop differs from the shared world')
     require(len(read(pack/'npc-defaults.json')['npcs']) == 26, 'Missing NPCs')
     masks = []
     for name, scene in data['scenes'].items():
@@ -212,13 +231,12 @@ def verify_guides(root, web, files):
     return keys
 
 
-def stage_prediction(root, web, stage):
+def stage_prediction(root, web, stage, lock):
     """Recreate the two register.cjs injections without running game code."""
-    # The exact openings row predates the isolated-cell repair and is identical
-    # in both the standalone 797a2e7 build and the independently built B.
+    # The courts include additional recovery cells for older outdoor saves.
     opening = re.findall(rb'(?m)^const openings=\[.*?\];(?=\r?$)', (web/'save.mjs').read_bytes())
-    require(len(opening) == 1 and digest(opening[0]) ==
-            '759d5411f3eb247917546b494a934a983a05e71a413cdcced3eaf9a943371207',
+    legacy = '759d5411f3eb247917546b494a934a983a05e71a413cdcced3eaf9a943371207'
+    require(len(opening) == 1 and digest(opening[0]) == lock.get('openings', legacy),
             'Save recovery cells differ from the surveyed mask')
     path = stage/'save.mjs'
     body, count = re.subn(rb'(?m)^const openings[ \t]*=\[\];(?=\r?$)', opening[0], path.read_bytes())
@@ -250,7 +268,10 @@ def stage_prediction(root, web, stage):
                 all(current['inside'][axis] == original['inside'][axis] for axis in ('x','y')), key)
         if xy(current) != xy(original):
             positions.append([key, *xy(original)])
-    require(len(positions) == 5, 'Unexpected relocated invitation portals')
+    if 'shifted' in lock:
+        require([row[0] for row in positions] == lock['shifted'], 'Wrong relocated invitation portals')
+    else:
+        require(len(positions) == 5, 'Unexpected relocated invitation portals')
     path = stage/'pond.mjs'
     body = path.read_bytes()
     mask = b"const invitationDelta='';"
@@ -262,7 +283,7 @@ def stage_prediction(root, web, stage):
 
 
 
-def verify_modules(root, web, files, optimized):
+def verify_modules(root, web, files, optimized, lock):
     """Recreate candidate-dependent code in an isolated temporary directory."""
     src = root/'dku-online/src'
     native = root/'tools/native'
@@ -308,7 +329,7 @@ for (const [name, file] of Object.entries(JSON.parse(inputs))) {
 """
             subprocess.run(['node', '--disable-warning=ExperimentalWarning', '-e', strip,
                             str(stage), json.dumps(ts)], check=True, cwd=root)
-            stage_prediction(root, web, stage)
+            stage_prediction(root, web, stage, lock)
             shaders = """import sys
 from pathlib import Path
 sys.path.insert(0, 'tools/native')
@@ -398,12 +419,12 @@ def verify_generated(web, files, expected, stock, old, lock, world, pages, cover
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, default=HERE.parents[2])
-    parser.add_argument('--stage', choices='ABCD', default='C')
+    parser.add_argument('--stage', choices=('A', 'B', 'C', 'D', 'courts'), default='C')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
     root = args.root.resolve()
     web = root/'dku-online/native'
-    optimized = args.stage in ('C','D')
+    optimized = args.stage in ('C','D','courts')
     old, stock, expected, lock = reference(root, args.stage)
     manifest = read(root/'build/native/static.json')
     files = manifest['files']
@@ -418,7 +439,7 @@ def main():
     require(actual == needed, 'Missing or unexpected resources ' + str(sorted(actual ^ needed)))
     verify_story(web, files, old, optimized)
     world, pages = verify_world(root, web, files, lock)
-    covered = verify_modules(root, web, files, optimized)
+    covered = verify_modules(root, web, files, optimized, lock)
     alternate = verify_generated(web, files, expected, stock, old, lock, world, pages, covered)
     result = dict(stage=args.stage, count=len(files), bytes=manifest['bytes'], revision=manifest['revision'],
                   world=world, sourceVerified=sorted(covered), otherEncodings=alternate,

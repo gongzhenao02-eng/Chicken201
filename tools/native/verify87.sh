@@ -65,7 +65,7 @@ print('Verified',len(manifest),'offline resources')
 PY
 # resources117.py remains the archival check for the original V117 package.
 # Verify the integrated Web118 world, guide clips, staged code and offline set.
-python3 -B tests/native/v87/resources1228.py
+python3 -B tests/native/v87/resources1228.py --stage courts
 python3 -B tests/native/aerial_1227.py
 python3 -B tests/native/planting_edges.py
 node tests/native/v87/door-recess.mjs
