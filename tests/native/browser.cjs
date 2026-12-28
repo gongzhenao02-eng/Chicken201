@@ -6,6 +6,39 @@ const base=process.env.NATIVE_BASE;
 assert(base?.startsWith('http://127.0.0.1:'));
 const evidence='build/native/screens';
 fs.mkdirSync(evidence,{recursive:true});
+// Read the native-size Chromium surface directly. A viewport clip can
+// trigger another layout and render on software GL while tracing is active.
+// Keep the full Playwright trace, font readiness and 60 s capture deadline.
+async function captureWorld(page,shot){
+  const started=Date.now();
+  let timer,phase='fonts';
+  const capture=async()=>{
+    await page.evaluate(async()=>{await document.fonts.ready;});
+    phase='compositor';
+    const session=await page.context().newCDPSession(page);
+    let image;
+    try{
+      const result=await session.send('Page.captureScreenshot',{
+        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+      });
+      image=Buffer.from(result.data,'base64');
+    }finally{await session.detach();}
+    phase='PNG verification';
+    const {width,height}=page.viewportSize();
+    assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a',shot);
+    assert.equal(image.readUInt32BE(16),width,shot+' width');
+    assert.equal(image.readUInt32BE(20),height,shot+' height');
+    assert.equal(image.subarray(-8,-4).toString(),'IEND',shot+' incomplete PNG');
+    await fs.promises.writeFile(evidence+'/'+shot+'.png',image);
+    console.log('Captured',shot,width,height,image.length,'bytes',Date.now()-started,'ms');
+    return image;
+  };
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(Error(shot+' exceeded 60000 ms during '+phase)),60000);
+  });
+  try{return await Promise.race([capture(),deadline]);}
+  finally{clearTimeout(timer);}
+}
 // The language button opens a picker. Selecting an edition commits it
 // synchronously unless an IME composition is in progress.
 async function chooseLanguage(page,code){
@@ -70,7 +103,7 @@ async function chooseLanguage(page,code){
           c.width<=Math.ceil(innerWidth*ratio*1.22)&&Math.abs(c.height/c.width-innerHeight/innerWidth)<.015;
       });
       assert(!await page.getByText(/三维场景无法载入/).count());
-      await page.screenshot({path:evidence+'/'+name+'-zh.png'});
+      const initial=await captureWorld(page,name+'-zh');
       await page.locator('#travel-deck[data-view=chase] #jump').waitFor();
       await page.evaluate(()=>{
         window.testAction={};
@@ -90,7 +123,8 @@ async function chooseLanguage(page,code){
       await page.mouse.up();
       await page.waitForFunction(v=>document.querySelector('#compass span').style.transform!==v,before,{timeout:30000});
       console.log(name,'drag received');
-      await page.screenshot({path:evidence+'/'+name+'-orbit.png'});
+      const turned=await captureWorld(page,name+'-orbit');
+      assert(!turned.equals(initial),name+' drag must change the captured viewport');
       if(name==='narrow'){
         await page.locator('#jump').tap();
         await page.locator('#dash').tap();
@@ -108,7 +142,7 @@ async function chooseLanguage(page,code){
       console.log(name,'jump and dash received');
       await page.locator('#travel-deck[data-view=overview] #jump').waitFor();
       console.log(name,'overview active');
-      if(name==='narrow')await page.screenshot({path:evidence+'/narrow-overview.png'});
+      if(name==='narrow')await captureWorld(page,'narrow-overview');
       await page.locator('#world').focus();
       await page.keyboard.press('KeyT');
       await page.keyboard.press('Home');
@@ -135,7 +169,7 @@ async function chooseLanguage(page,code){
       await chooseLanguage(page,'en');
       await page.keyboard.press('Escape');
       await page.keyboard.press('KeyN');
-      await page.screenshot({path:evidence+'/'+name+'-en.png'});
+      await captureWorld(page,name+'-en');
       if(name==='narrow'){
         const dock=page.locator('#fieldbook:lang(en) div');
         await dock.waitFor();
