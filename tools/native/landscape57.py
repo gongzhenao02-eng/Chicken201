@@ -351,6 +351,11 @@ def bank_surface(pack,rules):
     lane.pieslice((1024-177.302*2.5,768+179.142*2.5,1024-167.19*2.5,768+189.24*2.5),270,360,255)
     from exterior87.planting_edges import lawn_mask
     grass=lawn_mask(grass,rules)
+    from exterior87 import north_walk,residence_court,east_court,residence_entries
+    grass,road=north_walk.ground_masks(grass,road)
+    grass,road=residence_court.ground_masks(grass,road)
+    grass,road=east_court.ground_masks(grass,road)
+    grass,road=residence_entries.ground_masks(grass,road)
     Image.merge('RGBA',(grass,road,ao,lamp)).save(image)
     import hashlib
     raw=image.read_bytes()

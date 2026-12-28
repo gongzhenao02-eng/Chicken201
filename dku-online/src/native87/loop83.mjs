@@ -52,6 +52,10 @@ const materialField=`
   vec2 ground84=loopPosition.xz;
   float footprint84=length(fwidth(ground84));
   float depth84=length(cameraPosition-loopPosition);
+  bool lounge=(ground84.x>64.&&ground84.x<94.&&ground84.y> -204.&&ground84.y< -77.)||
+              (ground84.x>203.&&ground84.x<233.&&ground84.y> -215.&&ground84.y< -82.);
+  bool dorm=lounge||(ground84.x>30.&&ground84.x<137.&&ground84.y> -158.&&ground84.y< -114.)||
+            (ground84.x>169.&&ground84.x<248.2&&ground84.y> -169.&&ground84.y< -121.);
   // Both reaches of the southern canal, excluding coping, streets and decks.
   bool moat92=abs(loopPosition.y-.022)<.00013&&
     (ground84.y>216.||(ground84.x>435.&&ground84.y>183.4));
@@ -59,7 +63,27 @@ const materialField=`
     // Perimeter sheets are shaded in display space with the sky below.
     diffuseColor.rgb*=vec3(.23,.37,.39);
   }
+  else if(dorm&&abs(loopPosition.y-4.289)<.0002){
+    // The dense centre screen is below the red rim. Suppress moire
+    // from the narrow openings when looking down along the courtyard.
+    float cell=ground84.x/.096;
+    float width=clamp(fwidth(cell)*.55,.002,1.);
+    float slot=1.-smoothstep(.151-width,.151+width,abs(fract(cell)-.5));
+    float dark=mix(slot,.302,smoothstep(.135,.486,width));
+    diffuseColor.rgb*=1.12-.63*dark;
+  }
+  else if(dorm&&abs(loopPosition.y-4.181)<.0002){
+    // Continuous metal soffit. Integrate narrow ribs into one colour
+    // before their projected separation drops below a pixel.
+    float rib=ground84.x/.218;
+    float spread=max(.001,fwidth(rib));
+    float edge=abs(fract(rib)-.5);
+    float strip=1.-smoothstep(.154-.51*spread,.154+.51*spread,edge);
+    float face=mix(strip,.308,smoothstep(.26,.92,spread));
+    diffuseColor.rgb*=.41+1.69*face;
+  }
   else if(loopPosition.y<1.97 && depth84<214.){
+    bool service=ground84.x> -154.&&ground84.x< -75.&&abs(ground84.y+70.3)<.83;
     // Fine-grained, weathered asphalt at the two entries and beyond
     // the crossing. The short footpaths and curb caps keep their colour.
     bool street92=ground84.x>108.&&ground84.x<217.&&ground84.y>153.95&&ground84.y<165.1&&
@@ -75,6 +99,7 @@ const materialField=`
     float close84=1.-smoothstep(30.,84.,depth84);
     bool crown92=abs(ground84.x+149.18)<4.394&&abs(ground84.y-189.15)<6.253&&
       loopPosition.y>.188&&albedo84.g>albedo84.r*.83&&albedo84.g>albedo84.b*1.08;
+    crown92=crown92||(dorm&&leaf84&&loopPosition.y>.103&&loopPosition.y<1.28);
     if(crown92){
       // F1088, 1095, 1106: the sheared top reads as one crown
       // and catches pinpoints of light in individual leaf pairs.
@@ -195,6 +220,39 @@ const materialField=`
         detail84=.36*cloud84+.34*chalk84+.388*mottled84(curl*17.2)*fine84;
         diffuseColor.rgb+=vec3(.012,.015,.006)*cloud84*close84;
       }
+      // Outside the four V-supported lounges the pale entrance slab
+      // meets the charcoal bands. Use one paver grid across the join.
+      bool forecourt=(abs(loopPosition.y-.043)<.0002||abs(loopPosition.y-.047)<.0002)&&
+        ((ground84.x>50.9&&ground84.x<107.1&&ground84.y> -172.4&&ground84.y< -83.)||
+         (ground84.x>188.&&ground84.x<235.&&ground84.y> -121.&&ground84.y< -89.));
+      if(lounge&&abs(loopPosition.y-.0735)<.0002){
+        // Rounded black gravel between the drain channels under the V legs.
+        // Filter to a neutral grey instead of distant pixel-sized flecks.
+        vec2 pebble=(ground84*mat2(.86,-.52,.52,.86))*vec2(24.4,31.2);
+        pebble.x+=.5*mod(floor(pebble.y),2.);
+        vec2 cell=floor(pebble);
+        float seed=speck84(cell);
+        vec2 grain=fract(pebble)-.5+.34*(vec2(seed,speck84(cell.yx+19.))-.5);
+        float radius=length(grain*vec2(.86+.33*seed,1.12-.26*seed));
+        float bed=1.-smoothstep(.29,.476,radius);
+        float fine=1.-smoothstep(.005,.031,footprint84);
+        detail84+=fine*(bed*(.68+.61*seed-.71*grain.y)-.55);
+      }
+      if((service||dorm||forecourt)&&!leaf84){
+        // Powder-coated metal and the interior of the glazed stair have
+        // much less grain than aggregate. Let the finish meet the soffit.
+        detail84*=.27*(1.-smoothstep(.57,1.95,loopPosition.y));
+        bool arcade=abs(loopPosition.y-.026)<.0002;
+        if(forecourt||(dorm&&(arcade||abs(loopPosition.y-.0645)<.001))){
+          vec2 size=forecourt?vec2(.956,.48):(arcade?vec2(.882,.441):vec2(.62));
+          vec2 flag=ground84/size;
+          vec2 aa=clamp(.43*fwidth(flag),vec2(.0007),vec2(.27));
+          vec2 seam=1.-smoothstep(.004-aa,.004+aa,abs(fract(flag+.5)-.5));
+          float joint=max(seam.x,seam.y)*(1.-smoothstep(.016,.071,footprint84));
+          detail84+=(forecourt?.14:.08)*(speck84(floor(flag))-.5)-(forecourt?.46:.33)*joint;
+          if(arcade||forecourt)detail84+=.091*grain84*fine84+.041*chalk84;
+        }
+      }
       diffuseColor.rgb*=1.+detail84*close84;
     }
     if(ground84.x>202.595&&ground84.x<208.37&&abs(loopPosition.y-.079)<.0007&&
@@ -295,6 +353,12 @@ const materialField=`
       cover84=mix(cover84,.879*shade92*(1.-.822*cloud28.x),slope92.w);
     }
     if(cc92)cover84*=.703;
+    // Vertical panels on the north service wall and the arcade already
+    // face away from the sun. The ground projection used to stop abruptly
+    // 1.97 m up each wall. Ease it into the diffuse sky fill instead.
+    if(service)cover84*=1.-smoothstep(.08,1.91,loopPosition.y);
+    if(dorm)cover84*=mix(.78,.49,smoothstep(.052,.18,loopPosition.y))*
+                     (1.-smoothstep(.08,1.56,loopPosition.y));
     // Filtered sky fill under the clipped island crown.
     if(crown92)cover84*=.64;
     if(vc92&&loopPosition.y>.492&&loopPosition.y<.51){
@@ -306,6 +370,16 @@ const materialField=`
   }
 `;
 const haze=`
+  #ifdef USE_COLOR_ALPHA
+    // Opaque masonry carries baked light falloff in the unused alpha
+    // byte. Only the actual lamp faces reach zero. Keep night fill local.
+    if(vColor.a<.999){
+      float lamp=1.-vColor.a;
+      vec3 warm=sqrt(vColor.rgb)*vec3(1.,.921,.786);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,warm,cap28.w*lamp);
+      if(lamp>.992)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.962,.872),.73);
+    }
+  #endif
   if(starry93>.5){
     vec2 shade93=texture2D(pools93,loopPosition.xz*vec2(2.5/2048.,2.5/1536.)+.5).rg;
     gl_FragColor.rgb=gl_FragColor.rgb*vec3(.67,.78,1.08)*(1.-.48*shade93.g)+vec3(.59,.354,.11)*shade93.r;
@@ -642,6 +716,63 @@ function stoneFinish(mat,air,relief){
   mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
 }
 
+// Both thin surfaces share the static loop geometry and its distance
+// culling. A single blend per face, without a transmission render target.
+function courtFinish(net,air){
+  const mat=new T.MeshBasicMaterial({name:net?'Pitch wire':'Recessed glass',
+    side:T.DoubleSide,vertexColors:true,transparent:true,depthWrite:false});
+  mat.forceSinglePass=true;
+  mat.customProgramCacheKey=()=>net?'field-wire':'arcade-glass';
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.cap28=air.cap28;
+    shader.uniforms.cloud28=air.cloud28;
+    const vars='varying vec3 localPoint,localNormal;\n';
+    shader.vertexShader=vars+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nlocalPoint=position;localNormal=normal;');
+    shader.fragmentShader=vars+'uniform vec4 cap28,cloud28;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>','#include <color_fragment>\n'+(net?`
+      vec2 p=vec2(abs(localNormal.z)>.5?localPoint.x:localPoint.z,localPoint.y);
+      vec2 grid=vec2(p.x+p.y,p.x-p.y)*mix(10.6,5.9,step(2.14,p.y));
+      vec2 fw=max(fwidth(grid),vec2(.001));
+      vec2 line=1.-smoothstep(vec2(.0),.039+fw*.63,abs(fract(grid+.5)-.5));
+      line=mix(line*min(vec2(1.),.064/fw),vec2(.036),smoothstep(vec2(.11),vec2(.67),fw));
+      float fade=1.-smoothstep(53.,105.,distance(cameraPosition,localPoint));
+      diffuseColor=vec4(vec3(.024,.071,.055)*(1.-.78*cap28.w),
+        (.84*max(line.x,line.y)+.031)*fade);
+      `:`
+      vec3 incident=normalize(localPoint-cameraPosition);
+      vec3 ray=reflect(incident,localNormal);
+      float edge=pow(max(0.,1.-abs(dot(incident,localNormal))),3.);
+      float sky=smoothstep(-.082,.285,ray.y);
+      vec3 reflected=mix(vec3(.046,.089,.111),vec3(.385,.572,.745),sky);
+      if(localPoint.z< -100.&&abs(localNormal.z)>.99){
+        // Intersect the facing wall in world metres. Keep the opposite
+        // 3.5 m window bays moving with the eye rather than the pane.
+        bool north=ray.z<0.;
+        bool east=localPoint.x>150.;
+        vec2 span=east?(north?vec2(173.282,246.838):vec2(169.776,248.132)):
+                       (north?vec2(44.512,134.953):vec2(31.034,123.084));
+        float front=east?(north?-153.744:-136.233):(north?-144.123:-128.345);
+        float depth=abs(front-localPoint.z);
+        vec2 hit=localPoint.xy+ray.xy*depth/max(.02,abs(ray.z));
+        vec2 pitch=vec2(north?3.44:(east?3.62:3.54),4.95);
+        vec2 cell=abs(fract((hit-vec2(span.x,4.30))/pitch)-.5)*pitch;
+        vec2 blur=clamp(.124+.96*fwidth(hit),vec2(.125),vec2(.96));
+        vec2 pane=1.-smoothstep(vec2(1.04,1.43)-blur,vec2(1.04,1.43)+blur,cell);
+        float wall=smoothstep(-.24,.24,min(hit.x-span.x,span.y-hit.x))
+                   *smoothstep(-.19,.19,min(hit.y-4.30,19.16-hit.y));
+        vec3 limestone=mix(vec3(.486,.531,.559),vec3(.053,.102,.152),pane.x*pane.y);
+        reflected=mix(reflected,limestone,wall*.51);
+      }
+      reflected=mix(reflected,vec3(dot(reflected,vec3(.3,.59,.11))),cloud28.x*.58);
+      float upper=smoothstep(4.2,5.,localPoint.y);
+      diffuseColor.rgb*=reflected*(1.-.91*cap28.w);
+      diffuseColor.a=.217+.102*sky+.285*edge+.091*upper;
+      `));
+  };
+  return mat;
+}
+
 // Submit both LoopStone targets while the binary model is still in flight.
 // The two proxies are never rendered. Reuse the real callback and light
 // layers so Three's program keys match without hand-written cache overrides.
@@ -679,7 +810,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     if(hash!==expected.sha256)throw Error('Campus loop revision mismatch');
   }
   const {scene}=await parseCampus119(loader,bytes);
-  const list=[],materials=new Map();
+  const list=[],materials=new Map(),sources=new Set();
   scene.name='CampusLoop84';
   scene.traverse(o=>{
     if(!o.isMesh)return;
@@ -690,17 +821,25 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     const layer=o.name[0];
     list.push({o,radius,center,background:layer==='H',far:layer==='L'?230:layer==='M'?102:46});
     const input=o.material;
-    if(layer==='L'&&!input.map&&!input.transparent)roadCoordinates(g);
-    if(!materials.has(input)){
-      const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
-        color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
-      if(!input.map&&!input.transparent)stoneFinish(mat,air,relief);
-      materials.set(input,mat);
+    sources.add(input);
+    const net=o.name.startsWith('M_PitchMesh');
+    const key=net?'PitchMesh':o.name.startsWith('L_CourtGlass')?'CourtGlass':input;
+    if(key!==input){
+      if(!materials.has(key))materials.set(key,courtFinish(net,air));
+    }else{
+      if(layer==='L'&&!input.map&&!input.transparent)roadCoordinates(g);
+      if(!materials.has(key)){
+        const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
+          color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
+        if(!input.map&&!input.transparent)stoneFinish(mat,air,relief);
+        materials.set(key,mat);
+      }
     }
-    o.material=materials.get(input);
+    o.material=materials.get(key);
     o.matrixAutoUpdate=false;o.updateMatrix();o.castShadow=false;o.receiveShadow=false;
   });
-  for(const input of materials.keys())input.dispose();
+  for(const input of sources)input.dispose();
+  sources.clear();
   world.add(scene);
   // A road tile can be 150 m long but only a few metres wide. A sphere
   // alone reaches far across the lens. Cache the distance band separately

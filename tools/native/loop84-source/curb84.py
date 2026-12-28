@@ -36,6 +36,10 @@ NORTH_HALF = 3.48
 # and the eastern one at x=206.3. Retain the original path sampling
 # and random stream used for the street furniture outside this segment.
 CROSSINGS=tuple({1690:1691.87,1767:1773.11}.get(t,t) for t in old.crossings)
+# 校园环路 00:53–01:02. The second leg uses the existing lowered kerbs
+# of the service junction at station 637. Do not resample the entire loop
+# (including distant grates and planted beds) for paint inside this apron.
+FIELD_WEST, FIELD_NORTH = 621., 637.
 
 
 def left_edge(t):
@@ -123,6 +127,7 @@ def _dashes():
     exclusions=[(t-r-1,t+r+1) for t,r in old.junctions]
     exclusions+=[(t-3.15,t+3.15) for t in CROSSINGS]
     exclusions+=[(t-.78,t+.78) for t in old.tables]
+    exclusions.append((FIELD_WEST+2.,FIELD_NORTH))
     stripes=[]
     for start in np.arange(0,L,8.012):
         pieces=[(start,min(start+3.56,L))]
@@ -192,6 +197,10 @@ def _emit(ts,road,end,outer,inner,grates):
         outside_edge=limits[i:i+2]
         center=(right+outside_edge)*.5
         length=ts[i+1]-ts[i]
+        lo=max(0.,(FIELD_WEST+2.03-ts[i])/length)
+        hi=min(1.,(FIELD_NORTH-2.03-ts[i])/length)
+        if hi>lo:
+            band(line(center-.052,.073),line(center+.052,.073),'d6ac4b','M',lo,hi)
         # Asphalt seam filler, dusty wheel-edge and a slightly buffed ridge.
         # The edge fade occupies real width in the base mesh, no floating strips.
         wear='53565a' if weather[i]<.426 else '55585b' if weather[i]<.608 else '575a5c'
@@ -313,28 +322,44 @@ def _emit(ts,road,end,outer,inner,grates):
 def _cross(t,ts,road):
     # Every stripe is sampled against the same sections as the carriageway.
     # Fixed-width world rectangles on V83 crossed the gutter on narrow bends.
-    first=np.argmin(abs(ts-t+CROSS_HALF))
-    last=np.argmin(abs(ts-t-CROSS_HALF))
-    sub=ts[first:last+1]
+    inside=ts[(ts>t-CROSS_HALF+.001)&(ts<t+CROSS_HALF-.001)]
+    sub=np.r_[t-CROSS_HALF,inside,t+CROSS_HALF]
     p,_,n=uv(sub)
     approach=1687.<t<1777.
     left=left_edge(sub)
     count=10 if approach else 8
-    width=(road[first:last+1]-left)/count
+    width=(np.interp(sub,ts,road)-left)/count
+    bend=t in (FIELD_WEST, FIELD_NORTH)
     for j in range(count):
         a=left+(j+(.265 if approach else .19))*width
         b=left+(j+(.735 if approach else .81))*width
         x=p+n*a[:,None];y=p+n*b[:,None]
+        # The last bars step back from the bend on the building side.
+        # Clip in station space, keeping paint off the raised granite toe.
+        trim=(.82,.39,.12)[j] if bend and j<3 else 0.
+        lo=sub[0]+(trim if t==FIELD_NORTH else 0.)
+        hi=sub[-1]-(trim if t==FIELD_WEST else 0.)
         for i in range(len(sub)-1):
-            face([point(q,.079) for q in (x[i],y[i],y[i+1],x[i+1])],'e8e5da','M')
+            run=sub[i+1]-sub[i]
+            start=max(0.,(lo-sub[i])/run)
+            stop=min(1.,(hi-sub[i])/run)
+            if stop<=start:continue
+            def sample(q,s):
+                return point(q[i]+(q[i+1]-q[i])*s,.079)
+            face([sample(q,s) for q,s in ((x,start),(y,start),(y,stop),(x,stop))],'e8e5da','M')
     for side in (-1,1):
+        if bend and (side>0)==(t==FIELD_WEST):continue
         u=t+side*2.6
         r=float(np.interp(u,ts,road))
         edge=float(left_edge(u))
         z=(edge+r)*.5
         width=(r-edge)*.5
-        f=basis(u,z+(-side if approach else side)*width*.5)
+        f=basis(u,z+(-side if approach or bend else side)*width*.5)
         f.rect(0,0,.21,width-.40,.079,'dbd9cf')
+        if bend:
+            corners=[(.44,0.),(1.59,-.55),(1.59,.55)]
+            for a,b in zip(corners,corners[1:]+corners[:1]):
+                f.beam((side*a[0],.078,a[1]),(side*b[0],.078,b[1]),.096,'dedbd0',.006)
     counts['paintedCrossings']+=1
 
 
@@ -377,7 +402,7 @@ def surface():
         for j in range(-2,3):
             f.rect(0,j*.083,.37-.024*j*j,.018,.076,old.ink)
         counts['covers']+=1
-    for t in CROSSINGS:
+    for t in (*CROSSINGS,FIELD_NORTH):
         # F1088–1106. A continuous grey drop-off surface behind the
         # eleven cones. Preserve both flush kerb transitions.
         counts['crossings']+=1
@@ -423,9 +448,9 @@ if __name__=='__main__':
     assert np.all((end-road-STONE)[(ts>=345)&(ts<390)]>1.73)
     assert np.all(road-left_edge(ts)>4.2)
     assert np.all(road[(ts>1689)&(ts<1775)]-left_edge(ts[(ts>1689)&(ts<1775)])>7.28)
-    assert counts['crossings']==25 and counts['grates']==256
-    assert counts['paintedCrossings']==24 and counts['unmarkedDropOff']==1
-    for t in CROSSINGS:
+    assert counts['crossings']==26 and counts['grates']==256
+    assert counts['paintedCrossings']==25 and counts['unmarkedDropOff']==1
+    for t in (*CROSSINGS,FIELD_NORTH):
         mask=(ts>=t-CROSS_HALF)&(ts<=t+CROSS_HALF)
         assert not np.any(inside[mask]) and not np.any(out[mask])
     print(dict(counts), 'triangles',sum(2*len(v) for v in groups.values()),

@@ -1304,6 +1304,14 @@ vec3 opaque92(vec3 dye,vec3 p,vec3 n,vec4 light,float radius,vec2 uv,float k,vec
         // first draw. Refining reflections must not retile a path in use.
         vec3 stone=paver41(q,vec2(.788,.394),vec3(.731,.737,.716),q,span,g,.5);
         vec3 grass=turf92(q,span,g);
+        // The trimmed football turf is still green in the SVB winter
+        // pass. Feather the cut into the surrounding lawn at the fence.
+        if(outside && abs(p.x+87.)<31. && abs(p.z+120.6)<27.){
+            vec2 d=vec2(30.2,26.2)-abs(p.xz+vec2(87.,120.6));
+            float stripes=.975+.025*sin((p.x+87.)*1.041);
+            grass=mix(grass,grass*vec3(.69,1.065,.814)*stripes,
+                      smoothstep(-.24,.31,min(d.x,d.y)));
+        }
         vec3 asphalt=vec3(.275,.283,.289)*(1.+.186*g.r+.103*g.b+.043*(noise56(q*.117)-.5));
         if(span<.095){
             float grit=hash26(floor(q*98.))-.5;

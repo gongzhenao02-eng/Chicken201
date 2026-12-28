@@ -148,22 +148,53 @@ def academic(f):
     f.box(-153.432,10.805,-61.43,.316,.34,15.475,STONE,COPING)
     f.box(x,8.791,-69.53,77.799,2.02,.35,STONE,COPING)
     for i in range(1,4):f.box(x,8.8+i*.493,-69.71,77.7,.028,.027,'a7a59c',layer='M')
-    # Dark service base, narrow vent stripe, transom and paired panes.
-    # The skin stays on the original colonnade; no walkable cells change.
-    f.box(-115.821,.011,-70.268,68.306,5.506,.135,'484849','545452')
-    f.box(-115.82,5.439,-69.621,68.311,.156,1.454,'48494a')
-    f.box(-115.82,5.54,-69.522,68.304,3.302,.191,'365456')
-    for j in range(46):
-        a=-149.975+j*1.485
-        f.box(a,5.54,-69.676,.079,3.285,.105,FRAME)
-        f.box(a+.744,4.01,-70.38,1.237,.506,.08,'afb3af')
-        for t in (4.12,4.28,4.43):f.box(a+.744,t,-70.429,1.24,.04,.039,'878981',layer='M')
-    f.box(-115.82,6.917,-69.685,68.33,.092,.107,FRAME)
-    for a in (-149.31,-142.66,-88.91):
-        f.box(a,0.,-70.376,3.68,3.47,.109,'55585a')
-        for i in range(6):f.box(a,.193+i*.555,-70.442,3.6,.031,.044,'383d3e',layer='M')
+    # AB 00:32–00:51. Split the long dark plinth into seamed graphite
+    # panels. The vent band, outer door reveals and the two ribbon
+    # window lights occupy different planes, not one black rectangle.
+    from mesh83 import face as panel
+    start=-149.975
+    pitch=68.31/46
+    m=start+23*pitch
+    f.box(m,.008,-70.213,68.31,5.447,.208,'585e61','767c7d')
+    f.box(m,0,-70.364,68.31,.238,.128,'9b9c99','c9c9c2')
+    f.box(m,5.421,-69.621,68.311,.16,1.475,'707b7c','abaca9',base=True)
+    f.box(m,5.555,-69.522,68.304,3.302,.191,'354249')
+    for i in range(46):
+        x=start+(i+.5)*pitch
+        f.box(x,4.036,-70.364,1.326,.483,.103,'424b4e')
+        for j in range(5):
+            f.box(x,4.068+j*.092,-70.43,1.298,.047,.088,'acb4b1','c0c4c1',layer='M')
+        f.box(x,4.521,-70.422,1.362,.037,.126,'929a9a','d5d4ce')
+        f.box(x,4.58,-70.334,pitch-.019,.802,.066,'727779' if i%5 else '757a7b',layer='M')
+        f.box(x,.246,-70.34,pitch-.015,3.724,.066,('707577','727779','727679')[i%3])
+        f.box(x,2.097,-70.383,pitch,.019,.019,'474f53',layer='M')
+        # Inside reveal and a pair of steel grey sashes behind the glass.
+        f.box(x,5.604,-69.643,pitch-.071,3.12,.049,
+              ('58787d','537479','5b777d','516e74','56787b')[i%5])
+        f.box(x-pitch*.5,5.562,-69.745,.061,3.242,.156,'959fa0','c6ccca')
+        if not i%4:f.box(x-pitch*.5,5.56,-69.784,.096,3.248,.178,'a6aeac')
+        if i%6==3:f.box(x,5.733,-69.681,1.326,1.027,.02,'61787c',layer='M')
+    for y in (5.544,6.917,8.728):
+        f.box(m,y,-69.74,68.33,.076,.166,'929c9d','c6cbc9')
+    panel([(a,h,-69.708) for a,h in ((start,5.569),(start+68.31,5.569),
+                                      (start+68.31,8.786),(start,8.786))],
+          'b6d8da','L_CourtGlass_AB',2)
+    for a in (-147.74,-141.83,-88.34):
+        f.box(a,.015,-70.413,3.977,3.677,.126,'42494d')
+        f.box(a,.025,-70.489,3.679,3.425,.055,'83898b')
+        for k in range(23):
+            f.box(a,.121+k*.145,-70.526,3.67,.021,.038,'595f61','bdc1be',layer='M')
+        for side in (-1,1):f.box(a+side*1.91,.011,-70.546,.087,3.536,.156,'a7a9a6')
+        f.box(a,3.521,-70.559,4.017,.128,.349,'8f9799','b9bebb',base=True)
     for a,w in ((-151.837,3.69),(-78.714,5.758)):
         f.box(a,.015,-70.118,w,8.821,.719,STONE,COPING)
+        f.box(a,.018,-70.48,w,.312,.119,'a3a6a3')
+        for j in range(1,13):
+            f.box(a,.04+.674*j,-70.484,w,.012,.018,'a7a59c',layer='M')
+        for j in (-1,0,1):
+            f.box(a+j*w*.25,.32,-70.484,.013,8.513,.018,'a7a59c',layer='M')
+    for j in range(48):
+        f.box(-152.84+j*1.608,8.84,-69.714,.012,1.951,.026,'a7a59c',layer='M')
     # Roof planting and a broken maintenance paver edge, with the small
     # instrument platform seen at 00:58. No inferred wiring or antennae.
     plant(f,-114.8,-62.212,10.835,76.7,12.91,48)

@@ -2,19 +2,27 @@ import * as T from 'three';
 import {dirtyRange94} from './blocks85.mjs';
 import {step} from './trim85.mjs';
 
+// Broad phase only, in world metres. This box never blocks a line of sight.
+const courtGround=new T.Box3(new T.Vector3(29,-1,-216),new T.Vector3(250,4.65,-83));
+
 // A wall here is a verified *pair of triangles*, never the footprint of a
 // building. Require exact complementary corners and the very same diagonal.
 // This deliberately leaves archways, setbacks and unmatched seams open.
-function walls(node,box,output){
+function walls(node,box,output,arcade=false){
   const g=node.geometry,m=node.material,profile=m.uniforms?.profile26?.value;
-  if(!profile||profile.x>=18||m.transparent||!m.depthWrite||!m.depthTest||
-     !m.isRawShaderMaterial||m.side!==T.DoubleSide||g.groups.length||
+  if(arcade){
+    // Only the fixed LoopStone meshes opt in via pavingBounds. Glass,
+    // perforated screens and the textured signage never cover the view.
+    if(!m.isMeshLambertMaterial||m.name!=='LoopStone'||!m.colorWrite||m.map||
+       m.alphaMap||m.alphaTest||m.wireframe||m.clippingPlanes||!g.index)return;
+  }else if(!profile||profile.x>=18||!m.isRawShaderMaterial)return;
+  if(m.transparent||!m.depthWrite||!m.depthTest||m.side!==T.DoubleSide||g.groups.length||
      g.drawRange.start||g.drawRange.count!==Infinity||box.max.y<3.5||
      box.max.y-box.min.y<2.7||Math.max(box.max.x-box.min.x,box.max.z-box.min.z)<6)return;
   const p=g.attributes.position,ids=g.index,world=node.matrixWorld.elements;
   // Only direct scale and translation: reject the tilted entrance and
   // all off-axis walls instead of rounding them onto a city grid.
-  if(!p||p.count>12000||world[1]||world[2]||world[4]||world[6]||world[8]||world[9])return;
+  if(!p||p.count>(arcade?43000:12000)||world[1]||world[2]||world[4]||world[6]||world[8]||world[9])return;
   const n=ids?ids.count:p.count,match=new Map();
   const sx=world[0],sy=world[5],sz=world[10];
   for(let i=0;i<n;i+=3){
@@ -28,7 +36,8 @@ function walls(node,box,output){
     if(!x&&!(az===bz&&az===cz))continue;
     const u=x?az:ax,v=x?bz:bx,w=x?cz:cx,lo=Math.min(u,v,w),hi=Math.max(u,v,w);
     const width=(hi-lo)*(x?sz:sx);
-    if(width<6||width*height<38)continue;
+    if(width<6||width*height<(arcade?24:38))continue;
+    if(arcade&&min*sy+world[13]>1)continue;
     if((u!==lo&&u!==hi)||(v!==lo&&v!==hi)||(w!==lo&&w!==hi)||
        (ay!==min&&ay!==max)||(by!==min&&by!==max)||(cy!==min&&cy!==max))continue;
     const mask=(1<<((u===lo?0:1)+(ay===min?0:2)))|
@@ -36,9 +45,9 @@ function walls(node,box,output){
     const missing=15^mask;
     if(missing!==1&&missing!==2&&missing!==4&&missing!==8)continue;
     const key=[x,x?ax:az,lo,hi,min,max].join(',');
-    const other=match.get(key)||0;
+    const prior=match.get(key),other=prior?.bits||0;
     if(!(other&(missing===1?8:missing===8?1:missing===2?4:2))){
-      match.set(key,other|missing);
+      match.set(key,{bits:other|missing,start:prior?.start??i});
       continue;
     }
     match.delete(key);
@@ -50,7 +59,9 @@ function walls(node,box,output){
     if(bottom>=top-.5)continue;
     const bounds=new T.Box3(new T.Vector3(x?at:left,bottom,x?left:at),
                             new T.Vector3(x?at:right,top,x?right:at));
-    output.push({node,x,at,left,right,bottom,top,bounds,area:width*height,eye:m.uniforms.campus_eye26});
+    if(arcade&&!courtGround.containsBox(bounds))continue;
+    output.push({node,x,at,left,right,bottom,top,bounds,area:width*height,
+      start:prior.start,end:i+3,eye:m.uniforms?.campus_eye26});
   }
 }
 function shown(o){
@@ -443,7 +454,7 @@ function interiorRuns(model){
   return {apply,restore};
 }
 
-export function campusOcclusion(model,batches,visibleBatches,filterInstances=false,compactRuns=false){
+export function campusOcclusion(model,batches,visibleBatches,filterInstances=false,compactRuns=false,loop=null){
   const runs=compactRuns&&visibleBatches?interiorRuns(model):null;
   const instances=filterInstances&&visibleBatches?cameraInstances():null;
   // The shared Iris list is filled before each call and may change across
@@ -475,6 +486,18 @@ export function campusOcclusion(model,batches,visibleBatches,filterInstances=fal
     if(o.instanceMatrix.count===1&&o.layers.mask===1&&o.material.name==='Relief'&&
        o.geometry.boundingBox&&o.geometry.boundingSphere?.radius>1)track(o,null);
   }
+  // The open lower storeys have recessed walls in the static loop.
+  // Register only solid pairs in the residence courts, never the outline
+  // of a building, and keep the loop itself out of the list being culled.
+  loop?.traverse(o=>{
+    const box=o.userData.pavingBounds;
+    if(!box||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.name.startsWith('L_')||
+       !courtGround.intersectsBox(box))return;
+    const first=screen.length;
+    walls(o,box,screen,true);
+    if(screen.length!==first)sources.push({o,first,end:screen.length,enabled:false,
+      arcade:true,cut:false,start:0,count:0});
+  });
   const local=visibleBatches?new Array(rows.length):rows;
   const fixed=visibleBatches?fixedVisibility(rows,local):null;
   // Lend only the wall set that passed the existing source, camera clip
@@ -507,6 +530,11 @@ export function campusOcclusion(model,batches,visibleBatches,filterInstances=fal
       const source=sources[i];
       if(source.enabled!==visibleSource(source.o,frustum))return false;
       if(!source.enabled)continue;
+      if(source.arcade){
+        const range=source.o.geometry.drawRange;
+        if(range.start!==source.start||range.count!==source.count)return false;
+        continue;
+      }
       // All verified rectangles of one source share its material uniform.
       const cut=screen[source.first].eye?.value;
       if(source.cut!==!!cut||
@@ -528,11 +556,19 @@ export function campusOcclusion(model,batches,visibleBatches,filterInstances=fal
       source.enabled=visibleSource(o,frustum);
       if(!source.enabled)continue;
       const cut=screen[first].eye?.value;
-      source.cut=!!cut;
-      if(!cut)continue;
-      source.x=cut.x;source.z=cut.z;source.w=cut.w;
+      if(source.arcade){
+        const range=o.geometry.drawRange;
+        source.start=range.start;source.count=range.count;
+        if(range.start%3)continue;
+      }else{
+        source.cut=!!cut;
+        if(!cut)continue;
+        source.x=cut.x;source.z=cut.z;source.w=cut.w;
+      }
       for(let j=first;j<end;j++){
         const v=screen[j],x=v.x;
+        // trim85 may have removed one or both triangles on this turn.
+        if(source.arcade&&(v.start<source.start||v.end>source.start+source.count))continue;
         const d=v.at-(x?eye.x:eye.z),dist=Math.abs(d),t=x?eye.z:eye.x;
         if(dist<=cam.near+.6||dist>143||!frustum.intersectsBox(v.bounds))continue;
         const pad=.09+dist*.001;
@@ -540,7 +576,7 @@ export function campusOcclusion(model,batches,visibleBatches,filterInstances=fal
         const bottom=v.bottom+pad,top=v.top-pad;
         // The gameplay shader can dissolve parts of a wall in front of
         // the player. Clip to its fully opaque half, with extra clearance.
-        if(cut.w>0){
+        if(cut?.w>0){
           const axis=x?-m[8]:m[0],slope=x?m[0]:-m[8];
           const limit=-.55-(v.at-(x?cut.x:cut.z))*axis;
           if(Math.abs(slope)<1e-7){if(limit<.02)continue;}

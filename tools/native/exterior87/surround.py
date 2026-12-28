@@ -68,7 +68,7 @@ def mesh_bank(pack,geometry_path,data,trees):
     for path in (geometry_path,pack/'landmarks.bin',pack/'loop83.bin',pack/'shore.bin'):
         if not path.exists():continue
         for name,p,t,mat,vertex in geometry(path,True,world=data):
-            if name.startswith('DKU South Gate | '):continue
+            if name.startswith(('DKU South Gate | ','M_PitchMesh','L_CourtGlass')):continue
             if p[:,1].max()<.15:continue
             append(p,t,mat,vertex,1 if name.startswith('Gate.') else 0)
     # A reduced copy of each actual far canopy and a few larger authored trims.

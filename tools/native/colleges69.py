@@ -24,12 +24,13 @@ def stream(doc, extra, array, elements=False):
     return ix
 
 
-def supports(doc,extra,bays):
+def supports(doc,extra,bays,flight=False):
     # 3814 to 3827 and 3903. The splay is greatest in side elevation.
     # The two tubes merge at the shoe, clear of the glass and its track.
     steel=len(doc['materials'])
+    satin=[.388,.409,.419,1.] if flight else [.368,.296,.211,1.]
     doc['materials'].append(dict(name='Residence | satin stainless tube',doubleSided=True,
-        pbrMetallicRoughness=dict(baseColorFactor=[.368,.296,.211,1.],metallicFactor=.74,roughnessFactor=.35),
+        pbrMetallicRoughness=dict(baseColorFactor=satin,metallicFactor=.74,roughnessFactor=.35),
         extras={'DKU facade finish':'brushed-metal'}))
     for unit,(x,z,t,w) in bays.items():
         suffix='ABCDEFGH'.index(unit[-1])

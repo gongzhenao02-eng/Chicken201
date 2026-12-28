@@ -3,7 +3,7 @@ import json,struct,hashlib,importlib,sys
 import numpy as np
 import aerial
 from pathlib import Path
-from mesh83 import groups
+from mesh83 import groups,SMOOTH,DOWNLIGHT,READING_LIGHT
 from survey import root
 base=Path(__file__).resolve().parent
 keys=['nodes','meshes','accessors','bufferViews']
@@ -31,6 +31,25 @@ def get_source():
    a.update(min=p.min(0).tolist(),max=p.max(0).tolist())
  return j,buf
 
+def lamp_field(p,markers,color,lamps):
+ # Opaque LoopStone always writes alpha=1. Use the spare vertex byte for
+ # local night fill. No extra textures, per-frame lights or shadow maps.
+ low,high=p.min((0,1)),p.max((0,1))
+ nearby=[(x,y,z,power) for x,y,z,power in lamps
+         if low[1]<4.28 and low[0]-5<x<high[0]+5 and low[2]-5<z<high[2]+5]
+ if not nearby:return
+ x,y,z=p.reshape(-1,3).T
+ weight=np.zeros_like(x)
+ for u,h,v,power in nearby:
+  mask=(y<4.28)&(abs(x-u)<5)&(abs(z-v)<5)
+  if not np.any(mask):continue
+  r2=(x[mask]-u)**2+(z[mask]-v)**2
+  # The long diffusers cast broader pools than the little entry spots.
+  pool=power*np.maximum(0.,1-r2/25.)**2
+  weight[mask]=np.maximum(weight[mask],pool)
+ weight[np.repeat(np.isin(markers,[DOWNLIGHT,READING_LIGHT]),4)]=1.
+ color[:,3]=np.rint((1-weight)*255)
+
 def bake(j,buf):
  def acc(a,typ,component,norm=False,pos=False):
   n=len(j['bufferViews']);j['bufferViews'].append(dict(buffer=0,byteOffset=len(buf),byteLength=a.nbytes))
@@ -39,6 +58,9 @@ def bake(j,buf):
   if norm:k['normalized']=True
   if pos:k.update(min=a.min(0).tolist(),max=a.max(0).tolist())
   j['accessors'].append(k);return len(j['accessors'])-1
+ lamps=[(*np.mean(quad,axis=0),.79 if marker==READING_LIGHT else .37)
+        for rows in groups.values() for quad,_,marker in rows
+        if marker in (DOWNLIGHT,READING_LIGHT)]
  total=0
  for (tag,mat),rows in sorted(groups.items()):
   assert mat in (0,2)
@@ -50,13 +72,15 @@ def bake(j,buf):
   if min(norms)<1.e-9:raise ValueError((tag,p[norms.argmin()]))
   normal/=norms[:,None]
   normals=np.repeat(normal,4,axis=0)
-  sm=np.repeat(np.asarray(ids)[idx]==-84,4)
+  markers=np.asarray(ids)[idx]
+  sm=np.repeat(markers==SMOOTH,4)
   if np.any(sm):
    pts,inv=np.unique(p.reshape(-1,3)[sm],axis=0,return_inverse=True)
    average=np.zeros_like(pts);np.add.at(average,inv.ravel(),normals[sm])
    average/=np.maximum(np.linalg.norm(average,axis=1,keepdims=True),.000001)
    normals[sm]=average[inv.ravel()]
-  color=np.repeat(np.asarray(col,dtype=np.uint8)[idx],4,axis=0)
+  color=np.asarray(col,dtype=np.uint8)[idx].reshape(-1,4)
+  if not mat:lamp_field(p,markers,color,lamps)
   # Keep the first triangle when a three-corner cap is represented by a repeated last point.
   ids=np.arange(len(p))[:,None]*4+[0,1,2,0,2,3]
   ar=np.cross(p[:,2]-p[:,0],p[:,3]-p[:,0]);mask=np.column_stack((np.ones(len(p),bool),np.linalg.norm(ar,axis=1)>1e-9))
@@ -87,6 +111,14 @@ def refresh(pack,asset,added,info,native=False):
   assert table[name][-len(rows):]==rows
   del table[name][-len(rows):]
  aerial.register(table)
+ from north_walk import register as north_walk
+ from residence_court import register as residence_court
+ from east_court import register as east_court
+ from residence_entries import register as residence_entries
+ north_walk(s)
+ residence_court(s)
+ east_court(s)
+ residence_entries(s)
  from planting_edges import clear_meadow
  clear_meadow(s)
  # These two non-interactive frames sat in the middle of the bare
@@ -112,7 +144,7 @@ def refresh(pack,asset,added,info,native=False):
    # Only the smaller tree at the eastern tip needs the size correction.
    if 112.<x<114. and 163.15<z<163.72:row[3]=round(k*1.264,4)
  from spatial import collision
- grid,cells,opened=collision(added)
+ grid,cells,opened=collision(added,table)
  aerial.recovery(s,cells)
  assert len(grid)==s['assets']['campus.stand']['bytes']
  check=hashlib.sha256(grid).hexdigest()
@@ -124,7 +156,8 @@ def refresh(pack,asset,added,info,native=False):
  f.write_text(json.dumps(s,separators=(',',':'),ensure_ascii=False))
 if __name__=='__main__':
  names=['grove87','terrace87','sports87','axis87','banks87','aerial','fronts','west',
-        'academic1227','east1227','homes1227','quad1227','grounds1227']
+        'academic1227','east1227','homes1227','quad1227','grounds1227','north_walk','residence_court','east_court',
+        'residence_entries']
  j,buf=get_source();parts={};added={}
  for name in names:
   if '--partial' in sys.argv and (not (base/(name+'.py')).is_file() or 'def build(' not in (base/(name+'.py')).read_text()): continue

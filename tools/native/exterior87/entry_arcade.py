@@ -259,6 +259,10 @@ def shell(doc,binary,put):
 
 
 TRIMS={'fw48Bay08':(223.319,129.396),'fw68Arrival':(214.,136.),
+       'fw48Bay15F':(66.035,-124.168),'fw48Bay15G':(107.95,-151.379),
+       'fw48Bay15B':(224.131,-133.264),'fw48Bay15C':(227.691,-163.013),
+       'fw59GalleryB':(175.,-136.31),'fw59GalleryC':(177.,-153.74),
+       'fw52C':(229.78,-153.74),
        'fw81100':(215.986,134.97),'fw82087':(212.368,133.436),
        'fw48Bay14':(-17.558,-68.57),**sports_west.HARDWARE}
 
@@ -270,6 +274,32 @@ def trim(name,p,t):
     x,y,z=q.T
     if name in sports_west.HARDWARE:
         sports_west.trim(name,x,t)
+    elif name.startswith('fw59Gallery'):
+        # The original canopies continue beyond the low study rooms to
+        # the track. Keep the last piers (including the stepping walk).
+        start=248.13 if name=='fw59GalleryB' else 246.823
+        t=t[x[t].max(1)>start]
+        x[:]=np.maximum(start,x)
+    elif name=='fw52C':
+        # 3867: retain signed board, planted pockets, mat, door hardware,
+        # lamp and head. Exchange only the old blue infill for clear panes.
+        depth=p[t,2]
+        pane=np.zeros(len(t),bool)
+        # The clear leaves have separate full-height backing plates.
+        for a0,a1 in ((.0515,.1545),(.165,.225),(.2935,.3665),(.400,.442)):
+            pane|=np.all((abs(depth-a0)<.0001)|(abs(depth-a1)<.0001),axis=1)
+        assert 0<pane.sum()<len(t)
+        t=t[~pane]
+        assert not ((np.ptp(p[t,0],axis=1)>.3)&(np.ptp(p[t,1],axis=1)>1.1)&
+                    (p[t,2].max(1)<.46)).any()
+    elif name in ('fw48Bay15F','fw48Bay15G','fw48Bay15B','fw48Bay15C'):
+        # Each vestibule batch owns three doors on different elevations.
+        # Remove only the court-facing assembly (including its opaque
+        # inner doors), now part of the recessed, glazed entrance.
+        old={'fw48Bay15F':z< -131.,'fw48Bay15G':z> -146.,
+             'fw48Bay15B':z< -141.,'fw48Bay15C':z> -158.}[name]
+        assert old.any() and not old.all() and (old[t].any(1)==old[t].all(1)).all()
+        t=t[~old[t].any(1)]
     elif name=='fw48Bay08':
         x[z>131.]+=DELTA
         # The old shallow entry under the canopy is buried by the

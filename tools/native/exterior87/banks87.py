@@ -296,22 +296,7 @@ def residence():
         (234.018,-78.89,23.247,6.36,6.511,1.053),
         (205.4,-78.91,23.247,7.84,6.808,.971)]:
         cap(x,z,y,w,d,h)
-    # The corner transoms travel with the stair in trackside69.
-    # Blue-black infill and the narrow red grid on the low courtyard
-    # rooms. Preserve the actual apertures and ground-level access.
-    for x0,x1,z0,z1 in ((235.974,246.782,-152.54,-144.65),(208.668,220.438,-145.176,-137.114)):
-        x,z=(x0+x1)/2,(z0+z1)/2
-        w,d=x1-x0,z1-z0
-        f.box(x,4.307,z,w,.088,d,'9e1a37','772138')
-        for i in range(4):
-            for j in range(3):
-                u=x0+.472+(i+.5)*(w-.944)/4
-                v=z0+.416+(j+.5)*(d-.832)/3
-                f.rect(u,v,(w-.944)/4-.073,(d-.832)/3-.057,4.421,
-                       ('354854','475964','344048','445260')[(i+2*j)%4])
-        for s in (-1,1):
-            f.box(x+s*(w/2-.093),4.381,z,.191,.097,d,'a82038','c52543')
-            f.box(x,4.381,z+s*(d/2-.093),w-.205,.097,.185,'af1e3f','cd3146')
+    # east_court now builds the two low roofs with their study rooms.
 
 
 def build():

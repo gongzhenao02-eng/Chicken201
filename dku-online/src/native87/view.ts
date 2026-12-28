@@ -507,7 +507,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const updatePools=installPools(model,finishes);
   installWaterways(model,finishes);
   installApproaches(T,model,finishes);
-  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true,true);
+  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true,true,drawLoop.root);
   parkTransforms113(model);
   // Register reflection layers after batching. Keep the ground, people,
   // optional interiors and all sampler-bearing water sheets out of the pass.

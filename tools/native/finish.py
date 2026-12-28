@@ -166,17 +166,25 @@ def landings(rules):
                        w if nz else .088,.012,w if nx else .088])
     rules['scenes']['campus']['boxes']['638c89']=stones
 
-def build(app,pack,rules):
+def build(app,pack,rules,flight=False):
     raw=(app/'campus.bin').read_bytes()
     n=struct.unpack_from('<I',raw,12)[0]
     gltf=json.loads(raw[20:20+n])
     recipes=[recipe(m) for m in gltf['materials']]
     rules['finishes']=recipes
+    body=memoryview(raw)[28+n:]
+    if flight:
+        # The far proxy and the caster atlas are baked before strip_glb.
+        # Use the same court-facing sheets and root IDs in both passes.
+        from exterior87.residence_court import reshape,place_tree
+        place_tree(rules['iris']['campus'])
+        body=bytearray(body)
+        reshape(gltf,body)
     from distance36 import compile_far
-    compile_far(gltf,memoryview(raw)[28+n:],pack/'horizon36.bin',rules)
-    penumbra(pack/'sunprint.png',gltf,memoryview(raw)[28+n:],rules['iris']['campus'])
+    compile_far(gltf,body,pack/'horizon36.bin',rules)
+    penumbra(pack/'sunprint.png',gltf,body,rules['iris']['campus'])
     from ground41 import substrate
-    substrate(pack/'substrate41.png',gltf,memoryview(raw)[28+n:],rules)
+    substrate(pack/'substrate41.png',gltf,body,rules)
     landings(rules)
     print('Surface profiles',len(recipes),'materials, projected geometry and procedural grain')
 

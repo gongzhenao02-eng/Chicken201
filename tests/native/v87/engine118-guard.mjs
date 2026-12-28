@@ -124,4 +124,50 @@ occ.apply(cam,lens);
 try{pass.draw(mirror,null,checkOpen);}finally{occ.restore();}
 pass.dispose();
 assert.equal(pass.stats().bytes,0);
+
+// Look through a residence passage. Two solid panels share a batch,
+// with a glass section in between. Even at rest the index trimmer may
+// drop the first or last triangle, or hide the entire loop for a pass.
+{
+  const loop=new T.Group(),details=new T.Group();
+  function panel(x,glass=false){
+    const points=[x,0,-135,x+7,0,-135,x,4,-135,x+7,4,-135];
+    const pane=box(points,[0,1,3,0,3,2]);
+    pane.name='L_Court';
+    pane.material=new T.MeshLambertMaterial({name:'LoopStone',side:T.DoubleSide,transparent:glass});
+    pane.userData.pavingBounds=pane.geometry.boundingBox;
+    return pane;
+  }
+  const slab=panel(91),windowPane=panel(96.5,true);
+  const p=slab.geometry,other=panel(102).geometry;
+  p.setAttribute('position',new T.Float32BufferAttribute([
+    ...p.attributes.position.array,...other.attributes.position.array],3));
+  p.setIndex([0,1,3,0,3,2,4,5,7,4,7,6]);
+  p.computeBoundingBox();p.computeBoundingSphere();
+  loop.add(slab,windowPane);
+  function detail(x){
+    const item=ribbon([1],x,-140);item.layers.set(0);
+    details.add(item);return item;
+  }
+  const left=detail(90),opening=detail(100),right=detail(110);
+  const pass=campusOcclusion(details,{},[],true,true,loop);
+  cam.position.set(100,2,-130);cam.fov=115;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  lens.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  function check(start,count,a,b){
+    p.setDrawRange(start,count);
+    pass.apply(cam,lens);
+    assert.deepEqual([left.visible,opening.visible,right.visible],[a,true,b]);
+    pass.restore();
+    assert(left.visible&&opening.visible&&right.visible);
+  }
+  check(0,12,false,false);
+  check(3,9,true,false);
+  check(0,9,false,true);
+  check(3,6,true,true);
+  check(0,12,false,false);
+  loop.visible=false;
+  check(0,12,true,true);
+  loop.visible=true;
+  check(0,12,false,false);
+}
 console.log('PASS exact walls, no near-plane or cutaway leaks, ordered partial groups, mirror isolation, index versions and failure restoration');

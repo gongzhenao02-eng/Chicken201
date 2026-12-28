@@ -35,8 +35,10 @@ assert.equal(lightMode(s,{sky:1}),d.legacy[1]);
 s.prefs.mode='gold';assert.equal(lightMode(s,{}),'gold');
 s.sight={light:'night'};assert.equal(lightMode(s,{}),'night');
 assert.equal(loop.counts.speedTables,14);
-assert.equal(loop.counts.crossings,25);
-assert.equal(loop.counts.paintedCrossings,24);
+// Both approaches at the north field are now marked. The return
+// shares the service road's existing flush kerbs.
+assert.equal(loop.counts.crossings,26);
+assert.equal(loop.counts.paintedCrossings,25);
 assert.equal(loop.counts.unmarkedDropOff,1);
 assert.equal(loop.counts.paintedCrossings+loop.counts.unmarkedDropOff,loop.counts.crossings);
 assert.equal(loop.counts.curbRamps84,50);

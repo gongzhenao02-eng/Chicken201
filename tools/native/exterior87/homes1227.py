@@ -363,9 +363,27 @@ WELLS = (
 
 
 def colleges(f):
+    from mesh83 import face
     # Open centre, continuous pale folding above the louvers.
     for y, poly in WELLS + ROOMS:
         room = y in (18.83,22.73)
+        if room:
+            # The red welded corners of the original door kit projected
+            # above these eight roofs. Lap them below the existing coping,
+            # preserving the actual skew at each return.
+            p=np.array([f.p(x,y+.113,z) for x,z in poly])
+            if np.cross(p[1]-p[0],p[2]-p[0])[1]<0:p=p[::-1]
+            # Follow the skew of each roof. Split the membrane at the
+            # laps, avoiding a second nearly coplanar decal in aerial LOD.
+            def course(a,b,shade):
+                face([tuple(p[u]+t*(p[v]-p[u])) for u,v,t in
+                      ((0,1,a),(0,1,b),(3,2,b),(3,2,a))],shade,'L',
+                     shade=(.91,.91,1.,1.))
+            for k in range(6):
+                a,b=k/6,(k+1)/6
+                if k:course(a-.0014,a+.0014,'696f71')
+                course(a+(.0014 if k else 0),b-(.0014 if k<5 else 0),
+                       ('929a9e','989fa2','969c9e')[k%3])
         for j, (a,b) in enumerate(poly):
             c,d = poly[j-1]
             g = f.sub((a+c)/2, (b+d)/2, atan2(d-b,c-a))

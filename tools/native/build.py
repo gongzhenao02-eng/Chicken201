@@ -229,7 +229,7 @@ import survey37
 survey37.adjust_shore(pack,rules,flight=release87)
 rules["cast"]["ground"]=survey37.heights(rules["cast"]["ground"])
 import finish
-finish.build(app,pack,rules)
+finish.build(app,pack,rules,flight=release87)
 from atmosphere import bake
 bake(pack,rules)
 from waterside import garden

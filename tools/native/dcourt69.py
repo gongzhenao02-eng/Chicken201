@@ -3,8 +3,8 @@
 Metres east and south. The pale walks to D and C are offset. Grey at the
 outer side of each bed continues under the angled glazed lobbies.
 """
-from survey_parts52 import Plane,box
-from detail67 import paving
+from survey_parts52 import Plane,box,quad
+from detail67 import paving,register_walk
 from study69 import add_tree,OCHRE,COPPER
 from crossing69 import RUST
 
@@ -23,19 +23,32 @@ NORTH=-197.572
 SOUTH=-185.897
 # Bounds are disjoint. No second slab crosses the inlaid bands. A separate
 # short return below the open first floor connects D to the through route.
-PADS=(
+SPINE_PADS=(
     (146.145,149.855,-213.,-189.64,WALK),
     (144.862,155.895,-189.64,-175.46,WALK),
     (151.981,155.895,-175.46,-139.882,WALK),
     (145.955,149.955,-139.882,-128.495,WALK),
     (146.145,149.855,-128.495,-104.998,WALK),
     (140.,144.862,-180.491,-177.004,PALE),
+    # Match the offset north and south approaches beside B. Keep the
+    # centre open for the three existing trees and the granite edging.
+    (149.955,157.6,-139.882,-136.4,WALK),
+    (153.2,157.6,-136.4,-122.4,WALK),
+    (149.855,157.6,-122.4,-120.4,WALK),
+)
+# The paved walk sits 54 mm above the site. At the west and east
+# crossings drop one course of slabs to meet the lower stone paving.
+# Each row runs from the raised edge outwards, then north to south.
+RETURNS=((145.955,145.2,-139.882,-137.6),(157.6,158.4,-139.882,-136.4))
+NORTH_PADS=(
     (155.895,WEST,-189.64,SOUTH,PALE),
     (179.966,WEST,-203.612,-189.64,WALK),
     (169.791,179.966,-205.25,-201.798,WALK),
     (179.966,WEST,-205.25,-203.612,WALK),
     (WEST,231.207,-200.452,NORTH,SLATE),
     (205.991,214.58,-202.819,-200.452,'a5a199'),
+)
+EAST_PADS=(
     (228.622,231.207,NORTH,-183.842,SLATE),
     (194.536,EAST,SOUTH,-179.872,PALE),
     (EAST,231.207,-183.842,-179.872,PALE),
@@ -45,6 +58,7 @@ PADS=(
     (221.774,229.863,-177.118,-174.571,'aaa797'),
     (186.714,188.067,-183.672,-176.797,WALK),
 )
+PADS=SPINE_PADS+NORTH_PADS+EAST_PADS
 COURT=(WEST,EAST,NORTH,SOUTH)
 LEDGE=(182.241,205.546,-200.956,-200.452)
 # A small number of bare deciduous stems, lower evergreens, and the
@@ -112,6 +126,34 @@ def heights(grid):
         for i in range(round(l*4),round(r*4)+1):
             for j in range(round(b*4),round(f*4)+1):
                 grid[i*8192+j]=54
+    for start,end,b,f in RETURNS:
+        for i in range(round(min(start,end)*4),round(max(start,end)*4)+1):
+            h=round(1000*return_level(i/4,start,end))
+            for j in range(round(b*4),round(f*4)+1):
+                grid[i*8192+j]=h
+
+
+def return_level(x,start,end):
+    return .054-.046*max(0,min(1,(x-start)/(end-start)))
+
+
+def crossings(s):
+    for start,end,b,f in RETURNS:
+        l,r=sorted((start,end))
+        register_walk((l+r)*.5,(b+f)*.5,0,1,(r-l)*.5,(f-b)*.5)
+        def at(x,z,dy=0):
+            return (x,return_level(x,start,end)+dy,z)
+        corners=((l,b),(l,f),(r,f),(r,b))
+        quad(s,'827e75',[at(x,z,-.0035) for x,z in corners])
+        for z in (b,f):
+            edge=[at(l,z),(l,.002,z),(r,.002,z),at(r,z)]
+            quad(s,'827e75',edge if z==f else edge[::-1],.8)
+        rows=round((f-b)/.468)
+        for i in range(rows):
+            z0=b+(f-b)*i/rows+.006
+            z1=b+(f-b)*(i+1)/rows-.006
+            quad(s,WALK,[at(l+.006,z0),at(l+.006,z1),at(r-.006,z1),at(r-.006,z0)],
+                 .957+.012*((3*i)%5))
 
 
 def stripes(a,sites,l,r,b,f,y=.054):
@@ -129,11 +171,12 @@ def floor(S,put):
     a=Plane(s,0,0,1,0)
     stripes(a,STRIPES,*COURT)
     put('fw69DInlay',s,200,-191,56)
-    for j,rows in enumerate((PADS[:6],PADS[6:13],PADS[13:])):
+    for j,rows in enumerate((SPINE_PADS,NORTH_PADS,EAST_PADS)):
         s=S()
         for l,r,b,f,c in rows:
             a=Plane(s,(l+r)/2,(b+f)/2,0,1)
             paving(a,0,0,r-l,f-b,.054,.951,.468,c=c)
+        if j==0:crossings(s)
         put('fw69DWalk'+str(j),s,*((151,-157),(201,-196),(224,-181))[j],52)
 
 

@@ -6,6 +6,7 @@ estimates. A glazed bank does not add or remove a gameplay destination.
 """
 from panels52 import (SILVER, CAP, SEAL, EDGE, STEEL, FILM, DARK, GLASS,
                       Bank, BANKS, FRONTS, front, joinery, metadata, glass, fittings)
+from exterior87.residence_entries import ENTRIES as CANTILEVERS, LOGGIAS as LOBBY_BAYS
 
 def auditorium(add,centre,width,base,head,depth):
     # Seen in 4061 and 4066. Continuing mullions are visible all the
@@ -25,20 +26,7 @@ def auditorium(add,centre,width,base,head,depth):
 # centres of the lower run of the *existing* red bay meshes, in local metres.
 # The three photographed approaches are matched to probable courtyards. All
 # other bays retain their original glazing with no additional door leaves.
-LOGGIAS={
-    '15B':(221.46,-115.03,-.32,9.0),
-    '15D':(210.66,-202.65,-.32,7.3),
-    '15H':(84.39,-192.73,.44,7.7),
-}
-
-CANTILEVERS={
-    **LOGGIAS,
-    '15A':(213.25,-94.26,-2.76,7.5),
-    '15E':(81.53,-88.93,2.68,8.4),
-    '15C':(225.0995,-176.8035,-2.736738,7.04),
-    '15F':(71.83,-110.1305,0.436588,7.74),
-    '15G':(81.5595,-167.598,2.729203,8.21),
-}
+LOGGIAS={k:CANTILEVERS[k] for k in LOBBY_BAYS}
 
 def align_community(doc,raw,n):
     import numpy as np
@@ -79,7 +67,7 @@ def realign(path,flight=False):
     original=doc['buffers'][0]['byteLength']
     extra.extend(b'\0'*(-original%4))
     from colleges69 import supports, openings
-    supports(doc,extra,CANTILEVERS)
+    supports(doc,extra,CANTILEVERS,flight=flight)
     # Setbacks works on the original, independent GLB streams. The
     # corner cut must follow that operation, before rewriting the UVs.
     from survey68 import setbacks

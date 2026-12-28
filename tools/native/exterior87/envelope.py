@@ -654,7 +654,7 @@ def register(doc,binary):
                 part['material']=mesh['primitives'][0]['material']
     # Surface revisions share the post-registration coordinate system.
     # Do this after research(), the AB canopy and the courtyard changes.
-    from . import academic1227, east1227, homes1227, quad1227
-    for survey in (academic1227, east1227, homes1227, quad1227):
+    from . import academic1227, east1227, homes1227, quad1227, residence_court
+    for survey in (academic1227, east1227, homes1227, quad1227, residence_court):
         survey.reshape(doc,appended)
     return bytes(appended)

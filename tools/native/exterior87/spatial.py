@@ -19,7 +19,7 @@ if __name__=='__main__':
 # Undo only the cells set by the previous run before computing an identical build.
 open_grid.ravel()[data.get('exterior87',{}).get('closedCells',[])]=1
 open_grid.ravel()[data.get('exterior87',{}).get('openedCells',[])]=0
-def collision(added):
+def collision(added,table):
  from flight import threshold,field_access,GROVE_POST,GROVE_BOARD,GROVE_BENCH,GROVE_YAW
  grid=open_grid.copy()
  # Remove only the old isolated bench, bed and post footprints. The
@@ -106,6 +106,15 @@ def collision(added):
     if ((cx-i)/(rx*scale))**2+((cy-j)/(rz*scale))**2<=1.:grid[j,i]=0
  from east1227 import ground
  ground(grid,data['anchor'],scale)
+ from north_walk import collision as north_walk
+ from residence_court import collision as residence_court, courtyard_trunks
+ from east_court import collision as east_court
+ from residence_entries import collision as residence_entries
+ north_walk(grid,data['anchor'],scale,table)
+ residence_court(grid,data['anchor'],scale)
+ east_court(grid,data['anchor'],scale)
+ residence_entries(grid,data['anchor'],scale)
+ courtyard_trunks(grid,data['anchor'],scale,table)
  closed=np.flatnonzero(grid<open_grid).tolist()
  opened=np.flatnonzero(grid>open_grid).tolist()
  return np.packbits(grid,bitorder='little').tobytes(),closed,opened

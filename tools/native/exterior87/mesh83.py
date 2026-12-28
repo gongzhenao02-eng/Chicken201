@@ -11,6 +11,10 @@ groups=defaultdict(list)
 counts=Counter()
 blocking=[]
 signs={}
+# Internal face markers consumed at bake time only.
+SMOOTH=-84
+DOWNLIGHT=-85
+READING_LIGHT=-86
 @lru_cache(maxsize=600)
 def paint(hexcol,scale=1):
  c=bytes.fromhex(hexcol)
@@ -18,7 +22,10 @@ def paint(hexcol,scale=1):
 @lru_cache(maxsize=600)
 def tint(c,f):
  return ''.join('%02x'%min(255,round(v*f))for v in bytes.fromhex(c))
-def face(points,color='ffffff',kind='L',mat=0,sign=-1):
+@lru_cache(maxsize=600)
+def face_paint(color):
+ return (paint(color),)*4
+def face(points,color='ffffff',kind='L',mat=0,sign=-1,*,shade=None):
  a=points[0]
  if kind=='L' or kind=='F' or kind=='M':
   size=104 if kind=='L' else 58
@@ -26,8 +33,11 @@ def face(points,color='ffffff',kind='L',mat=0,sign=-1):
   name=f'{kind}_{math.floor((a[0]+420)/size):02}_{math.floor((a[2]+291)/size):02}'
  else:name=kind
  # Smooth winding is accumulated once, then packed into the same draw batch.
- if mat==3:mat,sign=0,-84
- groups[(name,mat)].append((points,paint(color),sign))
+ if mat==3:mat,sign=0,SMOOTH
+ # Static contact shading uses the existing vertex colour stream. Keep
+ # the common flat faces shared, with no extra material or texture.
+ colors=face_paint(color) if shade is None else tuple(paint(color,s) for s in shade)
+ groups[(name,mat)].append((points,colors,sign))
 def point(p,y):
  return (float(p[0]),float(y),float(p[1]))
 class Frame:
@@ -44,16 +54,19 @@ class Frame:
   return Frame(self.xy(x,z),(self.a*cos(turn)-self.b*sin(turn),self.b*cos(turn)+self.a*sin(turn)),layer or self.layer)
  def rect(self,x,z,w,l,y,c,layer=None):
   face([self.p(x+sx*w*.5,y,z+sz*l*.5) for sx,sz in [(-1,-1),(-1,1),(1,1),(1,-1)]],c,layer or self.layer)
+ def diffuser(self,x,y,z,w,d,reading=False):
+  face([self.p(x+i*w,y,z+j*d) for i,j in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))],
+       'fff6e2','M',sign=READING_LIGHT if reading else DOWNLIGHT)
  def block(self,x,z,w,l,buffer=.18):
   blocking.append([*self.xy(x,z),self.a,self.b,w/2+buffer,l/2+buffer])
- def post(self,x,z,y,h,r,c,n=8,r2=None,layer=None):
+ def post(self,x,z,y,h,r,c,n=8,r2=None,layer=None,*,smooth=False,cap=True):
   r2=r if r2==None else r2
   ring=[(cos(2*pi*i/n),sin(2*pi*i/n)) for i in range(n)]
   up=[self.p(x+u*r2,y+h,z+v*r2)for u,v in ring]
   lo=[self.p(x+u*r,y,z+v*r)for u,v in ring]
   for i in range(n):
-   face([lo[i-1],up[i-1],up[i],lo[i]],c,layer or self.layer)
-   if i>0 and i<n-1:face([up[0],up[i+1],up[i],up[0]],c,layer or self.layer)
+   face([lo[i-1],up[i-1],up[i],lo[i]],c,layer or self.layer,3 if smooth else 0)
+   if cap and i>0 and i<n-1:face([up[0],up[i+1],up[i],up[0]],c,layer or self.layer)
  def box(self,x,y,z,w,h,d,c,lid=None,base=False,layer=None,mat=0):
   a=w*.5;b=d*.5
   v=[self.p(x+i,y+j,z+k)for j in(0,h)for i,k in [(-a,-b),(-a,b),(a,b),(a,-b)]]
