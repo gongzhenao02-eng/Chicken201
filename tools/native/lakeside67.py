@@ -6,6 +6,28 @@ from west_axes import LANDINGS
 from conference48 import RIVER,LAGOON,LOBBY
 
 
+QUAY_CUT=1.29
+
+
+def quay_joint(a,slot,step):
+    # 4043, 4045, 4048. The screen runs across the joint. Behind it,
+    # two stone cheeks turn back to the shadowed wall under the roof cut.
+    left,right=slot-QUAY_CUT,slot
+    pier_edge=slot-(step-min(step*.315,1.369))*.5
+    for low,high in ((pier_edge,left),(right,slot+.218)):
+        joints(a,(low+high)*.5,.056,.53,high-low,15.209,1.72,'c4bfb4',19)
+    # The base storey projects farther than the upper cladding. Close
+    # the plinth above its sill and take the joints around both returns.
+    mid=(left+right)*.5
+    joints(a,mid,.056,.34,right-left,4.72,1.56,'b1ab9f',6)
+    joints(a,mid,4.776,-1.145,right-left,11.06,.155,'918e87',14)
+    for j in range(6,19):
+        y=.056+j*15.209/19
+        for x in (left+.004,right-.004):
+            a(x,y,-.3075,.012,.015,1.675,'948e82')
+    return left,right
+
+
 def waterside_bay(a,u,w,i):
     # The central pier reaches grade. The single light starts one panel above
     # its counterpart. A recessed slot separates it from the head course.
@@ -15,6 +37,20 @@ def waterside_bay(a,u,w,i):
     for q in (-1,1):
         width=(w-pier)*.5-.218
         x=u+q*(pier+width)*.5
+        if i==2 and q==1:
+            # This side of the bay is built with the recessed joint.
+            continue
+        if i==6 and q==1:
+            # 4049. One narrow stacked light, then the limestone return
+            # at the ramp. Keep the whole fold behind the horizontal rails.
+            edge=u+pier*.5
+            light=.74
+            curtain(a,edge+light*.5,.235,light,1,
+                    [.171,2.04,4.013,4.612,7.94,8.433,11.41,11.919,15.084],'848786')
+            end=u+w*.5
+            start=edge+light
+            joints(a,(start+end)*.5,.056,.79,end-start,15.173,.94,'cecabe',19)
+            continue
         sill=.789 if q==-1 else .171
         if q==-1:joints(a,x,.036,.399,width,.744,.395,'cbc8bc',1)
         curtain(a,x,.275,width,1 if q==-1 else 2,[sill,4.013,4.612,7.94,8.433,11.41,11.919,15.084],'8e928f')
@@ -49,7 +85,8 @@ def waterside_bay(a,u,w,i):
         a(x,y-.071,.528,.211,.202,.134,'565e5e')
         a(u,y-.073,.981,w-.011,.046,.209,'818689')
         a(x+.413,y,.569,.053,.089,.864,'a8acaa')
-    a(u,15.231,.644,w-.017,.067,.656,'45494a')
+    cut=QUAY_CUT if i==2 else 0
+    a(u-cut*.5,15.231,.644,w-cut-.017,.067,.656,'45494a')
 
 
 def west_bay(a,u,w,j,wing):

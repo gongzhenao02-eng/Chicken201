@@ -47,6 +47,11 @@ for(let i=-9;i<=9;i++){
   assert(s.clear(saved.x,saved.y)&&Math.hypot(p.x-saved.x,p.y-saved.y)<k);
 }
 for(const [no,waypoints] of [
+  [51,[[60,-55],[60,-39.12]]],
+  [4,[[-235,12],[-235,-1],[-239,-15.12],[-242.4,-15.12]]],
+  [38,[[205.5,-235],[205.5,-227.74]]],
+  [32,[[-5.17,-55],[-5.17,-61.91]]],
+  [33,[[-34,-75],[-28.26,-75]]],
   [10,[[-148.2,67],[-148.2,112.8]]],
   [15,[[142,51.885],[124.43,51.885]]],
   [57,[[164,52.78],[205.47,52.78]]],
@@ -77,3 +82,23 @@ start(280,-65);
 walk(344,-65);
 walk(280,-65);
 console.log('PASS track approach in both directions');
+
+start(261,-235);
+walk(212,-235);
+walk(159,-235);
+walk(212,-235);
+walk(261,-235);
+console.log('PASS northern ring road in both directions');
+// The north recess has no portal. The two active GSC doors are tested above.
+start(13.61,-95.4);
+walk(13.61,-87.5);
+assert(!s.doorHint());
+walk(13.61,-95.4);
+console.log('PASS graduate center north approach');
+// The CCTW slots, conference folds and GSC window pair are solid in both masks.
+for(const [x,z] of [[42.2,-34.3],[55,-35.9],[-244.32,-9.23],[-240.59,8],[10.43,-85.8],[7.76,-85.8]]){
+  const p=point(x,z);
+  assert(!s.clear(p.x,p.y),'walkable facade at '+[x,z]);
+  assert(!s.clear(p.x,p.y,'campus',true),'walkable server facade at '+[x,z]);
+}
+console.log('PASS six solid facade samples');
