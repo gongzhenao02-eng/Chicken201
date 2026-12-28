@@ -10,10 +10,11 @@ release=r/'release'
 release.mkdir(exist_ok=True)
 offline=read_manifest(r/'static.json')
 files=offline['files']
+expected=dict(offline)
 def validate_web(z):
     if read_manifest(r/'static.json') != offline:
         raise ValueError('Offline manifest changed during packaging')
-    verify_offline(z,offline,legacy=requested is None)
+    verify_offline(z,expected,legacy=requested is None)
 def archive(name,entries,*,validate=None):
     with atomic_zip(release/name,compresslevel=4,validate=validate) as z:
         for file,path in sorted(entries.items()):
@@ -63,7 +64,7 @@ redirect.write_text('<!doctype html><meta charset=utf-8><title>DKU Online</title
 webpaths[Path('walk.html')]=redirect
 if requested and requested>=116:
     from desk116 import desk_worker
-    desk_worker(webpaths,r)
+    expected['hub_revision']=desk_worker(webpaths,r)
 manifest=r/'campus-files.json'
 manifest.write_text(json.dumps(sorted(p.as_posix() for p in webpaths)))
 webpaths[Path('campus-files.json')]=manifest

@@ -1,9 +1,9 @@
 """Rebuild from source against the dependency layers of an existing Maven boot jar."""
 from pathlib import Path
-import gzip,hashlib,json,os,subprocess,sys,zipfile,tempfile
+import gzip,hashlib,os,subprocess,sys,zipfile,tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'tools/native'))
 from release_archive import atomic_zip
-from offline_manifest import verify_bundle, verify_offline, web_names
+from offline_manifest import WebFiles, verify_bundle
 root=Path(os.environ.get('JOURNAL_OUTPUT','build/letters'))
 root.mkdir(parents=True,exist_ok=True)
 target=root/os.environ.get('JOURNAL_NAME','DKU-Journal-04.jar')
@@ -49,25 +49,20 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
             with zipfile.ZipFile(os.environ['INCLUDE_GAME']) as game:
                 # A failed older packager could leave a valid but partial ZIP.
                 # Older releases may predate the launcher's inventory.
-                names=web_names(game)
-                required={'native/index.html'}
-                if 'campus-files.json' in names:
-                    required.update(json.loads(game.read('campus-files.json')))
-                if not required <= names:
-                    raise zipfile.BadZipFile(f'Missing Web release entries: {sorted(required - names)}')
-                if 'native/sw.js' in names:
-                    offline=verify_offline(game)
-                tablet='native/tablet/entry.mjs' in names
+                web=WebFiles(game)
+                if 'native/index.html' not in web.names:
+                    raise zipfile.BadZipFile('Missing Web release entry: native/index.html')
+                tablet='native/tablet/entry.mjs' in web.names
                 for name in game.namelist():
                     if (name.startswith(('native/','assets/','vendor/','design/','hub/')) or name in public) and '..' not in name.split('/'):
-                        data = game.read(name)
+                        data = web.read(name)
                         z.writestr('BOOT-INF/classes/static/'+name, data)
                         if not data or not name.startswith(('native/','assets/','vendor/','design/','hub/','forum/')):
                             continue
                         if any(c in name for c in '\t\n\r') or Path('server/src/main/resources/static', name).exists():
                             continue
                         kind = mime.get(name.split('.')[-1])
-                        digest = hashlib.sha256(data).hexdigest()
+                        digest = web.digest(name)
                         packed, size = '-', 0
                         if kind and len(data) >= 800 and not name.endswith('.gz.bin'):
                             compressed = gzip.compress(data, compresslevel=6, mtime=0)
@@ -78,6 +73,9 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile('server/target/dku-cam
                                     z.writestr('BOOT-INF/classes/web115/'+packed+'.gz', compressed, zipfile.ZIP_STORED)
                                     blobs.add(packed)
                         indexed.append(f"{name}\t{digest}\t{packed}\t{size}\t{kind or 'binary'}\n")
+                # Check the hashes taken while copying, before closing the
+                # candidate. Its own bytes are checked again after close.
+                offline=web.verify(require_native=False)
             z.writestr('BOOT-INF/classes/web115/assets.tsv', ''.join(indexed))
             print('Indexed', len(indexed), 'public files with', len(blobs), 'distinct gzip streams')
         for folder in (out,Path('server/src/main/resources')):

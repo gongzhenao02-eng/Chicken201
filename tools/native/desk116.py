@@ -3,14 +3,20 @@ from pathlib import Path
 import hashlib,json
 
 
+# Shared by the generator and release verification. All other desk URLs
+# must stay inside this registration's /hub/ directory.
+SHARED_ASSETS = frozenset({
+    'design/bridge112.js', 'design/bridge112.css', 'design/pavilion.svg',
+    'native/pack/atlas.png', 'assets/avenue-desktop.jpg', 'assets/campus-wide.jpg',
+    *(f'assets/stop-{name}.jpg' for name in ('library', 'sports', 'water', 'community')),
+    *(f'native/gallery/{n:02d}.webp' for n in range(1, 21)),
+    *(f'native/gallery/court{n}.webp' for n in range(4)),
+})
+
+
 def desk_worker(webpaths, build):
     here=Path(__file__).parent
-    public={'design/bridge112.js','design/bridge112.css','design/pavilion.svg',
-            'native/pack/atlas.png','assets/avenue-desktop.jpg','assets/campus-wide.jpg'}
-    public.update('assets/stop-'+name+'.jpg' for name in ('library','sports','water','community'))
-    public.update('native/gallery/'+f'{n:02d}.webp' for n in range(1,21))
-    public.update('native/gallery/court'+str(n)+'.webp' for n in range(4))
-    missing=public-{k.as_posix() for k in webpaths}
+    missing=SHARED_ASSETS-{k.as_posix() for k in webpaths}
     if missing:
         raise RuntimeError('Incomplete desk artwork '+repr(missing))
     # A document outside /hub/ is outside this registration's scope. Reuse
@@ -30,7 +36,7 @@ def desk_worker(webpaths, build):
         path=file.as_posix()
         if file.parts[0]=='hub':
             name=path[4:]
-        elif path in public:
+        elif path in SHARED_ASSETS:
             name='../'+path
         else:
             continue
@@ -43,3 +49,4 @@ def desk_worker(webpaths, build):
     output.write_bytes(f'const revision="{revision}",files='.encode()+data+b';\n'+worker)
     webpaths[Path('hub/worker116.js')]=output
     print('Offline desk',len(manifest),'files',sum(v[1] for v in manifest.values()),'bytes')
+    return revision

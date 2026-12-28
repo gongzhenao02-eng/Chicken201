@@ -9,8 +9,10 @@ import os
 from pathlib import Path
 import runpy
 import shutil
+import struct
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED, ZIP_STORED
@@ -18,7 +20,9 @@ from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED, ZIP_STORED
 ROOT = Path(__file__).resolve().parents[3]
 RELEASE = Path('build/native/release')
 WEB = RELEASE/'DKU-Web-91.zip'
+DESK = RELEASE/'DKU-Web-116.zip'
 JAR = RELEASE/'combined.jar'
+HUB_WORKER = 'hub/worker116.js'
 NATIVE = Path('dku-online/native')
 STATIC = Path('build/native/static.json')
 
@@ -38,6 +42,12 @@ def worker(files, revision=None):
     encoded = json.dumps(files)
     revision = revision or hashlib.sha256(encoded.encode()).hexdigest()
     return f'const revision="{revision}", files={encoded};\n// test worker\n'.encode()
+
+
+def hub_worker(files, body=b'// desk\n'):
+    data = files if isinstance(files, bytes) else json.dumps(files, separators=(',', ':')).encode()
+    revision = hashlib.sha256(data+body).hexdigest()
+    return f'const revision="{revision}",files='.encode()+data+b';\n'+body
 
 
 class ReleaseTest(unittest.TestCase):
@@ -84,9 +94,12 @@ class ReleaseTest(unittest.TestCase):
 
     def build(self, target):
         with redirect_stdout(io.StringIO()):
-            if target == WEB:
+            if target in (WEB, DESK):
+                edition = '--v116' if target == DESK else '--v87'
+                services = SimpleNamespace(FILES=('index.html', 'small116/01.webp'), catalog=lambda: None)
                 with patch.object(sys, 'path', [str(ROOT/'tools/native'), *sys.path]), \
-                     patch.object(sys, 'argv', [str(self.web_script), '--v87', '--web-only']), \
+                     patch.object(sys, 'argv', [str(self.web_script), edition, '--web-only']), \
+                     patch.dict(sys.modules, services92=services), \
                      self.assertRaises(SystemExit) as exit_status:
                     runpy.run_path(str(self.web_script), run_name='__main__')
                 self.assertEqual(exit_status.exception.code, 0)
@@ -109,7 +122,7 @@ class ReleaseTest(unittest.TestCase):
         return digest(target)
 
     def no_leftovers(self):
-        self.assertFalse(set(RELEASE.iterdir()) - {WEB, JAR, RELEASE/'DKU-Resources-91.html'})
+        self.assertFalse(set(RELEASE.iterdir()) - {WEB, DESK, JAR, RELEASE/'DKU-Resources-91.html'})
 
     def unchanged(self, target, expected):
         with ZipFile(target) as z:
@@ -194,18 +207,171 @@ class ReleaseTest(unittest.TestCase):
     def test_duplicate_web_input(self):
         self.build(WEB)
         old = self.previous(JAR)
-        for key in ('native/index.html', 'native/./index.html'):
+        for key in ('native/index.html', 'native/./index.html', HUB_WORKER):
             with self.subTest(key=key):
                 shutil.copyfile(WEB, 'game.zip')
                 with ZipFile('game.zip', 'a') as game:
+                    if key == HUB_WORKER:
+                        game.writestr(key, hub_worker({'index.html': [hashlib.sha256(b'campus').hexdigest(), 6]}))
+                        game.writestr('hub/index.html', b'campus')
                     if key in game.namelist():
                         with self.assertWarns(UserWarning):
-                            game.writestr(key, b'campus')
+                            game.writestr(key, game.read(key))
                     else:
                         game.writestr(key, b'campus')
                 with self.assertRaises(BadZipFile):
                     self.build(JAR)
                 self.unchanged(JAR, old)
+
+    def test_hub_actual_size(self):
+        # A CRC can be valid even when both ZIP size fields agree with a
+        # wrong Hub size. Count the actual bytes returned by the reader.
+        old = self.previous(JAR)
+        for method in (ZIP_STORED, ZIP_DEFLATED):
+            with self.subTest(method=method):
+                with ZipFile('game.zip', 'w', method) as game:
+                    game.writestr('hub/index.html', b'good')
+                    game.writestr(HUB_WORKER, hub_worker({'index.html': [hashlib.sha256(b'good').hexdigest(), 5]}))
+                    game.writestr('native/index.html', b'campus')
+                blob = bytearray(Path('game.zip').read_bytes())
+                for header, offset in [(b'PK\x03\x04', 22), (b'PK\x01\x02', 24)]:
+                    struct.pack_into('<I', blob, blob.index(header)+offset, 5)
+                put('game.zip', blob)
+                with ZipFile('game.zip') as game:
+                    self.assertIsNone(game.testzip())
+                    self.assertEqual(game.getinfo('hub/index.html').file_size, 5)
+                    self.assertEqual(game.read('hub/index.html'), b'good')
+                with self.assertRaisesRegex(BadZipFile, 'byte count'):
+                    self.build(JAR)
+                self.unchanged(JAR, old)
+
+    def test_hub_input(self):
+        # Independent tiny archive. Rewriting both entries updates their CRCs.
+        # The JAR's freshly generated assets.tsv would also agree with bad input.
+        good = [hashlib.sha256(b'good').hexdigest(), 4]
+        files = {'index.html': good}
+        valid = hub_worker(files)
+        key = b'"index.html":' + json.dumps(good, separators=(',', ':')).encode()
+        bad = {
+            'same length': (valid, b'evil'),
+            'byte count': (hub_worker({'index.html': [good[0], 5]}), b'good'),
+            'boolean size': (hub_worker({'index.html': [hashlib.sha256(b'x').hexdigest(), True]}), b'x'),
+            'bad SHA': (hub_worker({'index.html': ['invalid', 4]}), b'good'),
+            'body': (valid+b'// edited', b'good'),
+            'revision': (valid.replace(valid.split(b'"')[1], b'0'*64), b'good'),
+            'empty body': (hub_worker(files, b''), b'good'),
+            'wrong header': (valid.replace(b',files=', b', files='), b'good'),
+            'noncompact': (hub_worker(json.dumps(files).encode()), b'good'),
+            'duplicate': (hub_worker(b'{'+key+b','+key+b'}'), b'good'),
+            'worker missing': (None, b'good'),
+            'file missing': (valid, None),
+        }
+        for path in ('../native/index.html', '../design/private.js', '../assets/unknown.jpg',
+                     '../native/gallery/21.webp', '../hub/index.html', '../../outside', './index.html',
+                     '/index.html', 'index.html?x', 'index.html#x', 'a\\b', '%2e%2e/index.html', 'worker116.js'):
+            bad[path] = hub_worker({**files, path: good}), b'good'
+        for case, (script, data) in bad.items():
+            with self.subTest(case=case):
+                old = self.previous(JAR)
+                with ZipFile('game.zip', 'w') as game:
+                    game.writestr('native/index.html', b'good')
+                    if script is not None:
+                        game.writestr(HUB_WORKER, script)
+                    else:
+                        game.writestr('campus-files.json', json.dumps([HUB_WORKER]))
+                    if data is not None:
+                        game.writestr('hub/index.html', data)
+                    if case.startswith(('../design/', '../assets/', '../native/gallery/')):
+                        game.writestr(case[3:], b'good')
+                with ZipFile('game.zip') as game:
+                    self.assertIsNone(game.testzip())
+                with self.assertRaises((ValueError, BadZipFile)):
+                    self.build(JAR)
+                self.unchanged(JAR, old)
+
+    def test_optional_workers(self):
+        for variant in ('neither', 'hub only'):
+            with self.subTest(variant=variant):
+                with ZipFile('game.zip', 'w') as game:
+                    game.writestr('native/index.html', b'campus')
+                    game.writestr('hub/index.html', b'good')
+                    if variant == 'hub only':
+                        game.writestr(HUB_WORKER, hub_worker({'index.html': [hashlib.sha256(b'good').hexdigest(), 4]}))
+                self.build(JAR)
+                with ZipFile(JAR) as jar:
+                    self.assertEqual(jar.read('BOOT-INF/classes/static/hub/index.html'), b'good')
+                    self.assertEqual('BOOT-INF/classes/static/'+HUB_WORKER in jar.namelist(), variant == 'hub only')
+
+    def test_hub_candidates(self):
+        # Run the real desk generator, including gallery, quiz and shared artwork.
+        with patch.object(sys, 'path', [str(ROOT/'tools/native'), *sys.path]):
+            from desk116 import SHARED_ASSETS
+        put('tools/native/release87/PLAY116.md')
+        put('tools/native/npc_server.py')
+        put('dku-online/hub/index.html', b'good')
+        put('dku-online/hub/small116/01.webp')
+        extra = SHARED_ASSETS | {'native/finder113.'+ext for ext in ('html', 'js', 'css')}
+        put('tools/native/web-statics.txt', '\n'.join(sorted(extra)).encode())
+        for name in extra:
+            asset = put(Path('dku-online')/name, b'// #atlas?to='+name.encode())
+            if name.startswith('native/'):
+                self.files[name[7:]] = digest(asset)
+        files = dict(sorted(self.files.items()))
+        put(NATIVE/'sw.js', worker(files))
+        put(STATIC, json.dumps(dict(files=files, revision=hashlib.sha256(json.dumps(files).encode()).hexdigest(),
+                                    bytes=sum((NATIVE/name).stat().st_size for name in files))).encode())
+        self.build(DESK)
+        shutil.copyfile(DESK, 'game.zip')
+        self.build(JAR)
+        with ZipFile(DESK) as web, ZipFile(JAR) as jar:
+            script = web.read(HUB_WORKER)
+            header, body = script.split(b'\n', 1)
+            desk = json.loads(header.split(b',files=')[1][:-1])
+            self.assertEqual(script, hub_worker(desk, body))
+            for path in ('hub/small116/01.webp', 'native/gallery/01.webp', 'native/pack/atlas.png',
+                         'design/bridge112.js', 'assets/avenue-desktop.jpg'):
+                self.assertIn(path[4:] if path.startswith('hub/') else '../'+path, desk)
+                self.assertEqual(web.read(path), jar.read('BOOT-INF/classes/static/'+path))
+
+        # The native hash already passed. The Hub's own expectations still
+        # have to match this same member, including on an unpinned Web input.
+        shared = '../native/pack/atlas.png'
+        sha, size = desk[shared]
+        for spec, error in [(['0'*64, size], 'SHA-256'), ([sha, size+1], 'byte count')]:
+            with self.subTest(shared=error):
+                with ZipFile(DESK) as web, ZipFile('game.zip', 'w') as game:
+                    for key in web.namelist():
+                        data = hub_worker({**desk, shared: spec}, body) if key == HUB_WORKER else web.read(key)
+                        game.writestr(key, data)
+                old = self.previous(JAR)
+                with self.assertRaisesRegex(BadZipFile, 'Hub '+error):
+                    self.build(JAR)
+                self.unchanged(JAR, old)
+        shutil.copyfile(DESK, 'game.zip')
+
+        write, writestr = ZipFile.write, ZipFile.writestr
+        for name, value, error in [('hub/index.html', b'evil', 'SHA-256'),
+                                   (HUB_WORKER, script+b'// different', 'revision'),
+                                   (HUB_WORKER, hub_worker(desk, body+b'// new'), 'revision'),
+                                   (HUB_WORKER, None, 'hub/worker116.js')]:
+            def web_fault(z, path, key):
+                if key != name:
+                    return write(z, path, key)
+                if value is not None:
+                    writestr(z, key, value)
+
+            def jar_fault(z, key, data, *args):
+                if key != 'BOOT-INF/classes/static/'+name:
+                    return writestr(z, key, data, *args)
+                if value is not None:
+                    writestr(z, key, value)
+
+            for target, method, fault in [(DESK, 'write', web_fault), (JAR, 'writestr', jar_fault)]:
+                with self.subTest(target=target, name=name, error=error):
+                    old = self.previous(target)
+                    with patch.object(ZipFile, method, fault), self.assertRaisesRegex(BadZipFile, error):
+                        self.build(target)
+                    self.unchanged(target, old)
 
     def test_changed_during_write(self):
         # The source and input ZIP stay valid. Only the bytes written to the
