@@ -32,9 +32,16 @@ assert.equal(samples,744);
 for(let i=0;i<4;i++){
   check(height(-59.16+1.4*(i+.5),-21.5),.49-.15*i);
   check(height(-73,75.36+.7*(i+.5)),.49-.15*i);
-  check(height(-143.59+.375*(i+.5),150.9),.555-.125*i);
+  check(height(-143.59+.375*(i+.5),150.9),.671);
 }
-for(let i=0;i<6;i++)check(height(-149.2,154.77+.45*(i+.5)),.574-.106*i);
+// IB south flight wraps around the east corner. Sample both legs and
+// the mitre, including a line beyond the old handrail.
+for(let i=0;i<6;i++){
+  const d=.45*(i+.5),y=.574-.106*i;
+  for(const x of [-149.2,-140,-134.4+d])check(height(x,154.77+d),y);
+  check(height(-134.4+d,151.5),y);
+  check(height(-134.4+d,155),y);
+}
 for(let i=0;i<3;i++){
   check(height(-60,116.875-.5*(i+.5)),.445-.13*i);
   check(height(-203.125-.5*(i+.5),133.75),.495-.08*i);

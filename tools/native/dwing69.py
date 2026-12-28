@@ -8,6 +8,7 @@ from survey_parts52 import Plane,box,joints,curtain
 from colleges69 import roof,pier,return_wall
 from trackside69 import elevation,cap,STEP
 from panels52 import glass
+from exterior87.field_entries import D_EAST_POSTS, D_EAST_WALK
 
 LOW=STEP
 # Exterior edge at the end of the high volume, survey footprint of its
@@ -18,9 +19,7 @@ PIERS=((159.295,-207.317),(163.713,-204.812),(168.858,-204.812),
        (160.71,-197.148),(165.112,-197.148),(168.858,-197.148),
        (173.278,-210.366),(179.452,-210.366),(185.956,-210.366),
        (175.563,-216.652),(182.907,-216.652),
-       (236.385,-206.587),(236.385,-201.842),(238.784,-197.231),
-       (238.784,-190.004),(243.183,-190.004),(248.061,-190.004),
-       (248.061,-197.231),(243.183,-197.231))
+       *D_EAST_POSTS)
 
 # Clear widths stop at piers and at the returns, not at the former
 # curtain. A 1.5 m clear passage continues round the side of no. 40.
@@ -29,7 +28,7 @@ WALK=((159.,161.432,-214.798,-213.407),(159.,161.403,-209.68,-203.731),
       (169.385,171.887,-204.401,-202.943),(172.286,186.749,-209.456,-208.868),
       (174.274,183.674,-225.039,-222.571),
       (174.865,183.674,-222.696,-208.797),(235.754,239.129,-207.375,-197.894),
-      (235.73,250.152,-197.969,-196.48),(238.003,248.911,-196.739,-188.934))
+      *D_EAST_WALK)
 
 
 def step_roof(x,z,screen):
@@ -129,12 +128,11 @@ def build(S,put,flat):
         if x<195: pier(s,x,z)
     put('fw69DPorticoW',s,172,-209,38)
     s=S()
-    roof(s,235.547,239.466,-207.681,-198.266)
+    roof(s,235.547,250.372,-207.681,-198.269)
     roof(s,235.547,250.372,-198.269,-196.273)
     roof(s,237.756,249.221,-196.27,-188.831)
-    return_wall(s,237.399,-207.791,0,1,4.017)
-    return_wall(s,239.401,-203.094,-1,0,9.427)
-    return_wall(s,244.882,-198.338,0,1,11.09)
+    # 3822. Only the north wall returns to the service doors.
+    return_wall(s,242.93,-207.791,0,1,14.88)
     for x,z in PIERS:
         if x>195:pier(s,x,z)
     # 3821. The stone core ends in a shuttered service pair.

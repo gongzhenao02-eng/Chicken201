@@ -5,7 +5,7 @@ The two elevations are handed, including the stair visible through them.
 """
 from math import cos, sin
 
-from survey_parts52 import Plane, joints, hedge
+from survey_parts52 import Plane, joints, hedge, quad
 from panels52 import glass
 from wayfinding67 import text
 from study69 import add_tree, OCHRE
@@ -93,6 +93,29 @@ def flight(a,site):
                   (end-toe)/7-.009,('bcbab4','c4c2bc','b9b8b1')[(j+2*k)%3])
 
 
+def stair_profile(a,w,h,top):
+    # 3772, 3774, 3777. A shallow section behind the street pane, in
+    # front of the existing building shell. No landing or portal in play.
+    a(3*w,(top+h)/2,.106,4*w,top-h,.049,'384246')
+    a(0,(top+3.798)/2,.106,2*w,top-3.798,.049,'384246')
+    for level,ceiling in zip((h,4.72,8.82,12.92,17.02),(4.72,8.82,12.92,17.02,top)):
+        mid=(level+ceiling)/2
+        for y0,y1,d in ((mid,level,.242),(mid,ceiling,.165)):
+            x0,x1=1.85*w,4.13*w
+            quad(a.s,'b6bab5',[a.p(x,y,d) for x,y in
+                ((x0,y0),(x1,y1),(x1,y1-.31),(x0,y0-.31))],both=True)
+            a.line('727d7b',(x0,y0,d),(x1,y1,d),.033,6)
+            if max(y0,y1)+.87>top:continue
+            for j in range(5):
+                t=j/4
+                x=x0+(x1-x0)*t
+                y=y0+(y1-y0)*t
+                a(x,y+.42,d,.028,.84,.032,'838b8a')
+            a.line('afb6b5',(x0,y0+.84,d),(x1,y1+.84,d),.028,6)
+        a(1.425*w,mid-.155,.199,.85*w,.31,.116,'b6bab5')
+        a(4.565*w,level-.155,.199,.87*w,.31,.116,'b6bab5')
+
+
 def wall(a,site):
     _,_,s,w,_,_,_,_,_=site
     h=height(site,1.)
@@ -109,6 +132,7 @@ def wall(a,site):
     a(-s*(w+.029),11.523,-.337,.094,23.016,1.475,'a5a7a2')
     a(centre,23.079,-.062,6*w+.119,.061,.981,'b5b5b0')
     levels=(head,6.437,9.091,11.736,14.302,16.676,18.94,top)
+    if site==D:stair_profile(a,w,h,top)
     for j in range(7):
         u=s*(j-1)*w
         foot=head if j<2 else base
@@ -118,7 +142,8 @@ def wall(a,site):
         stops=levels if j<2 else (base,*levels)
         for t,b in zip(stops,stops[1:]):
             mid=u+s*w/2
-            a(mid,(b+t)/2,.339,w-.039,b-t-.018,.043,'638290')
+            if site!=D:
+                a(mid,(b+t)/2,.339,w-.039,b-t-.018,.043,'638290')
             a(mid,b,.377,w-.038,.038,.055,'3b4a4e')
         if j>=2:a(u+s*w/2,.094,.324,w,.184,.159,'616762')
     # Slender, one-piece brushed header. The ceiling plate sits flush
@@ -161,6 +186,16 @@ def plate(a,i):
 
 
 def planting(S,put,flat):
+    # 3774. Continue the same transparent sheet above D's doorway.
+    # Leave the street-level door, surrounds and H on their own finishes.
+    x,z,_,w,*_=D
+    pane=S()
+    a=Plane(pane,x,z,0,-1)
+    quad(pane,'9badb6',[a.p(u,y,.344) for u,y in
+         ((w,.117),(5*w,.117),(5*w,21.08),(w,21.08))])
+    quad(pane,'9badb6',[a.p(u,y,.344) for u,y in
+         ((-w,3.798),(w,3.798),(w,21.08),(-w,21.08))])
+    put('fw67GuardAtriumStairD',pane,x,z,38)
     for kind in ('fwRedApron','fwRedEntryDrain','fwRedEntryCanopy'):
         if kind in flat:flat[kind][:]=[p for p in flat[kind] if not (82<p[0]<90 and p[2]<-210)]
     for kind in ('canopy0','fwLime','fwFineTree','fw50Wash'):

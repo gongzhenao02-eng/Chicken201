@@ -47,6 +47,11 @@ for(let i=-9;i<=9;i++){
   assert(s.clear(saved.x,saved.y)&&Math.hypot(p.x-saved.x,p.y-saved.y)<k);
 }
 for(const [no,waypoints] of [
+  [9,[[-152,165],[-152,153],[-149.55,152.73]]],
+  [9,[[-140.6,163],[-140.6,152.4],[-149.55,152.73]]],
+  [11,[[-202,149],[-202,133.79],[-202.7,133.79]]],
+  [66,[[310,0],[281.514,0],[281.514,-6.65]]],
+  [66,[[310,13],[273,13],[273,0],[281.514,0],[281.514,-6.65]]],
   [51,[[60,-55],[60,-39.12]]],
   [4,[[-235,12],[-235,-1],[-239,-15.12],[-242.4,-15.12]]],
   [38,[[205.5,-235],[205.5,-227.74]]],
@@ -102,3 +107,18 @@ for(const [x,z] of [[42.2,-34.3],[55,-35.9],[-244.32,-9.23],[-240.59,8],[10.43,-
   assert(!s.clear(p.x,p.y,'campus',true),'walkable server facade at '+[x,z]);
 }
 console.log('PASS six solid facade samples');
+
+// From the striped court, pass the D service doors and turn between
+// columns. Stay inside the tennis fence and return the same way.
+const arcade=[[232,-199],[237,-199],[240.5,-199],[240.5,-204.3],[248.5,-204.3]];
+start(...arcade[0]);
+for(const p of [...arcade.slice(1),...arcade.slice(0,-1).reverse()])walk(...p);
+for(const [x,z] of [[236.385,-201.842],[243.183,-201.842],[248.061,-206.587],[238.784,-197.231],[242,-208.3],[250.6,-204.3],[232,-207.4],[201,-224.5],[-140.63,150.309],[-137.1,150.309]]){
+  const p=point(x,z);
+  assert(!s.clear(p.x,p.y),'solid post or wall at '+[x,z]);
+  assert(!s.clear(p.x,p.y,'campus',true),'server post or wall at '+[x,z]);
+}
+start(-130.5,155.25);
+walk(-140,155.25);
+walk(-130.5,155.25);
+console.log('PASS D courtyard colonnade, closed walls and IB east return');

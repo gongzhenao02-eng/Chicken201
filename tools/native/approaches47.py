@@ -42,11 +42,14 @@ def directory(s,x,y,z,word,east=False,lower='BUILDING',west=False):
 def innovation(s):
     # 4977-4983. Portal, stair nosings, recessed granite mat, twin handrails,
     # planting wall and the stanchions under the right hand side of the eaves.
+    from exterior87.field_entries import IB_EAST,IB_WEST,IB_COUNT,IB_RISE,IB_RUN
     x=-149.547
-    box(s,'a39e94',x,.326,152.08,11.91,.653,5.387)
-    tile(s,'b4b1a6',x,.671,152.08,11.91,5.387)
-    for j in range(-7,8):tile(s,'888a83',x+j*.798,.674,152.08,.009,5.376)
-    for j in range(1,10):tile(s,'888a83',x,.674,149.386+j*.538,11.91,.008)
+    centre=(IB_WEST+IB_EAST)/2
+    width=IB_EAST-IB_WEST
+    box(s,'a39e94',centre,.326,152.08,width,.653,5.387)
+    tile(s,'b4b1a6',centre,.671,152.08,width,5.387)
+    for j in range(-7,19):tile(s,'888a83',x+j*.798,.674,152.08,.009,5.376)
+    for j in range(1,10):tile(s,'888a83',centre,.674,149.386+j*.538,width,.008)
     box(s,'271e1a',x,.685,151.384,9.594,.018,1.68)
     for q in (-1,1):
         box(s,'191817',x+q*4.769,.695,151.384,.057,.009,1.678)
@@ -55,16 +58,21 @@ def innovation(s):
     # covering the complete lawn seam in the south approach.
     from detail67 import Plane,paving
     paving(Plane(s,x,157.47,0,1),0,2.051,11.86,4.102,.04,.913,.586,c='aaa9a4')
-    for i in range(6):
-        z=154.77+(i+.5)*.45
-        y=.68-.106*(i+1)
-        box(s,'8f918b',x,y/2,z,11.93,y,.449)
-        box(s,'9e9f9b',x,y+.052,z-.221,11.928,.104,.015)
-        box(s,'c0bbb1',x,y+.102,z-.21,11.94,.024,.047)
-        box(s,'545957',x,y+.077,z-.212,11.923,.018,.025)
-        for j in range(-4,5):
+    # Leave the portal axis and handrails fixed. The front nosings meet
+    # the east return at each riser, without a second overlapping deck.
+    for i in range(IB_COUNT):
+        z=154.77+(i+.5)*IB_RUN
+        y=.68-IB_RISE*(i+1)
+        edge=IB_EAST+i*IB_RUN
+        w=edge-IB_WEST
+        mid=(IB_WEST+edge)*.5
+        box(s,'8f918b',mid,y/2,z,w,y,IB_RUN-.001)
+        box(s,'9e9f9b',mid,y+.052,z-.221,w,.104,.015)
+        box(s,'c0bbb1',mid,y+.102,z-.21,w,.024,.047)
+        box(s,'545957',mid,y+.077,z-.212,w,.018,.025)
+        for j in range(-4,math.ceil((edge-x)/1.272)):
             tile(s,'565852',x+1.272*j,y+.003,z,.014,.437)
-            if j%2==0:
+            if j%2==0 and x+1.272*j+.119<edge:
                 box(s,IRON,x+1.272*j,y+.045,z-.214,.236,.061,.014)
                 box(s,'ffdfaf',x+1.272*j,y+.056,z-.201,.185,.022,.014)
     for sign in (-1,1):
@@ -84,10 +92,10 @@ def innovation(s):
         for k in range(6):box(s,'7c8281',u,.104+k*.106,z,w+.014,.009,d+.014)
     for j in range(2):
         for u in (-139.26,-137.93,-136.60):
-            s.disk(BLACK,u,.075,152.98+j*.94,.196,.043,n=13)
-            s.disk(BLACK,u,.519,152.98+j*.94,.037,.884,n=8)
-            s.disk(SILVER,u,.947,152.98+j*.94,.054,.117,n=8)
-        box(s,'1a3761',-137.93,.871,152.98+j*.94,2.656,.063,.023)
+            s.disk(BLACK,u,.700,152.98+j*.94,.196,.043,n=13)
+            s.disk(BLACK,u,1.144,152.98+j*.94,.037,.884,n=8)
+            s.disk(SILVER,u,1.572,152.98+j*.94,.054,.117,n=8)
+        box(s,'1a3761',-137.93,1.496,152.98+j*.94,2.656,.063,.023)
     directory(s,-157.851,.038,157.734,'INNOVATION')
 
 def mat(s,x,z,w,d,h=.081):
@@ -224,11 +232,11 @@ def install(S,put,flat):
             p[0]=-157.43-2.68*j
             p[2]=156.796 if k=='fw42Berry' else 156.411
     flat['lantern'][:]=[p for p in flat['lantern'] if not (-205<p[0]<-57 and 108<p[2]<169)]
-    for k in ('fw42Litter','fw42Green'):
-        for p in flat[k]:
-            if -155<p[0]<-144.6 and 149<p[2]<158.1:
-                if k=='fw42Green':p[0],p[2]=-157.42,152.023
-                else:p[0],p[2]=-142.32,157.91
+    for p in flat['fw42Green']:
+        if -155<p[0]<-144.6 and 149<p[2]<158.1:p[0],p[2]=-157.42,152.023
+    # 4988. The old litter bin stood on the widened bottom tread.
+    flat['fw42Litter'][:]=[p for p in flat['fw42Litter']
+                         if not (-155<p[0]<-144.6 and 149<p[2]<158.1)]
     # The 42 surround used to stand across the WDR forecourt, over six
     # metres ahead of the actual doors. Return it to the glazed facade.
     for p in flat['fw42Entry']:p[2]=154.19

@@ -22,6 +22,8 @@ open_grid.ravel()[data.get('exterior87',{}).get('openedCells',[])]=0
 def collision(added):
  from flight import threshold,field_access,GROVE_POST,GROVE_BOARD,GROVE_BENCH,GROVE_YAW
  grid=open_grid.copy()
+ from field_entries import approaches
+ approaches(grid,data['anchor'],scale)
  # Remove only the old isolated bench, bed and post footprints. The
  # original tower buffers (x=160.1..171.7) and steps remain authoritative.
  for x0,x1,z0,z1 in ((138.57,159.21,140.62,147.87),(173.45,191.73,140.62,149.81)):
