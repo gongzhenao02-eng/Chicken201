@@ -2,13 +2,13 @@
 
 **Base** `origin/main` at [3dbd10c96f257b9c0e25d31aa699f6dba297a986](https://github.com/gongzhenao02-eng/Chicken201/commit/3dbd10c96f257b9c0e25d31aa699f6dba297a986) in `gongzhenao02-eng/Chicken201`. The iPad and Campus Functional Retest dated 28 December 2026 used this same revision. Its pages 2–6 identify IPAD-01 through IPAD-05. Page 7 describes the meeting-to-calendar handoff and page 9 lists the previous tabs.
 
-**Merge the three code commits together, in order.** All three are local to `codex/web118-cleanup`. The documentation commit follows them. Earlier worktrees, including the NPC and Arcade edits, are separate. Run `git diff --name-status 3dbd10c..HEAD` on this branch for the full file list and `git show <commit> -- <path>` to review an individual change.
+**Review `codex/web118-cleanup` as one change.** Keep the three code commits together in the order shown. The documentation commits follow them. Earlier worktrees, including the NPC and Arcade edits, are separate. Run `git diff --name-status 3dbd10c..HEAD` on this branch for the full file list and `git show <commit> -- <path>` to review an individual change.
 
 | Commit | Changes and source of truth | Direct checks |
 | --- | --- | --- |
-| `8789131` · IPAD-02/03 | [Community source](../frontend-preview/community-app112.js) implements one post editor, local record migration, Profile editing, one inbox and project-room routing. [Preview styles](../frontend-preview/index.html), [translations](../dku-online/design/community112.js) and [tablet styles](../dku-online/src/native87/tablet/apps.css) support these views. | [Feed and Profile](../tests/native/tablet-feed.cjs), [conversations](../tests/native/tablet-conversations.cjs) |
-| `36feafd` · IPAD-04/05 | [Hub handoff and contextual links](../dku-online/hub/hub.js), [Boards](../dku-online/hub/forums.js), [Exchange](../dku-online/hub/exchange115.js), [trails](../dku-online/hub/trails.js) and [route planner](../dku-online/hub/atlas114.js). Swap calls `draw(true)` to retain zoom and pan while reversing the route. | [English and Chinese Hub tests](../tests/native/v87/tablet-hub118.cjs), [service paths](../tests/native/v87/services92.cjs) |
-| `d75467d` · IPAD-01/04 | [Registry](../dku-online/src/native87/tablet/registry.mjs), [OS routing](../dku-online/src/native87/tablet/os.mjs), [world hooks](../dku-online/src/native87/main.ts), [bookmark translation](../dku-online/social-hub.js), [gesture entry](../dku-online/runway.js), [Journal dock](../server/src/main/resources/static/journal/life.js), [calendar](../dku-online/src/native/community/schedule.js) and [Web packaging](../tools/native/package.py). | [Route and Back tests](../tests/native/tablet-routes.cjs), [full tablet](../tests/native/tablet.cjs), [combined server](../tests/native/v87/combined91.py) |
+| [`72b18db`](https://github.com/gongzhenao02-eng/Chicken201/commit/72b18dbc3d8d13833837d5228a63177ff25c4349) · IPAD-02/03 | [Community source](../frontend-preview/community-app112.js) implements one post editor, local record migration, Profile editing, one inbox and project-room routing. [Preview styles](../frontend-preview/index.html), [translations](../dku-online/design/community112.js) and [tablet styles](../dku-online/src/native87/tablet/apps.css) support these views. | [Feed and Profile](../tests/native/tablet-feed.cjs), [conversations](../tests/native/tablet-conversations.cjs) |
+| [`29c07aa`](https://github.com/gongzhenao02-eng/Chicken201/commit/29c07aa35fedf86afe5af746600c0c760b831e6a) · IPAD-04/05 | [Hub handoff and contextual links](../dku-online/hub/hub.js), [Boards](../dku-online/hub/forums.js), [Exchange](../dku-online/hub/exchange115.js), [trails](../dku-online/hub/trails.js) and [route planner](../dku-online/hub/atlas114.js). Swap calls `draw(true)` to retain zoom and pan while reversing the route. | [English and Chinese Hub tests](../tests/native/v87/tablet-hub118.cjs), [service paths](../tests/native/v87/services92.cjs) |
+| [`7b99556`](https://github.com/gongzhenao02-eng/Chicken201/commit/7b995563d28ba6e8ac2bfc3c69b7fed371c1afe9) · IPAD-01/04 | [Registry](../dku-online/src/native87/tablet/registry.mjs), [OS routing](../dku-online/src/native87/tablet/os.mjs), [world hooks](../dku-online/src/native87/main.ts), [bookmark translation](../dku-online/social-hub.js), [gesture entry](../dku-online/runway.js), [Journal dock](../server/src/main/resources/static/journal/life.js), [calendar](../dku-online/src/native/community/schedule.js) and [Web packaging](../tools/native/package.py). | [Route and Back tests](../tests/native/tablet-routes.cjs), [full tablet](../tests/native/tablet.cjs), [combined server](../tests/native/v87/combined91.py) |
 
 ## App-by-app comparison
 
@@ -45,6 +45,12 @@ The iPad and V105 registries matched. The integration and restored V117 registri
 - `social.html`, `campus-space.html`, `rooms.html` and `profile.html` are compatibility pages. Keep their shared redirect script. For example, `social.html?tab=space` and `social.html?tab=posts` open Explore, `rooms.html?room=rally` opens the club thread and `social.html#space/atlas` opens the Mapping project. The physical campus location ID `point:south-gate-space` and old save keys stay valid. Older standalone source assets remain for prior builds. Web118 packaging excludes their retired scripts and skins.
 - Regenerate `dku-online/native/`, `build/native/`, the Hub bundles, offline hashes, `design/words.js`, `pond.json` and the service indexes from the merged sources. The commits contain no generated geometry, catalog or release binaries. Preserve the build's matching server and Web revisions.
 
+### Additional checks for the integration build
+
+- [Windows launcher](../Start-DKU-OS.cmd) looks for the Web118 JAR first and falls back to V117. Confirm that the Web118 JAR exists before running acceptance tests.
+- The [Portable builder](../tools/native/portable87/build.py) still targets V117 and copies files retired in the Web118 archive. Keep the Web118 ZIP and combined JAR checks separate from Portable release testing.
+- Check a route opened from Rooms, then choose Trails → Campus map. The explicit map link can drop the destination query and open the default map. The tablet Back button is the tested way to resume that route. The separate Swap test covers zoom, pan and search while reversing a route.
+
 ## Data boundaries
 
 The import runs on the original browser origin. A different port, host or browser profile has its own storage. The old stores remain available for recovery. Local feed and profile metadata use `dku-social-v3`. Attachments use IndexedDB `dku-social-photos`. Old sources include `dku-social-posts-v1`, `dku-social-hearts-v1`, `dku-runway-v1`, `dku-profile-v1` and `quad-channels-v1`. The import flags prevent deleted posts from returning. The four old weekday-only sample activities have no calendar dates and remain a read-only list.
@@ -74,13 +80,23 @@ Set `TABLET_URL` to the local server's `/native/?lang=en` route for the full tab
 
 Physical iPad Safari, the full walk-through of every campus activity, remote delivery of local messages and shared project files, and separate Lite and portable distributions were outside this verification.
 
-## Import the local bundle
+## GitHub and offline bundle references
 
-From a checkout containing the base commit, inspect the bundle and apply its branch on the team's integration branch after reviewing concurrent changes. The following commands assume the bundle is in the current directory.
+The four original bundle commits and their GitHub counterparts have identical Git file trees at each step. GitHub generated different commit metadata. The subsequent GitHub documentation update adds these references. **Use one history only.** If the offline bundle was already applied, compare the resulting files before integrating this branch to avoid replaying the same changes.
+
+| Change | GitHub commit | Offline bundle | Matching Git tree |
+| --- | --- | --- | --- |
+| Community and conversations | [`72b18db`](https://github.com/gongzhenao02-eng/Chicken201/commit/72b18dbc3d8d13833837d5228a63177ff25c4349) | `8789131` | `b3069deeb3ee55d5dd87681ab6aba17fd1296cb8` |
+| Hub and map | [`29c07aa`](https://github.com/gongzhenao02-eng/Chicken201/commit/29c07aa35fedf86afe5af746600c0c760b831e6a) | `36feafd` | `0c71207ea4cfdc1b89b0f3170ef0326342e256dd` |
+| Tablet, bookmarks and packaging | [`7b99556`](https://github.com/gongzhenao02-eng/Chicken201/commit/7b995563d28ba6e8ac2bfc3c69b7fed371c1afe9) | `d75467d` | `4cceb573573c9d612d144a6b2cd2c42f5692b5bf` |
+| App comparison and team documentation | [`36fd1cf`](https://github.com/gongzhenao02-eng/Chicken201/commit/36fd1cfee255d0b82d38e681d3afd06e364b3149) | `c5c979e` | `755c499c149f1c78602009cbce0c06fdafcf567e` |
+
+## Review the offline bundle
+
+For offline review only, run these commands from a checkout containing the base commit and the original bundle. They leave the current branch unchanged.
 
 ```sh
 git bundle verify DKU-Web118-tablet.bundle
 git fetch ./DKU-Web118-tablet.bundle refs/heads/codex/web118-cleanup
 git diff --stat 3dbd10c FETCH_HEAD
-git merge FETCH_HEAD
 ```
