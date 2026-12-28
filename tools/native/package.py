@@ -2,17 +2,32 @@
 from pathlib import Path
 import json,shutil,os,subprocess,sys
 from release_archive import atomic_zip
-from offline_manifest import offline_members, read_manifest, verify_offline
+from offline_manifest import offline_members, read_manifest, requested_web_version, verify_offline
 os.chdir(Path(__file__).resolve().parents[2])
 r=Path('build/native')
 web=Path('dku-online')
 release=r/'release'
+requested=requested_web_version(sys.argv[1:])
+manifest_path=r/'static.json'
+rebuild='Run python3 tools/native/build.py'+(f' --v{requested}' if requested else '')
+try:
+    offline=read_manifest(manifest_path)
+except (FileNotFoundError,ValueError) as error:
+    if requested not in (117,118):
+        raise
+    raise SystemExit(f'Cannot read {manifest_path} ({error}). {rebuild}') from error
+# Check before generating the catalog, guide or release files. Earlier
+# releases may predate webVersion, but combined builds require an exact match.
+actual=offline.get('webVersion')
+if requested in (117,118) or 'webVersion' in offline:
+    if type(actual) is not int or actual != (requested or 26):
+        found=f'webVersion={actual!r}' if 'webVersion' in offline else 'no webVersion field'
+        raise SystemExit(f'{manifest_path} has {found}, expected Web{requested or 26}. {rebuild}')
 release.mkdir(exist_ok=True)
-offline=read_manifest(r/'static.json')
 files=offline['files']
 expected=dict(offline)
 def validate_web(z):
-    if read_manifest(r/'static.json') != offline:
+    if read_manifest(manifest_path) != offline:
         raise ValueError('Offline manifest changed during packaging')
     verify_offline(z,expected,legacy=requested is None)
 def archive(name,entries,*,validate=None):
@@ -42,7 +57,6 @@ for path in resources:
     if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
-requested=next((v for v in (*range(118,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
 if requested and requested>=91:
     from services92 import FILES, catalog
     catalog()

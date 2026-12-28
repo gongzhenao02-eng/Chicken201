@@ -2,11 +2,13 @@
 import sys
 import csv, hashlib, json, math, os, shutil, struct, subprocess
 from pathlib import Path
+from offline_manifest import requested_web_version
 os.chdir(Path(__file__).resolve().parents[2])
 root = Path('build/native')
 web = Path('dku-online/native')
 # Keep the existing baseline replay independent of the streaming client.
-release87 = any('--v'+str(v) in sys.argv for v in (87,88,89,90,91,92,93,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118))
+web_version = requested_web_version(sys.argv[1:])
+release87 = web_version is not None
 if release87:
     from services92 import catalog
     catalog()
@@ -333,7 +335,7 @@ if release87:
     shutil.copytree('dku-online/src/native87',web,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.ts','west108'))
     # The AB sources are part of the meeting revision. Index just the staged
     # Web copy, and build guide motion data from the actual shipped rigs.
-    if '--v118' in sys.argv:
+    if web_version == 118:
         subprocess.run(['node','tools/native/floor-index105.mjs',str(web/'ab'/'paths.mjs')],check=True)
         subprocess.run(['node','tools/native/npc-assets/guide-motion105.mjs',str(npc_assets),str(web),str(root/'guide-motion105.json')],check=True)
     with (web/'style.css').open('a',encoding='utf-8') as styles:
@@ -484,7 +486,7 @@ if release87:
     inputs.extend([web/'leaf117.mjs',web/'pack/leaf-mask117.bin'])
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
-    if '--v118' in sys.argv:
+    if web_version == 118:
         inputs.extend(web/'pack'/name for name in read(root/'guide-motion105.json'))
     inputs.extend(web/name for name in ('warm105.mjs','guideMotion105.mjs','stream105.mjs','palette105.mjs','depth105.mjs','pacing113.mjs','ninth113.mjs','finder113.html','finder113.js','finder113.css'))
     # Ship the same casebook in the file bundle and the native export.
@@ -512,7 +514,7 @@ if release87:
         'spatial117','cadence117','telemetry117','regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
         'objects109','journal109','secrets109','twentyfour109','arcade109','letters109','echoes109','prints109','tokens109','names110',
         'arena111','field111','playbook111','floor111','roof111','atrium111','players111','gym111','nets111','natatorium111','rally111','drills111'))
-    if any(flag in sys.argv for flag in ('--v116','--v117','--v118')):
+    if web_version in (116,117,118):
         from fast116 import optimized
         inputs.extend(web/name for name in optimized(web))
     if len(set(inputs)) != len(inputs):
@@ -523,6 +525,8 @@ if release87:
 worker=Path('tools/native/worker87.js' if release87 else 'tools/native/worker.js').read_text()
 revision=hashlib.sha256((json.dumps(files)+('' if release87 else worker)).encode()).hexdigest()
 (web/'sw.js').write_text(f'const revision="{revision}", files={json.dumps(files)};\n'+worker)
-write(root/'static.json',dict(files=files,bytes=sum(p.stat().st_size for p in inputs),revision=revision))
 for t in rules['tasks']:
     require(all(i in targets for i in t['ids']),t)
+# Local build metadata only. Keep the worker's file list and revision unchanged.
+write(root/'static.json',dict(files=files,bytes=sum(p.stat().st_size for p in inputs),
+                              revision=revision,webVersion=web_version or 26))

@@ -1,4 +1,5 @@
-"""Smoke-test the combined V117 jar and its real HTTP routes in a disposable H2 profile."""
+"""Check matching Web and combined releases, optionally including loopback HTTP routes."""
+import argparse
 import os
 import base64
 import hashlib
@@ -12,15 +13,28 @@ import time
 import urllib.request
 from zipfile import ZipFile
 
+parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+version = parser.add_mutually_exclusive_group()
+version.add_argument('--v117', dest='version', action='store_const', const=117)
+version.add_argument('--v118', dest='version', action='store_const', const=118)
+parser.set_defaults(version=118)
+parser.add_argument('--archives-only', action='store_true', help='Compare the archives without starting Java')
+args = parser.parse_args()
 release = Path('build/native/release')
-jar = Path(os.environ.get('DKU_TEST_JAR',release/'DKU-Campus-117.jar')).resolve()
+jar = Path(os.environ.get('DKU_TEST_JAR',release/f'DKU-Campus-{args.version}.jar')).resolve()
 static = 'BOOT-INF/classes/static/'
-with ZipFile(jar) as bundled, ZipFile(release/'DKU-Web-117.zip') as web:
+with ZipFile(jar) as bundled, ZipFile(release/f'DKU-Web-{args.version}.zip') as web:
     pack = json.loads(web.read('native/pack/campus.json'))
-    assert pack['contentRevision'] == json.loads(bundled.read('BOOT-INF/classes/geometry/pond.json'))['contentRevision']
+    if pack['contentRevision'] != json.loads(bundled.read('BOOT-INF/classes/geometry/pond.json'))['contentRevision']:
+        raise ValueError('Web and server campus revisions differ')
     for path in web.namelist():
-        if path.startswith(('native/', 'assets/', 'vendor/', 'design/', 'forum/')):
-            assert web.read(path) == bundled.read(static + path), path
+        if path.startswith(('native/', 'assets/', 'vendor/', 'design/', 'forum/', 'hub/')):
+            with web.open(path) as source, bundled.open(static + path) as target:
+                if hashlib.file_digest(source, 'sha256').digest() != hashlib.file_digest(target, 'sha256').digest():
+                    raise ValueError(f'Web and combined JAR differ at {path}')
+if args.archives_only:
+    print(f'PASS Web{args.version} archive assets and server revision in {jar.name}')
+    raise SystemExit(0)
 
 client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 with tempfile.TemporaryDirectory() as tmp:

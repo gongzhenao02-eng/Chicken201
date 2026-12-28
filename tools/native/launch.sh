@@ -19,13 +19,28 @@ case "${1:-app}" in
       godot --headless --path build/native/app87 --export-release "$preset"
     done ;;
   combined)
-    if [[ "${2:-}" != --built ]]; then
-      python3 tools/native/build.py --v117
+    shift
+    combined_usage() {
+      echo 'Usage: bash tools/native/launch.sh combined [--v118 | --v117] [--built]' >&2
+      exit 2
+    }
+    version=
+    reuse=no
+    for option in "$@"; do
+      case "$option" in
+        --v117|--v118) [[ -z "$version" ]] || combined_usage; version=${option#--v} ;;
+        --built) [[ "$reuse" == no ]] || combined_usage; reuse=yes ;;
+        *) combined_usage ;;
+      esac
+    done
+    version=${version:-118}
+    if [[ "$reuse" == no ]]; then
+      python3 tools/native/build.py "--v$version"
     fi
-    python3 tools/native/package.py --v117 --web-only
+    python3 tools/native/package.py "--v$version" --web-only
     mvn -B -f server/pom.xml package
-    INCLUDE_GAME=build/native/release/DKU-Web-117.zip JOURNAL_OUTPUT=build/native/release \
-      JOURNAL_NAME=DKU-Campus-117.jar python3 tests/letters/package.py ;;
+    INCLUDE_GAME="build/native/release/DKU-Web-$version.zip" JOURNAL_OUTPUT=build/native/release \
+      JOURNAL_NAME="DKU-Campus-$version.jar" python3 tests/letters/package.py ;;
   packages|portable)
     if [[ "$1" == packages ]]; then
       python3 tools/native/build.py --v118

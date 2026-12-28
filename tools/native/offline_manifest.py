@@ -15,6 +15,17 @@ else:
 HUB_WORKER = 'hub/worker116.js'
 
 
+def requested_web_version(args):
+    """Use the same build profile for resource selection and publishing."""
+    flags = [arg for arg in args if arg.startswith('--v')]
+    if not flags or flags == ['--v26']:
+        return None
+    profiles = {f'--v{v}': v for v in (*range(87, 94), *range(104, 119))}
+    if len(flags) != 1 or flags[0] not in profiles:
+        raise SystemExit(f'Expected one supported Web version, got {flags}')
+    return profiles[flags[0]]
+
+
 def _unique(pairs):
     result = {}
     for key, value in pairs:

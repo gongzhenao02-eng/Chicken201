@@ -102,12 +102,16 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 | 网页版人物和动作 | 进入校园后按 U 换装，Y 选动作，F7 预览 | [人物工作台](http://127.0.0.1:8092/native/lab/) · [启动、兼容模式和测试](docs/web-characters.md) |
 | 社区预览 | 校园概览或校园社区 → 社区预览 | [地图与活动](http://127.0.0.1:8092/native/community.html) · 本机示例。点「原社区」进入原有页面 |
 | Godot 3D 应用 | `bash tools/native/launch.sh app` | 需 Godot 4.8 的 `godot` 命令，生成工程在 `build/native/app87/` |
-| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。生成 `build/native/release/DKU-Campus-117.jar` |
+| Web 与 Spring Boot 合包 | `bash tools/native/launch.sh combined` | 另需 JDK 21、Maven 3.9。默认生成 `build/native/release/DKU-Web-118.zip` 和 `build/native/release/DKU-Campus-118.jar` |
 | 经典 Java 桌面版 | `java tools/Build.java --run` | JDK 17 或以上，[桌面端指南](desktop/) |
 
 已下载独立网页包时，解压后在包含 `Start-DKU.cjs` 的目录运行 `node Start-DKU.cjs`，访问终端显示的网址。已下载桌面 JAR 时，运行 `java -jar DKU-Online.jar`。账号、同步与多人功能另需配套服务端。
 
-要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-117.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-117.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
+要在本机联调账号、活动、频道与房间，先构建 Web 与 Spring Boot 合包。将生成的 `DKU-Campus-118.jar` 放入新的可写目录，在该目录中运行 `java -jar DKU-Campus-118.jar`。默认在当前目录的 `var/` 中使用 H2，访问[服务首页](http://127.0.0.1:8080/)、[三维校园](http://127.0.0.1:8080/native/)或[学术楼中庭](http://127.0.0.1:8080/native/?ab=visit)。联机需要已加入同一频道的账号。社区预览、个人原型页和集市仍使用浏览器本机数据。
+
+`bash tools/native/launch.sh combined --built` 复用已生成的 Web118 资源，重新打包 ZIP 和 JAR。打包前会读取 `build/native/static.json` 的 `webVersion`。版本不符或旧清单缺少该字段时会保留原包并退出。去掉 `--built` 即可按所选版本重新构建。
+
+需要兼容 V117 实验时，用 `bash tools/native/launch.sh combined --v117` 生成 `DKU-Web-117.zip` 和 `DKU-Campus-117.jar`。已有同版构建可用 `bash tools/native/launch.sh combined --v117 --built`。此选项使用当前源码的 V117 构建配置。切回 Web118 时运行 `bash tools/native/launch.sh combined`。
 
 ## 开发入口
 
@@ -131,7 +135,7 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 
 修改校园场景后运行 `bash tools/native/verify87.sh`。生成网页包和 Godot 工程包用 `bash tools/native/launch.sh packages`。便携版依赖及复查步骤见[构建说明](docs/model-calibration/performance-88.md)。`dku-online/native/` 与 `build/native/` 在重建时会更新，请在源码目录修改。旧的 `verify.sh` 仍用于基线测试。
 
-已有本次构建时可加 `--built` 复用。以下命令在仓库根目录执行，Godot 检查使用独立存档。合包检查会启动临时服务并验证入口、脚本与资源清单。
+已有本次 Web118 构建时可加 `--built` 复用。以下命令在仓库根目录执行，Godot 检查使用独立存档。合包检查默认使用 V118 并启动临时服务。只核对包内文件和校园版本可运行 `python3 tests/native/v87/combined91.py --archives-only`。检查 V117 合包时给该脚本加 `--v117`。
 
 ```bash
 bash tools/native/verify87.sh --built
