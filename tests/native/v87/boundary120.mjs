@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {Motion} from '../../../dku-online/native/motion.mjs';
 import {terrain} from '../../../dku-online/native/site.mjs';
+import {find} from '../../../dku-online/native/design/finder.js';
 import {router} from '../../../dku-online/native/route.mjs';
 import {blank,mainKey,restore,persist,valid} from '../../../dku-online/native/save.mjs';
 import {installBoundary120} from '../../../dku-online/src/native87/boundary120.mjs';
@@ -20,7 +21,21 @@ const xy=({x,y})=>[x,y];
 const oldCell=i=>!!(base[i>>3]&(1<<(i&7)));
 const home=()=>Object.assign(s,{x:spawn.x,y:spawn.y,scene:'campus',last:'',lock:''});
 const active=doors.filter(d=>d.active);
-assert.equal(targets.length,263);
+assert.equal(targets.length,264);
+const cage=data.targets['point:media-arts-cage'];
+assert.equal(cage.kind,'POINT');
+assert.equal(cage.scene,'campus');
+assert.deepEqual(cage.doors,[]);
+for(const q of ['15B 1003','15B1003','Media Arts Equipment Cage','媒体艺术设备室']){
+  assert.equal(find(data.finder,q)[0]?.id,cage.id,q);
+}
+const services=['resource:media-loans','resource:media-catalog'];
+for(const id of services){
+  const item=data.targets[id];
+  assert.equal(item.anchor,cage.id);
+  assert.equal(item.guide.anchor,cage.id);
+  assert.equal(item.guide.url,item.resource.url);
+}
 assert.equal(doors.length,72);
 assert.equal(active.length,66);
 for(const t of targets)assert(inside(t.x,t.y),'Target outside boundary '+t.id);
@@ -190,6 +205,11 @@ function checkGraph(raw,name){
     }
   }
   assert.deepEqual(missing,[],name+' unreachable targets');
+  const pickup=nav.plan(s,cage.id);
+  assert.deepEqual(pickup.points.at(-1),xy(cage));
+  assert.deepEqual(pickup.transfers,[]);
+  for(const id of services)assert.deepEqual(nav.plan(s,id).points,pickup.points);
+  assert(s.clear(cage.x,cage.y));
   console.log(name,targets.length+' routes, '+g.ports.length+' connected ports, '+indoor+' unchanged indoor tiles');
 }
 checkGround();

@@ -159,6 +159,14 @@ export function directory119(s,api,h){
    results.replaceChildren();
    found.hidden=!tidy(input.value);
    if(found.hidden)return;
+   // Room 15B 1003 is an exterior stop. Open its campus card, never
+   // assign a fictional interior floor or intercept bare room numbers.
+   const cage=s.data.targets['point:media-arts-cage'];
+   if(cage?.names.some(name=>tidy(name)===tidy(input.value))){
+    count.textContent=say('室外地点 · 查看步行路线','Outdoor stop · View walking route');
+    button(results,'hit-0',L(s.data.words['target.'+cage.id+'.title']),()=>h.show(cage.id));
+    return;
+   }
    const hits=search119(rows,input.value);
    count.textContent=hits.length?say('匹配 '+hits.length+' 处　·　选择后预览楼层',hits.length+' matches · Select to preview'):
     say('没有匹配地点，试试楼名或房号。','No matches. Try a building or room number.');

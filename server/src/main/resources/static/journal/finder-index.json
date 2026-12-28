@@ -2685,6 +2685,24 @@
   "社团活动|"
  ],
  [
+  "point:media-arts-cage",
+  "POINT",
+  "",
+  [
+   "15b1003媒体艺术设备室门外",
+   "15b1003mediaartsequipmentcageentrance",
+   "15b1003媒体艺术设备室"
+  ],
+  [
+   "15b1003",
+   "媒体艺术设备室",
+   "媒体艺术器材室",
+   "mediaartsequipmentcage",
+   "mediaartscage"
+  ],
+  "|15b1003摄影器材借还设备室门外equipmentpickup"
+ ],
+ [
   "point:lake",
   "POINT",
   "",

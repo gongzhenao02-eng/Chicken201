@@ -559,7 +559,8 @@ def make(path,source,data):
         if room=='campus':
             a+=east-u/k
             b+=south-v/k
-        if item['kind'] in ('POINT','FACILITY'):
+        # 15B already has the surveyed door lettering. No activity ring.
+        if item['kind'] in ('POINT','FACILITY') and item['id']!='point:media-arts-cage':
             add('orbit',a,b,1,room=room)
         if room!='campus' and item['kind'] in ('NPC','SEAT'):
             add('planter',a-1.457,b-.571,.91,room=room)

@@ -247,7 +247,7 @@ def dining_lights(a,l,r,d,count):
 def south_west(S,put,flat):
     from clearance67 import discard_sites
     from study69 import add_tree
-    from courts67 import plaque
+    from wayfinding67 import logo, text
     # Preserve the central opening. The earlier door at 75.57 reads as
     # fixed glass, with its own jamb, like the adjacent recessed bays.
     s=S()
@@ -317,11 +317,22 @@ def south_west(S,put,flat):
     # Keep the front and the narrower English return visible on approach.
     s=S()
     a=Plane(s,74.313,-5.921,-1,0)
-    plaque(a,0,0,'社区中心','COMMUNITY CENTER')
+    # 648. This folded panel carries the street name below the Chinese
+    # building name. The English return continues past the recessed face.
+    a(0,.884,0,.705,1.768,.143,'777974')
+    a(0,1.801,0,.741,.038,.201,'999c96')
     a(0,1.637,.164,.693,.308,.089,'bebeb7')
     a(0,1.475,.135,.693,.012,.094,DARK)
-    from wayfinding67 import logo
     logo(a,-.214,1.602,.213,.145)
+    a(0,1.331,.091,.693,.27,.04,'b4b6b2')
+    a(.26,.661,.091,.173,1.07,.04,'b4b6b2')
+    a(-.0865,.661,.08,.520,1.07,.017,'a8aba8')
+    a(-.0865,1.194,.102,.520,.009,.034,'d1d1c9')
+    a(.171,.662,.102,.009,1.06,.034,'c2c3bc')
+    text(a,-.145,1.329,.118,'社区中心',.321,.081,'163560')
+    text(a,.291,.944,.119,'COMMUNITY CENTER',1.042,.067,'183859',True)
+    text(a,-.021,1.074,.095,'博学大道',.218,.051,'183859')
+    text(a,-.035,1.019,.095,'Academic Avenue',.246,.031,'183859')
     put('fw69SouthName',s,74,-6,24)
     # Low narrow-leaf yellow-green plants in front. In the recess the
     # shrubs have sparse upright stems. No fence spanning the entrance.

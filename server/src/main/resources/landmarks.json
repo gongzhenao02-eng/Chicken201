@@ -2919,6 +2919,16 @@
     "y": 678.0,
     "scene": "campus"
   },
+  "point:media-arts-cage": {
+    "id": "point:media-arts-cage",
+    "kind": "POINT",
+    "title": "15B 1003 · 媒体艺术设备室",
+    "doors": [],
+    "keywords": "15B 1003 摄影器材借还 设备室门外 equipment pickup",
+    "x": 1352.0,
+    "y": 369.0,
+    "scene": "campus"
+  },
   "point:lake": {
     "id": "point:lake",
     "kind": "POINT",

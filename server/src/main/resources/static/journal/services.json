@@ -3541,7 +3541,7 @@
   "featured": false,
   "version": "15.1",
   "source": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-list/",
-  "anchor": "",
+  "anchor": "point:media-arts-cage",
   "steps": [
    [
     "查看用途与关联地点",
@@ -3572,7 +3572,7 @@
   "featured": false,
   "version": "15.1",
   "source": "https://ah.dukekunshan.edu.cn/media-arts-lab/equipment-rental-flow/",
-  "anchor": "",
+  "anchor": "point:media-arts-cage",
   "steps": [
    [
     "查看用途与关联地点",

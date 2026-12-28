@@ -2390,6 +2390,19 @@
       "club meeting point"
     ]
   },
+  "point:media-arts-cage": {
+    "title": [
+      "15B 1003 · 媒体艺术设备室门外",
+      "15B 1003 · Media Arts Equipment Cage entrance"
+    ],
+    "aliases": [
+      "15B 1003",
+      "媒体艺术设备室",
+      "媒体艺术器材室",
+      "Media Arts Equipment Cage",
+      "Media Arts Cage"
+    ]
+  },
   "point:lake": {
     "title": [
       "湖边观察点",

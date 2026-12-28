@@ -122,3 +122,23 @@ start(-130.5,155.25);
 walk(-140,155.25);
 walk(-130.5,155.25);
 console.log('PASS D courtyard colonnade, closed walls and IB east return');
+
+// IMG_3862. The campus stop ends on the apron, outside the glass.
+const cage=data.targets['point:media-arts-cage'];
+const [east,south]=s.world(cage.x,cage.y);
+assert(Math.abs(east-205.496)<.15 && south>-151.5 && south< -149.5);
+start(205.6,-146.43);
+walk(east,south);
+assert(!s.doorHint());
+const facade=point(205.496,-153.744);
+assert(!s.clear(facade.x,facade.y)&&!s.clear(facade.x,facade.y,'campus',true));
+walk(205.6,-146.43);
+console.log('PASS 15B 1003 outdoor pickup and return',east,south);
+for(const path of [
+  [[71.85,-5.921],[71.85,-1],[68.32,-4.4],[71.58,-4.22]],
+  [[-330.9,-10],[-331.93,-13.1],[-332.02,-18.8],[-333.85,-38.95],[-339.76,-55.64],[-351.28,-75.87]],
+]){
+  start(...path[0]);
+  for(const p of [...path.slice(1),...path.slice(0,-1).reverse()])walk(...p);
+}
+console.log('PASS Community Center south sign and West Gate bend in both directions');

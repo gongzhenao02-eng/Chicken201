@@ -39,6 +39,14 @@ try{
  await page.goto((process.env.TABLET_URL||'http://127.0.0.1:8198/native/')+(process.env.RAW119?'?modules=raw':''),{waitUntil:'domcontentloaded',timeout:120000});await entry();console.log('entry');
  await show('Shift+m');assert.equal(await sel.locator('option').count(),14);
  const query=plan.locator('input[type=search]');
+ // A 15B pickup opens a campus card. Keep unrelated room numbers indoors.
+ for(const q of ['15B 1003','Media Arts Equipment Cage','媒体艺术设备室']){
+   await query.fill(q);
+   assert.equal(await plan.locator('.pl-results button').count(),1);
+   assert.match(await btn('hit-0').innerText(),/15B 1003.*媒体艺术设备室门外/);
+ }
+ await query.fill('LIB1003');assert.match(await btn('hit-0').innerText(),/LIB.*1003.*阅享空间/);
+ await query.fill('IB1042');assert.match(await btn('hit-0').innerText(),/IB.*1042.*媒体艺术机房/);
  await query.fill('zzz999999');assert.equal(await btn('hit-0').count(),0);
  await query.fill('ＩＢ－１０４６');await query.press('Enter');
  assert.equal(await sel.inputValue(),'innovation-building');
