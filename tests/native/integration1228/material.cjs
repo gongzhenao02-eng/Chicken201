@@ -81,8 +81,12 @@ function distant(facets){
   // The modelling patch has meaningful branches in the full program. The
   // compiled incoming and calibrated variants deliberately prune whole calls.
   const compact=shader=>shader.replace(/\s+/g,'');
+  // The lawn north of AB uses the same seasonal grass as the adjoining verge.
+  for(const shader of [fragmentShader,arrivalProgram,siteCode,mobileShader,firstShader]){
+    assert(!compact(shader).includes('vec2(87.,120.6)'),'Striped pitch overlay on the AB lawn');
+  }
   const markers={
-    pitchTurf:'vec2d=vec2(30.2,26.2)-abs(p.xz+vec2(87.,120.6))',
+    stadium:'abs(p.x-315.894)<49.&&abs(p.z+138.43)<87.)c=stadium31(c,p.xz,span,g,g.zyx);',
     ibReturn:'edge=mod(d,.45)+.008',
     trackBand:'abs(face36.z)>.98&&p.x>264.98',
     dryEntrance:'poolBox=coord26.x<basinEast92.x-.001?',

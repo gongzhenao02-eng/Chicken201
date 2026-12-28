@@ -719,10 +719,10 @@ function stoneFinish(mat,air,relief){
 // Both thin surfaces share the static loop geometry and its distance
 // culling. A single blend per face, without a transmission render target.
 function courtFinish(net,air){
-  const mat=new T.MeshBasicMaterial({name:net?'Pitch wire':'Recessed glass',
+  const mat=new T.MeshBasicMaterial({name:net?'Lawn fence':'Recessed glass',
     side:T.DoubleSide,vertexColors:true,transparent:true,depthWrite:false});
   mat.forceSinglePass=true;
-  mat.customProgramCacheKey=()=>net?'field-wire':'arcade-glass';
+  mat.customProgramCacheKey=()=>net?'lawn-wire':'arcade-glass';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.cap28=air.cap28;
     shader.uniforms.cloud28=air.cloud28;
@@ -731,8 +731,8 @@ function courtFinish(net,air){
       '#include <begin_vertex>\nlocalPoint=position;localNormal=normal;');
     shader.fragmentShader=vars+'uniform vec4 cap28,cloud28;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>','#include <color_fragment>\n'+(net?`
-      vec2 p=vec2(abs(localNormal.z)>.5?localPoint.x:localPoint.z,localPoint.y);
-      vec2 grid=vec2(p.x+p.y,p.x-p.y)*mix(10.6,5.9,step(2.14,p.y));
+      vec2 p=localPoint.xy;
+      vec2 grid=vec2(p.x+p.y,p.x-p.y)*10.6;
       vec2 fw=max(fwidth(grid),vec2(.001));
       vec2 line=1.-smoothstep(vec2(.0),.039+fw*.63,abs(fract(grid+.5)-.5));
       line=mix(line*min(vec2(1.),.064/fw),vec2(.036),smoothstep(vec2(.11),vec2(.67),fw));
@@ -822,8 +822,8 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
     list.push({o,radius,center,background:layer==='H',far:layer==='L'?230:layer==='M'?102:46});
     const input=o.material;
     sources.add(input);
-    const net=o.name.startsWith('M_PitchMesh');
-    const key=net?'PitchMesh':o.name.startsWith('L_CourtGlass')?'CourtGlass':input;
+    const net=o.name.startsWith('M_LawnFence');
+    const key=net?'LawnFence':o.name.startsWith('L_CourtGlass')?'CourtGlass':input;
     if(key!==input){
       if(!materials.has(key))materials.set(key,courtFinish(net,air));
     }else{

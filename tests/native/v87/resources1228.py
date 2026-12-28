@@ -78,9 +78,9 @@ def reference(root, stage):
     lock = proof['A' if stage == 'A' else 'B']
     if stage == 'courts':
         # The original A–D model remains independently reproducible. Pin
-        # only reviewed differences for the combined residence/field pass.
+        # only reviewed differences for the combined residence/lawn pass.
         survey = read(HERE/'courts118.json')
-        require(canonical(survey) == 'a2ded0adaaa73a4bb3ccdae31f82c480361798ed6fa63dd15716f72b314af8ec',
+        require(canonical(survey) == 'e5a5c682d44222bfbdf64f76061211078b58f122573167e79cce33e5e54d2906',
                 'Review the combined survey reference before changing it')
         delta = survey.pop('delta')
         decoded = survey.pop('decoded')

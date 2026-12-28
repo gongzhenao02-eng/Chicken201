@@ -87,7 +87,7 @@ export function specialise(source,tags,distant,full=false){
 // This optimisation depends on where material kinds are assigned, not just
 // GLSL syntax. On any source drift use the original two exterior programs
 // until the contracts in tests/native/integration1228/material.cjs have been reviewed.
-// The field stripe, IB stair joints (26/28) and track-side window bands
+// The IB stair joints (26/28) and track-side window bands
 // change colour or paving coordinates without changing any kind assignments.
 // These signatures detect accidental edits. Asset integrity stays with the
 // normal release manifest.
@@ -103,7 +103,7 @@ function distantKinds(finishes){
 }
 
 export function palettePrograms(base,finishes){
-  if(revision(base(1))!==2384400684||revision(base(9))!==1670211754)return null;
+  if(revision(base(1))!==2088186008||revision(base(9))!==1670211754)return null;
   const distant=distantKinds(finishes);
   if(!distant)return null;
   const shaders=new Map();
@@ -126,7 +126,7 @@ const paving=[
 paving.push(Array.from({length:63},(_,i)=>i).filter(k=>!paving.some(g=>g.includes(k))));
 
 export function pavingPrograms(source,finishes){
-  if(revision(source)!==712877031)return null;
+  if(revision(source)!==59964705)return null;
   const distant=distantKinds(finishes);
   if(!distant)return null;
   const shaders=new Map();
@@ -140,7 +140,7 @@ export function pavingPrograms(source,finishes){
 // Only the tags that can enter the turf / track branch need its code.
 // Include the entire distant palette and both alternatives for tag 36.
 export function arrivalPrograms(source,finishes){
-  if(revision(source)!==1074525975)return null;
+  if(revision(source)!==2895794801)return null;
   const distant=distantKinds(finishes);
   if(!distant)return null;
   const tags=Array.from({length:64},(_,i)=>i-1);

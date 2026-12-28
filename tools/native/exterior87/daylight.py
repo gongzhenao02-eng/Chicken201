@@ -71,8 +71,8 @@ def casters(pack,geometry_path,data,trees):
     for path in (geometry_path,pack/'landmarks.bin',pack/'loop83.bin',pack/'shore.bin'):
         if not path.exists():continue
         for name,p,t in geometry(path,world=data):
-            # A perforated ball stop is not a solid wall across the pitch.
-            if name.startswith(('M_PitchMesh','L_CourtGlass')):continue
+            # Keep daylight passing through the wire panels and glazing.
+            if name.startswith(('M_LawnFence','L_CourtGlass')):continue
             # H00..H11 are scale-compressed horizon stand-ins. Casting
             # their silhouettes would shade several hectares of the pitch.
             if name.startswith('H') and name[1:].isdigit():continue

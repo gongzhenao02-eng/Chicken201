@@ -1,10 +1,10 @@
-"""AB service elevation, pitch and the paved apron south of the SVB bend.
+"""AB service elevation, north lawn and the paved apron south of the SVB bend.
 
 AB 00:32–00:51, SVB 00:16–00:32 and 校园环路 00:53–01:02. Dimensions
 are visual fits to existing metric landmarks, not a measured site survey.
 +z is south. Trees and both the stand grid and field maps use the same frame.
 """
-from math import atan2, cos, hypot, pi, sin
+from math import atan2, hypot, pi
 import numpy as np
 
 # Stone walk between the south fence and double row of trees. The curb
@@ -12,7 +12,6 @@ import numpy as np
 # little pockets of grass between the slabs.
 WEST, EAST, NORTH, SOUTH = -117.2, -56.8, -146.8, -94.4
 WALK_N, WALK_S = -92.4, -89.2
-PITCH = ((WEST,NORTH),(EAST,NORTH),(EAST,SOUTH),(WEST,SOUTH))
 GATES = ((-111.4,-108.4),(-67.2,-64.2))
 BOLLARDS = ((-50.18,-152.24),(-48.61,-153.46),(-47.04,-154.68),
             (-45.47,-155.90),(-43.90,-157.12))
@@ -31,9 +30,9 @@ MOVED = {(-108.275,-75.756):(-108.275,-82.38),
          (-50.295,-109.842):(-49.08,-113.47),
          (-49.983,-115.745):(-49.26,-117.88),
          (-50.801,-92.959):(-59.21,-84.13)}
-# Straight stone edging folds into the field at all four corners. The
+# Straight stone edging folds into the lawn at all four corners. The
 # pair of trees just outside the east walk grow in separate planting beds.
-FIELD_EDGE = ((-118.4,-149.6),(-58.4,-149.6),(-55.2,-146.4),
+LAWN_EDGE = ((-118.4,-149.6),(-58.4,-149.6),(-55.2,-146.4),
               (-55.2,-95.6),(-58.4,WALK_N),(-118.4,WALK_N),
               (-122.,-96.),(-122.,-146.))
 ISLAND = ((-118.4,WALK_S),(-58.4,WALK_S),(-55.2,-86.),(-55.2,-81.6),
@@ -42,7 +41,7 @@ SVB_EDGE = ((-41.6,-143.2),(-36.8,-148.),(-22.,-148.),
             (-22.,-101.2),(-38.,-101.2),(-41.6,-104.8))
 TREE_STRIP = ((-50.8,-146.4),(-49.6,-147.6),(-48.4,-147.6),
               (-47.2,-146.4),(-47.2,-99.2),(-48.4,-98.),(-50.8,-98.))
-SOIL = (FIELD_EDGE,ISLAND,SVB_EDGE,TREE_STRIP)
+SOIL = (LAWN_EDGE,ISLAND,SVB_EDGE,TREE_STRIP)
 # Each gate has a flush landing cut out of the verge. Align the saw
 # cuts with the 40 cm ground samples and keep the gateposts on turf.
 LANDINGS = tuple((a+.2,b-.2) for a,b in GATES)
@@ -106,13 +105,13 @@ def ground_masks(grass, road):
 
 
 def register(rules):
-    # Web118 (3dbd10c) opened these 19 cells only when the detailed
+    # Web118 (3dbd10c) opened these 13 cells only when the detailed
     # outdoor grid arrived. They are absent from the diff between the
-    # two startup grids. The new tree trunks and west fence occupy them.
+    # two startup grids. Only the relocated trees still occupy them.
     # Recover only these old stands, never a whole square around a tree.
     legacy=((370,680,680),(370,747,747),(386,674,674),(393,840,841),
             (415,841,841),(428,673,673),(449,841,841),(450,841,841),
-            (475,673,673),*((y,677,677) for y in range(474,480)),
+            (475,673,673),
             (506,723,723),(507,723,723),(507,771,771))
     history=rules['siteRecovery77']
     recorded=set(map(tuple,history))
@@ -141,7 +140,7 @@ def register(rules):
         add('rack',x,z,.94)
         if i!=1:add('bicycle',x-.21,z-.22,.95,.25+i*.14)
     # The bicycle bays seen at 00:36 face the service road, behind
-    # the hedge. They do not extend across the walkway to the pitch.
+    # the hedge. They do not extend across the lawn walk.
     for a,b in ((-118.6,-106.5),(-104.5,-91.),(-89.,-76.),(-73.,-58.8)):
         n=round((b-a)/3.22)
         for j in range(n):
@@ -149,16 +148,14 @@ def register(rules):
 
 
 def barriers():
+    # AB 00:32 and SVB 00:28 show the lawn between the two walks.
+    # The returns are open. Use the same runs for the mesh and walk masks.
     for z in (NORTH,SOUTH):
         start=WEST
         for a,b in GATES:
-            yield (start,z),(a,z),1.42
+            yield start,a,z
             start=b
-        yield (start,z),(EAST,z),1.42
-    for x in (WEST,EAST):
-        yield (x,NORTH),(x,-134.8),2.15
-        yield (x,-134.8),(x,-106.4),5.25
-        yield (x,-106.4),(x,SOUTH),2.15
+        yield start,EAST,z
 
 
 def collision(grid,anchor,scale,table):
@@ -183,12 +180,7 @@ def collision(grid,anchor,scale,table):
     for x,z in (*BOLLARDS,*LAMPS):
         rect(x-.19,z-.19,x+.19,z+.19,0)
     for x,z in BIKES:rect(x-1.14,z-.43,x+1.14,z+.34,0)
-    for (x,z),(a,b),_ in barriers():rect(x-.14,z-.14,a+.14,b+.14,0)
-    # Short goal returns only. The ball mouth and both pairs of gates stay open.
-    for x,side in ((-114.2,-1),(-59.8,1)):
-        back=x+side*1.39
-        rect(back,-123.55,back,-117.65,0)
-        for z in (-123.55,-117.65):rect(min(x,back),z,max(x,back),z,0)
+    for a,b,z in barriers():rect(a-.14,z-.14,b+.14,z+.14,0)
 
 
 def edging(f,points,closed=True,h=.077,w=.158):
@@ -203,63 +195,22 @@ def edging(f,points,closed=True,h=.077,w=.158):
 
 def fence(f):
     from mesh83 import face
-    posts={}
-    for a,b,height in barriers():
-        x,z=a
-        u,v=b
-        length=hypot(u-x,v-z)
-        n=round(length/(3.56 if height>3. else 2.62))
-        g=f.sub(x,z,atan2(v-z,u-x))
-        # An analytic, filtered wire pattern on the open panels avoids
-        # thousands of subpixel triangles (and the solid wall they cast).
-        face([g.p(s,y,0) for s,y in ((0,.135),(length,.135),(length,height-.045),(0,height-.045))],
-             'ffffff','M_PitchMesh',2)
-        for j in range(n+1):
-            p=(round(x+(u-x)*j/n,4),round(z+(v-z)*j/n,4))
-            posts[p]=max(posts.get(p,0.),height)
+    height=1.42
+    for a,b,z in barriers():
+        # Thin open panels only along the north and south walks.
+        face([(a,.135,z),(b,.135,z),(b,height-.045,z),(a,height-.045,z)],
+             'ffffff','M_LawnFence',2)
         for y in (.119,height-.056):
-            g.box(length*.5,y,0,length,.042,.047,'325248','537767')
-        if height>2.2:
-            for h in (1.42,3.45):
-                g.box(length*.5,h,0,length,.028,.026,'42695c',layer='M')
-            for start,end in ((0,1),(n,n-1)):
-                g.beam((length*start/n,.14,0),(length*end/n,3.45,0),.045,'426656',layer='M')
-    for (x,z),height in posts.items():
-        r=.057 if height>2.2 else .038
-        f.post(x,z,.028,height,r,'305246',8)
-        f.post(x,z,height+.028,.028,r*1.09,'789586',8,layer='M')
-        f.box(x,0,z,.215,.105,.215,'8e9187','abab9f',layer='M')
-    # Edge trim at the gate lets grass meet the path without growing
-    # through the first fence post. Leave the low openings free of rails.
+            f.box((a+b)*.5,y,z,b-a,.042,.047,'325248','537767')
+        n=max(1,round((b-a)/2.62))
+        for j in range(n+1):
+            x=round(a+(b-a)*j/n,4)
+            f.post(x,z,.028,height,.038,'305246',8)
+            f.post(x,z,height+.028,.028,.0414,'789586',8,layer='M')
+            f.box(x,0,z,.215,.105,.215,'8e9187','abab9f',layer='M')
     for z in (NORTH,SOUTH):
         for a,b in GATES:
             for x in (a,b):f.box(x,.91,z,.096,.23,.096,'b6c0b8',layer='M')
-
-
-def field(f):
-    from mesh83 import face
-    z=-120.6
-    # Small sided pitch. Paint sits on the same flat turf, below the
-    # hardware, and uses a low contrast off-white in winter.
-    ink='cbcbb7'
-    for y in (z-19.5,z+19.5):f.rect(-87,y,54.48,.078,.018,ink,'M')
-    for x in (-114.2,-87,-59.8):f.rect(x,z,.078,39.,.018,ink,'M')
-    for j in range(48):
-        face([(-87+r*cos(a*pi/24),.018,z+r*sin(a*pi/24))
-              for r,a in ((5.18,j),(5.18,j+1),(5.26,j+1),(5.26,j))],ink,'M')
-    for x,side in ((-114.2,-1),(-59.8,1)):
-        for end in (-1,1):
-            f.rect(x-side*3.8,z+end*8.2,7.6,.078,.018,ink,'M')
-            f.post(x,z+end*2.95,0,2.24,.055,'d6d8ce',8)
-            for y,h in ((.083,.083),(2.24,1.63)):
-                f.beam((x,y,z+2.95*end),(x+side*1.39,h,z+2.95*end),.051,'c2c7bc',layer='M')
-        f.rect(x-side*7.6,z,.078,16.46,.018,ink,'M')
-        for y,dx in ((2.24,0.),(1.63,1.39),(.083,1.39)):
-            f.box(x+dx*side,y,z,.09,.09,5.95,'dadad2')
-        for j in range(29):
-            f.box(x+1.39*side,.08,z+(j-14)*.21,.012,1.55,.012,'d4d4c8',layer='F')
-        for j in range(8):
-            f.box(x+1.39*side,.24+j*.184,z,.012,.012,5.95,'d4d4c8',layer='F')
 
 
 def corner(f):
@@ -289,12 +240,11 @@ def build():
             for x in (a,b):edging(f,((x,z),(x,inner)),False)
             f.rect((a+b)*.5,inner-.09*direction,b-a,.181,.014,'979b92','M')
         edging(f,((LANDINGS[0][1],z),(LANDINGS[1][0],z)),False)
-    edging(f,((LANDINGS[1][1],-149.6),)+FIELD_EDGE[1:5]+((LANDINGS[1][1],WALK_N),),False)
-    edging(f,((LANDINGS[0][0],WALK_N),)+FIELD_EDGE[5:]+FIELD_EDGE[:1]+((LANDINGS[0][0],-149.6),),False)
+    edging(f,((LANDINGS[1][1],-149.6),)+LAWN_EDGE[1:5]+((LANDINGS[1][1],WALK_N),),False)
+    edging(f,((LANDINGS[0][0],WALK_N),)+LAWN_EDGE[5:]+LAWN_EDGE[:1]+((LANDINGS[0][0],-149.6),),False)
     edging(f,ISLAND[:5]+((-97.2,-79.6),(-97.2,-81.6),(-105.6,-81.6),(-105.6,-79.6))+ISLAND[5:])
     edging(f,SVB_EDGE[3:]+SVB_EDGE[:3],False)
     edging(f,TREE_STRIP[:4]+((-47.2,-112.4),(-50.8,-112.4),TREE_STRIP[0]),False)
     edging(f,((-47.2,-108.4),)+TREE_STRIP[4:]+((-50.8,-108.4),(-47.2,-108.4)),False)
     fence(f)
-    field(f)
     corner(f)

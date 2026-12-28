@@ -1,4 +1,4 @@
-"""Construction checks for the Web residence courts. No photos required."""
+"""Construction checks for the AB lawn and Web residence courts."""
 from pathlib import Path
 import sys
 from unittest.mock import patch
@@ -8,9 +8,25 @@ from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'tools/native/exterior87'))
 import mesh83 as mesh
 import banks87
+import north_walk
 import residence_court as west
 import east_court as east
 import residence_entries as outer
+
+
+def check_ab_lawn():
+    # Painted lines and net meshes can be visible without blocking a walk.
+    mesh.groups.clear()
+    north_walk.build()
+    faces=[(key[0],quad) for key,rows in mesh.groups.items() for quad,_,_ in rows]
+    x,y,z=np.array([p for _,p in faces]).reshape(-1,3).T
+    inside=(x> -117.7)&(x< -56.4)&(z> -146.5)&(z< -94.68)
+    assert not np.any(inside&(y>0)), 'Unexpected geometry on the open AB lawn'
+    panels=np.array([p for tag,p in faces if tag=='M_LawnFence'])
+    assert panels.shape==(6,4,3) and panels[:,:,1].max()<1.45
+    assert np.all(np.ptp(panels[:,:,2],axis=1)==0)
+    ends,counts=np.unique(panels[:,0,2],return_counts=True)
+    assert np.allclose(ends,[-146.8,-94.4]) and np.array_equal(counts,[3,3])
 
 
 def check_spine():
@@ -61,6 +77,7 @@ def check_study(name,bounds,front,wall,edge,side,door):
     assert len(glazing) and np.allclose(glazing[:,:,2],front-side*west.INSET),name
 
 
+check_ab_lawn()
 check_spine()
 check_study('F',west.F_EXTENT,west.F_FRONT,west.F_WALL,west.F_EDGE,-1,west.F_X)
 check_study('G',west.G_EXTENT,west.G_FRONT,west.G_WALL,west.G_EDGE,1,None)
@@ -102,4 +119,4 @@ for name in outer.APRON:
     # shorter corner where the path approaches nearly tangentially.
     for i,j in ((1,2),(2,3)):
         assert np.linalg.det(p[[i,j]]-p[0])<0,name
-print('PASS 4 glazed studies, 88 columns, 7 garden openings, 8 angled bays,',len(points),'faces')
+print('PASS open AB lawn, 4 glazed studies, 88 columns, 7 garden openings, 8 angled bays,',len(points),'faces')

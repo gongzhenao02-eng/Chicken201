@@ -38,6 +38,13 @@ function walk(x,z,dx,dz,metres){
 }
 
 const table=data.iris.campus;
+// The only soccer destination is the stadium inside the eastern track.
+const fields=Object.values(data.targets).filter(t=>t.cn==='足球场'||t.title==='Soccer Field');
+assert.deepEqual(fields.map(t=>t.id),['place:soccer-field']);
+const [stadium]=fields;
+assert.equal(stadium.scene,'campus');
+const [sx,sy]=xy(315.86,-138.86);
+assert(Math.hypot(stadium.x-sx,stadium.y-sy)<k);
 const courtTrees=Object.entries(table).filter(([name])=>name.startsWith('canopy'))
   .flatMap(([,rows])=>rows).filter(([x,,z])=>
     (x>29&&x<137&&z> -147&&z< -123)||(x>169&&x<248&&z> -158&&z< -131)||
@@ -104,7 +111,15 @@ for(const installed of [false,true]){
       for(const dx of [-.7,0,.7])walk(x+dx,z-side*4,0,side,8);
     }
   }
-  for(const x of [-117.2,-56.8])check(x,-115,false);
+  // The north/south lawn rails are real. Walk across both open ends and
+  // the former goals, including the old side returns, on both maps.
+  for(const x of [-117.2,-56.8]){
+    for(let z=-145.8;z<=-95.4;z+=.25)check(x,z);
+  }
+  for(const z of [-123.55,-120.6,-117.65]){
+    walk(-118.1,z,1,0,64.5);
+    walk(-53.6,z,-1,0,64.5);
+  }
   for(const [x,z] of [[-46,-144],[-55.25,-152.04],[-60,-157.6],[-48.5,-166.23],
                        [107.577,-138],[99,-138],[105,-138],[116,-129.2],[116,-143.4],
                        [115,-126.58],[128,-145.7]])check(x,z);
@@ -175,6 +190,7 @@ for(const installed of [false,true]){
     const old={...journal,x:i+.2,y:j-.2};
     const restored=recoverDoors(s,old);
     assert(valid(s,restored)&&s.clear(restored.x,restored.y),'old field journal '+[i,j,installed]);
+    if(i===677)assert.deepEqual(restored,old,'open west lawn must keep the saved position');
     assert(Math.hypot(restored.x-old.x,restored.y-old.y)<k*2);
     assert.deepEqual(restored,{...old,x:restored.x,y:restored.y});
     assert.deepEqual(recoverDoors(s,restored),restored);
@@ -209,4 +225,4 @@ for(const [no,face] of studyDoors){
     assert.deepEqual([s.x,s.y],[d.outside.x,d.outside.y]);
   }
 }
-console.log('PASS AB, pitch gates, SVB, eight exterior bays, E/F walk, seven through bays, saves, 40 guided walks and four doors');
+console.log('PASS AB lawn, open ends, four paths, east stadium, SVB, eight exterior bays, E/F walk, seven through bays, saves, 40 guided walks and four doors');
