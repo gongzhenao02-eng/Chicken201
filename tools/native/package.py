@@ -1,6 +1,7 @@
 """Make clean candidate distributions, separately from the working defaults."""
 from pathlib import Path
-import json,zipfile,shutil,os,subprocess,sys
+import json,shutil,os,subprocess,sys
+from release_archive import atomic_zip
 os.chdir(Path(__file__).resolve().parents[2])
 r=Path('build/native')
 web=Path('dku-online')
@@ -8,14 +9,18 @@ release=r/'release'
 release.mkdir(exist_ok=True)
 files=json.loads((r/'static.json').read_text())['files']
 def archive(name,entries):
-    with zipfile.ZipFile(release/name,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=4) as z:
+    with atomic_zip(release/name,compresslevel=4) as z:
         for file,path in sorted(entries.items()):
-            assert not file.is_absolute() and '..' not in file.parts
-            assert path.is_file() and not path.is_symlink(),path
-            assert path.suffix not in ('.jar','.java','.class')
+            if file.is_absolute() or '..' in file.parts:
+                raise ValueError(f'Invalid archive entry: {file}')
+            if not path.is_file():
+                raise FileNotFoundError(path)
+            if path.is_symlink() or path.suffix in ('.jar','.java','.class'):
+                raise ValueError(f'Invalid release input: {path}')
             if path.suffix in ('.js','.mjs','.html','.gd'):
                 text=path.read_text()
-                assert not any(v in text for v in ('FrameHost','application/x-dku-frame','/frame?','fetch(\'./frame\'')),file
+                if any(v in text for v in ('FrameHost','application/x-dku-frame','/frame?','fetch(\'./frame\'')):
+                    raise ValueError(f'Unexpected frame host in {file}')
             z.write(path,str(file))
 webpaths={}
 if Path('.git').exists():
