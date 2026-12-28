@@ -42,7 +42,7 @@ export function preferences(shell,{launch,resume,live}){
       <h3>Home Screen</h3>
       <button class="os-button pin-control" role="switch" aria-checked="${!!pinned}" ${app.dockOnly||(!pinned&&full)?'disabled':''}>Show in Dock<span></span></button>
       <p role="status">${app.dockOnly?'Always available in the Dock.':!pinned&&full?'Remove another app to make room in the Dock.':''}</p>
-      <h3>Open directly</h3><div class="section-list">${tabs}</div>`;
+      ${app.tabs.length>1?'<h3>Open directly</h3><div class="section-list">'+tabs+'</div>':''}`;
     localize(detail);
     side.querySelector('[data-app="'+app.id+'"]').setAttribute('aria-current','page');
     detail.querySelector('.detail-back').focus({preventScroll:true});

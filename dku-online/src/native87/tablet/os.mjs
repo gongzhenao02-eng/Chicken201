@@ -3,9 +3,13 @@ import {preferences} from './preferences.mjs';
 import {icon} from './icons.mjs';
 import {TabletShell,TabletController} from './shell.mjs';
 
-const routes=AppRegistry.flatMap(app=>app.tabs.map((tab,index)=>({app,tab,index})));
+const routes=AppRegistry.flatMap(app=>app.tabs.flatMap((root,index)=>
+  [root,...(root.tools||[])].map(tab=>({app,tab,index}))));
+const findApp=(id,index=0)=>routes.find(r=>r.app.id===id&&r.index===index);
 const findScreen=screen=>routes.find(r=>r.tab.screen===screen);
 const findPanel=panel=>routes.find(r=>r.tab.panel===panel);
+const findHub=section=>routes.find(r=>r.tab.url?.endsWith('/hub/index.html#'+section));
+const hubPanels=new Map(Object.entries({tours:'boot',directions:'map',study:'study',directory:'resources',fair:'clubs',today:'today',activities:'events'}));
 
 // The world owns all movement, saves, permissions and native panel rendering.
 function WorldBridge(world){
@@ -26,7 +30,7 @@ function WorldBridge(world){
 
 function AppContainer(host,world,bridge,actions){
   // Keep each app's document alive, including its modal stack, inputs and scroll.
-  const frames=new Map();
+  const frames=new Map(),positions=new WeakMap();
   host.append(world.dialog);
   let current;
   function attach(frame,tab){
@@ -42,26 +46,35 @@ function AppContainer(host,world,bridge,actions){
     doc.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&!event.defaultPrevented&&!doc.querySelector('dialog[open],[aria-modal=true]:not([hidden])')){
         event.preventDefault();
-        actions.home();
+        actions.escape();
       }
     });
     doc.addEventListener('click',event=>{
       const link=event.target.closest('a[href]');
       if(!link||event.defaultPrevented||event.ctrlKey||event.metaKey)return;
       const url=new URL(link.href);
-      if(url.origin===location.origin&&url.pathname.endsWith('/hub/index.html')&&url.hash){
+      if(url.origin!==location.origin)return;
+      if(url.pathname.endsWith('/hub/index.html')||url.pathname.endsWith('/hub/')){
+        // The owning Hub section handles its own filters, history and forms.
+        if(url.pathname===doc.location.pathname&&url.hash.split('?')[0]===doc.location.hash.split('?')[0])return;
         event.preventDefault();
-        actions.services(url.hash.slice(1));
-      }else if(url.origin===location.origin&&url.pathname.endsWith('/native/community.html')){
+        actions.services(url.hash.slice(1)||'home');
+      }else if(url.pathname.endsWith('/native/community.html')||(/\/native\/(index\.html)?$/.test(url.pathname)&&url.searchParams.has('app'))){
         event.preventDefault();
-        actions.navigate(findScreen(url.searchParams.get('app'))||findScreen('home'));
+        actions.deepLink(url.searchParams);
+      }else if(/\/forum\/(index\.html)?$/.test(url.pathname)&&!tab.url?.includes('/forum/')){
+        event.preventDefault();
+        actions.open('market');
+      }else if(!tab.live&&world.live()&&/^\/(index\.html)?$/.test(url.pathname)&&url.hash){
+        event.preventDefault();
+        actions.journal(url.hash.slice(1));
       }else if(link.matches('[data-campus-place],[data-ab-visit]')){
         event.preventDefault();
         bridge.visit(link);
       }else if(link.matches('.home-link,.campus-back')||link.href===new URL('../',location.href).href){
         event.preventDefault();
         actions.home();
-      }else if(url.origin===location.origin&&(url.pathname.replace(/index\.html$/,'')===new URL('./',location.href).pathname||url.pathname.endsWith('/walk.html')&&world.live())){
+      }else if((url.pathname.replace(/index\.html$/,'')===new URL('./',location.href).pathname||url.pathname.endsWith('/walk.html')&&world.live())){
         event.preventDefault();
         if(url.searchParams.has('target'))world.target(url.searchParams.get('target'));
         else actions.close();
@@ -78,6 +91,10 @@ function AppContainer(host,world,bridge,actions){
   function show(tab){
     if(tab&&current&&current===frames.get(tab))return;
     if(current){
+      // Peer apps can have different toolbar heights. A background
+      // iframe that grows would otherwise clamp a bottom-of-feed scroll.
+      const win=current.contentWindow;
+      if(win)positions.set(current,[win.scrollX,win.scrollY]);
       current.inert=true;
       current.style.visibility='hidden';
       current.contentWindow?.dispatchEvent(new Event('tablet-pause'));
@@ -106,6 +123,10 @@ function AppContainer(host,world,bridge,actions){
     current.inert=false;
     current.style.visibility='visible';
     resumeFrame(current);
+    if(positions.has(current)){
+      const [left,top]=positions.get(current);
+      current.contentWindow.scrollTo({left,top,behavior:'instant'});
+    }
   }
   function preview(){
     const doc=current?.contentDocument;
@@ -130,12 +151,14 @@ export function TabletOS(world){
   const get=selector=>shell.querySelector(selector);
   const status=get('.os-network'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const homeScreen=get('.os-home'),appWindow=get('.os-window');
-  const container=AppContainer(get('.os-content'),world,bridge,{home,close:world.close,navigate:launch,services});
+  const container=AppContainer(get('.os-content'),world,bridge,{home,close:world.close,deepLink,open,escape,services,journal});
+  const previous=get('.os-previous'),trail=[];
   const last=new Map();
   let active,origin,launching=false;
   function resume(app){
     const button=get('.shortcut[data-launch="'+app.id+'"]');
-    launch(last.get(app)||{app,tab:app.tabs[0],index:0},active?null:button);
+    const route=last.get(app);
+    launch(route&&(!route.tab.live||world.live())?route:findApp(app.id),active?null:button,false);
   }
   const prefs=preferences(shell,{launch:open,resume,live:world.live});
   const sheet=get('.os-sheet'),share=get('.os-share'),text=sheet.querySelector('textarea');
@@ -197,6 +220,7 @@ export function TabletOS(world){
     dismissShare();
     prefs.update(null);
     active=null;
+    trail.length=0;
     container.show(null);
     shell.classList.remove('in-app');
     appWindow.hidden=true;
@@ -233,7 +257,8 @@ export function TabletOS(world){
     if(!source&&!controller.open)homeScreen.style.transition='none';
     else homeScreen.style.removeProperty('transition');
     controller.set(true);
-    last.set(app,route);
+    last.set(app,findApp(app.id,index));
+    previous.hidden=!trail.length;
     active=route;
     homeScreen.inert=true;
     appWindow.hidden=false;
@@ -244,13 +269,14 @@ export function TabletOS(world){
     get('.os-mode').textContent=tab.screen?label('Local demo'):'';
     const tabs=get('.os-tabs');
     tabs.replaceChildren();
-    if(app.tabs.length>1)app.tabs.forEach((item,i)=>{
+    if(app.tabs.filter(t=>!t.live||world.live()).length>1)app.tabs.forEach((item,i)=>{
       if(item.live&&!world.live())return;
       const button=document.createElement('button');
       button.className='os-button';
       button.textContent=label(item.name);
+      if(item.live)button.dataset.live='';
       button.setAttribute('aria-pressed',String(index===i));
-      button.onclick=()=>launch({app,tab:item,index:i});
+      button.onclick=()=>launch(findApp(app.id,i),null,false);
       tabs.append(button);
     });
     prefs.update(app);
@@ -272,8 +298,19 @@ export function TabletOS(world){
     container.show(tab);
     get('.os-back').focus({preventScroll:true});
   }
-  function launch(route,source){
-    if(!route)return;
+  function launch(route,source,remember=true){
+    if(!route||route.tab.live&&!world.live())return;
+    // Only visits through links add a Back step. Selecting a peer tab
+    // or switching apps does not pile up navigation history.
+    if(!remember||source)trail.length=0;
+    else if(active&&active.tab!==route.tab){
+      if(trail.at(-1)?.tab===route.tab)trail.pop();
+      else trail.push(active);
+      if(trail.length>24)trail.shift();
+    }
+    activate(route,source);
+  }
+  function activate(route,source){
     world.cancelVisit?.();
     if(source)origin=source;
     present(route,source);
@@ -289,24 +326,36 @@ export function TabletOS(world){
     present(route);
   }
   function open(id,index=0){
-    launch(routes.find(r=>r.app.id===id&&r.index===index));
+    launch(findApp(id,index));
   }
   shell.addEventListener('click',e=>{
     const button=e.target.closest('[data-launch]');
     if(!button)return;
     const app=AppRegistry.find(a=>a.id===button.dataset.launch);
-    launch(last.get(app)||{app,tab:app.tabs[0],index:0},button);
+    resume(app);
   });
-  // Only the foreground, same-origin community document can request navigation.
+  // IPAD-01/03: URL entry and embedded links resolve the same app IDs.
+  function deepLink(params){
+    const id=params.get('app');
+    const route=findApp(id)||findScreen(id);
+    if(!route)return home();
+    const chatId=params.get('chatId');
+    if(id==='messages'&&/^[a-z0-9:-]{1,80}$/.test(chatId||''))return deliver(route,{chatId});
+    if(id==='projects'&&params.get('project')==='mapping')return deliver(route,{project:'mapping',room:'general'});
+    launch(route);
+  }
+  // Only the foreground, same-origin document can request navigation.
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin||!container.owns(event.source)||!controller.open)return;
     const {screen,context={}}=event.data||{};
     if(event.data?.type!=='dku:navigate'||!context)return;
+    if(screen==='hub'&&typeof context.path==='string')return services(context.path);
+    if(screen==='journal'&&context.path==='channels')return journal('channels');
     if(screen==='rooms'&&/^lib-(?:\d+|open-tables)$/.test(context.room))return services('rooms?id='+context.room);
     if(screen==='journal'&&/^\d{4}-\d\d-\d\d$/.test(context.date)){
       return context.guest===true?services('events?day='+context.date+'&view=mine'):journal('agenda/'+context.date);
     }
-    const route=screen&&findScreen(screen);
+    const route=typeof screen==='string'&&findScreen(screen);
     if(route)deliver(route,context);
   });
   function deliver(route,context){
@@ -318,7 +367,17 @@ export function TabletOS(world){
   }
   function services(path){
     const section=path.split('?')[0];
-    const route=routes.find(r=>r.tab.url?.endsWith('#'+section));
+    if(!section||section==='home')return open('services');
+    if(section==='market')return open('market');
+    if(hubPanels.has(section))return launch(findPanel(hubPanels.get(section)));
+    if(section==='events'){
+      const detail=new URLSearchParams(path.split('?')[1]);
+      if(![...detail.keys()].some(k=>k!=='day')){
+        const date=detail.get('day');
+        return /^\d{4}-\d\d-\d\d$/.test(date)?deliver(findApp('calendar'),{date}):open('calendar');
+      }
+    }
+    const route=findHub(section);
     if(route)visitDocument(route,path);
   }
   function journal(path){
@@ -327,7 +386,9 @@ export function TabletOS(world){
   function visitDocument(route,path){
     launch(route);
     const frame=get('.os-content iframe:not([inert])');
-    const visit=()=>{frame.contentWindow.location.hash=path;};
+    const visit=()=>{
+      if(container.owns(frame.contentWindow))frame.contentWindow.location.hash=path;
+    };
     if(frame.contentWindow.location.pathname.endsWith('/index.html'))visit();
     else frame.addEventListener('load',visit,{once:true});
   }
@@ -336,15 +397,31 @@ export function TabletOS(world){
     if(prefs.back())return;
     if(!active)world.close();
     else if(active.tab.panel&&world.canBack())world.back();
-    else home();
+    else goBack();
   }
+  function goBack(){
+    while(trail.length){
+      const route=trail.pop();
+      if(route.tab.live&&!world.live())continue;
+      return activate(route);
+    }
+    home();
+  }
+  previous.onclick=goBack;
   get('.put-away').onclick=world.close;
   get('.os-back').onclick=home;
   get('.home-indicator').onclick=()=>active?home():world.close();
   wake.onclick=home;
   return {
-    home,open,native,escape,journal,services,syncConnection:container.syncConnection,
-    hide(){dismissShare();prefs.update(null);container.show(null);controller.set(false);},
+    home,open,native,escape,journal,services,deepLink,
+    syncConnection(){
+      if(active?.app.id==='journal'&&controller.open){
+        if(active.tab.live&&!world.live())launch(findApp('journal'),null,false);
+        else if(!!get('.os-tabs [data-live]')!==world.live())present(active);
+      }
+      container.syncConnection();
+    },
+    hide(){active=null;trail.length=0;dismissShare();prefs.update(null);container.show(null);controller.set(false);},
     get openNow(){return controller.open;},
     draw(now,busy,pace){
       if(!bridge.draw(now,busy))return false;

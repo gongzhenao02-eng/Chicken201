@@ -15,7 +15,8 @@ from zipfile import ZipFile
 release = Path('build/native/release')
 jar = Path(os.environ.get('DKU_TEST_JAR',release/'DKU-Campus-117.jar')).resolve()
 static = 'BOOT-INF/classes/static/'
-with ZipFile(jar) as bundled, ZipFile(release/'DKU-Web-117.zip') as web:
+version='118' if jar.name.endswith('-118.jar') else '117'
+with ZipFile(jar) as bundled, ZipFile(release/f'DKU-Web-{version}.zip') as web:
     pack = json.loads(web.read('native/pack/campus.json'))
     assert pack['contentRevision'] == json.loads(bundled.read('BOOT-INF/classes/geometry/pond.json'))['contentRevision']
     for path in web.namelist():
@@ -48,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
                   '/hub/', '/native/resolution.mjs', '/native/npc-director/src/routines.mjs', '/native/npc-director/src/chat.mjs', '/native/gallery94.mjs', '/native/?ab=visit', '/native/main.mjs', '/native/ab/academic.glb', '/native/lab/',
                   '/native/lab/index.html', '/native/lab/workbench.mjs',
                   '/native/npc-director/editor.html', '/native/community.html', '/native/sw.js',
-                  '/DKU-Resources-91.html', '/world.js', '/lobby.js', '/forum/', '/forum/market.js',
+                  '/DKU-Resources-91.html', '/world.js', '/social-hub.js', '/forum/', '/forum/market.js',
                   '/walk.html?target=place:library', *('/'+page for page in pack['links'].values())]
         for route in routes:
             with client.open(origin+route, timeout=15) as response:

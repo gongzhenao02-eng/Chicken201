@@ -34,8 +34,8 @@ const arrival = (()=>{
       }
       const next=copy.querySelector('[data-step]');
       if(next)next.textContent=t(!index?'arrival.preview':index===4?'arrival.board':'arrival.next');
-      const join=copy.querySelector('[data-join],[data-chat]');
-      if(join)join.textContent=t(join.dataset.join?'arrival.join':'arrival.chat');
+      const events=copy.querySelector('[data-events]');
+      if(events)events.textContent=CampusLocale.contentLocale()==='zh'?'查看活动 ↗':'Events ↗';
       document.querySelector('#position').textContent=t('arrival.position',{place,index:index+1,count:5});
       const rail=document.querySelector('#rail');
       if(rail.firstChild)rail.firstChild.textContent=t('arrival.stops');
@@ -51,7 +51,7 @@ const arrival = (()=>{
     const route=(path)=>{
       const a=document.createElement('a');a.href=path;links.append(a);return a;
     };
-    const walk=route('walk.html'),orbit=route('social.html?campus=1'),today=route('/campus/today');
+    const walk=route('walk.html'),explore=route('native/?app=explore'),today=route('/campus/today');
     function translate(l){
       const en=l==='en';
       chapter();
@@ -60,7 +60,7 @@ const arrival = (()=>{
       lang.textContent=en?'简体中文':'English';
       copy.querySelector('.enter-campus').textContent=CampusLocale.t('ui.action.enterCampus');
       walk.textContent=t('arrival.walk');
-      orbit.textContent=t('ui.action.space');
+      explore.textContent=en?'Explore':'发现';
       today.textContent=t('ui.action.today');
     }
     lang.onclick=CampusLocale.toggle;
