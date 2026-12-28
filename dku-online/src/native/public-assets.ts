@@ -61,15 +61,28 @@ async function activated(worker:ServiceWorker){
 export async function prepareOffline(){
   open=false;
   if(!web||!('serviceWorker' in navigator)||document.documentElement?.hasAttribute?.('data-stream115'))return false;
+  // A failed install can disappear from both slots before update() returns
+  // or while the old worker's reply is in flight. Remember it for this probe.
+  const updates=new AbortController();
+  // undefined means no update was seen. An event with empty slots is inconclusive.
+  let candidate:ServiceWorker|null|undefined;
+  function watch(reg:ServiceWorkerRegistration){
+    const found=()=>{candidate=reg.installing||reg.waiting;};
+    if(reg.installing||reg.waiting)found();
+    reg.addEventListener('updatefound',found,{signal:updates.signal});
+  }
+  let current:()=>boolean;
   try{
-    await bounded(Promise.all([...tasks]),installMs);
     const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
     const sw=navigator.serviceWorker;
     // A hard reload can have an active registration but no controller.
     // Re-registering can queue behind an install or skip the script check.
     const prior=sw.getRegistration?await bounded(sw.getRegistration(base)):null;
+    if(prior?.scope===base)watch(prior);
+    await bounded(Promise.all([...tasks]),installMs);
     const known=prior?.scope===base&&prior.active?.scriptURL===base+'sw.js';
     const reg=known?prior:await bounded(sw.register('sw.js'));
+    if(reg!==prior)watch(reg);
     if(known&&!reg.installing&&!reg.waiting&&navigator.onLine){
       // A stopped local launcher must still allow the cached edition to open.
       const update=reg.update();
@@ -79,7 +92,8 @@ export async function prepareOffline(){
     // Only the loopback worker skips waiting during an update.
     const worker=reg.installing||reg.waiting||reg.active;
     if(!worker||(!local&&reg.active&&worker!==reg.active))return false;
-    const current=()=>worker===reg.active&&worker.state==='activated'&&!reg.installing&&!reg.waiting;
+    current=()=>(candidate===undefined||candidate===worker)&&worker===reg.active&&
+      worker.state==='activated'&&!reg.installing&&!reg.waiting;
     if(!await activated(worker)||!current())return false;
     const channel=new MessageChannel();
     try{
@@ -88,8 +102,12 @@ export async function prepareOffline(){
         channel.port1.onmessageerror=()=>resolve(false);
         worker.postMessage('check',[channel.port2]);
       });
-      return await bounded(verified)&&current();
+      if(!await bounded(verified))return false;
     }finally{channel.port1.close();channel.port2.close();}
   }catch{return false;}
-  finally{if(pack)try{await bounded(caches.delete(name));}catch{}}
+  finally{
+    if(pack)try{await bounded(caches.delete(name));}catch{}
+    updates.abort();
+  }
+  return current();
 }
