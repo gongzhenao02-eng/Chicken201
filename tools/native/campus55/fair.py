@@ -788,6 +788,10 @@ def metadata(d):
     clubs=[]
     for i,(slug,*_) in enumerate(CLUBS):
         x,z,nx,_=site(i)
+        # The tree at (-23.839, -46.638) covers the south approach to
+        # RACKET. Keep the prompt's +/-1 m walking span on the north part
+        # of the counter without moving the stall or opening the trunk.
+        if slug=='badminton':z-=.84
         clubs.append(dict(id='club:'+slug,**at(x+nx*2.399,z)))
     doors=[]
     from .passage import SIDE_Z
