@@ -162,3 +162,17 @@ for(const [x,z] of [[127.68,-20.65],[145,-6]]){
   assert(!s.clear(p.x,p.y,'campus',true),'walkable server basin at '+[x,z]);
 }
 console.log('PASS residence link, Community Center passage and pool boundaries');
+
+// 4013/4014. The blue service door has steps but no public interior.
+start(36,-202);
+walk(36,-185.114);
+walk(28,-185.114);
+assert(!s.doorHint());
+for(const [x,z] of [[26.096,-185.114],[26,-190.3]]){
+  const p=point(x,z);
+  assert(!s.clear(p.x,p.y) && !s.clear(p.x,p.y,'campus',true));
+}
+walk(36,-185.114);
+walk(36,-176);
+walk(36,-202);
+console.log('PASS service lane, closed side door and equipment wing');

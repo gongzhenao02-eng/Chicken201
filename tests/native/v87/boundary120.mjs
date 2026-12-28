@@ -22,6 +22,11 @@ const oldCell=i=>!!(base[i>>3]&(1<<(i&7)));
 const home=()=>Object.assign(s,{x:spawn.x,y:spawn.y,scene:'campus',last:'',lock:''});
 const active=doors.filter(d=>d.active);
 assert.equal(targets.length,264);
+const court=data.targets['place:outdoor-basketball-court'];
+assert.deepEqual(xy(court),[345.27,951.52]);
+for(const q of ['匹克球','一期匹克球场','Pickleball Courts','篮球场','Outdoor Basketball Court']){
+  assert.equal(find(data.finder,q)[0]?.id,court.id,q);
+}
 const cage=data.targets['point:media-arts-cage'];
 assert.equal(cage.kind,'POINT');
 assert.equal(cage.scene,'campus');
@@ -205,6 +210,10 @@ function checkGraph(raw,name){
     }
   }
   assert.deepEqual(missing,[],name+' unreachable targets');
+  const sports=nav.plan(s,court.id);
+  assert.deepEqual(sports.points.at(-1),xy(court));
+  assert.deepEqual(sports.transfers,[]);
+  assert(s.clear(court.x,court.y));
   const pickup=nav.plan(s,cage.id);
   assert.deepEqual(pickup.points.at(-1),xy(cage));
   assert.deepEqual(pickup.transfers,[]);
