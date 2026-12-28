@@ -35,44 +35,61 @@ export async function mapTexture(loader,path,decode=null){
   try{return await loader.loadAsync(url);}
   finally{URL.revokeObjectURL(url);}
 }
-// serviceWorker.ready may point at the previous campus during an update.
-// The local worker skips waiting, so wait for that exact install to finish
-// before offering offline play. This runs independently of the render loop.
-function activated(worker){
-  if(!worker)return Promise.resolve(false);
-  return new Promise(resolve=>{
-    const check=()=>{
-      if(worker.state!=='activated'&&worker.state!=='redundant')return;
-      worker.removeEventListener('statechange',check);
-      resolve(worker.state==='activated');
-    };
-    worker.addEventListener('statechange',check);check();
-  });
+// serviceWorker.ready can resolve to an old revision or never settle after
+// a failed first install. Bound the UI probe without cancelling the install.
+const installMs=300000;
+async function bounded<T>(work:Promise<T>,ms=10000){
+  let timer;
+  try{
+    const timeout=new Promise<never>((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('Offline check timed out')),ms);
+    });
+    return await Promise.race([work,timeout]);
+  }finally{clearTimeout(timer);}
+}
+async function activated(worker:ServiceWorker){
+  let check;
+  try{
+    return await bounded(new Promise<boolean>(resolve=>{
+      check=()=>{
+        if(worker.state==='activated'||worker.state==='redundant')resolve(worker.state==='activated');
+      };
+      worker.addEventListener('statechange',check);check();
+    }),installMs);
+  }finally{worker.removeEventListener('statechange',check);}
 }
 export async function prepareOffline(){
   open=false;
   if(!web||!('serviceWorker' in navigator)||document.documentElement?.hasAttribute?.('data-stream115'))return false;
-  await Promise.all([...tasks]);
   try{
+    await bounded(Promise.all([...tasks]),installMs);
     const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
-    const returning=!!navigator.serviceWorker.controller;
-    const reg=await navigator.serviceWorker.register('sw.js');
-    if(local&&returning&&!reg.installing&&!reg.waiting&&navigator.onLine){
-      // The loopback server can already have stopped on an offline revisit.
-      try{await reg.update();}catch{}
+    const sw=navigator.serviceWorker;
+    // A hard reload can have an active registration but no controller.
+    // Re-registering can queue behind an install or skip the script check.
+    const prior=sw.getRegistration?await bounded(sw.getRegistration(base)):null;
+    const known=prior?.scope===base&&prior.active?.scriptURL===base+'sw.js';
+    const reg=known?prior:await bounded(sw.register('sw.js'));
+    if(known&&!reg.installing&&!reg.waiting&&navigator.onLine){
+      // A stopped local launcher must still allow the cached edition to open.
+      const update=reg.update();
+      await bounded(local?update.catch(()=>{}):update);
     }
-    const worker=local?(reg.installing||reg.waiting||reg.active):(await navigator.serviceWorker.ready).active;
-    if(!await activated(worker))return false;
-    return await new Promise(resolve=>{
-      const channel=new MessageChannel();
-      const tid=setTimeout(()=>{channel.port1.close();resolve(false);},10000);
-      channel.port1.onmessage=e=>{
-        clearTimeout(tid);channel.port1.close();
-        resolve(e.data===true&&worker===reg.active&&(!local||(!reg.installing&&!reg.waiting)));
-      };
-      worker.postMessage('check',[channel.port2]);
-    });
-  }finally{
-    if(pack)try{await caches.delete(name);}catch{}
-  }
+    // Production keeps the prior cache in use until its clients close.
+    // Only the loopback worker skips waiting during an update.
+    const worker=reg.installing||reg.waiting||reg.active;
+    if(!worker||(!local&&reg.active&&worker!==reg.active))return false;
+    const current=()=>worker===reg.active&&worker.state==='activated'&&!reg.installing&&!reg.waiting;
+    if(!await activated(worker)||!current())return false;
+    const channel=new MessageChannel();
+    try{
+      const verified=new Promise<boolean>(resolve=>{
+        channel.port1.onmessage=e=>resolve(e.data===true);
+        channel.port1.onmessageerror=()=>resolve(false);
+        worker.postMessage('check',[channel.port2]);
+      });
+      return await bounded(verified)&&current();
+    }finally{channel.port1.close();channel.port2.close();}
+  }catch{return false;}
+  finally{if(pack)try{await bounded(caches.delete(name));}catch{}}
 }
