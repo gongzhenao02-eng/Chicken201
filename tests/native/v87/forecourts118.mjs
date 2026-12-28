@@ -176,3 +176,22 @@ walk(36,-185.114);
 walk(36,-176);
 walk(36,-202);
 console.log('PASS service lane, closed side door and equipment wing');
+
+// IMG_3629. Enter from the track past the equipment, visit the original
+// passage marker, and walk back from the east path through the centre.
+const passage=data.targets['path:stand-passage'];
+const stop=s.world(passage.x,passage.y);
+assert(Math.hypot(stop[0]-371,stop[1]+142.5)<.2);
+start(355,-142.5);
+walk(...stop);
+walk(382,-142.5);
+walk(382,-140);
+walk(363,-140);
+walk(363,-142.5);
+walk(355,-142.5);
+for(const sign of [-1,1]){
+  start(364.9,-140+sign*4);
+  walk(364.9,-140+sign*10.5);
+  walk(364.9,-140+sign*4);
+}
+console.log('PASS east stand passage, original marker and both stair approaches');

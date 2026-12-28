@@ -112,6 +112,48 @@ def shelter_glass(S):
     return s
 
 
+def tunnel_directions(side):
+    """IMG_3629, south wall only. U increases towards the track."""
+    ink='17191b'
+    # Flat markings under the first high window. Keep them just clear
+    # of the wall and its end cap, without adding a projecting sign box.
+    def mark(points,colour=ink):
+        quad(side.s,colour,[side.p(u,y,.014) for u,y in points])
+
+    def stroke(x,y,u,v,width):
+        scale=width/(2*((u-x)**2+(v-y)**2)**.5)
+        a,b=(y-v)*scale,(u-x)*scale
+        mark([(x-a,y-b),(u-a,v-b),(u+a,v+b),(x+a,y+b)])
+
+    # CampusUI lacks the diagonal arrow. Rotate the same three strokes
+    # for the two directions, keeping both tips aligned at the right.
+    def left(y,angle):
+        def point(u,v):
+            return 3.235+u*cos(angle)+v*sin(angle),y-u*sin(angle)+v*cos(angle)
+        stroke(*point(-.084,0),*point(.092,0),.023)
+        for sign in (-1,1):
+            stroke(*point(-.091,0),*point(-.003,sign*.078),.024)
+
+    text(side,2.264,2.066,.014,'E/F/G/D01/D02',1.609,.205,ink)
+    left(2.066,pi/4)
+    left(1.769,0)
+    # Paired restroom pictograms, right-aligned beneath the last code.
+    for x,skirt in ((2.887,False),(3.023,True)):
+        ring=[(x+.021*cos(i*pi/4),1.849+.021*sin(i*pi/4)) for i in range(8)]
+        for i in (0,2,4,6):
+            mark([(x,1.849),ring[i],ring[i+1],ring[(i+2)%8]])
+        w=.05 if skirt else .031
+        mark([(x-w,1.725),(x+w,1.725),(x+.026,1.816),(x-.026,1.816)])
+        for sign in (-1,1):
+            u=x+sign*.016
+            stroke(u,1.727,u,1.665,.023)
+            stroke(x+sign*.031,1.810,x+sign*(.058 if skirt else .045),1.744,.017)
+
+    # The separate blue arrow points left. Its small print is illegible.
+    mark([(-.075,1.831),(.137,1.668),(.137,1.994),(.031,1.913)],'15386a')
+    mark([(.137,1.733),(.672,1.733),(.672,1.929),(.137,1.929)],'15386a')
+
+
 def tunnel(S):
     s=S()
     from detail79 import tunnel_exit
@@ -131,11 +173,14 @@ def tunnel(S):
             box(s,'414748',x,2.793,z-sign*.19,2.39,.731,.063)
             for u in (-.574,.574):box(s,'394f5f',x+u,2.789,z-sign*.232,1.099,.631,.037)
         side=Plane(s,-1.986,z-sign*.178,0,-sign)
-        side(0,2.113,.065,1.517,.297,.041,'194271')
-        arrow(side,-.596,2.11,.099,"left")
-        arrow(side,.534,2.11,.099,True)
-        # Only 02 is legible behind the umbrellas in MOV_3635.
-        if sign<0:text(side,1.786,2.012,.061,'02',.291,.146,'55595a')
+        if sign>0:
+            tunnel_directions(side)
+        else:
+            # MOV_3635 shows 02 on the opposite wall behind the umbrellas.
+            side(0,2.113,.065,1.517,.297,.041,'194271')
+            arrow(side,-.596,2.11,.099,"left")
+            arrow(side,.534,2.11,.099,True)
+            text(side,1.786,2.012,.061,'02',.291,.146,'55595a')
         for k in range(6):
             for y in (.379,1.278,2.307,3.332):
                 d=k*1.931-2.87
