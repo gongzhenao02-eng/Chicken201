@@ -50,6 +50,9 @@ def surfaces(lawn,street,uv):
     rect(118.88,-46.07,130.5,-10.09)
     rect(-278,-126,-149,-108.33,255)
     rect(-265,-119.31,-155,-114.65)
+    # B13, east link. Continue the same paving through the tree shadows
+    # to the north-south drive. Keep its irregular asphalt edge intact.
+    lawn.rectangle([uv(-155,-119.31),uv(-127,-114.65)],0)
     rect(-221.6,-123.71,-206.21,-109.32)
     rect(-217.42,-111.04,-207.55,-85.69)
     rect(-196,-115.6,-178,-108.16)

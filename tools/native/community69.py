@@ -180,13 +180,13 @@ def south_east(S,put,flat):
     pier(a,199.277,3.496,.021,11.992,2.77)
     pier(a,201.759,.402,.026,12.069,2.742)
     cap(a,184.82,201.97,.244,.366,2.736)
-    # Horizontal daylight band, five projecting shades, and the
-    # two spandrels which both stop before the return.
+    # IMG_9008/9009. Both solid bands run between the limestone
+    # jambs. The head closes against the lined soffit above the blades.
     curtain(a,191.434,.529,12.168,13,[.412,1.438,2.465,3.493,4.602,6.454,
                                       7.269,8.081,8.895,9.705,11.961],'798284')
-    for y,h in ((5.523,1.838),(10.151,.871)):
-        panel(a,190.356,y,.791,9.999,h,11,1,'c7b69d')
-        a(190.356,y-h*.5-.042,.885,10.011,.071,.269,'343f43')
+    for lo,hi in ((4.602,6.454),(9.705,11.842)):
+        panel(a,191.434,(lo+hi)*.5,.791,12.168,hi-lo,13,1,'c7b69d')
+        a(191.434,lo-.042,.885,12.168,.071,.269,'343f43')
     shade(a,185.358,197.484,6.485,.809,5,1.529,.817)
     # Outer narrow lights at both ends terminate inside the returns.
     curtain(a,201.29,.65,.51,1,[.398,4.317,8.186,11.921])

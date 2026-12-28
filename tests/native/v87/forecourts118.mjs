@@ -52,6 +52,9 @@ for(const [no,waypoints] of [
   [11,[[-202,149],[-202,133.79],[-202.7,133.79]]],
   [66,[[310,0],[281.514,0],[281.514,-6.65]]],
   [66,[[310,13],[273,13],[273,0],[281.514,0],[281.514,-6.65]]],
+  [67,[[212,-21.064],[226.05,-21.064]]],
+  [50,[[69.599,3],[69.599,-9.801]]],
+  [53,[[167.2,4],[167.2,-7.17]]],
   [51,[[60,-55],[60,-39.12]]],
   [4,[[-235,12],[-235,-1],[-239,-15.12],[-242.4,-15.12]]],
   [38,[[205.5,-235],[205.5,-227.74]]],
@@ -142,3 +145,20 @@ for(const path of [
   for(const p of [...path.slice(1),...path.slice(0,-1).reverse()])walk(...p);
 }
 console.log('PASS Community Center south sign and West Gate bend in both directions');
+
+// B13 and D05. Stay on the east-link axis to the cross street, then
+// check both sides of the dry aisle beside the reflecting pools.
+for(const path of [
+  [[-210,-117],[-175.42,-117],[-155,-117],[-126,-117]],
+  [[121.5,3],[121.5,-45]],
+  [[123.4,3],[123.4,-43]],
+]){
+  start(...path[0]);
+  for(const p of [...path.slice(1),...path.slice(0,-1).reverse()])walk(...p);
+}
+for(const [x,z] of [[127.68,-20.65],[145,-6]]){
+  const p=point(x,z);
+  assert(!s.clear(p.x,p.y),'walkable basin at '+[x,z]);
+  assert(!s.clear(p.x,p.y,'campus',true),'walkable server basin at '+[x,z]);
+}
+console.log('PASS residence link, Community Center passage and pool boundaries');
