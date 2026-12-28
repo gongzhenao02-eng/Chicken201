@@ -8,6 +8,13 @@
   const supported=()=>/^https?:$/.test(location.protocol)&&window.isSecureContext&&service&&window.caches;
   const controlled=()=>service?.controller?.scriptURL===script;
   const own=r=>r?.scope===scope&&[r.active,r.waiting,r.installing].some(w=>w?.scriptURL===script);
+  const target=r=>own(r)&&(r.waiting||r.active);
+  const change=action=>navigator.locks?.request?navigator.locks.request(prefix,action):action();
+  function publicRequest([url,hex]){
+    const bytes=hex.match(/../g).map(value=>parseInt(value,16));
+    return new Request(url,{mode:'same-origin',credentials:'omit',cache:'no-cache',redirect:'error',
+      integrity:'sha256-'+btoa(String.fromCharCode(...bytes)),signal:AbortSignal.timeout?.(30000)});
+  }
   const inspect=worker=>new Promise((resolve,reject)=>{
     const port=new MessageChannel();
     const id=setTimeout(()=>{port.port1.close();reject(Error('timeout'));},4000);
@@ -65,16 +72,19 @@
       async function draw(note=''){
         disabled(true);status.textContent=t('正在检查…','Checking…');
         try{
-          const r=await service.getRegistration(scope);
+          let r=await service.getRegistration(scope);
           if(r?.scope===scope&&!own(r))throw Error('Existing application');
-          remove.hidden=!own(r);
           remove.textContent=t('移除公共文件','Remove files');
           if(own(r)&&r.installing)await settled(r.installing);
-          const live=own(r)&&r.active,stats=live?await inspect(live):null;
+          const live=target(r),reply=live?await inspect(live):null;
+          // Another tab can unregister while an earlier status reply is in flight.
+          if(live)r=await service.getRegistration(scope);
+          remove.hidden=!own(r);
+          const stats=target(r)===live?reply:null;
           const ready=stats&&stats.count===stats.total;
           save.hidden=false;
           save.textContent=ready?t('检查更新','Check for updates'):t('下载并校验','Save offline');
-          status.textContent=note||(own(r)&&r.waiting?t('更新已就绪。关闭所有校园服务标签后重开。','Update ready. Close all desk tabs, then reopen.'):
+          status.textContent=note||(ready&&r.waiting?t('更新已就绪。关闭所有校园服务标签后重开。','Update ready. Close all desk tabs, then reopen.'):
             ready?t('已就绪 · ','Ready · ')+stats.count+t(' 个文件 · ',' files · ')+(stats.bytes/1e6).toFixed(1)+' MB':
             stats?t('文件不全，联网后可重新下载。','Some files are missing. Reinstall while online.'):t('尚未保存。','Not saved on this browser.'));
         }catch{
@@ -86,16 +96,29 @@
         if(!navigator.onLine){status.textContent=t('请联网后再试。','Reconnect to try again.');return;}
         disabled(true);status.textContent=t('正在准备公共文件…','Preparing public files…');
         try{
-          let r=await service.getRegistration(scope);
-          if(r?.scope===scope&&!own(r))throw Error('unrelated worker');
-          if(own(r)){
-            if(r.active&&!r.waiting&&!r.installing){
-              const current=await inspect(r.active);
-              if(current.count!==current.total){await r.unregister();r=null;}
+          let restore;
+          const r=await change(async()=>{
+            let r=await service.getRegistration(scope);
+            if(r?.scope===scope&&!own(r))throw Error('unrelated worker');
+            if(!own(r))r=await service.register(script,{scope,updateViaCache:'none'});
+            else if(!r.waiting&&!r.installing)await r.update();
+            // A still-controlled tab can cause register() to restore the
+            // same registration without a new install event. Restore the
+            // version that will serve the next cold start.
+            const live=target(r);
+            if(live&&!r.installing){
+              const current=await inspect(live);
+              if(current.count!==current.total){
+                const requests=current.missing.map(publicRequest);
+                const cache=await caches.open(prefix+current.revision);
+                restore=()=>cache.addAll(requests);
+              }
             }
-          }
-          if(!own(r))r=await service.register(script,{scope,updateViaCache:'none'});
-          else if(!r.waiting&&!r.installing)await r.update();
+            return r;
+          });
+          // Download outside the lock. This handle cannot write
+          // to or delete a newly saved copy if another tab removes it.
+          if(restore)await restore();
           if(r.installing)await settled(r.installing);
           if(!r.active&&!r.waiting){
             const live=await service.ready;if(!own(live))throw Error('Missing application');
@@ -114,10 +137,12 @@
         }
         disabled(true);
         try{
-          const r=await service.getRegistration(scope);
-          if(own(r)&&!r.installing)await r.unregister();
-          else if(r?.installing)throw Error('busy');
-          for(const k of await caches.keys())if(k.startsWith(prefix))await caches.delete(k);
+          await change(async()=>{
+            const r=await service.getRegistration(scope);
+            if(own(r)&&!r.installing)await r.unregister();
+            else if(r?.installing)throw Error('busy');
+            for(const k of await caches.keys())if(k.startsWith(prefix))await caches.delete(k);
+          });
           btn.innerHTML=icon('download',15)+t('离线使用','Use offline');
           save.hidden=remove.hidden=progress.hidden=true;
           status.textContent=t('已移除公共文件。联网后重新打开此页。','Public files removed. Reopen this page online.');

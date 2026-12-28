@@ -19,10 +19,18 @@ async function download(url,expected){
     return res;
   }finally{clearTimeout(timer);}
 }
+// Only open an existing cache while removal is excluded. Without Web Locks
+// a worker can safely reuse the handle it obtained at installation, but must
+// not reopen by name on a cold start.
+let installedCache;
+async function repairCache(){
+  const locks=self.navigator?.locks;
+  if(!locks?.request)return await caches.has(current)?installedCache:null;
+  return locks.request(prefix,async()=>await caches.has(current)?caches.open(current):null);
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const all=await caches.keys(), existed=all.includes(current);
   const other=all.filter(n=>n!==current&&n.startsWith(prefix)).at(-1);
-  const previous=other?await caches.open(other):null;
   const cache=await caches.open(current),todo=Array.from(addresses);
   let error,done=0;
   async function pump(){
@@ -31,7 +39,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
       try{
         let res=existed&&await cache.match(url);
         if(!await valid(res,expected)){
-          res=previous&&await previous.match(url);
+          res=other&&await caches.match(url,{cacheName:other});
           if(!await valid(res,expected)){
             res=await download(url,expected);
           }
@@ -47,6 +55,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   }
   await Promise.all([pump(),pump(),pump()]);
   if(error){if(!existed)await caches.delete(current);throw error;}
+  if(!self.navigator?.locks?.request)installedCache=cache;
   // During updates, old tabs keep one coherent revision until they close.
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -64,17 +73,19 @@ self.addEventListener('fetch',event=>{
     else return;
   }
   if(!addresses.has(url))return;
+  // A user-initiated Cache.addAll pins the intended revision with integrity
+  // metadata. It can be newer than the worker controlling this old tab.
+  if(req.integrity&&req.credentials==='omit'&&req.mode==='same-origin'&&req.redirect==='error')return;
   event.respondWith((async()=>{
     const asset=await caches.match(url,{cacheName:current});
     if(asset)return asset;
-    // Explicit removal leaves existing tabs controlled until the next navigation.
-    if(!await caches.has(current))return fetch(req);
+    // Pin the handle before going online. Removal detaches it even if a
+    // new save reuses this name while the response is still in flight.
+    const cache=await repairCache();
+    if(cache===null)return fetch(req);
     try{
       const res=await download(url,addresses.get(url));
-      if(await caches.has(current)){
-        const cache=await caches.open(current);
-        await cache.put(url,res.clone()).catch(()=>{});
-      }
+      if(cache&&await caches.has(current))await cache.put(url,res.clone()).catch(()=>{});
       return res;
     }catch{
       const client=event.clientId&&await self.clients.get(event.clientId);
@@ -86,9 +97,13 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('message',event=>{
   if(!event.source?.url?.startsWith(scope)||!event.ports[0]||event.data!=='inspect-desk')return;
   event.waitUntil((async()=>{
-    const cache=await caches.open(current),keys=new Set((await cache.keys()).map(k=>k.url));
-    let count=0,bytes=0;
-    for(const [url,info] of addresses)if(keys.has(url)){count++;bytes+=info[1];}
-    event.ports[0].postMessage({count,total:addresses.size,bytes,revision});
+    let bytes=0;
+    // A named match never creates a cache, even when removal races inspection.
+    const missing=new Map(addresses);
+    if(await caches.has(current))await Promise.all(Array.from(addresses,async([url,info])=>{
+      if(await caches.match(url,{cacheName:current})){missing.delete(url);bytes+=info[1];}
+    }));
+    event.ports[0].postMessage({count:addresses.size-missing.size,total:addresses.size,bytes,revision,
+      missing:Array.from(missing,([url,[hex]])=>[url,hex])});
   })());
 });
