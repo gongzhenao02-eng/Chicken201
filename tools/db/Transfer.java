@@ -11,10 +11,10 @@ import java.util.*;
 import org.flywaydb.core.Flyway;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-/** Offline transfer for isolated V9 copies. Only the explicitly enumerated domain tables are eligible. */
+/** Offline transfer for isolated V9 and V12 copies. Only the explicitly enumerated domain tables are eligible. */
 public class Transfer {
     static final ObjectMapper json=new ObjectMapper();
-    static final String[] tables=("account official channel member shelf room campus_event entry event_correction binding "+
+    static final String[] legacyTables=("account official channel member shelf room campus_event entry event_correction binding "+
         "read_cursor engagement event_save blocked report audit revision npc_grant notice_read entry_image legacy_archive "+
         "submitted event_change bulletin notice_ack bookmark subscription alert mention message_read guide_answer "+
         "resource_feedback entrance_review event_host player_binding player_item player_batch enrolment private_plan "+
@@ -23,10 +23,36 @@ public class Transfer {
     static long count(Connection c,String sql)throws Exception{
         try(var st=c.createStatement();var rs=st.executeQuery(sql)){rs.next();return rs.getLong(1);}
     }
-    static void check(Connection c)throws Exception{
-        require(count(c,"select count(*) from flyway_schema_history where success and version is not null")==9&&
-                count(c,"select count(*) from flyway_schema_history where version='9' and success")==1,"expected clean V9");
+    enum Format {
+        V9(9,"pond-v9-1"), V12(12,"pond-v12-1","meet_ready","meet_message","meet_bookmark","student_focus");
+        final int version;
+        final String tag;
+        final List<String> tables;
+        Format(int version,String tag,String... extra){
+            this.version=version;this.tag=tag;
+            var names=new ArrayList<>(List.of(legacyTables));
+            names.addAll(List.of(extra));tables=List.copyOf(names);
+        }
+        static Format of(JsonNode doc){
+            for(var fmt:values())if(fmt.tag.equals(doc.path("format").asText())){
+                require(doc.size()==fmt.tables.size()+1&&fmt.tables.stream().allMatch(doc::has),"table list");
+                return fmt;
+            }
+            throw new IllegalStateException("unsupported backup format");
+        }
+    }
+    static Format check(Connection c)throws Exception{
+        int last=0;
+        try(var st=c.createStatement();var r=st.executeQuery(
+                "select version,success from flyway_schema_history where version is not null order by installed_rank")){
+            while(r.next()){
+                last++;
+                require(r.getBoolean(2)&&Integer.toString(last).equals(r.getString(1)),"incomplete migration history");
+            }
+        }
         require(count(c,"select count(*) from entrance_review_lock where id=1")==1,"review lock missing");
+        for(var fmt:Format.values())if(fmt.version==last)return fmt;
+        throw new IllegalStateException("expected clean V9 or V12");
     }
     static String kind(ResultSetMetaData m,int i)throws SQLException{
         if(m.getColumnTypeName(i).equalsIgnoreCase("uuid"))return "uuid";
@@ -41,9 +67,9 @@ public class Transfer {
         };
     }
     static ObjectNode scan(Connection c)throws Exception{
-        check(c);
-        var out=json.createObjectNode().put("format","pond-v9-1");
-        for(String t:tables){
+        Format fmt=check(c);
+        var out=json.createObjectNode().put("format",fmt.tag);
+        for(String t:fmt.tables){
             var block=out.putObject(t);
             var cols=block.putObject("columns");
             List<ArrayNode> rows=new ArrayList<>();
@@ -87,7 +113,7 @@ public class Transfer {
         byte[] b=Files.readAllBytes(f);
         require(digest(b).equals(Files.readString(Path.of(f+".sha256")).strip()),"backup checksum");
         JsonNode root=json.readTree(b);
-        require(root.path("format").asText().equals("pond-v9-1")&&root.size()==tables.length+1,"format");
+        Format.of(root);
         return root;
     }
     static Object value(String kind,JsonNode n){
@@ -109,6 +135,9 @@ public class Transfer {
         c.setAutoCommit(false);
         try{
             var empty=scan(c);
+            Format fmt=Format.of(doc);
+            require(fmt==Format.of(empty),"wrong target version");
+            var tables=fmt.tables;
             for(String t:tables){
                 require(empty.get(t).get("rows").isEmpty(),"nonempty destination");
                 require(empty.get(t).get("columns").toString().equals(doc.path(t).path("columns").toString()),"columns "+t);
@@ -144,7 +173,9 @@ public class Transfer {
             }
             // H2 identity DDL commits implicitly. Reseed before publishing this isolated copy.
             try(var st=c.createStatement()){
-                for(String t:"account channel shelf room campus_event entry report audit entrance_review private_plan club_request club_picture".split(" ")){
+                String identities="account channel shelf room campus_event entry report audit entrance_review private_plan club_request club_picture";
+                if(fmt==Format.V12)identities+=" meet_message";
+                for(String t:identities.split(" ")){
                     var k=t.equals("entrance_review")?"seq":"id";
                     long next=count(c,"select coalesce(max("+k+"),0)+1 from "+t);
                     st.execute("alter table "+t+" alter column "+k+" restart with "+next);
@@ -162,8 +193,8 @@ public class Transfer {
             !env("DKU_PG_PASSWORD").isBlank()&&!env("DKU_PG_USER").isBlank(),"local isolated PostgreSQL only");
         return url;
     }
-    static void migrate(String url,String user,String pass){
-        var f=Flyway.configure().dataSource(url,user,pass).locations("classpath:db/"+(url.startsWith("jdbc:h2:")?"migration":"postgres")).load();
+    static void migrate(String url,String user,String pass,Format fmt){
+        var f=Flyway.configure().dataSource(url,user,pass).target(Integer.toString(fmt.version)).locations("classpath:db/"+(url.startsWith("jdbc:h2:")?"migration":"postgres")).load();
         f.migrate();require(f.migrate().migrationsExecuted==0,"not repeatable");
     }
     static String h2(Path p){require(!p.toString().contains(";"),"path");return "jdbc:h2:file:"+p.toAbsolutePath()+";DATABASE_TO_LOWER=TRUE";}
@@ -173,16 +204,28 @@ public class Transfer {
             try(var c=DriverManager.getConnection(h2(Path.of(args[2]))+";IFEXISTS=TRUE;ACCESS_MODE_DATA=r","campus",env("DKU_DB_PASSWORD"))){dump(c,f);}
             return;
         }
-        if(args[0].equals("drill")){
+        if(args[0].equals("drill")||args[0].equals("drill9")){
+            Format fmt=args[0].equals("drill9")?Format.V9:Format.V12;
             var source=h2(Path.of(args[2]));
             require(!Files.exists(Path.of(args[2]+".mv.db")),"fresh fixture only");
-            migrate(source,"campus","");
+            migrate(source,"campus","",fmt);
             try(var c=DriverManager.getConnection(source,"campus","");var st=c.createStatement()){
                 var hash=new BCryptPasswordEncoder().encode(UUID.randomUUID().toString());
                 st.execute("insert into account(id,username,nickname,password_hash,role,avatar) values(83,'sample','样本','"+hash+"','ADMIN',X'007FFF')");
                 st.execute("insert into legacy_archive(account_id,source,kind,legacy_id,title,payload) values(83,'desktop','POST',random_uuid(),'private','仅自己可见')");
                 st.execute("insert into campus_event(creator_id,title,starts_at,place,gate,organizer,participation) values(83,'test',TIMESTAMP WITH TIME ZONE '2026-12-15 12:00:00+08:00','A','A','A','A')");
                 st.execute("insert into enrolment values(1,83,'IN',102,1)");
+                if(fmt==Format.V12){
+                    st.execute("update campus_event set meet_stop='AB',meet_resource='desk',meet_until=starts_at");
+                    st.execute("insert into meet_ready values(1,83,1)");
+                    st.execute("insert into meet_message(id,event_id,author_id,body) values(95,1,83,'test')");
+                    st.execute("insert into meet_bookmark values(83,'desk')");
+                    st.execute("insert into student_focus values(83,2,'{}')");
+                    st.execute("insert into channel(id,name,owner_id,public_read) values(1,'club',83,true)");
+                    st.execute("insert into shelf(id,channel_id,name) values(1,1,'test')");
+                    st.execute("insert into room(id,shelf_id,name,kind,public_read,owner_only) values(1,1,'group','TOPIC',true,false)");
+                    st.execute("insert into entry(room_id,author_id,client_id,body,kind,topic_tag,resolved) values(1,83,random_uuid(),'sample','POST','ASK',true)");
+                }
             }
             main(new String[]{"export",args[1],args[2]});
             args=new String[]{"test",args[1],args[2]+"_restore"};
@@ -193,7 +236,10 @@ public class Transfer {
         require(pg||drill||args[0].equals("restore"),"command");
         if(!pg)require(!Files.exists(Path.of(args[2]+".mv.db")),"fresh target required");
         String url=pg?pg():h2(Path.of(args[2])),user=pg?env("DKU_PG_USER"):"campus",pass=pg?env("DKU_PG_PASSWORD"):env("DKU_DB_PASSWORD");
-        migrate(url,user,pass);
+        // Restore the exact archive schema. A later application start may
+        // advance V9 normally. Never reinterpret a partial V12 as an old dump.
+        Format fmt=Format.of(doc);
+        migrate(url,user,pass,fmt);
         long start=System.nanoTime();
         try(var c=DriverManager.getConnection(url,user,pass)){
             if(drill){
@@ -209,6 +255,13 @@ public class Transfer {
                 catch(IllegalStateException ex){require("nonempty destination".equals(ex.getMessage()),"wrong rejection");}
                 c.createStatement().execute("insert into account(username,nickname,password_hash) select 'next','next',password_hash from account where id=83");
                 require(count(c,"select max(id) from account")==84,"identity");
+                if(fmt==Format.V12){
+                    try(var st=c.createStatement()){
+                        st.execute("insert into meet_message(event_id,author_id,body) values(1,83,'next')");
+                    }
+                    require(count(c,"select max(id) from meet_message")==96,"meeting identity");
+                    require(count(c,"select count(*) from entry where resolved and topic_tag='ASK'")==1,"topic restoration");
+                }
                 require(count(c,pg?"select nextval('queue_order')":"select next value for queue_order")==103,"ticket");
                 c.commit();
                 System.out.println("PASS collision refusal, fresh id 84, queue 103; post-cutover write needs reconciliation");
