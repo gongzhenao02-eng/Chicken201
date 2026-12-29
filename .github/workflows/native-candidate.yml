@@ -60,7 +60,45 @@ jobs:
           mkdir -p build/letters
           cp server/target/dku-campus-1.0.0.jar build/letters/DKU-Journal-04.jar
           python3 tests/letters/demo.py test
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      web118_only: ${{ steps.diff.outputs.web118_only }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          sparse-checkout: .github/workflows
+      - id: diff
+        name: Check whether the PR only touches Web118
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: ruby -ryaml {0}
+        run: |
+          # A change to the filter itself must not hide a change to a test.
+          def checks(text)
+            config = YAML.safe_load(text)
+            jobs = config.fetch("jobs")
+            jobs.delete("scope")
+            %w[needs if].each { |key| jobs.fetch("replay").delete(key) }
+            config
+          end
+
+          paths = `git diff --no-renames --name-only -z "$BASE" HEAD --`.split("\0")
+          exit unless $?.success?
+          workflow = ".github/workflows/native-candidate.yml"
+          if paths.delete(workflow)
+            base = `git show "$BASE:#{workflow}"`
+            exit unless $?.success? && checks(base) == checks(File.read(workflow))
+          end
+          exit if paths.empty?
+          exit unless paths.all? { |p| p.start_with?("dku-online/src/native87/", "tests/native/v87/") }
+          puts "Web118 only. Skipping the Web26 replay and browser checks."
+          File.write(ENV.fetch("GITHUB_OUTPUT"), "web118_only=true\n", mode: "a")
   replay:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.web118_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

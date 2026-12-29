@@ -128,7 +128,7 @@ const primary=view.slice(view.indexOf('const renderPrimary='),view.indexOf('s.me
 const photo=view.slice(view.indexOf('function print()'),view.indexOf('return {draw,zoom,'));
 assert.equal(view.match(/r\.render\(world,cam\)/g)?.length,1);
 const photoFixture=new Function('env',`
-  const {r,cam,canvas,shell107,frustum,drawRoom118}=env;
+  const {r,cam,canvas,shell107,frustum,drawRoom118,presentAA}=env;
   const world={},w=640,h=360,safe=false,s={prefs:{quality:'high'}};
   ${primary}
   ${photo}
@@ -154,7 +154,8 @@ function capture(shell,rows,cam,frustum){
       for(const row of rows)verify(row,frustum,probe);
     }
   };
-  const api=photoFixture({r,cam,canvas,shell107:shell,frustum,drawRoom118});
+  const presented=[];
+  const api=photoFixture({r,cam,canvas,shell107:shell,frustum,drawRoom118,presentAA:()=>presented.push(dpi)});
   api.submitMain();
   const image=api.print();
   assert.notEqual(image,canvas);
@@ -162,6 +163,7 @@ function capture(shell,rows,cam,frustum){
   failed=true;assert.equal(api.print(),canvas);
   failed=false;lost=true;assert.equal(api.print(),canvas);
   assert.deepEqual(sizes.map(k=>k>1),[false,true,false,true,false,true,false]);
+  assert.deepEqual(presented.map(k=>k>1),[true,false,false,true,false]);
   assert.equal(dpi,1);
   cam.layers.set(1);api.submitMain();cam.layers.set(0);
   api.submitMain();
