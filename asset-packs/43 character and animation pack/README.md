@@ -2,6 +2,14 @@
 
 43 rigged character models for DKU Online and a separate shared animation donor. The three static mascots in the in-game roster are not counted or bundled. The standalone Cozy Knitwear review GLB is an extra preview of a character already included, not a 44th character.
 
+## Export the standalone pack
+
+The game and the pack share [one set of models and animations](../../dku-online/src/native/npc-director/assets/). From the repository root, export to a new directory before distributing the pack.
+
+```sh
+python3 tools/native/npc_pack.py build/npc-pack
+```
+
 ## What's inside
 - `models/`: 43 skinned GLBs, with textures and rigs in the model files. Models are not assumed to have all animation clips embedded.
 - `animations/campus-motion.glb`: shared donor rig with 10 named clips: Idle, Walk forward, Run forward, Jump takeoff, Fall, Soft landing, Sit down, Bench idle, Stand up, Idle fidget.
