@@ -378,7 +378,7 @@
       ['replies',t('回复与提及','Replies')],['muted',t('已收起','Dismissed')]
     ];
     if(tabs.some(([k])=>k===params.get('view')))mode=params.get('view');
-    node.innerHTML='<section class="td-box"><div class="td-topline"><div><h1>'+t('校园收件箱','Campus inbox')+'</h1><p>'+t('集中查看公告、活动、同学提问和给你的回复。','Notices, events, open questions and replies in one place.')+'</p></div>'+
+    node.innerHTML='<section class="td-box"><div class="td-topline"><div><h1>'+(H.tablet?H.labels.inbox:t('校园收件箱','Campus inbox'))+'</h1><p>'+t('集中查看公告、活动、同学提问和给你的回复。','Notices, events, open questions and replies in one place.')+'</p></div>'+
       '<button class="td-strong" id="td-set">'+icon('star',16)+t('管理关注','Edit interests')+'</button></div>'+
       '<div class="td-sync"><span role="status">'+t('正在刷新…','Refreshing…')+'</span><button data-refresh>'+icon('refresh',15)+t('刷新','Refresh')+'</button></div>'+
       '<div class="td-inbox"><div><div class="td-buttons">'+tabs.map(([id,label])=>'<button data-filter114="'+id+'">'+label+'</button>').join('')+'</div>'+

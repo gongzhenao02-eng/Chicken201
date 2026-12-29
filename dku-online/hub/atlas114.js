@@ -37,15 +37,16 @@ window.Hub.initialize.atlas114 = () => {
     const filter=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·-]/g,'');
     const options=[0,2,1].map(g=>'<optgroup label="'+[t('校园地点','Campus locations'),t('游戏社团区','Club booths'),t('建筑入口','Entrances')][g]+'">'+pts.filter(p=>p[5]===g).map(p=>'<option value="'+esc(p[0])+'">'+esc(title(p))+'</option>').join('')+'</optgroup>').join('');
     const quiz=window.DKUImages?'#field-notes':(H.offlineDesk116()?'':'../native/')+'finder113.html?lang='+(en?'en':'zh');
-    root.innerHTML='<section class="at-page"><header><div><a href="#home">'+icon('arrowLeft',15)+t(' 今日校园',' Today')+'</a><h1>'+t('校园路线图','Campus routes')+'</h1></div>'+
-      '<a class="td-plus" href="'+quiz+'">'+t('看图猜校园','Where on Campus?')+icon('arrowRight',16)+'</a></header>'+
+    const back=H.tablet?'':'<a href="#home">'+icon('arrowLeft',15)+t(' 今日校园',' Today')+'</a>';
+    root.innerHTML='<section class="at-page"><header><div>'+back+'<h1>'+t('校园路线图','Campus routes')+'</h1></div>'+
+      '<a class="td-plus" href="'+quiz+'"'+(H.tablet?' target="_blank" rel="noopener"':'')+'>'+t('看图猜校园','Where on Campus?')+icon(H.tablet?'external':'arrowRight',16)+'</a></header>'+
       '<div class="at-grid"><div class="at-controls td-card">'+
       '<label><b>A</b>'+t(' 从哪里出发',' Start')+'<select id="at-a">'+options+'</select></label>'+
       '<button id="at-swap">'+icon('refresh',16)+t(' 交换起终点',' Swap ends')+'</button>'+
       '<label><b>B</b>'+t(' 想去哪里',' Destination')+'<select id="at-b">'+options+'</select></label>'+
       '<div class="at-stat" role="status"></div><div class="at-links"></div>'+
       '<p>'+t('虚拟校园路线依据游戏地图估算，不含楼内行程。社团点位为游戏展区。现实通行请看现场标识。','Routes are estimates on the game map, excluding interiors. Clubs use virtual booths. Follow posted signs on the physical campus.')+'</p></div>'+
-      '<div class="at-map"><div class="at-belt"><span>'+t('北 ↑　拖动缩放后的地图','North ↑　Pan after zooming')+'</span><div><button data-zoom="-1" aria-label="'+t('缩小','Zoom out')+'">−</button><button data-zoom="0">100%</button><button data-zoom="1" aria-label="'+t('放大','Zoom in')+'">+</button></div></div>'+
+      '<div class="at-map"><div class="at-belt"><span>'+t('北 ↑　拖动缩放后的地图','North ↑　Pan after zooming')+'</span><div><button data-zoom="-1" aria-label="'+t('缩小','Zoom out')+'">−</button><button data-zoom="0" title="'+t('重置缩放','Reset zoom')+'">100%</button><button data-zoom="1" aria-label="'+t('放大','Zoom in')+'">+</button></div></div>'+
       '<div id="at-viewport" tabindex="0" aria-label="'+t('校园地图','Campus map')+'"><div id="at-plate"><img src="../native/pack/atlas.png" alt="'+t('校园地形底图','Campus base map')+'"><svg id="at-line" aria-hidden="true" viewBox="0 0 1700 1120"></svg><div class="at-pins"></div></div></div>'+
       '<div class="at-legend"></div></div></div>'+
       '<div class="at-picker"><div><h2>'+t('快速选择目的地','Choose a destination')+'</h2><input type="search" placeholder="'+t('搜索楼名、缩写或社团','Search names, codes or clubs')+'" aria-label="'+t('筛选目的地','Filter destinations')+'"></div><div class="at-results"></div></div></section>';
@@ -132,7 +133,8 @@ window.Hub.initialize.atlas114 = () => {
       view.scrollLeft=sx*view.scrollWidth-view.clientWidth/2;view.scrollTop=sy*view.scrollHeight-view.clientHeight/2;labelPins();
     }
     aa.onchange=()=>{a=points.get(aa.value);draw();};bb.onchange=()=>{b=points.get(bb.value);draw();};
-    $('#at-swap').onclick=()=>{[a,b]=[b,a];draw();};
+    // Reversing the same path only changes the labels, not the viewport.
+    $('#at-swap').onclick=()=>{[a,b]=[b,a];draw(true);};
     search.oninput=()=>{limit=12;drawChoices();};
     root.querySelectorAll('[data-zoom]').forEach(btn=>btn.onclick=()=>scale(Number(btn.dataset.zoom)));
     let drag;

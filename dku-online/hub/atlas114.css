@@ -36,3 +36,7 @@
 .at-halls{padding:20px 0}
 .at-halls .at-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr))}
 .at-halls button{border-radius:11px;text-align:left}
+html[data-tablet] .at-belt button,html[data-tablet] #at-swap{min-height:42px;min-width:42px}
+html[data-tablet] #at-swap{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px auto;padding:0 13px;border-radius:12px;background:#edf4ff;font-weight:600}
+html[data-tablet] #at-swap:hover{background:#dceaff}
+html[data-tablet] .at-links a{min-height:42px}
