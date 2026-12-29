@@ -749,7 +749,11 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           #ifndef DKU_LEAF_CARDS
           if(fibres.z>.5)
           #endif
-            dye*=1.+.29*(noise56(fibres.xy*21.3)-.5);
+          {
+            vec2 grain=fibres.xy*21.3;
+            float fade=1.-smoothstep(.28,.98,length(fwidth(grain)));
+            dye*=1.+.21*fade*(noise56(grain)-.5);
+          }
           #ifndef DKU_LEAF_CARDS
           if(family41<.5 && fibres.z>.5 && branchUV.x<.004){
             // The low border has no UV sprays. Keep the veins on the

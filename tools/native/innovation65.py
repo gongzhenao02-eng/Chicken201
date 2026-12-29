@@ -23,10 +23,11 @@ class Flight:
     count:int=4
     rise:float=RISE
     run:float=.5
+    base:float=BASE
 
     @property
     def top(self):
-        return BASE+self.rise*self.count
+        return self.base+self.rise*self.count
 
     @property
     def length(self):
@@ -34,7 +35,7 @@ class Flight:
         return (self.count-1)*self.run
 
     def slope(self,d):
-        return self.top-(self.top-BASE)*max(0,min(1,d/self.length))
+        return self.top-(self.top-self.base)*max(0,min(1,d/self.length))
 
     def height(self,x,z):
         dx,dz=x-self.x,z-self.z
@@ -49,7 +50,9 @@ LEFT=Flight(-156.125,113.625,-1,0,5.)
 RIGHT=Flight(-141.625,113.625,1,0,5.)
 EAST=Flight(-59.93,116.875,0,-1,2.382)
 GALLERY=Flight(-201.55,119.875,0,-1,2.54)
-PLAZA=Flight(-203.125,133.79,-1,0,3.36)
+# Tie the four west risers to the raised path. Both landings, the
+# other flights and the long southern ramp keep their original levels.
+PLAZA=Flight(-203.125,133.79,-1,0,3.36,rise=.08,base=.255)
 SIDE=Flight(-200.25,137.625,0,1,1.75)
 # The existing south landing is higher. Return the exposed east edge to
 # the colonnade without changing the six front steps or crossing the posts.
@@ -143,10 +146,11 @@ def steps(s,f):
                 a(0,y+.003,d-back,w-.014,.006,.012,'636667')
             lamps=(0,) if j%2 and f in (PLAZA,GALLERY,SIDE,EAST) else ()
         for u in lamps:
-            a(u,y-.081,d+.016,.272,.081,.016,JOINT)
-            a(u,y-.081,d+.025,.233,.054,.007,'f1e6cb')
+            mid=y-(.04 if f==PLAZA else .081)
+            a(u,mid,d+.016,.272,min(.081,.75*f.rise),.016,JOINT)
+            a(u,mid,d+.025,.233,min(.054,.55*f.rise),.007,'f1e6cb')
             for offset in (-.012,.009):
-                a(u,y-.081+offset,d+.031,.235,.006,.005,'999689')
+                a(u,mid+offset,d+.031,.235,.006,.005,'999689')
 
 
 def rail(a,u,length,foot,dual=False):
