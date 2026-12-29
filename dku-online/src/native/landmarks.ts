@@ -230,6 +230,41 @@ export function primeLandmarks(renderer,camera,world,skySource=''){
   return ()=>queue.then(()=>{g.dispose();for(const o of markers)o.material.dispose();});
 }
 
+// Landmarks are siblings of the campus model and therefore miss its static
+// culling pass. Only independent, main-layer geometries can carry a private
+// drawRange. The cloth role (25) moves in the vertex shader, so leave the
+// entire mesh intact even when the rest pose falls outside the lens.
+export function staticLandmarks121(meshes){
+  const used=new Set(),shared=new Set();
+  for(const o of meshes){
+    if(used.has(o.geometry))shared.add(o.geometry);
+    used.add(o.geometry);
+  }
+  return meshes.filter(o=>{
+    const g=o.geometry,uv=g.attributes.uv;
+    if(o.layers.mask!==1||o.isSkinnedMesh||o.isInstancedMesh||g.morphAttributes.position||
+       shared.has(g)||!uv||uv.count!==g.attributes.position.count)return false;
+    for(let i=0;i<uv.count;i++){
+      const role=uv.getX(i);
+      if(role>24.99&&role<25.9)return false;
+    }
+    return true;
+  });
+}
+
+// A map click or interaction ray can target a triangle outside the range
+// drawn by the previous frame. Always pick from the full authored mesh.
+export function landmarkHit121(ray,pickables){
+  const ranges=pickables.map(o=>({...o.geometry.drawRange}));
+  try{
+    for(const o of pickables)o.geometry.setDrawRange(0,Infinity);
+    return ray.intersectObjects(pickables,false)[0];
+  }finally{
+    for(let i=0;i<pickables.length;i++)
+      pickables[i].geometry.setDrawRange(ranges[i].start,ranges[i].count);
+  }
+}
+
 export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,renderer,skySource=''){
   if(!pack||!shore.legacyDome)return null;
   const {scene}=pack,sites=scene.userData;
@@ -299,9 +334,10 @@ export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,rend
     }
   }
   function pick(ray){
-    const hit=ray.intersectObjects(pickables,false)[0];
+    const hit=landmarkHit121(ray,pickables);
     if(!hit)return {};
     return {place:hit.object.userData.place,distance:hit.distance};
   }
-  return {update,pick,boxes,dispose(){coast.dispose();engraving.dispose();silk.dispose();}};
+  const static121=staticLandmarks121(zone.map(item=>item.o));
+  return {update,pick,boxes,static121,dispose(){coast.dispose();engraving.dispose();silk.dispose();}};
 }

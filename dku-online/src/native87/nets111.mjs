@@ -1,7 +1,8 @@
-// World metres, X east / Z south. Nets are thin double-sided cutouts in
+// Solo court metres, X west / Z north. Nets are thin double-sided cutouts in
 // the hall's mesh batch. The steelwork, cords and bindings use its bars.
-const court=103.14,across=26.6,lanes=[120,131,142,153,164,175],sides=[-1,1];
-const cartX=96,cartZ=34,basketZ=25.5;
+export const basketX=62,volleyX=21.14;
+const court=volleyX,across=26.6,lanes=[120,131,142,153,164,175],sides=[-1,1];
+const cartX=14,cartZ=34,basketZ=25.5;
 const blue=0x154395,navy=0x092349,aqua=0x088687,gold=0xffbf36,
   steel=0x99b5c0,white=0xfff9e8,rubber=0x182431,orange=0xf9521d,red=0xda3335;
 const tau=2*Math.PI;
@@ -11,8 +12,8 @@ const bounds=(x,z,w,d)=>[x-w/2,x+w/2,z-d/2,z+d/2];
 export const netBounds=[
   bounds(court,across,9.8,.06),...sides.map(s=>bounds(court+s*4.9,across,.52,.52)),
   bounds(cartX,cartZ,1.35,.85),
-  ...sides.map(s=>bounds(42+s*17.05,basketZ,3.5,1.46)),
-  bounds(42,36.5,10,1)
+  ...sides.map(s=>bounds(basketX+s*17.05,basketZ,3.5,1.46)),
+  bounds(basketX,36.5,10,1)
 ];
 const badmintonBounds=[
   ...lanes.flatMap(c=>[bounds(c,across,6.24,.06),...sides.map(s=>bounds(c+s*3.37,across,.58,.48))]),
@@ -86,7 +87,7 @@ function cart({box,beam,ball,net}){
 // Side mirrors the entire standard around midcourt, including the support
 // behind the backboard. Local u points from the baseline toward the basket.
 function hoop({box,beam,ball},side){
-  const X=u=>42+(u-14)*side,Z=v=>basketZ+v;
+  const X=u=>basketX+(u-14)*side,Z=v=>basketZ+v;
   const part=(u,y,v,a,b,c,color,light=0)=>box(X(u),y,Z(v),a,b,c,color,0,light);
   const arm=(u,y,v,q,h,w,a,color)=>beam(X(u),y,Z(v),X(q),h,Z(w),a,color);
   part(-3.05,.17,0,3.5,.25,1.46,navy);
@@ -254,14 +255,14 @@ function shuttles({box,ball,beam,net},x){
   }
 }
 
-export function buildNets(kit,level=1,volleyKit=kit){
+export function buildNets(kit,level=1){
   if(level===1){
-    volley(volleyKit);cart(volleyKit);
+    volley(kit);cart(kit);
   }
   if(level===1||level===3){
     for(const s of sides)hoop(kit,s);
-    bench(kit,42);
-    balls(kit,38);balls(kit,46);
+    bench(kit,basketX);
+    balls(kit,basketX-4);balls(kit,basketX+4);
   }else if(level===4){
     for(const x of lanes)badminton(kit,x);
     bench(kit,164);

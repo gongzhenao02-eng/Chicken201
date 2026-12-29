@@ -15,6 +15,7 @@ registerHooks({resolve(id,context,next){
 }});
 const T=await import('three');
 const {campusLibrary}=await import(new URL('native87/regions86.mjs',source));
+const {decodeRegion88}=await import(new URL('native87/region-codec88.mjs',source));
 const {campusBatches,dirtyRange94}=await import(new URL('native87/blocks85.mjs',source));
 const {staticTrimmer,step}=await import(new URL('native87/trim85.mjs',source));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -55,11 +56,11 @@ const connection={saveData:false};
 Object.defineProperty(navigator,'connection',{value:connection,configurable:true});
 async function scene(read){
   const requests=[];
-  globalThis.fetch=async path=>{
+  globalThis.fetch=async (path,options)=>{
     if(path==='pack/iris86.json')return Response.json(table);
     const id=table.chunks.findIndex(p=>'pack/'+p.file===path);
     assert(id>=0);requests.push(id);
-    return await read?.(id,requests)??new Response(wires[id]);
+    return await read?.(id,requests,options?.signal)??new Response(wires[id]);
   };
   const {stream,children}=await campusLibrary(data,[0,0]);
   const batches=Object.fromEntries(children.map(({name,geometry})=>[name,
@@ -139,8 +140,46 @@ function upload(attr,gpu){
   assert.deepEqual(requests,[0,1,2,4,3]);
   const d=stream.diagnostics();
   assert.equal(d.remaining,0);assert.equal(d.stagedBytes,0);
+  assert.equal(d.stagedRecords,children.length);
+  assert(d.stagingCount>0&&d.stagingCount<=16,'temporary geometries must be reused across pages');
   assert(d.pages.every(p=>p.state===2&&p.attempts===1&&!p.worker));
   assert(d.pages[4].slices>=3&&d.blockedMs>=250&&d.peakStagedBytes>=bytes[4].length);
+  stream.dispose();
+}
+{
+  const {stream,requests,children,batches}=await scene();
+  const unique=new Set();
+  let cuts=0;
+  stream.bind(batches,slice=>{
+    assert.equal(new Set(slice.map(b=>b.geometry)).size,slice.length);
+    for(const {geometry} of slice){
+      unique.add(geometry);
+      // A replacement made by compactRelief must outlive the scratch slot.
+      const position=geometry.attributes.position.array;
+      assert.deepEqual([...geometry.index.array],[0,1,2,0,2,1]);
+      geometry.setIndex(new T.BufferAttribute(new Uint16Array([cuts++,position[3],2]),1));
+    }
+  });
+  for(let i=0;i<240;i++)assert(stream.visible([],eye,true,i*.25,4));
+  // A turn cannot consume a request slot yet. Only the latest heading
+  // and route should be used once the next idle transfer can start.
+  assert.equal(stream.diagnostics().hintScans,0);
+  assert.deepEqual(requests,[0]);
+  stream.route([[0,0],[100,0],[200,0],[400,0]],0,(x,z)=>[x,z]);
+  stream.visible([],eye,true,0,4);
+  assert(await stream.start());
+  // Destination 4 first, then its neighbour 3 (+400), then 1 at the
+  // current end of the route (+1600), finally the midpoint 2.
+  assert.deepEqual(requests,[0,4,3,1,2]);
+  assert.equal(stream.diagnostics().hintScans,4,'idle priority should be reused when the camera is still');
+  assert(unique.size<=16);
+  assert.equal(cuts,children.length);
+  const ids=new Set();
+  for(const {geometry} of children){
+    const [id,b,c]=geometry.index.array;
+    ids.add(id);assert.equal(b,1);assert.equal(c,2);
+  }
+  assert.equal(ids.size,cuts);
   stream.dispose();
 }
 {
@@ -173,6 +212,89 @@ function upload(attr,gpu){
   assert.equal(await stream.complete,false);
   await until(()=>!stream.diagnostics().workers);
   assert(!obj(1).geometry.index,'disposed staged page cannot publish');
+}
+{
+  const {stream,requests,obj}=await scene();
+  assert.equal(stream.visible([],eye,true,0,7),true);
+  const done=stream.start();
+  assert.equal(requests.length,2,'movement must not delay the original background slot');
+  assert.deepEqual(requests,[0,1]);
+  stream.visible([obj(3)],eye,true,.5,7);
+  assert.deepEqual(requests,[0,1,3],'frustum promotion bypasses the background request');
+  stream.nearby(400,0);
+  assert.equal(await done,true,'all remaining pages must load once the burst ends');
+  assert.deepEqual(requests,[0,1,3,4,2],'the target takes the first available slot');
+  assert.deepEqual(requests.slice().sort(),[0,1,2,3,4]);
+  stream.dispose();
+}
+// A native transport can abort in flight, but the packed file adapter may
+// finish on its own schedule. Neither path may stall shutdown or publish.
+for(const honoursAbort of [false,true]){
+  const reads=[];
+  const {stream,requests,obj}=await scene((id,q,signal)=>{
+    if(!id)return;
+    return new Promise((resolve,reject)=>{
+      reads.push({id,signal,resolve});
+      if(honoursAbort)signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+    });
+  });
+  const done=stream.start();
+  stream.visible([obj(3)],eye,true,.5,7);
+  assert.equal(reads.length,2);
+  stream.dispose();stream.dispose();
+  assert.equal(await done,false);
+  await until(()=>!stream.diagnostics().workers);
+  assert(reads.every(r=>r.signal.aborted));
+  assert.equal(stream.diagnostics().directoryBytes,0);
+  for(const {id,resolve} of reads)resolve(new Response(wires[id]));
+  await wait(5);
+  assert(!obj(1).geometry.index&&!obj(3).geometry.index);
+  assert.deepEqual(requests,[0,1,3]);
+}
+{
+  let stopped=0;
+  globalThis.Worker=class {
+    postMessage(){throw Error('Transfer denied');}
+    terminate(){stopped++;}
+  };
+  const {stream,requests}=await scene();
+  assert.equal(stopped,1);
+  assert.deepEqual(requests,[0],'failed postMessage must reuse a still-attached response');
+  assert.equal(stream.diagnostics().pages[0].worker,false);
+  assert.equal(await stream.start(),true);
+  assert.deepEqual(requests.slice().sort(),[0,1,2,3,4]);
+  stream.dispose();
+}
+{
+  const pending=[];
+  let stopped=0;
+  globalThis.Worker=class {
+    postMessage(job,transfer){
+      const {id,meta,wire,runs}=structuredClone(job,{transfer});
+      const reply=async()=>{
+        const result=await decodeRegion88(wire,meta,runs);
+        this.onmessage({data:{id,result,times:{}}});
+      };
+      if(meta.directory)reply();
+      else pending.push(reply);
+    }
+    terminate(){stopped++;}
+  };
+  const {stream,requests,obj}=await scene();
+  const done=stream.start();
+  stream.visible([obj(3)],eye,true,.5,7);
+  await until(()=>pending.length===2);
+  assert.equal(stream.diagnostics().workers,2);
+  stream.dispose();
+  assert.equal(await done,false);
+  await until(()=>!stream.diagnostics().workers);
+  // A worker event may have reached the browser's main event queue just
+  // before terminate(). It cannot restart either job or expose its buffers.
+  for(const reply of pending.reverse())await reply();
+  assert.equal(stopped,1);
+  assert(!obj(1).geometry.index&&!obj(3).geometry.index);
+  assert.equal(stream.diagnostics().stagedBytes,0);
+  assert.deepEqual(requests,[0,1,3]);
 }
 {
   const g=new T.BufferGeometry(),n=step*600;

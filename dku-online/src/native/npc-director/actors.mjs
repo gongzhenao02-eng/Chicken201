@@ -1,10 +1,38 @@
 import * as T from 'three';
 import {GLTFLoader} from '../../vendor/GLTFLoader.js';
 import {MeshoptDecoder} from '../../vendor/meshopt_decoder.module.js';
-import {normalizedActor,makeActorClips,gaitContactProfile,gaitPlaybackRate} from './src/motions.mjs';
+import {normalizedActor,actorClipSteps,gaitContactSteps,gaitPlaybackRate} from './src/motions.mjs';
 import {createConversationLayer} from './src/conversation-motion.mjs';
 import {applyBrightAnime} from './shaders/bright-anime.mjs';
 import {npcWords} from './world-runtime.mjs';
+
+// Match r180 Box3.setFromObject(actor,true), including the skinned bind pose
+// and scene traversal order. A complete vertex is a safe point to pause.
+function* fitGuide(scene,row,bank){
+ const actor=normalizedActor(scene,row.facing);
+ const nodes=[],box=new T.Box3(),point=new T.Vector3();
+ actor.traverse(node=>nodes.push(node));
+ if(T.REVISION!=='180'||nodes.some(n=>n.geometry&&(!n.isMesh||n.isInstancedMesh||!n.geometry.attributes.position))){
+  box.setFromObject(actor,true);
+ }else{
+  for(const node of nodes){
+   node.updateWorldMatrix(false,false);
+   if(!node.geometry)continue;
+   const count=node.geometry.attributes.position.count;
+   for(let i=0;i<count;i++){
+    node.getVertexPosition(i,point);
+    box.expandByPoint(point.applyMatrix4(node.matrixWorld));
+    if(i%512===511)yield;
+   }
+  }
+ }
+ const size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
+ if(!Number.isFinite(size.y)||size.y<.02)throw Error('Invalid guide bounds');
+ const fit=new T.Group();fit.scale.setScalar((row.skinned?1.72:.85)/size.y);
+ actor.position.sub(new T.Vector3(c.x,box.min.y,c.z));fit.add(actor);fit.updateMatrixWorld(true);
+ actor.traverse(v=>{if(v.isSkinnedMesh)v.frustumCulled=false;});
+ return {actor,fit,scene,bank,gaits:{},clips:[]};
+}
 
 // Mesh data, the rest pose, fitted dimensions, gait profiles and keyframe
 // samples are immutable. Bone transforms, mixers, materials and expression
@@ -88,7 +116,7 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
  const cache=new Map(),queue=[];
  const idleLimit=32*1024*1024;
  const stats={requests:0,hits:0,evictions:0,stages:0,maxStageMs:0};
- let scheduled=false,preload=null;
+ let cancelScheduled=null,preload=null;
  function trim(){
   const idle=[];let bytes=0,statsInPass=0;
   for(const entry of cache.values())if(!entry.refs&&entry.model){
@@ -100,29 +128,56 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    e.model=null;stats.evictions++;statsInPass++;
   }
  }
- function schedule(){
-  if(scheduled||!queue.length)return;
-  scheduled=true;
-  const run=()=>{
-   scheduled=false;
-   while(queue.length){
-    const task=queue.shift();
-    if(disposed||!task.valid()){task.resolve(null);continue;}
-    const before=performance.now();
-    try{task.resolve(task.prepare());}catch(error){task.reject(error);}
-    stats.maxStageMs=Math.max(stats.maxStageMs,performance.now()-before);
-    stats.stages++;break;
-   }
-   schedule();
-  };
-  if(globalThis.requestAnimationFrame&&!globalThis.document?.hidden)requestAnimationFrame(run);
-  else setTimeout(run,0);
+ function cancel(task){
+  // Closing the iterator also restores an in-progress gait sampler's mixer.
+  try{task.steps?.return();task.resolve(null);}catch(error){task.reject(error);}
  }
- function stage(valid,prepare){
+ function run(){
+  cancelScheduled=null;
+  while(queue.length){
+   const task=queue.shift();
+   if(disposed||!task.valid()){cancel(task);continue;}
+   const before=performance.now();
+   try{
+    if(task.steps){
+     let step;
+     do{step=task.steps.next();}while(!step.done&&performance.now()-before<2.4);
+     if(step.done)task.resolve(step.value);
+     else{task.resume=true;queue.unshift(task);}
+    }else task.resolve(task.prepare());
+   }catch(error){task.reject(error);}
+   stats.maxStageMs=Math.max(stats.maxStageMs,performance.now()-before);
+   stats.stages++;break;
+  }
+  schedule();
+ }
+ function schedule(){
+  if(disposed||cancelScheduled||!queue.length)return;
+  // New stages stay on the existing frame cadence. A continuation gives
+  // input and painting a turn, without waiting a whole frame per slice.
+  // Let a hidden document suspend work until animation frames resume.
+  const resume=queue[0].resume&&!globalThis.document?.hidden;
+  if(!resume&&globalThis.requestAnimationFrame){
+   const frame=requestAnimationFrame(run);
+   cancelScheduled=()=>globalThis.cancelAnimationFrame?.(frame);
+  }else if(resume&&globalThis.MessageChannel){
+   const {port1,port2}=new MessageChannel();
+   const close=()=>{port1.close();port2.close();};
+   cancelScheduled=close;
+   port1.onmessage=()=>{close();run();};
+   port2.postMessage(null);
+  }else{
+   const timer=setTimeout(run,0);
+   cancelScheduled=()=>clearTimeout(timer);
+  }
+ }
+ function stage(valid,prepare,steps=null){
   return new Promise((resolve,reject)=>{
-   queue.push({valid,prepare,resolve,reject});schedule();
+   if(disposed||!valid()){resolve(null);return;}
+   queue.push({valid,prepare,steps,resolve,reject});schedule();
   });
  }
+ const stagedSamples=(valid,steps)=>stage(valid,null,steps);
  async function prepare(entry,row){
   const valid=()=>entry.refs>0&&cache.get(entry.key)===entry;
   const [g,source,bank]=await Promise.all([loader.loadAsync(new URL(row.file,root).href),
@@ -130,25 +185,17 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   let saved=false;
   try{
    if(disposed||!valid())return null;
-   const base=await stage(valid,()=>{
-    const actor=normalizedActor(g.scene,row.facing);
-    const box=new T.Box3().setFromObject(actor,true),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
-    if(!Number.isFinite(size.y)||size.y<.02)throw Error('Invalid guide bounds');
-    const fit=new T.Group();fit.scale.setScalar((row.skinned?1.72:.85)/size.y);
-    actor.position.sub(new T.Vector3(c.x,box.min.y,c.z));fit.add(actor);fit.updateMatrixWorld(true);
-    actor.traverse(v=>{if(v.isSkinnedMesh)v.frustumCulled=false;});
-    return {actor,fit,scene:g.scene,bank,gaits:{},clips:[]};
-   });
+   const base=await stagedSamples(valid,fitGuide(g.scene,row,bank));
    if(!base)return null;
    if(source){
     // World guides only use these locomotion actions. The editor and player
     // continue to use the complete authored set (including seated actions).
     const motions=source.animations.filter(c=>['Idle','Walk forward','Run forward'].includes(c.name));
-    base.clips=await stage(valid,()=>makeActorClips(source.actor,base.actor,motions,{exactBind:!!row.exactBind}));
+    base.clips=await stagedSamples(valid,actorClipSteps(source.actor,base.actor,motions,{exactBind:!!row.exactBind}));
     if(!base.clips)return null;
     const mixer=new T.AnimationMixer(g.scene);
     for(const clip of base.clips)if(clip.name.endsWith(' forward')){
-     base.gaits[clip.name]=await stage(valid,()=>gaitContactProfile(base.actor,mixer,clip));
+     base.gaits[clip.name]=await stagedSamples(valid,gaitContactSteps(base.actor,mixer,clip));
      if(disposed||!valid())return null;
     }
    }
@@ -199,11 +246,17 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   }
   a.setEffectiveTimeScale(1);e.action=a;e.motion=name;
  }
+ // Case witnesses are scoped to one public floor. They use the existing
+ // retarget, material, eviction and asynchronous lease lifecycle, without
+ // registering a permanent patrol in the editable guide directory.
+ let witness=null;
+ const single=[];
+ const lookup=id=>witness?.n.id===id?witness:director.get(id);
  function load(rec){
   const row=rows.get(rec.n.cast);if(!row)return;
   const x={holder:new T.Group(),rec,lease:acquire(row),cue:'',phase:0};x.holder.visible=false;
   entries.set(rec.n.id,x);layer.add(x.holder);
-  const valid=()=>!x.dead&&director.get(rec.n.id)===rec&&rec.n.cast===row.id;
+  const valid=()=>!x.dead&&lookup(rec.n.id)===rec&&rec.n.cast===row.id;
   x.lease.task.then(template=>{
    if(!template||disposed||!valid())return;
    return stage(valid,()=>{
@@ -220,36 +273,52 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
  }
  const bounds3=new T.Sphere(new T.Vector3(),2.45);
  const q=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const visible=[],keep=new Set();
- function update(cam,dt,{frustum,show=true,near,language,active,voice=false}={}){
+ const visible=[],priority=[];
+ function hideBubble(){if(!bubble.hidden)bubble.hidden=true;}
+ let bubbleLeft,bubbleTop;
+ function update(cam,dt,{frustum,show=true,near,language,active,voice=false,witness:guest=null}={}){
   if(disposed)return;
-  layer.visible=show;if(!show){bubble.hidden=true;return;}
+  if(witness!==guest){
+   const prev=witness&&entries.get(witness.n.id);
+   if(prev){destroy(prev);entries.delete(witness.n.id);}
+   witness=guest;single[0]=guest;
+  }
+  layer.visible=show;if(!show){hideBubble();return;}
   const [px,pz]=s.world(s.x,s.y);
-  const roster=director.all();
-  visible.length=0;keep.clear();
+  const roster=witness?single:(director.roster?.()??director.all());
+  // Keep just the nearest seven in stable roster order, with speakers
+  // first. Reuse the slots instead of copying and sorting the crowd.
+  let count=0;
   for(const r of roster){
    if(r.scene!==s.scene)continue;
    const d=(r.frame.position[0]-px)**2+(r.frame.position[2]-pz)**2;
-   if(d<34*34||r===active)visible.push({r,d:r===active?-2:r===near?-1:d});
+   if(!(d<34*34||r===active))continue;
+   const rank=r===active?-2:r===near?-1:d;
+   if(count===7&&rank>=priority[6])continue;
+   let i=Math.min(count,6);
+   while(i>0&&priority[i-1]>rank){
+    priority[i]=priority[i-1];visible[i]=visible[i-1];i--;
+   }
+   visible[i]=r;priority[i]=rank;
+   if(count<7)count++;
   }
-  visible.sort((a,b)=>a.d-b.d);
-  if(visible.length>7)visible.length=7;
-  for(const {r} of visible)keep.add(r.n.id);
+  visible.length=count;
   // Leave a small buffer at the load boundary to avoid decoding the same
   // mesh repeatedly when a walker straddles the 34 m radius.
-  let retained=0;
+  let retained=0,allLoaded=true;
   for(const [id,x] of entries){
-   if(x.rec!==director.get(id)||x.rec.n.cast!==x.lease.key){destroy(x);entries.delete(id);continue;}
-   if(keep.has(id))continue;
+   if(x.rec!==lookup(id)||x.rec.n.cast!==x.lease.key){destroy(x);entries.delete(id);continue;}
+   if(visible.includes(x.rec))continue;
    const [u,,v]=x.rec.frame.position;
    if(x.rec.scene===s.scene&&retained<2&&Math.hypot(u-px,v-pz)<39){
-    x.holder.visible=false;retained++;
+    x.holder.visible=false;retained++;if(!x.loaded)allLoaded=false;
    }else{destroy(x);entries.delete(id);}
   }
-  for(const {r} of visible){
+  for(const r of visible){
    const id=r.n.id,[px3,,pz3]=r.frame.position;
    if(!entries.has(id))load(r);
-   const a=entries.get(id);if(!a||!a.loaded)continue;
+   const a=entries.get(id);if(!a)continue;
+   if(!a.loaded){allLoaded=false;continue;}
    a.holder.position.set(px3,s.scene==='campus'?ground(px3,pz3):0,pz3);
    bounds3.center.copy(a.holder.position);bounds3.center.y+=.9;
    const speaking=id===active?.n.id||id===near?.n.id;
@@ -286,7 +355,7 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   // waiting for preparation. Save-data clients keep the 34 m demand path.
   if(!preload&&!queue.length&&!globalThis.navigator?.connection?.saveData){
    const vx=s.travel?.vx||0,vz=s.travel?.vz||0,speed=Math.hypot(vx,vz);
-   if(speed>1&&Array.from(entries.values()).every(x=>x.loaded)){
+   if(speed>1&&allLoaded){
     for(const r of roster){
      if(r.scene!==s.scene||cache.has(r.n.cast))continue;
      const dx=r.frame.position[0]-px,dz=r.frame.position[2]-pz,d=Math.hypot(dx,dz);
@@ -299,16 +368,18 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
    }
   }
   const picked=active??near,b=picked&&entries.get(picked.n.id);
-  if(!b?.loaded){bubble.hidden=true;return;}
-  const [x,y,z]=b.holder.position.toArray();
+  if(!b?.loaded){hideBubble();return;}
+  const {x,y,z}=b.holder.position;
   const v=q.set(x,y+(rows.get(picked.n.cast)?.skinned?1.97:1.04),z).project(cam);
   const text=active?npcWords(director.performance()?.hint,language):(language==='zh'?'聊一聊':'Talk');
-  if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){bubble.hidden=true;return;}
+  if(!text||v.z<-1||v.z>1||Math.abs(v.x)>.94||Math.abs(v.y)>.94){hideBubble();return;}
   const bounds=canvas.getBoundingClientRect();
   if(bubble.textContent!==text)bubble.textContent=text;
   bubble.classList.toggle('conversation',Boolean(active));
-  bubble.style.left=(bounds.left+(v.x*.5+.5)*bounds.width)+'px';
-  bubble.style.top=(bounds.top+(.5-v.y*.5)*bounds.height)+'px';bubble.hidden=false;
+  const left=bounds.left+(v.x*.5+.5)*bounds.width,top=bounds.top+(.5-v.y*.5)*bounds.height;
+  if(left!==bubbleLeft){bubbleLeft=left;bubble.style.left=left+'px';}
+  if(top!==bubbleTop){bubbleTop=top;bubble.style.top=top+'px';}
+  if(bubble.hidden)bubble.hidden=false;
  }
  return {update,
   diagnostics(){
@@ -320,7 +391,8 @@ export function npcActors({world,canvas,cast,s,director,ground}) {
   dispose(){
    if(disposed)return;
    disposed=true;
-   for(const task of queue.splice(0))task.resolve(null);
+   cancelScheduled?.();cancelScheduled=null;
+   for(const task of queue.splice(0))cancel(task);
    if(preload){release(preload);preload=null;}
    for(const x of entries.values())destroy(x);
    entries.clear();trim();layer.removeFromParent();

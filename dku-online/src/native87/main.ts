@@ -1,4 +1,13 @@
+import {visit118} from './walk118.mjs';
+import {score118,scorePanel,programName} from './score118.mjs';
 import {coveredFrames113,conversationFrames117} from './pacing113.mjs';
+import {portrait as witnessPortrait} from './npc-director/src/portrait.mjs';
+import {installRide120} from './ride120.mjs';
+import {installBoundary120} from './boundary120.mjs';
+import {mobility120} from './mobility120.mjs';
+import {encounters120} from './encounters120.mjs';
+import {mystery120} from './mystery120.mjs';
+import {installAtlas119} from './atlas119.mjs';
 import {installField} from './field111.mjs';
 import {identities} from './names110.mjs';
 import {paintWalkMask,warmWalkMask} from './walkmask106.mjs';
@@ -7,6 +16,7 @@ import relayData from './relay-data105.mjs';
 import {platform94} from './platform94.mjs';
 import {installResidences} from './residences101.mjs';
 import {installGallery} from './gallery94.mjs';
+import {campusCadence117} from './cadence117.mjs';
 import {profiler94} from './profile94.mjs';
 import {meetings} from './meet100.mjs';
 import {TabletOS} from './tablet/os.mjs';
@@ -145,6 +155,8 @@ async function start(){
   s.fair=displayFair;
   s.pendingSites=true;
   s.stroll=true;
+  const rides=installRide120(s);
+  const boundary=installBoundary120(s);
   s.eyeLevel=true;
   try{s.eyeLevel=localStorage.getItem('dku.eye-level')!=='off';}catch{}
   let npcDirector=null,npcUi=null,npcNear=null,npcVoice=false,npcCast=[];
@@ -160,16 +172,23 @@ async function start(){
       npcCast=cast;npcDirector=createWorldDirector({motion:s,defaults:defaults.npcs,cast,storage:local});
     }catch(error){console.warn('Campus guides unavailable',error.message);}
   }
+  // The public indoor plans are client-side only. Original rooms stay available
+  // for the authoritative server and the optional legacy comparison.
+  const atlas=!lite&&new URLSearchParams(location.search).get('interiors')!=='legacy'?installAtlas119(s):null;
   let recovered;
   try{recovered=restore(s,localStorage);}catch{recovered={j:blank(s),blocked:true};}
   const {j}=recovered;
   j.lang=contentLanguage();
   let lap:Lap,steeringReady=false;
+  const cadence=campusCadence117();
   function apply(){
+    cadence.resetGuides();
     lap=new Lap();
     s.travel.reset();
     arena.restore(j);
     Object.assign(s,{x:j.x,y:j.y,scene:j.scene,lock:j.last,last:j.last});
+    atlas?.restore(j);
+    boundary.restore(j);
     s.restoreSideDoor(j);
     if(steeringReady){hall.restore();dorm.restore();walkAfterLoad=guideAfterLoad="";}
     if(s.ab?.active())s.ab.restore(j);
@@ -215,12 +234,13 @@ async function start(){
   const autosave=periodicSave(save);
   let writeFailed=false;
   function activate(id){
+    cancelAB();
     writeFailed=false;
     npcUi?.close();npcNear=null;
     panelHistory.clear();
     npcDirector?.saveLife();npcDirector?.loadLife(id);
     autosave.cancel();
-    link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
+    rides.select('walk');encounters.leave();link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
     recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();
     warning=recovered.blocked?'error':'';
   }
@@ -230,8 +250,9 @@ async function start(){
     npcDirector?.saveLife();
     autosave.cancel();
     if(recovered.blocked||meet?.disableSave())return false;
+    if(link.active()&&s.scene==='campus'&&!boundary.inside(s.x,s.y))return false;
     try{
-      arena.stamp(j);persist(s,j,account.storage());
+      arena.stamp(j);atlas?.stamp(j);persist(s,j,account.storage());
       writeFailed=false;return true;
     }catch{
       // A transient quota error may be retried. restore() still owns the
@@ -240,6 +261,7 @@ async function start(){
     }
   }
   function stop(resume=false){
+    cancelAB();
     if(page==='field111')arena.dispose();
     if(page==='secrets109')dorm.secrets?.dispose();
     tablet?.hide();
@@ -257,8 +279,11 @@ async function start(){
   window.addEventListener('storage',e=>{if(e.key==='dku-npc-authoring-v1')npcChanged=true;});
   let npcChanged=false;
   const studio=atelier(s,j,L,stop,()=>camera?.cast?.stride,toast,account.id);
+  // A room controller may release its target before the next frame. The
+  // sitting pose belongs to the room in which the player took the seat.
+  let seatedScene='';
   function settleSeat(seat){
-    sitting=true;s.seatTarget=seat;s.facing=[0,1];
+    seatedScene=s.scene;sitting=true;s.seatTarget=seat;s.facing=[0,1];
     progress(data,j,'sit:'+s.scene);save();
   }
   function takeSeat(t,pose){
@@ -301,21 +326,17 @@ async function start(){
     }
   });
   const hud=journalOverlay(canvas,(message:string)=>action(data.actions[Number(message.split(' ')[1])-1].key),clear);
-  const music=new Audio();music.loop=true;music.volume=.22;
-  const meter=frameMeter(canvas);
+  const music=score118(s,j,()=>lightMode(s,j));
+  const meter=frameMeter(canvas,()=>cadence.diagnostics());
   s.meter85=meter;
   const season=climate(s,j,music,dialog,{body,button,show,toast,sound});
   // Keep the avatar and travel toggle in the existing HUD's focus order.
   const field=document.getElementById('fieldbook')!,badge=field.querySelector<HTMLImageElement>('[data-action=me] img')!;
   const pace=document.createElement('button');
-  pace.id='pace';pace.type='button';pace.setAttribute('aria-keyshortcuts','F');
+  pace.id='pace';pace.type='button';pace.setAttribute('aria-keyshortcuts','Shift+F');
   field.append(pace);
   let shownBadge='',shownPace='';
-  function switchPace(){
-    s.travel.stop();s.stroll=!s.stroll;canvas.focus({preventScroll:true});
-    toast(L.t(s.stroll?'ui.copy.modeWalk':'ui.copy.modeFast'));
-  }
-  pace.onclick=switchPace;
+  pace.onclick=()=>show('rides120');
   let overview=0;
   function toggleLens(){
     if(s.ab?.visiting&&!dialog.open&&!npcUi?.isOpen())return abUI?.swap();
@@ -330,21 +351,18 @@ async function start(){
     if(shownBadge!==j.avatar){
       shownBadge=j.avatar;badge.src='pack/'+j.avatar+'.png';
     }
-    const key=L.state.lang+Number(s.stroll);
+    const key=L.state.lang+rides.mode;
     if(shownPace!==key){
       shownPace=key;
-      overlay.setPace(j.lang==='zh'?L.script(s.stroll?'步行':'滑板'):L.text(s.stroll?'Walk':'Board'),s.stroll);
-      pace.title=tr(s.stroll?'commute':'stroll')+' · F';
+      overlay.setPace(mobility.name(),rides.mode);
+      pace.title=mobility.title()+' · Shift+F';
       pace.setAttribute('aria-label',pace.title);
       pace.setAttribute('aria-pressed',String(!s.stroll));
     }
   }
   const returns=new Map();
-  function sound(){
-    if(!j.music){music.pause();return;}
-    const src='pack/'+data.audio[s.prefs?.track==='auto'?Number(s.scene!=='campus'):Number(s.prefs?.track==='dream')];
-    if(music.getAttribute('src')!==src)music.src=src;
-    music.play().catch(()=>{j.music=false;});
+  function sound(manual=false){
+    music.sync(manual===true);
   }
   function button(label:string,fn:()=>void,row=false){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
@@ -404,8 +422,8 @@ async function start(){
   }
   function planRoute(id){
     const started94=perf94&&performance.now();
-    navigation??=router(data,data.nav,privateEntrance);
-    const result=navigation.plan(s,id);
+    navigation??=router(data,boundary.graph(data.nav),privateEntrance);
+    const result=atlas?.active()?atlas.plan(id):navigation.plan(s,id);
     perf94?.route(started94);
     return result;
   }
@@ -413,25 +431,43 @@ async function start(){
   const ribbon=document.createElement('div');ribbon.setAttribute('role','navigation');ribbon.id='wayfinder';ribbon.hidden=true;document.body.append(ribbon);
   let trip=null,tag='',origin=[0,0],recheck=0,collapsed=false,source=null,changed=null;
   const dial=compass(s,j,()=>show('map'),pilot);
+  // A cancelled visit may share its in-flight asset load with a later
+  // visit. Only the owner of the current request can move or save.
+  let abRequest=0;
+  function cancelAB(){
+    if(!wantAB)return false;
+    ++abRequest;wantAB=false;abLanding=null;abUI?.readyRoom();
+    return true;
+  }
+  function canEnterAB(){
+    return !!s.ab&&!link.active()&&!lap.active&&!studio.active()&&!paused&&!s.inMeeting?.();
+  }
   async function enterAB(){
-    if(!s.ab||link.active()||lap.active||studio.active()||paused)return toast(tr('shoreBusy'));
+    if(wantAB||!canEnterAB())return toast(tr('shoreBusy'));
     if(!camera){
+      // The camera-ready callback resumes the request. Keep the current
+      // position intact so closing the tablet also cancels this early path.
       wantAB=true;
-      const initial=abLanding||s.ab.stops.atrium;
-      s.ab.place(initial);abUI.aim(initial,true);j.zoom=1;
       abUI.waitingRoom(dialog);
       s.ab.beginVisit?.();
       return;
     }
     if(!s.ab.ready){
+      const request=++abRequest,building=s.ab;
       wantAB=true;abUI.waitingRoom(dialog);
-      await camera.loadAB();
-      abUI.readyRoom();
-      if(!wantAB||paused)return;
-      wantAB=false;
-      if(!s.ab)return toast(tr('shoreBusy'));
+      try{await camera.loadAB();}
+      catch{
+        if(request===abRequest){cancelAB();toast(tr('shoreBusy'));}
+        return;
+      }
+      if(request!==abRequest)return;
+      wantAB=false;abUI.readyRoom();
+      if(building!==s.ab||!building.ready||!canEnterAB()){
+        abLanding=null;return toast(tr('shoreBusy'));
+      }
     }
-    abUI.enter(abLanding||s.ab.stops.atrium,!!abLanding);abLanding=null;
+    const landing=abLanding;abLanding=null;
+    if(!abUI.enter(landing||s.ab.stops.atrium,!!landing))return;
     progress(data,j,'enter:'+s.scene);save();sound();
   }
   function walk(id,guide=false){
@@ -569,9 +605,9 @@ async function start(){
     const meters=trip?Math.ceil(trip.cost/data.meterScale):0;
     const modes={neutral:['花庭日光','Garden daylight'],mist:['雾色清晨','Misty morning'],gold:['金色傍晚','Golden hour'],night:['星灯夜游','Lantern night'],noon:['晴朗正午','Bright noon']};
     const mode=s.starry93?say('星月夜','Starry Night'):(data.flightSurvey?.sunField?.variants?.[lightMode(s,j)]?.label||modes[lightMode(s,j)]||modes.neutral)[j.lang==='zh'?0:1];
-    const place=arena.active()?arena.title():dorm.active()?dorm.title(dorm.letter()):hall.active()?say('画框之外 · 15F',identities.F.hall+' · 15F'):s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?(onLoop(s.x,s.y)?say('校园环路','Campus Loop'):say('花庭中轴','Garden axis')):(data.targets[s.last]?title(s.last):tr('indoor'));
+    const place=atlas?.active()?atlas.current.b.code+' · '+(atlas.current.level+1)+'F · '+say(...atlas.current.f.name):arena.active()?arena.title():dorm.active()?dorm.title(dorm.letter()):hall.active()?say('画框之外 · 15F',identities.F.hall+' · 15F'):s.ab?.active()?s.ab.room(undefined,j.lang):near?title(near):s.scene==='campus'?(onLoop(s.x,s.y)?say('校园环路','Campus Loop'):say('花庭中轴','Garden axis')):(data.targets[s.last]?title(s.last):tr('indoor'));
     const next=task?.steps.find(([key])=>!j.progress.includes(task.id+'/'+key));
-    const note=arena.active()?say('M 场馆导览  ·  '+s.prefs.bind+' 互动','M Directory  ·  '+s.prefs.bind+' Interact'):dorm.active()?say('M 宿舍  ·  '+s.prefs.bind+' 交互','M Halls  ·  '+s.prefs.bind+' Interact'):hall.active()?say('M 展册  ·  '+s.prefs.bind+' 交互','M Album  ·  '+s.prefs.bind+' Interact'):s.ab?.active()&&!near&&!trip?say('M 楼层图  ·  V 视角  ·  H 隐藏界面','M Map · V Camera · H Hide UI'):trip?title(j.marker)+' · '+meters+' m':near?s.prefs.bind+' · '+title(near):next?.[j.lang==='zh'?1:2]||tr('done');
+    const note=atlas?.active()?say('M 楼层图  ·  '+s.prefs.bind+' 互动','M Plan  ·  '+s.prefs.bind+' Interact'):arena.active()?say('M 场馆导览  ·  '+s.prefs.bind+' 互动','M Directory  ·  '+s.prefs.bind+' Interact'):dorm.active()?say('M 宿舍  ·  '+s.prefs.bind+' 交互','M Halls  ·  '+s.prefs.bind+' Interact'):hall.active()?say('M 展册  ·  '+s.prefs.bind+' 交互','M Album  ·  '+s.prefs.bind+' Interact'):s.ab?.active()&&!near&&!trip?say('M 楼层图  ·  V 视角  ·  H 隐藏界面','M Map · V Camera · H Hide UI'):trip?title(j.marker)+' · '+meters+' m':near?s.prefs.bind+' · '+title(near):next?.[j.lang==='zh'?1:2]||tr('done');
     const signature=[L.state.lang,mode,place,note,task?.id,done,feed?1:0].join('|');
     if(signature===metaKey)return;
     metaKey=signature;
@@ -630,20 +666,23 @@ async function start(){
     ctx.drawImage(paintWalkMask(s.grids[s.scene],m.width,m.height),0,0);
     function dot(p,color,r){ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI);ctx.fill();}
     const a=Math.max(1,m.width/450);
-    if(s.scene==='campus')paintCircuit(ctx,loop,a);
+    if(s.scene==='campus'){boundary.paint(ctx,a,j.lang);paintCircuit(ctx,loop,a);}
     for(const id of info.doors)dot(s.doors[id][s.scene==='campus'?'outside':'inside'],'#ffb43c',2*a);
     if(s.scene==='campus'){
       const views=Object.values<any>(data.moments);
       for(const v of views){dot(v,'#123b40',5.3*a);dot(v,collected(v.id)?'#66dbb6':'#fff4af',4*a);}
+      const placeAt=boundary.directory(ctx,a,j.lang);
       m.style.cursor='pointer';
       m.onclick=e=>{
         const r=m.getBoundingClientRect();
+        const place=placeAt((e.clientX-r.left)*m.width/r.width,(e.clientY-r.top)*m.height/r.height);
+        if(place)return show(place);
         let best=16,hit='';
         for(const v of views){
           const distance=Math.hypot(e.clientX-r.left-v.x*r.width/m.width,e.clientY-r.top-v.y*r.height/m.height);
           if(distance<best){best=distance;hit=v.id;}
         }
-        for(const q of loop.sites){
+        for(const q of [...loop.sites,...boundary.gates]){
           const distance=Math.hypot(e.clientX-r.left-q.x*r.width/m.width,e.clientY-r.top-q.y*r.height/m.height);
           if(distance<best){best=distance;hit='place:'+q.id;}
         }
@@ -661,7 +700,8 @@ async function start(){
     for(const [color,label] of [['navy',j.lang==='zh'?'你的位置':'You'],['gold',j.lang==='zh'?'入口':'Entrance'],['coral',j.lang==='zh'?'目的地':'Destination'],['sage',j.lang==='zh'?'校园景点':'Campus view']]){const span=document.createElement('span');span.className=color;span.textContent=L.text(label);legend.append(span);}
     body.append(legend);
     if(s.scene==='campus'){
-      const notes=foldout(say('校门说明','Campus entrances'));
+      const notes=foldout(say('楼宇、校门与可探索边界','Buildings, gates and playable area'));
+      boundary.legend(notes,say,button,show);
       for(const gate of data.perimeter)if(gate.mapPoint){
         const note=document.createElement('p');note.textContent=L.t(gate.label);notes.append(note);
       }
@@ -1190,12 +1230,17 @@ async function start(){
       abButton.className='ab-boot';abButton.dataset.semantic='ab';
     }
     if(!lite&&!link.active()&&!lap.active){
+      const musicWalk=button(say('水庭回声  ·  12 站室内漫游','Courtyard Echoes  ·  12 indoor stops'),()=>openScore(true));
+      musicWalk.className='ab-boot';musicWalk.dataset.semantic='walk118';
       const residence=button(say('宿舍探索  ·  A 至 H 栋','Explore residence halls  ·  A to H'),()=>show('dorm101'));
       residence.className='ab-boot';residence.dataset.semantic='dorm101';
+      if(atlas&&!link.active())button(say('公共建筑  ·  楼层图与漫游','Public buildings · Floor plans'),()=>atlas.open()).dataset.semantic='plans119';
+      if(atlas)mystery.offer();
       const fieldLink=button(say('综合体育馆  ·  四层探索','Sports Complex  ·  Four floors'),arena.enter);
       fieldLink.className='ab-boot';fieldLink.dataset.semantic='field111';
     }
     const explore=group(say('探索校园','Explore campus'));
+    if(!lite){explore.append(mobility.launcher(),encounters.launcher());}
     item(explore,'services92',say('活动日历 · 办事指南 · 收件箱','Events · Resources · Inbox'),()=>openServices('home'),say('今日校园','Campus today'));
     const meeting=item(explore,'moments',say('对照日程 · 查找共同空档 · 教室计划','Compare schedules · Plan a room'),()=>openServices('meetup'),say('碰个面','Find a time'));
     meeting.dataset.semantic='meetup114';
@@ -1251,12 +1296,29 @@ async function start(){
     }
     refresh();
   }
+  function openScore(tour=false){
+    show('soundtrack');
+    requestAnimationFrame(()=>{
+      const album=body.querySelector<HTMLElement & {itinerary?:{open:()=>void}}>('[data-score118]');
+      if(tour&&album?.itinerary){album.itinerary.open();return;}
+      album?.scrollIntoView({block:'start'});
+      album?.shadowRoot?.querySelector<HTMLButtonElement>('#toggle')?.focus({preventScroll:true});
+    });
+  }
+  function playerPanel(standalone=false){
+    scorePanel(body,music,s,j,say,season.apply,save,lite?null:row=>visit118(row,{
+      s,j,stop,ab:enterAB,residence:dorm.arrive,sports:arena.enter,arrive:settleDoor,
+      allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!studio.active()&&!scenes.active()&&
+        !s.closeup&&!wantAB&&!hall.modal&&!s.travel.vertical&&!s.inMeeting?.()
+    }),standalone);
+  }
   function general(){
     resolutionMenu();
     const user=group(say('个人与偏好','Personal'));
     item(user,'choose',L.t('ui.avatar.'+j.avatar));
     item(user,'climate','',()=>show('climate'));
     item(user,'language',L.name(),()=>L.toggle());
+    playerPanel();
     const controls=group(say('漫游','Exploration'));
     const eye=button(say('校园第一人称视角','First-person campus view'),()=>{
       s.eyeLevel=!s.eyeLevel;
@@ -1273,7 +1335,8 @@ async function start(){
       const b=button(label,()=>action(id));controls.append(b);
       if(id==='music'||id==='quiet'){
         b.className='pref-switch';b.setAttribute('aria-pressed',String(!!j[id]));
-        b.onclick=()=>{j[id]=!j[id];if(id==='music')sound();save();b.setAttribute('aria-pressed',String(!!j[id]));};
+        if(id==='music')b.dataset.music118='';
+        b.onclick=()=>{j[id]=!j[id];if(id==='music')sound(true);save();b.setAttribute('aria-pressed',String(!!j[id]));};
       }
     }
     const records=group(say('资料与进度','Profile and progress'));
@@ -1289,7 +1352,8 @@ async function start(){
       [say('时段','Time of day'),['auto',...Object.keys(data.pond.modes),...Object.keys(data.flightSurvey?.sunField?.variants??{})]],
       [say('声音','Sound'),['mute','captions','track']],
       [say('辅助功能与控制','Accessibility & controls'),['left','contrast','large','quiet','bind']],
-      [say('画质','Graphics'),['dynamic','high','low','mobile']]
+      [say('画质','Graphics'),['dynamic','high','low','mobile']],
+      [say('性能','Performance'),['stats85','timing117']]
     ] as const;
     for(const [title,keys] of sections){
       const box=group(title);
@@ -1324,7 +1388,7 @@ async function start(){
     const header=dialog.querySelector('header')!;
     dialog.querySelector('.campus-nav')?.remove();header.querySelector('.nav-toggle')?.remove();
     dialog.classList.remove('drawer');
-    if(k==='field111'||k==='secrets109'||dialog.classList.contains('wc-native'))return;
+    if(fieldPages.has(k)||dialog.classList.contains('wc-native'))return;
     const nav=document.createElement('nav');nav.className='campus-nav';
     nav.ariaLabel=say('校园导航','Campus navigation');
     const toggle=document.createElement('button');toggle.className='nav-toggle';toggle.append(glyph('sidebar'));
@@ -1398,7 +1462,7 @@ async function start(){
     const header=dialog.querySelector('header')!;
     dialog.querySelector('.campus-nav')?.remove();header.querySelector('.nav-toggle')?.remove();
     dialog.classList.remove('drawer');
-    if(k==='field111'||k==='secrets109'||dialog.classList.contains('wc-native'))return;
+    if(fieldPages.has(k)||dialog.classList.contains('wc-native'))return;
     const close=header.querySelector<HTMLButtonElement>('#close')!;
     if(stack.length>1){close.replaceChildren(glyph('back'));close.ariaLabel=tr('back');}
     if(k==='resources'||k==='map'){
@@ -1412,13 +1476,18 @@ async function start(){
     body.scrollTop=0;
   }
   // Long-form pages share a single edition for the title, body and controls.
+  const fieldPages=new Set(['plans119','field111','secrets109','mystery120','rides120','encounters120']);
   const bilingualPages=new Set([
+    ...fieldPages,
     'map','resources','study','clubs','saved','moments','track','pond',
     'passport','events','daily','group','studio','news','npc-settings',
-    'dorm101','field111','secrets109','platform94','relay105'
+    'dorm101','platform94','relay105'
   ]);
   function show(k:string,replace=false,repaint=false){
+    if(page&&k!==page)cancelAB();
     if(steeringReady&&privateSpace()&&k==='pond')return toast(say('请先回到校园再联机','Return outside before joining a room'));
+    if(steeringReady&&atlas?.active()&&k==='map')return atlas.open();
+    if(steeringReady&&atlas?.active()&&k==='pond')return toast(say('请先回到校园再联机','Return outside before joining a room'));
     if(steeringReady&&arena.active()&&k==='map')k='field111';
     if(steeringReady&&arena.active()&&k==='pond')return toast(say('请先回到校园再联机','Return outside before joining a room'));
     if(page==='field111'&&k!=='field111')arena.dispose();
@@ -1436,6 +1505,9 @@ async function start(){
     const moment=data.moments?.[k];
     const mail=k==='news'||k.startsWith('guide.');
     hosts();dialog.classList.toggle('wc-native',mail);dialog.dataset.page=k;
+    if(k==='mystery120'||k==='rides120'||k==='encounters120'){
+      dialog.style.setProperty('--bar','0px');
+    }else dialog.style.removeProperty('--bar');
     const fallback=!!(target||moment||mail||bilingualPages.has(k));
     const language=fallback?L.contentLocale():L.state.lang;
     body.lang=L.locale(language);body.dir=language==='ar'?'rtl':'ltr';
@@ -1443,7 +1515,7 @@ async function start(){
     // A drill or dialogue should never inherit the OS toolbar, shortcut
     // handling or its covered-frame clock. Reuse the same live dialog for
     // the classic sidebar and reattach it on the next tablet panel.
-    const direct=k==='field111'||k==='secrets109'||lite||classic&&!tablet.openNow;
+    const direct=fieldPages.has(k)||lite||classic&&!tablet.openNow;
     if(direct){
       if(tablet.openNow)tablet.hide();
       if(dialog.parentNode!==document.body)document.body.append(dialog);
@@ -1468,8 +1540,13 @@ async function start(){
     const pageTitle=document.querySelector('h1')!;
     pageTitle.lang=body.lang;
     pageTitle.dir=body.dir;
-    if(k==='field111')pageTitle.textContent=arena.title();
+    if(k==='plans119')pageTitle.textContent=say('室内楼层图','Indoor floor plans');
+    else if(k==='mystery120')pageTitle.textContent=mystery.title();
+    else if(k==='rides120')pageTitle.textContent=mobility.title();
+    else if(k==='encounters120')pageTitle.textContent=say('同伴互动','Meet players');
+    else if(k==='field111')pageTitle.textContent=arena.title();
     else if(k==='secrets109')pageTitle.textContent=say('宿舍夜话','After hours');
+    else if(k==='soundtrack')pageTitle.textContent=say('水庭回声','Courtyard Echoes');
     else if(k==='dorm101')pageTitle.textContent=say('宿舍探索','Residence halls');
     else if(k==='west94')pageTitle.textContent=say('15F 西门','15F West');
     else if(k==='relay105')pageTitle.textContent=say('宿舍联动任务','Residence quest');
@@ -1496,11 +1573,15 @@ async function start(){
         break;
       }
       case 'climate':preferences();break;
-      case 'pond':link.menu();break;
+      case 'pond':encounters.launcher();link.menu();break;
+      case 'encounters120':encounters.menu();break;
+      case 'mystery120':mystery.render();break;
+      case 'rides120':mobility.render();break;
       case 'boot':campusHome();break;
       case 'help':
         for(const [keys,label] of [
           ['WASD / ↑ ↓ ← →',L.text('Move')],['Shift',L.text('Run')],[s.prefs.bind,tr('interact')],
+          ['J',mystery.title()],['K',say('同伴互动','Meet players')],['Shift + F',mobility.title()],
           ['Tab',labelFor('map')],['N',L.text('Change lighting')],['F8 / T',L.text('Switch camera view')],
           ['Shift + P',say('性能统计','Performance stats')],['F2',L.text('Take a photo')],['␣',say('跳跃','Jump')],['C',say('冲刺','Dash')],['O',tr('lookouts')]
         ])line(keys+' · '+label);
@@ -1513,6 +1594,7 @@ async function start(){
       case 'daily':case 'events':activities();break;
       case 'group':line(L.t(data.groupStudy.length?'talk.confirm':'talk.offline'));for(const id of data.groupStudy)button(title(id),()=>show(id));button(title('resource:room-booking'),()=>show('resource:room-booking'));break;
       case 'track':lapPage();break;
+      case 'plans119':atlas?.show(body);break;
       case 'field111':arena.render(body);break;
       case 'dorm101':dorm.render(body);break;
       case 'secrets109':dorm.secrets.render(body);break;
@@ -1520,6 +1602,8 @@ async function start(){
         if(s.scene==='campus'&&!link.active()&&!lite){
           const dormLink=button(say('宿舍探索  ·  A 至 H 栋','Explore residence halls  ·  A to H'),()=>show('dorm101'));
           dormLink.className='ab-boot';dormLink.dataset.semantic='dorm101';
+          if(atlas&&!link.active())button(say('公共建筑  ·  楼层图与漫游','Public buildings · Floor plans'),()=>atlas.open()).dataset.semantic='plans119';
+          if(atlas)mystery.offer();
           const fieldLink=button(say('综合体育馆  ·  四层探索','Sports Complex  ·  Four floors'),arena.enter);
           fieldLink.className='ab-boot';fieldLink.dataset.semantic='field111';
         }
@@ -1545,6 +1629,9 @@ async function start(){
       case 'journal':{
         relay.banner(body);
         story.offer();
+        if(atlas)mystery.offer();
+        encounters.launcher();
+        mobility.launcher();
         const history=group(say('我的记录','My records'));
         history.append(button(say('日历','Calendar'),()=>tablet.open('calendar')));
         if(feed)history.append(button(L.t('life.clock'),()=>tablet.journal('agenda')));
@@ -1577,6 +1664,7 @@ async function start(){
         }
         list(t=>t.kind==='CLUB');break;
       case 'community':communityBoard();break;
+      case 'soundtrack':playerPanel(true);break;
       case 'me':case 'settings':general();break;
       case 'studio':{
         button('U    '+L.t('atelier.title'),()=>studio.open(false));
@@ -1588,9 +1676,9 @@ async function start(){
         const tips=foldout(say('使用说明','Instructions'));
         line(L.t('atelier.photoHint'));
         line(L.t('portrait.controls'));
-        line(L.t('ui.copy.movetip'));line(L.t(s.stroll?'ui.copy.modeWalk':'ui.copy.modeFast'));
+        line(L.t('ui.copy.movetip'));line(mobility.name());
         tips.append(...body.querySelectorAll(':scope > p'));
-        button(tr(s.stroll?'commute':'stroll'),()=>{s.stroll=!s.stroll;stop();toast(L.t(s.stroll?'ui.copy.modeWalk':'ui.copy.modeFast'));});
+        mobility.launcher();
         button(tr(s.closeup?'returnView':'closeup'),()=>{s.pair29=false;s.mood29=0;s.closeup=!s.closeup;if(!s.closeup)s.demo='';s.portraitZoom=1;s.portraitYaw=0;stop();});
         const preview=(key:string)=>{
           s.pair29=false;s.mood29=0;s.demo=key;s.closeup=!!key;s.portraitYaw=key==='door'?2.15:0;s.portraitZoom=1;
@@ -1698,6 +1786,7 @@ async function start(){
     if(doorButton.hidden)doorButton.hidden=false;
   }
   function settleDoor(event,inAB){
+    if(!link.active()&&!event.startsWith('point:'))atlas?.arrive();
     acc=0;
     if(!event.startsWith('point:')){
       clear();fromScene='';near='';npcNear=null;s.seatTarget=null;sitting=false;
@@ -1733,12 +1822,17 @@ async function start(){
       case 'lookouts':if(paused)album.open();else scenes.enter();break;
       case 'language':L.toggle();break;
       case 'start':case 'go':stop();sound();break;
-      case 'interact':if(arena.interact())break;else if(npcNear)npcUi?.open(npcNear.n.id);else if(near)show(near);else tryDoor();break;
+      case 'interact':if(atlas?.interact()||arena.interact())break;else if(npcNear)npcUi?.open(npcNear.n.id);else if(near)show(near);else tryDoor();break;
       case 'sky':hall.disable();s.starry93=false;s.prefs.mode='legacy';season.apply();j.sky=(j.sky+1)%4;stop();break;
       case 'scene':if(s.ab?.visiting)abUI.swap();else{steering.orbit.tilt=steering.orbit.pitch=0;j.view=(j.view+1)%5;}stop();break;
       case 'quiet':j.quiet=!j.quiet;stop();break;
-      case 'music':j.music=!j.music;sound();stop();break;
-      case 'reset':s.travel.reset();steering.reset();Object.assign(s,{x:data.spawn.x,y:data.spawn.y,scene:'campus',last:'',lock:'',portal:false});stop();sound();break;
+      case 'music':{
+        music.toggle();stop();
+        const state=music.state();
+        toast(j.music?(state.muted?say('声音设置已静音','Muted in sound settings'):'♫  '+programName(state.key,say)):say('音乐已暂停','Music paused'));
+        break;
+      }
+      case 'reset':cadence.resetGuides();s.travel.reset();steering.reset();Object.assign(s,{x:data.spawn.x,y:data.spawn.y,scene:'campus',last:'',lock:'',portal:false});stop();sound();break;
       case 'picture':if(camera){
         stop();if(camera.draw(0,false)===false)break;
         camera.print().toBlob(blob=>{
@@ -1749,7 +1843,7 @@ async function start(){
   }
   dialog.oncancel=e=>{
     e.preventDefault();
-    if(wantAB){wantAB=false;abUI?.readyRoom();return;}
+    if(cancelAB())return;
     if(dialog.classList.contains('drawer')&&matchMedia('(max-width:760px)').matches)dialog.querySelector<HTMLButtonElement>('.nav-toggle')?.click();
     else back();
   };
@@ -1757,6 +1851,9 @@ async function start(){
   const shortcuts={KeyO:'lookouts',F7:'studio',KeyM:'map',KeyI:'moments',KeyZ:'track',KeyB:'music',KeyN:'sky',Tab:'map',KeyR:'resources',F8:'scene',F2:'picture'};
   window.addEventListener('keydown',e=>{
     if(arrival.open||album.active())return;
+    if(wantAB&&e.key==='Escape'&&!e.isComposing){
+      e.preventDefault();if(!e.repeat)cancelAB();return;
+    }
     if(dialog.open&&page==='field111'){if(arena.key(e))e.preventDefault();return;}
     if(dialog.open&&page==='secrets109'){if(dorm.secrets.key(e))e.preventDefault();return;}
     if(tablet.openNow){
@@ -1802,13 +1899,26 @@ async function start(){
     if(e.code==='Space'||e.code==='KeyC'){
       if(e.target?.matches?.('button'))return;
       e.preventDefault();
-      if(!e.repeat&&camera&&!s.closeup)s.travel.request(e.code==='Space'?JUMP:DASH);
+      if(!e.repeat&&camera&&!s.closeup){
+        if(e.code==='Space'&&rides.mounted)keys.add(e.code);
+        s.travel.request(e.code==='Space'?JUMP:DASH);
+      }
       return;
     }
     if(e.code==='KeyT'){if(!e.repeat)toggleLens();return;}
     if(e.code==='Home'&&!s.closeup){e.preventDefault();if(!e.repeat)steering.reset();return;}
-    if(e.code==='KeyF'&&!e.repeat){switchPace();return;}
-    if(e.code==='KeyV'&&!e.repeat){link.wave();return;}
+    if(e.code==='KeyF'&&!e.repeat){e.preventDefault();if(e.shiftKey)show('rides120');else mobility.toggle();return;}
+    if(e.code==='KeyK'&&!e.repeat){e.preventDefault();show('encounters120');return;}
+    if(e.code==='KeyJ'&&!e.repeat&&atlas){e.preventDefault();show('mystery120');return;}
+    if(e.code==='KeyV'&&!e.repeat){encounters.wave();return;}
+    if(atlas&&e.code==='KeyM'&&e.shiftKey&&!link.active()){
+      e.preventDefault();if(!e.repeat)atlas.open();return;
+    }
+    if(e.code==='KeyB'&&e.shiftKey){
+      e.preventDefault();if(e.repeat)return;
+      openScore();
+      return;
+    }
     if(e.code in shortcuts){e.preventDefault();if(!e.repeat)action(shortcuts[e.code]);return;}
     if(e.code==='F6'){e.preventDefault();hud.focus();}
     if(e.code==='KeyH'&&!e.repeat)hidden=!hidden;
@@ -1827,7 +1937,21 @@ async function start(){
   hall.bind({s,j,canvas,steering,save,toast,clear,relay,changeLanguage});steeringReady=true;
   meet=meetings({s,j,link,steering,toast,save,canvas,pilot,stop,show});
   s.inMeeting=()=>link.detailed();
+  const mobility=mobility120(rides,{button,say,body,show,stop,toast,canvas,
+    heading:()=>s.eyeCamera?steering.orbit.intent(0,-1):s.facing});
+  const encounters=encounters120(s,j,{link,button,line,show,stop,toast,body,title,say,save,mark,
+    visible:()=>!hidden&&!paused&&!loading&&!dialog.open&&!tablet?.openNow&&!s.closeup&&!studio.active()&&!npcUi?.isOpen()});
+  const mystery=mystery120({s,j,say,show,body,save,toast,atlas,portrait:witnessPortrait,
+    allowed:()=>!!camera&&!lite&&!paused&&!link.active()&&!lap.active&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB&&!s.inMeeting?.()});
   const story=platform94({s,j,relay,button,line,say,save,toast,body,show,stop,walk,walkDorm:a=>dorm.route(a)});
+  atlas?.bind({j,say,title,show,clear,stop,save,pilot,steering,changeLanguage,toast,
+    allowed:()=>!paused&&!link.active()&&!lap.active&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB&&!s.inMeeting?.(),
+    arena:()=>s.ab?.active()?toast(say('请先离开中庭','Leave AB first')):arena.enter(),
+    transition:()=>abUI?.transition(),
+    back:key=>{if(!s.ab)return;abLanding=s.ab.stops[key];enterAB();},
+    arrived:()=>{sitting=false;near='';npcNear=null;fromScene='';tag='';doorReady=performance.now()+320;
+      progress(data,j,'enter:'+s.scene);s.loopJump=true;camera?.center?.();}
+  });
   arena.bind({j,say,changeLanguage,show,save,toast,clear,steering,stop,
     arrive:()=>{near='';npcNear=null;fromScene='';sitting=false;progress(data,j,'enter:'+s.scene);},
     allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!s.ab?.active()&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB});
@@ -1851,9 +1975,9 @@ async function start(){
     }
   }
   window.addEventListener('resize',()=>clear(true));
-  arrival.menu(()=>{wantAB=false;abUI?.readyRoom();stack.length=0;tablet.home();});
+  arrival.menu(()=>{cancelAB();stack.length=0;tablet.home();});
   function unavailable(kind){
-    paused=true;loading=false;wantAB=false;abUI?.readyRoom();clear();arrival.fail(kind);
+    paused=true;loading=false;cancelAB();clear();arrival.fail(kind);
   }
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();scenes.leave();save();unavailable('lost');
@@ -1864,7 +1988,8 @@ async function start(){
   const meetingEntry113=new URL(location.href).searchParams.has("meet");
   const coverage=coveredFrames113();
   for(const name of ['resize','focus','pageshow','keydown','pointerdown','input','change','campus-language','visibilitychange'])
-    window.addEventListener(name,coverage.invalidate,{capture:true,passive:true});
+    window.addEventListener(name,()=>{coverage.invalidate();cadence.invalidate();},{capture:true,passive:true});
+  let guideScene=s.scene;
   let prev=performance.now(),acc=0,lastSave=0;
   // Keep only the last two collision-resolved positions for local rendering.
   let fromX=s.x,fromY=s.y,fromScene='';
@@ -1872,17 +1997,20 @@ async function start(){
     const covered=(dialog.open||tablet.openNow)&&!arrival.open&&!link.active()&&!meetingEntry113&&!lap.active&&!s.focus&&!camera?.streaming&&
       !scenes.active()&&!studio.active()&&!s.closeup&&!hall.modal&&!npcUi?.isOpen();
     if(coverage.skip(now,covered?(dialog.open?page:'tablet'):null)){
+      if(meter.enabled)meter.reset();
       acc=0;prev=now;requestAnimationFrame(frame);return;
     }
-    perf94?.begin(now,!!camera,dialog.open,paused);
+    if(meter.enabled)meter.begin();
+    perf94?.begin(now,!!camera,dialog.open||tablet.openNow||album.active()||scenes.active()||studio.active()||!!npcUi?.isOpen()||hall.modal||arrival.open,paused);
     try{advanceFrame(now);}
     catch(err){console.error(err);unavailable('render');}
     finally{perf94?.end();}
   }
   function advanceFrame(now){
     const dt=Math.max(0,Math.min(.12,(now-prev)/1000));prev=now;
-    if(album.active()){if(meter.enabled)meter.reset();acc=0;requestAnimationFrame(frame);return;}
+    if(album.active()){cadence.resetGuides();if(meter.enabled)meter.reset();acc=0;requestAnimationFrame(frame);return;}
     if(scenes.active()){
+      cadence.resetGuides();
       if(meter.enabled)meter.reset();
       acc=0;moving=false;
       if(!document.hidden){scenes.update(dt);season.tick();camera?.draw(dt,false,sitting);}
@@ -1891,7 +2019,10 @@ async function start(){
     const coveredByTablet=tablet.openNow;
     arena.setSolo(!link.active());
     if(s.scene!=='sports-complex'&&arena.level!==1)arena.select(1);
-    arena.frame(!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!s.closeup&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
+    const visibleWorld=!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!s.closeup&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen();
+    atlas?.frame(visibleWorld,link.active());
+    mystery.frame(visibleWorld);
+    arena.frame(visibleWorld);
     s.eyeCamera=s.eyeLevel&&!studio.active()&&!s.closeup&&s.scene==='campus'&&j.view===4;
     dorm.frame(!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
     hall.frame(dt,!dorm.active()&&!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
@@ -1913,10 +2044,10 @@ async function start(){
       if(abUI?.going()&&!(document.hidden&&abUI.pauseTour()))abUI.cancel();
       pilot.cancel();
     }
-    if(!x&&!y&&(s.travel.queued&DASH)&&!s.travel.cooldown)[x,y]=steering.orbit.intent(0,-1);
+    if(!rides.mounted&&!x&&!y&&(s.travel.queued&DASH)&&!s.travel.cooldown)[x,y]=steering.orbit.intent(0,-1);
     moving=active&&!!(x||y||s.travel.moving);
     if(moving||s.travel.queued)sitting=false;
-    if(!sitting||s.seatTarget&&s.seatTarget.scene!==s.scene){s.seatTarget=null;sitting=false;}
+    if(!sitting||seatedScene!==s.scene){s.seatTarget=null;sitting=false;}
     if(moving&&s.closeup){s.pair29=false;s.mood29=0;s.closeup=false;s.portraitZoom=1;s.portraitYaw=0;s.demo='';}
 
     perf94?.sim(active,!!(x||y||pilot.route),!!camera?.streaming);
@@ -1928,6 +2059,7 @@ async function start(){
         onlineDoor94=true;show('west94');x=y=0;
       }
     }
+    rides.sync(link.active(),!!(pilot.route||lap.active||sitting||s.closeup||studio.active()));
     const online=link.update(dt,active?x:0,active?y:0,running,!active||dialog.open);
     s.fair=displayFair||online||link.active();
     if(online){acc=0;fromScene='';}
@@ -1939,14 +2071,15 @@ async function start(){
         acc-=1/60;perf94?.step();
         fromX=s.x;fromY=s.y;fromScene=s.scene;
         if(pilot.route){
-          const seat=pilot.route.seat;
+          const route=pilot.route,seat=route.seat;
           const result=pilot.tick();
+          if(result==='arrived'&&route.trip119&&atlas?.advance(route))break;
           if(seat&&result==='arrived'){settleSeat(seat);continue;}
           if(result&&!(s.ab?.active()&&abUI.arrived(result)))toast(result==='arrived'?L.text('Arrived · explore freely'):L.text('Path interrupted · stopped'));
           continue;
         }
         const inAB=s.ab?.active();
-        const event=(inAB&&s.ab.finishExit(x,y))||s.travel.step(s,x,y,running,s.travel.take(),s.stroll);
+        const event=(inAB&&s.ab.finishExit(x,y))||rides.step(x,y,running,s.travel.take(),keys.has('Space'));
         if(event){settleDoor(event,inAB);break;}
       }
     }else{acc=0;fromScene='';}
@@ -1964,27 +2097,38 @@ async function start(){
       if(lap.result)save();
     }
     near=arena.active()&&arena.level!==1?'':s.seatTarget?.id||s.nearest()||(!lap.active&&lap.near(s)?'track':'');
-    if(npcChanged&&!dialog.open&&!talking){
+    encounters.tick(dt);
+    const reloadingGuides=npcChanged&&!dialog.open&&!talking;
+    if(reloadingGuides){
       npcChanged=false;try{npcDirector?.restoreFromStorage();}catch(error){toast(error.message);}
     }
-    const disabled=!!(arena.active()&&arena.level!==1||privateSpace()||s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
+    const disabled=!!(atlas?.active()||arena.active()&&arena.level!==1||privateSpace()||s.ab?.active()||online||link.active()||lap.active||s.closeup||studio.active()||hidden);
     perf94?.mark('stateMs');
-    npcDirector?.tick(dt,{paused:!active,disabled});
-    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby():null;
+    cadence.guides(npcDirector,dt,!active,disabled,reloadingGuides||guideScene!==s.scene||!!s.loopJump);
+    guideScene=s.scene;
+    npcNear=!disabled&&!dialog.open&&!talking&&!s.travel.vertical&&!s.seatTarget&&near!=='track'?npcDirector?.nearby(undefined,near):null;
     if(npcNear)near='';
     showDoor(active&&!hidden?currentDoor():null);
     perf94?.mark('npcMs');
-    season.tick();
-    if(!hidden)overlay.sync(feed,feedTime);
-    insignia();
+    season.tick(talking);
+
     const showOverlay=!coveredByTablet&&!hidden&&!talking&&!dialog.open;
     deck(active&&!hidden&&!s.closeup);
     hud.update((showOverlay&&!studio.active()?1:0)|(s.starry93||j.sky===2?2:0)|(near||npcNear||shownDoor?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
-    abUI?.frame(active?dt:0,active&&!hidden&&!s.closeup);updateTrip();guide();context(showOverlay&&!studio.active());
+    abUI?.frame(active?dt:0,active&&!hidden&&!s.closeup);updateTrip();
+    const showDetails=showOverlay&&!studio.active();
+    if(cadence.hud(now,s.scene,showDetails,j.marker,L.state.lang,j.progress.length,j.stamps.length,
+        feed,s.starry93||s.prefs.mode,trip)){
+      if(!hidden)overlay.sync(feed,feedTime);
+      insignia();context(showDetails);
+    }
+    // Direction may change between route updates even if the goal has not.
+    guide();
     camera?.regions?.route?.(pilot.route?.points||s.path,pilot.route?pilot.cursor:0,world94);
     dial(active&&!hidden&&!s.closeup&&s.scene==='campus',pilot.route?.points||s.path,
       !!pilot.route,steering.orbit.yaw,now,pilot.route?pilot.cursor:0);
-    const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',(recovered.blocked||writeFailed)?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'||privateSpace()||arena.active()?'':tr('indoor'),
+    const info=[link.active()?L.t('pond.play')+' · '+s.peers.size:'',(recovered.blocked||writeFailed)?tr('error'):'',paused?tr('gpu'):loading?'DKU ONLINE …':'',s.scene==='campus'||privateSpace()||atlas?.active()||arena.active()?'':tr('indoor'),
+      !link.active()&&boundary.hint(say),
       npcNear?(s.prefs.bind+' · '+npcWords(npcNear.n.name,j.lang)):near?(s.prefs.bind+' · '+title(near)):'',lap.status(s,tr,now),ready&&(!readyAt||now-readyAt<3200)&&!moving&&!near&&!npcNear&&!lap.active?tr('offline'):''].filter(Boolean).join('\n');
     // Give the ready confirmation once. Keep the centre clear while exploring.
     if(ready&&!readyAt)readyAt=now;
@@ -1992,12 +2136,15 @@ async function start(){
     if(head.hidden!==hideInfo)head.hidden=hideInfo;
     if(head.textContent!==info)head.textContent=info;
     s.focus=dialog.open&&page===near?page:'';
-    s.npcContext={show:!disabled,near:npcNear,active:talking?npcDirector?.active():null,language:j.lang,voice:npcVoice};
+    const witness=!hidden&&npcDirector?mystery.witness():null;
+    s.npcContext={show:!disabled||!!witness,witness,near:npcNear,active:talking?npcDirector?.active():null,language:j.lang,voice:npcVoice};
     perf94?.mark('hudMs');
     // Keep input, text and network timing independent from the 3D scene.
     // On software WebGL only, leave room for the conversation UI to paint.
     const reading=camera?.software&&npcUi?.isOpen()&&!arrival.open&&!camera.streaming&&!link.active();
     const elapsed=dialogInterval(now,dt,reading&&!document.hidden&&!paused,innerWidth,innerHeight,devicePixelRatio);
+    const measure=meter.enabled&&active&&!hidden&&!talking;
+    if(meter.enabled&&!measure)meter.reset();
     if(camera&&!paused&&!document.hidden&&elapsed!==null&&tablet.draw(now,!coveredByTablet||camera.streaming||arrival.open||!camera.regions)){
       if(active&&!camera.streaming)meet?.start();
       // The orbit follows every display frame, even between 60 Hz movement ticks.
@@ -2005,9 +2152,11 @@ async function start(){
       const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
         ?1-acc*60:0;
       const freeze=coveredByTablet||dialog.open&&!s.focus&&!s.npcContext.active;
-      camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);
+      if(measure)meter.startDraw();
+      try{camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);}
+      finally{if(measure)meter.finishDraw(!camera.streaming);}
       if(camera.streaming&&shownDoor)showDoor(null);
-      if(meter.enabled&&!camera.streaming)meter.sample(now,camera.stats85,active&&!hidden&&!talking);
+      if(measure)meter.sample(now,camera.stats85,true);
       if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;}
     }
     requestAnimationFrame(frame);
@@ -2051,6 +2200,7 @@ async function start(){
   }
   tablet=TabletOS({
     dialog,back,live:()=>!!feed,canBack:()=>stack.length>1,openPanel,
+    cancelVisit:cancelAB,
     pause(){keys.clear();heldDuringTalk.clear();steering?.clear();},
     close(){rememberPanel();stop(true);sound();},
     target(target){
@@ -2074,17 +2224,20 @@ async function start(){
   }
   settleJournal(s,j);
   if(s.terrain){
-    navigation=router(data,s.terrain.graph,privateEntrance);
+    navigation=router(data,boundary.graph(s.terrain.graph),privateEntrance);
     tag=''; // Replan any saved marker against the updated walkable areas.
   }
-  navigation??=router(data,data.nav,privateEntrance);
+  navigation??=router(data,boundary.graph(data.nav),privateEntrance);
   npcDirector?.setPlanner(navigation.guides);
   npcDirector?.loadLife(account.id());
   try{npcDirector?.restoreFromStorage();}catch(error){console.warn('Using default campus guides',error.message);}
   loading=false;refreshEvents();
   warmWalkMask(s.grids.campus,data.scenes.campus.w,data.scenes.campus.h);
-  if(!wantAB||!s.ab||s.ab.ready)abUI?.readyRoom();
-  if(wantAB&&camera&&s.ab&&abUI){wantAB=false;enterAB();}
+  if(!abUI||!canEnterAB())cancelAB();
+  else if(wantAB){
+    if(s.ab.ready)abUI.readyRoom();
+    wantAB=false;enterAB();
+  }
   camera.regions.complete.then(ok=>ok&&prepareOffline()).then(ok=>{ready=ok;}).catch(()=>{});
 }
 start().catch(e=>{console.error(e);head.textContent=L.t('ui.state.packError');arrival.fail('pack');});

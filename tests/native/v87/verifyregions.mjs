@@ -98,7 +98,28 @@ async function verify(input){
     if(geometry.userData.waiting86)assert(!geometry.attributes.position,'Premature vertex allocation '+name);
     return geometry;
   });
+  // REGION_BENCH=1 isolates prediction bookkeeping, before the idle
+  // transfer slot opens. No fetches, GL draws or frame pacing are timed.
+  const bench=process.env.REGION_BENCH==='1';
+  if(bench){
+    const eye={x:0,z:0},none=[],world=(x,z)=>[x,z],samples=[];
+    for(let run=0;run<9;run++){
+      prepared.stream.route([[0,0],[22,16],[113,60]],0,world);
+      const start=performance.now();
+      for(let i=0;i<240;i++){
+        eye.x=i*.04;
+        prepared.stream.visible(none,eye,true,i*.25,4);
+      }
+      samples.push(+(performance.now()-start).toFixed(3));
+    }
+    const {hintScans}=prepared.stream.diagnostics();
+    console.log({turnsPerRun:240,medianMs:[...samples].sort((a,b)=>a-b)[4],samples,hintScans});
+  }
   await finish();
+  if(bench){
+    const {stagingCount,stagedRecords}=prepared.stream.diagnostics();
+    console.log({stagingCount,stagedRecords});
+  }
   const counts={position:0,color:0,uv:0,indices:0};
   let comparedBytes=0;
   function compare(key,actual,ref,description){

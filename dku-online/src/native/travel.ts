@@ -45,16 +45,21 @@ export class Travel {
       this.dash=c.dashTicks;this.cooldown=c.cooldown;
       this.vx=x*burst/len;this.vz=z*burst/len;
     }
+    // Solo, manual walking only. Network prediction, the skating controller,
+    // authored tours and timed laps all keep their original pace and replay.
+    const foot=stroll&&!network&&s.ride120?.onFoot;
     if(!this.dash){
       // Release a burst at running speed. Switching travel modes cannot
       // carry a board's velocity into the walking controller.
-      const cap=s.data.cast.gaits.run,current=Math.hypot(this.vx,this.vz);
+      const indoors=s.ab?.active();
+      const cap=foot?(s.scene==='campus'?4.56:3.68):s.data.cast.gaits.run,current=Math.hypot(this.vx,this.vz);
       if(stroll&&current>cap){this.vx*=cap/current;this.vz*=cap/current;}
       const pace=run?'run':'walk';
-      const indoors=s.ab?.active();
-      const speed=(indoors?(stroll?(run?3.68:1.86):(run?5:3.54)):stroll?s.data.cast.gaits[pace]:s.data.motion[pace]/this.scale)/Math.max(1,len);
+      const base=indoors?(stroll?(run?3.68:1.86):(run?5:3.54)):stroll?s.data.cast.gaits[pace]:s.data.motion[pace]/this.scale;
+      const speed=(foot?(run?cap:1.86):base)/Math.max(1,len);
       const dx=x*speed-this.vx,dz=z*speed-this.vz;
-      const rate=!grounded?c.airControl:!len?c.stop:this.vx*x+this.vz*z<0?c.turn:c.accel;
+      const reverse=this.vx*x+this.vz*z<0;
+      const rate=!grounded?c.airControl:foot?(!len?36:reverse?44:24):!len?c.stop:reverse?c.turn:c.accel;
       const weight=stroll?Math.min(1,rate/hz/Math.max(1e-9,Math.hypot(dx,dz))):1;
       this.vx+=dx*weight;this.vz+=dz*weight;
     }
@@ -63,7 +68,10 @@ export class Travel {
       this.vertical-=c.gravity/hz;
     }
     const oldX=s.x,oldY=s.y,speed=Math.hypot(this.vx,this.vz);
-    const event=speed?s.step(this.vx/speed,this.vz/speed,run||this.dash>0,speed*this.scale,network):'';
+    // A little hysteresis keeps the support foot through a change of speed.
+    const fast=foot?speed>(s.running?2.18:2.54):run;
+    const event=speed?s.step(this.vx/speed,this.vz/speed,fast||this.dash>0,speed*this.scale,network):'';
+    if(foot&&!speed)s.running=false;
     if(event){this.reset();return event;}
     if(this.dash)this.dash--;
     // Local doorway guidance spends forward speed on sideways movement.

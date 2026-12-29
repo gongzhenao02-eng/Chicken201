@@ -1,3 +1,4 @@
+import {programs,programName} from './score118.mjs';
 import {resolutions} from './resolution.mjs';
 import {resolveAir} from './elements.mjs';
 const key='dku.pond21.prefs';
@@ -23,7 +24,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  }catch{}
  p.quality=defaultQuality(quality,matchMedia('(pointer: coarse)').matches,Math.min(innerWidth,innerHeight),original);
  if(!resolutions.includes(p.resolution))p.resolution='auto';
- if(!['auto','carefree','dream'].includes(p.track))p.track='auto';
+ if(!programs.includes(p.track))p.track='auto';
  if(p.rain&&p.weather==='clear')p.weather='drizzle';
  p.rain=false;
  if(!['cycle',...Object.keys(d.weather)].includes(p.weather))p.weather='clear';
@@ -35,8 +36,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  function apply(){
    for(const k of ['contrast','large','left'])document.documentElement.classList.toggle(k,p[k]);
    try{localStorage.setItem(key,JSON.stringify(p));}catch{}
-   music.muted=p.mute||document.hidden;
-   music.volume=p.music*(dialog.open?.35:1);
+   music.update(p.music*(dialog.open?.35:1),p.mute);
    if(p.mute||document.hidden)for(const a of layers.values())a.pause();
  }
  apply();
@@ -53,7 +53,7 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  window.addEventListener('campus-footstep',e=>{
    play(({water:'wood',grass:'turf',indoor:'hall',pages:'hall',court:'hall'})[zone]||'stone',p.steps,false,e.detail==='R'?1.04:.96);
  });
- function tick(){
+ function tick(talking=false){
    if(performance.now()-last<90||document.hidden)return;last=performance.now();
    let best=0,place='path';
    if(s.scene!=='campus'){place=({library:'pages','sports-complex':'court'})[s.scene]||'indoor';best=1;}
@@ -64,8 +64,8 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    if(s.sight?.bed){place=s.sight.bed;best=place==='path'?0:1;}
    if(!s.sight&&zone!==place&&p.captions)toast('♫ '+(['pages','court'].includes(place)?window.CampusLocale.t('ui.copy.'+place):tr(place)));
    zone=place;
-   const duck=dialog.open?.3:1;
-   music.volume=p.music*duck;
+   const duck=talking?.26:dialog.open?.44:1;
+   music.update(p.music*duck,p.mute);
    for(const name of new Set([...layers.keys(),place,'path','rain'])){
      const a=layers.get(name);if(a&&!a.loop)continue;
      const weight=name==='rain'?Math.sqrt(s.rainfall||0):name===place&&place!=='path'?best:name==='path'?1-best:0;
@@ -99,15 +99,19 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    for(const k of ['dynamic','high','low','mobile'])choice(k,p.quality===k,()=>p.quality=k);
    if(s.meter85){
      const caption=()=> (s.meter85.enabled?'✓  ':'')+(j.lang==='en'?'Performance stats':'性能统计')+' · Shift + P';
+     let exportStats;
      const stats=button(caption(),()=>{
        stats.setAttribute('aria-pressed',String(s.meter85.toggle()));stats.textContent=caption();
+       exportStats.disabled=!s.meter85.enabled&&!s.meter85.report().started;
      });
      stats.dataset.pref='stats85';stats.setAttribute('aria-pressed',String(s.meter85.enabled));
+     exportStats=button(j.lang==='en'?'Save performance report · JSON':'保存性能报告 · JSON',()=>s.meter85.download());
+     exportStats.dataset.pref='timing117';
+     exportStats.disabled=!s.meter85.enabled&&!s.meter85.report().started;
    }
-   const choice33=['auto','carefree','dream'];
-   const id=choice33.indexOf(p.track);
-   button(tr('music')+' · '+[window.CampusLocale.text('Automatic'),'Carefree','Dream Culture'][id]+'  ›',()=>{
-     p.track=choice33[(id+1)%3];j.music=true;apply();sound();show('climate',true);
+   const say=(zh,en)=>window.CampusLocale.contentLocale()==='en'?en:window.CampusLocale.script(zh);
+   button(tr('music')+' · '+programName(p.track,say)+'  ›',()=>{
+     p.track=programs[(programs.indexOf(p.track)+1)%programs.length];j.music=true;apply();sound(true);show('climate',true);
      body.querySelector('[data-pref=track]')?.focus();
    }).dataset.pref='track';
    for(const k of ['music','ambience','steps','ui']){

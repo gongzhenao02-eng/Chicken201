@@ -4,6 +4,7 @@ import * as T from 'three';
 import * as tower from './atriums102.mjs';
 import * as wing from './wings102.mjs';
 import {identities} from './names110.mjs';
+import {roomLight118,deckVertex118,roomSurface118} from './roomLight118.mjs';
 const layouts={...tower.atriums,...wing.wings};
 const pi=Math.PI, half=pi/2,tau=pi*2;
 const bronze=0xa87942, gold=0xf1bb62,ink=0x162031,oak=0x855036,cream=0xffedd1,teal=0x225d62;
@@ -18,6 +19,7 @@ const rooms={
 };
 const vertex=`
  varying vec3 rgb,P,N;
+ varying float hallDeck;
  varying float emit;
  uniform float t,kind;
  void main(){
@@ -25,6 +27,7 @@ const vertex=`
    emit=step(1.5,rgb.b);
    rgb.b-=emit*2.;
    vec4 pos=instanceMatrix*vec4(position,1.);
+   ${deckVertex118}
    N=normalize(mat3(instanceMatrix)*(normal/max(vec3(.000001),vec3(
     dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))));
    if(rgb.g>3.5){
@@ -58,6 +61,7 @@ const fragment=`
  uniform vec3 hot,cool;
  uniform float t,kind,sealed,ceiling,unlocked;
  uniform vec2 guestXZ;
+ ${roomSurface118}
  void main(){
    vec3 n=normalize(N),eye=normalize(cameraPosition-P);
    float x=abs(P.x),y=P.y,z=-P.z;
@@ -81,24 +85,12 @@ const fragment=`
    light+=cool*(.24+.49*exp(-.22*(z-18.)*(z-18.)))*max(0.,n.y+.27);
    if(kind==6.)light+=vec3(.35,.44,.52);
    vec3 c=rgb*light*soft*ao + vec3(.045)*rim*smoothstep(0.,2.3,y);
-   if(y<.006&&n.y>.9){
-     vec2 tile=P.xz;
-     if(kind==0.||kind==4.)tile=vec2(P.x*2.6,P.z*.33+floor(P.x*2.6)*.41);
-     vec2 f=abs(fract(tile)-.5);
-     float grain=fract(sin(dot(floor(tile),vec2(17.,19.)))*123.45);
-     c=rgb*(.77+.23*grain)*(.70+.34*beam+.17*cos(.73*z));
-     c*=1.-.25*smoothstep(.486,.5,max(f.x,f.y));
-     float gleam=exp(-.46*d*d-.55*(x-3.1)*(x-3.1));
-     c+=mix(hot,cool,step(0.,P.x))*(.08+.22*rim)*gleam;
-     c+=cool*exp(-.18*x*x-.035*(z-20.)*(z-20.))*.24*rim;
-     if(kind==6.)c*=1.38;
-     if(kind==0.||kind==1.||kind==3.) c*=.50+.50*smoothstep(1.8,4.8,length(vec2(x,z-10.9)));
-   }
+   c=hallFinish118(c,n,eye,beam,rim);
    if(kind==1.){
      float w=sin(P.x*2.51+.98*z+t*.64)+cos(z*3.14+P.x-t*.61)+.74*sin(y*5.2+z*2.76+t*.94);
      c=c*vec3(.48,.87,1.)+vec3(.013,.179,.254)*exp(-5.5*abs(w))*(.16+.84*max(n.y,side));
    }
-   if(kind==5.)c+=.032*(P.x<0.?hot:cool)*(beam+rim);
+   if(kind==5.)c+=.022*mix(hot,cool,smoothstep(-1.8,1.8,P.x))*(beam+rim);
    if(kind==2.)c+=vec3(.072,.103,.141)*exp(-.15*x*x-.21*(y-4.)*(y-4.))*smoothstep(8.,20.,z)*(.9+.1*sin(t*19.));
    float pulse=(kind==5.&&P.z< -19.1&&emit>.5)?.55+.45*cos(t*1.64+P.x*2.5+y*2.):1.;
    c=mix(c,rgb*pulse*(.94+.06*cos(t*1.3)+.15*sealed),emit);
@@ -119,6 +111,7 @@ function retainedBytes(resources){
  for(const r of resources){
    bytes+=8192;
    if(r.isCanvasTexture)bytes+=Math.ceil(r.image.width*r.image.height*4*7/3);
+   if(r.isDataTexture)bytes+=r.image.data.byteLength*2;
    if(r.isInstancedMesh)bytes+=2*(r.instanceMatrix.array.byteLength+r.instanceColor.array.byteLength);
    if(r.isBufferGeometry){
      if(r.index)bytes+=2*r.index.array.byteLength;
@@ -138,6 +131,7 @@ function createRoom(letter,mobile,en){
  const keep=v=>{resources.push(v);return v;};
  const kind=Object.keys(rooms).indexOf(letter),[,,,hot,cool]=rooms[letter];
  const shader=keep(new T.ShaderMaterial({uniforms:{kind:{value:kind},ceiling:{value:plan.ceiling||10},hot:{value:new T.Color(hot)},cool:{value:new T.Color(cool)},t:{value:0},sealed:{value:0},unlocked:{value:0},guestXZ:{value:new T.Vector2(...plan.points.guest)}},vertexShader:vertex,fragmentShader:fragment}));
+ Object.assign(shader.uniforms,roomLight118(letter,plan,mobile,keep));
  build(group,keep,shader,letter,animate,mobile,en);
  return {group,letter,mobile,en,areas,shader,resources,animate,bytes:retainedBytes(resources)};
 }

@@ -1,6 +1,8 @@
 import {pressure113,softwareRasterizer,parkTransforms113} from './pacing113.mjs';
 import {fieldHouse} from './arena111.mjs';
+import {build119} from './interiors119.mjs';
 import {publicInterior,publicBoom} from './hallways107.mjs';
+import {drawRoom118} from './room118.mjs';
 import {rooms101} from './rooms101.mjs';
 import {hall94} from './hall94.mjs';
 import {profiler94} from './profile94.mjs';
@@ -11,10 +13,11 @@ import {installWaterways,poolY} from './waterways.mjs';
 import {installPools,ib} from './ib-pools.mjs';
 import {sunlight92,aperture92} from './daylight.mjs';
 import {campusLibrary} from './regions86.mjs';
+import {spatialPasses117} from './spatial117.mjs';
 import {campusOcclusion} from './occlusion86.mjs';
-import {surveyTrimmer} from './trim85.mjs';
-import {skipRetiredGroves} from './geometry85.mjs';
-import {campusBatches} from './blocks85.mjs';
+import {surveyTrimmer,staticTrimmer} from './trim85.mjs';
+import {skipRetiredGroves,parseCampus119} from './geometry85.mjs';
+import {campusBatches,exteriorBoxes121} from './blocks85.mjs';
 import {npcActors} from './npc-director/actors.mjs';
 import {districts} from './distance36.mjs';
 import {installLoop} from './loop83.mjs';
@@ -154,7 +157,6 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const releasePrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome):null;
   const releaseMarks=releasePrime?primeLandmarks(r,chase,world,skySource93):null;
   await MeshoptDecoder.ready;
-  MeshoptDecoder.useWorkers(2);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let asset;
   try{
@@ -163,18 +165,28 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const bytes=await res.arrayBuffer();
     if(crypto.subtle && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')!==s.data.modelHash)throw Error('model hash');
     loader.register(skipRetiredGroves);
-    try{asset=await loader.parseAsync(bytes,'');}
+    try{asset=await parseCampus119(loader,bytes);}
     finally{loader.unregister(skipRetiredGroves);}
   }catch(error){
+    prepared.then(lib=>lib.stream.dispose(),()=>{});
+    perf94?.detach();r.dispose();
     throw Object.assign(Error('Campus model unavailable: '+error.message,{cause:error}),{code:'CAMPUS_MODEL'});
-  }finally{MeshoptDecoder.useWorkers(0);}
+  }
   const model=asset.scene;
   stage(1);
   let indoor=null,abLoad=null,nearEye=false;
+  const buildingLifetime=new AbortController();
   function loadAB(){
-    if(!s.ab)return;
+    const {signal}=buildingLifetime;
+    if(!s.ab||signal.aborted)return;
     const ab=s.ab;
-    return abLoad??=import('./ab/appearance.mjs').then(x=>x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93)).then(m=>indoor=m).catch(error=>{
+    return abLoad??=import('./ab/appearance.mjs').then(x=>
+      x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93,signal)
+    ).then(m=>{
+      if(signal.aborted||s.ab!==ab){m?.dispose();abLoad=null;return;}
+      return indoor=m;
+    }).catch(error=>{
+      if(signal.aborted)return;
       console.warn('Retaining the previous Academic Building interior',error);
       ab.failed=true;
       if(s.ab===ab)ab.detach();
@@ -271,6 +283,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       gl_FragColor=vec4(water,1.);
     }`});
   const forward47=new T.Vector3(),buffer47=new T.Vector2(),last47=new T.Matrix4();
+  sheet47.material.userData.affine120=true;
   const poolBounds=new T.Box3();
   const sourceEye47=new T.Vector3(),sourceAxis47=new T.Vector3();
   let then47=-1,lastFov47=0,lastAspect47=0,poolVersion=-1;
@@ -440,7 +453,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     unsetMirror();
     // Move the sky with the reflected eye so its horizon stays attached.
     dome.position.copy(mirror47.position);
-    try{r.setRenderTarget(offscreen47);r.render(world,mirror47);}
+    try{r.setRenderTarget(offscreen47);spatial117.draw(mirror47,null,submitMirror);}
     finally{dome.position.copy(eye);r.setRenderTarget(previous);}
     if(layer!==layer47){
       water.waterMode92.value.set(layer,clock);
@@ -462,7 +475,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const updatePools=installPools(model,finishes);
   installWaterways(model,finishes);
   installApproaches(T,model,finishes);
-  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true);
+  const occlude=campusOcclusion(model,flowers.courtBatches,flowers.active86,true,true);
   parkTransforms113(model);
   // Register reflection layers after batching. Keep the ground, people,
   // optional interiors and all sampler-bearing water sheets out of the pass.
@@ -495,6 +508,17 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(/^(fw44Arrival|fw44Shrubs|bed[0-2]|v38Ground|v38Clipped|v38Hedge)/.test(name))b.layers.enable(visitorLayer);
     if(/^(fw44Arrival|fw44Shrubs|bed[0-2]|v38Hedge)/.test(name))b.layers.enable(canalLayer);
   }
+  // The reflection pass has a separate view and a separate cache. Build
+  // membership only after the final water and glass layers are assigned.
+  const spatial117=spatialPasses117(model,flowers.active86,flowers.courtBatches,occlude);
+  const submitMirror=()=>r.render(world,mirror47);
+  // Gameplay, high-DPI captures and the redraw at the original resolution
+  // must all submit the same packed room prefix. The CPU scene is restored
+  // after each draw, while the GPU may still contain that compact prefix.
+  const renderPrimary=()=>r.render(world,cam);
+  const submitMain=()=>shell107&&cam.layers.test(shell107.layers)
+    ?drawRoom118(shell107,cam,frustum,renderPrimary):renderPrimary();
+  s.meter85?.connect?.(r,()=>({spatial:spatial117.stats(),stream:regions.diagnostics()}),!!perf94);
   let streaming=false,pumpPending=false;
   const message=document.createElement('div');
   message.id='regionalProgress';message.hidden=true;message.setAttribute('role','status');
@@ -510,6 +534,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     },180);
     else message.hidden=true;
   }
+  const trimLandmarks=staticTrimmer(sites?.static121||[]);
+  const trimBoxes=exteriorBoxes121();
   const trimSurvey=surveyTrimmer(flowers.courtBatches,flowers.active86);
   const doors=thresholds(world,s,cast,npcDirector);
   // Render the original skinned mesh against a single still illustration.
@@ -624,7 +650,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // The old rooms share the cube geometry but own their instance buffers.
   // Retain at most three detached layouts. Account for matrices on both
   // sides of the GPU boundary, with an allowance for material and mesh state.
-  const recentRooms=new Map();
+  const recentRooms=new Map(),roomLimit=6*1024*1024;
   let recentBytes=0,currentLayout=null,shell107=null;
   function discardRoom(parts){
     for(const part of parts){part.material.dispose();part.dispose();}
@@ -636,7 +662,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       const parts=furniture.children.slice();
       furniture.clear();
       const bytes=parts.reduce((v,p)=>v+4096+2*p.instanceMatrix.array.byteLength+(p.userData.roomBytes||0),0);
-      recentRooms.set(currentLayout,{parts,bytes});recentBytes+=bytes;
+      // A sports floor can exceed the entire cache. It cannot be reused
+      // from that budget, so never evict every smaller room ahead of it.
+      if(bytes>roomLimit)discardRoom(parts);
+      else{recentRooms.set(currentLayout,{parts,bytes});recentBytes+=bytes;}
     }
     currentLayout=layout;
     const saved=recentRooms.get(layout);
@@ -644,11 +673,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       recentRooms.delete(layout);recentBytes-=saved.bytes;
       for(const part of saved.parts){furniture.add(part);if(part.userData.roomBytes)shell107=part;}
     }
-    while(recentBytes>6*1024*1024||recentRooms.size>3){
+    while(recentBytes>roomLimit||recentRooms.size>3){
       const key=recentRooms.keys().next().value,entry=recentRooms.get(key);
       recentRooms.delete(key);recentBytes-=entry.bytes;discardRoom(entry.parts);
     }
     if(saved||!layout)return;
+    if(s.atlas119?.current){
+      shell107=build119(T,cube,s,j);furniture.add(shell107);return;
+    }
     if(s.field111?.active()){
       shell107=fieldHouse(T,cube,s,j);furniture.add(shell107);return;
     }
@@ -662,6 +694,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       const mat=finishes.furnishing(color,interior);
       const mesh=new T.InstancedMesh(cube,mat,boxes.length);
       boxes.forEach(([a,b,c,u,v,t],i)=>mesh.setMatrixAt(i,m.makeScale(u,v,t).setPosition(a,b,c)));
+      if(!interior){mesh.userData.fixedBoxes121=true;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);}
       furniture.add(mesh);
     }
   }
@@ -682,12 +715,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
     const pause=dt===0&&(document.querySelector('dialog[aria-labelledby=heading]')?.open||document.body.classList.contains('using-tablet'))&&!streaming&&!s.focus&&!s.peers?.size;
-    if(frozen&&pause&&resolution===s.prefs.resolution&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
+    const planChange=!!s.atlas119?.current&&currentLayout!==s.atlas119.current;
+    if(!planChange&&frozen&&pause&&resolution===s.prefs.resolution&&quality===s.prefs.quality&&w===innerWidth&&h===innerHeight&&dpr===devicePixelRatio&&scene===s.scene&&wasInAB===!!s.ab?.active())return;
     frozen=pause;
     const [x,z]=s.world(displayX,displayY);
     if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
     const inAB=!!s.ab?.active(),inside=inAB&&!s.closeup,first=inside&&s.ab.first;
-    const eye=s.eyeCamera&&!s.sight;
+    // Keep the whole wheelbase visible. Dismounting restores the saved
+    // eye-level setting, without changing the input-relative orbit yaw.
+    const riding=!!s.ride120?.mounted&&!s.sight&&!s.closeup;
+    const eye=s.eyeCamera&&!s.sight&&!riding;
     const room=s.dorm?.letter()||'';
     const inHall=!!(room||s.gallery?.active())&&!s.closeup;
     orbit.inAB=inside||inHall||eye;
@@ -709,12 +746,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const portraitFit=growth*(1+legs*.48);
     const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
     follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
+    if(riding&&dynamic&&!wide){
+      const lead=third?.11:.16;
+      follow.x+=t.vx*lead;follow.z+=t.vz*lead;
+    }
     if(swapped||inAB&&s.ab.snap||s.loopJump){focus.copy(follow);offset.setScalar(0);s.loopJump=false;}
-    if(scene!==s.scene||wasInAB!==inAB||s.scene==='sports-complex'&&currentLayout!==(s.field111?.layout||s.data.scenes[s.scene].boxes)){
+    if(planChange||scene!==s.scene||wasInAB!==inAB||s.scene==='sports-complex'&&currentLayout!==(s.field111?.layout||s.data.scenes[s.scene].boxes)){
       wasInAB=inAB;
       scene=s.scene;
       model.visible=scene==='campus';
-      furnish(inAB||inHall?null:s.field111?.layout|| (scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes),scene!=='campus');
+      furnish(inAB||inHall?null:s.atlas119?.current||s.field111?.layout|| (scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes),scene!=='campus');
       focus.copy(follow);offset.set(0,0,0);
     }
     pressure.sample(performance.now(),model.visible&&dt>0&&!document.hidden&&!streaming&&!s.closeup&&!s.sight);
@@ -786,13 +827,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(s.closeup)offset.setScalar(0);
     if(moving||orbit.yaw!==orbit.goal||orbit.pitch!==orbit.tilt)offset.multiplyScalar(Math.exp(-dt*4));
     focus.lerp(follow,!dynamic||s.closeup?1:1-Math.exp(-dt*(speed>10?52:16)));
-    if(third){
+    if(third&&!riding){
       const catchUp=1-Math.pow(.74,dt*60);
       focus.x+=(x-focus.x)*catchUp;
       focus.z+=(z-focus.z)*catchUp;
     }
-    const lens=third?0:s.closeup?(kitty?.85:(jumping?1.58*Math.max(1,portraitFit):1.12*portraitFit)/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
-    const snap=!dynamic||s.closeup||swapped||prior!==scene||dt===0||inAB&&s.ab.snap;
+    const lens=third?0:s.closeup?(kitty?.85:(jumping?1.58*Math.max(1,portraitFit):1.12*portraitFit)/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[riding?8.1:s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
+    const snap=planChange||!dynamic||s.closeup||swapped||prior!==scene||dt===0||inAB&&s.ab.snap;
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
     prior=scene;
@@ -893,7 +934,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         chase.fov=nearEye?73:T.MathUtils.clamp(56+Math.max(0,3.5-distance)*12+Math.max(0,1.24-chase.aspect)*23,56,92);
         half=Math.max(.9,distance*Math.tan(chase.fov*Math.PI/360));
       }else{
-        const wanted=T.MathUtils.clamp((5.35+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
+        const wanted=T.MathUtils.clamp(((riding?6.15:5.35)+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
         // Sweep the boom across the same stand grid as the player. Contract
         // immediately, then ease out after a corner to avoid camera pumping.
         chase.near=.09;chase.far=1500;
@@ -964,7 +1005,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show});
     perf94?.mark('npcMs');
     const floor=cast.ground(x,z);
-    if(cast.people.has(j.avatar)&&(sight||inAB||inHall||eye||shell107))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
+    if(cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
     finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
@@ -1004,9 +1045,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     perf94?.pass('floorReflection');
     if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
     perf94?.pass(null);
+    if(model.visible&&!portraitSession&&!inAB){
+      trimLandmarks(frustum);
+      trimBoxes(furniture,frustum);
+    }
     if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
     perf94?.pass('main');
-    try{r.render(world,cam);}finally{occlude.restore();perf94?.pass(null);}
+    try{
+      if(model.visible&&third&&!portraitSession&&!inAB)spatial117.draw(cam,frustum,submitMain);
+      else submitMain();
+    }finally{occlude.restore();perf94?.pass(null);}
     perf94?.submitted(displayX,displayY,yaw);
     if(!pumpPending){
       pumpPending=true;
@@ -1104,6 +1152,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     offset.clampLength(0,cam.top*.6);
   }
   function dispose(){
+    buildingLifetime.abort();indoor=abLoad=null;
+    spatial117.dispose();s.meter85?.disconnect?.();
     perf94?.detach();
     regions.dispose();clearTimeout(notice);message.remove();
     disposed=true;clearTimeout(initialTimer);clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
@@ -1113,7 +1163,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     mirrorProxies.clear();
     flowers.disposeMasks92();
-    residences?.dispose();exhibition?.dispose();night93.dispose();offscreen47.dispose();sites?.dispose();indoor?.dispose();
+    residences?.dispose();exhibition?.dispose();night93.dispose();offscreen47.dispose();sites?.dispose();
     sunlight.dispose();cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
       o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
@@ -1142,13 +1192,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const photo=document.createElement('canvas');
     try{
       r.setDrawingBufferSize(w,h,dpi);
-      r.render(world,cam);
+      submitMain();
       photo.width=canvas.width;photo.height=canvas.height;
       const ctx=photo.getContext('2d',{alpha:false});
       if(!ctx||!photo.width||r.getContext().isContextLost())return canvas;
       ctx.drawImage(canvas,0,0);return photo;
     }catch{return canvas;}
-    finally{r.setDrawingBufferSize(w,h,old);r.render(world,cam);}
+    finally{r.setDrawingBufferSize(w,h,old);submitMain();}
   }
   return {draw,zoom,regions,apple,safe,software,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

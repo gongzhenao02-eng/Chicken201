@@ -10,9 +10,9 @@ function canStage(){
   try{return web&&open&&!document.documentElement?.hasAttribute?.('data-stream115')&&!!navigator.serviceWorker&&!navigator.serviceWorker.controller&&!!window.caches;}
   catch{return false;}
 }
-export async function art(path:string){
+export async function art(path:string,signal?:AbortSignal){
   if(path!=='starry93.webp'&&!/^gallery94\/(?:catalog\.json|(?:restore|s10|[0-9]{2}(?:-s)?)\.webp)$/.test(path)&&!/^(?:pack\/[a-zA-Z0-9_.-]+\.(?:json|bin|png|stand)|\.\.\/assets\/dku-campus-geometry\.glb)$/.test(path))throw Error('Unknown public file');
-  const response=await fetch(path);
+  const response=await fetch(path,signal?{signal}:undefined);
   if(response.ok&&canStage()&&!response.redirected&&response.url===new URL(path,base).href){
     const copy=response.clone();
     if(!pack)pack=caches.open(name);

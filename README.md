@@ -1,8 +1,30 @@
-# DKU Online · V117 校园漫步 / Campus Walk
+# DKU Online · 底片上的第七人 / The Seventh Figure · V117.11-03
+
+本次 Web 更新沿用 V117 的构建参数、存档格式与学术楼联机版本。游戏内版本显示为 V117.11。
+
+- 收起平板后按 **Shift + M**，可以按房号或地点查楼层。室外按 **M** 打开校园图，六栋楼和三个校门都有中英文索引。
+- 要查看改造前的公共大厅和研究生中心公共厨房，打开 [经典室内布局](http://127.0.0.1:8092/native/?interiors=legacy)。切换前先回到室外，避免不同楼层坐标影响存档。返回默认入口即可使用新版楼层图与调查任务。
+- 按 **J** 开始调查，收齐线索后可以并排核对两件物证。按 **Shift + F** 选择出行方式，骑行时按住空格持续刹车。
+- 同一浏览器、同一站点的两个标签页分别按 **K** 开启本机相遇。跨设备房间仍需配套服务端。
+
+[双语操作指南](tools/native/release87/PLAY117.md) · [室内资料与推定范围](docs/fieldwork120.md) · [联机说明](docs/meet100.md) · [从源码启动](#启动校园)
+
+## DKU Online · 水庭回声 / Courtyard Echoes · V117.7
+
+按 **B** 开启或暂停音乐。按 **Shift + B** 打开播放器，在「室内漫游」下直接选站。也可以打开 DKU OS 桌面的「音乐」、进入「校园地图 → 校园探索」或使用「设置 → 通用」。跟随场景时，音乐会随地点、夜色和星空切换。手动选曲后会保持所选曲目。选择「专辑循环」可连续听完五首曲子。选择「原版自动切换」可以听回 V117 的两首曲子。
+
+Press **B** to play or pause. **Shift + B** opens the player. Choose a stop in **Indoor walks**, or open **Music** from the home screen. Other entries include **Campus Map → Campus tours** or **Settings → General**. Follow scene responds to place, night and the starry theme. Pick an individual track to keep it playing, use Loop album for all five new recordings, or choose Original pair for the two V117 tracks.
+
+- 学术楼和宿舍按 **M** 查看楼层和目标。F 栋画廊从红门通往西翼。尽头的展厅在开启星月夜后会变化。按 **Q** 互动，改过按键时请使用你设置的键。综合体育馆的隐藏区域仍要在游戏中发现。
+- Press **M** inside the Academic Building and residences. The red doors in Hall F lead to the west wing. Return to the final gallery with the starry theme on. Use **Q** or your own interaction key. The hidden sports area remains part of the story.
+- 按 **Shift + P** 打开性能面板，在「环境」中导出报告。原有画质选项、V117 存档和室外校园都保留。
+- Press **Shift + P** for the performance panel. Export your report in Environment. V117 saves and graphics settings still work.
+
+[V117.7 功能与校验 / Release notes](docs/courtyards117.md) · [V117.6 系统设计和复测方法 / System and validation](docs/system117.md) · [上轮优化说明](docs/fidelity117.md)
 
 **[V117 双语使用指南 / Bilingual guide](tools/native/release87/PLAY117.md)**
 
-开局选择语言后，打开「校园地图 → 校园导览」进入宿舍、画廊或体育馆。收起平板可继续漫游。需要快速查询活动、教室或社团时，直接打开「今日校园」可跳过三维加载。用 `?menu=classic` 可进入原侧栏。
+开局选择语言后，打开「校园地图 → 校园探索」进入宿舍、画廊或体育馆。收起平板可继续漫游。需要快速查询活动、教室或社团时，直接打开「今日校园」可跳过三维加载。用 `?menu=classic` 可进入原侧栏。
 
 Choose a language and open **Campus Map → Campus tours** to find residence halls, the gallery and the Sports Complex. Put the tablet away to walk. Open **Campus Today** for events, study plans or clubs without loading the 3D world. Use `?menu=classic` to open the previous sidebar.
 
@@ -62,7 +84,7 @@ Choose a language and open **Campus Map → Campus tours** to find residence hal
 
 ## 启动校园
 
-从 Git 克隆的仓库根目录执行命令。建议使用 Python 3.12 和 Node.js 24 或更新版本。首次运行请在 Python 虚拟环境中执行 `python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0`。
+从 Git 克隆的仓库根目录执行命令。建议使用 Python 3.12 和 Node.js 24 或更新版本。要生成与发布版一致的网页分包，请先执行 `npm install --no-save --no-package-lock esbuild@0.28.2`。首次运行请在 Python 虚拟环境中执行 `python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0`。
 
 | 体验 | 运行命令 | 打开位置 |
 | --- | --- | --- |

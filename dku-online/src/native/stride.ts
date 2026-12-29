@@ -21,8 +21,13 @@ export class Stride{
     if(distance>1e-6&&!(seat&&s.seatTarget)){
       const angle=wrap(Math.atan2(dx,dz)-this.yaw),abs=Math.abs(angle);
       if(abs>.65&&!/^(left|right)/.test(this.requested))this.play((angle>0?'right':'left')+(abs>2.35?'180':abs>1.16?'90':'45'));
-      this.yaw+=Math.sign(angle)*Math.min(abs,dt*(abs>2.35?9:15));
-      name=s.stroll?(s.running?'run':Math.abs(dx*dz)>1e-6?'diagonal':'walk'):(s.running?'skate':'glide');
+      const foot=s.ride120?.onFoot;
+      // Close large changes of direction promptly, easing into the last few
+      // degrees. Ignore tiny residual lateral speeds during acceleration.
+      const turn=foot?Math.min(abs*(1-Math.exp(-dt*28)),18.5*dt):dt*(abs>2.35?9:15);
+      this.yaw+=Math.sign(angle)*Math.min(abs,turn);
+      const diagonal=foot?Math.min(Math.abs(dx),Math.abs(dz))>.28*distance:Math.abs(dx*dz)>1e-6;
+      name=s.stroll?(s.running?'run':diagonal?'diagonal':'walk'):(s.running?'skate':'glide');
       if(s.stroll&&!s.running&&Math.abs(s.grade)>.025)name=Math.abs(s.grade)>.115?'stairs':'slope';
       const cfg=this.profile;
       if(cfg&&!this.wasMoving&&s.stroll)this.phase=this.phase<.5?.194:.694;
@@ -53,7 +58,7 @@ export class Stride{
     }else if(wants&&dt>0){name='blocked';this.requested='';}
     else if(seat)name=this.advanced?.[s.seatTarget?.pose]?.group==='seat'?s.seatTarget.pose:'seated';
     else if(this.spec.people[focus])name='listen';
-    else if(this.wasMoving&&!this.requested)this.play('brake');
+    else if(this.wasMoving&&(!this.requested||s.ride120?.onFoot&&/^(left|right)/.test(this.requested)))this.play('brake');
     if(this.requested){
       this.time+=dt;
       const request=this.advanced?.[this.requested]||clips[this.requested];

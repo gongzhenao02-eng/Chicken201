@@ -1,4 +1,4 @@
-import {installCourt,readCard,writeCard,stations,stops,venue,sports,ninth,inside,stairs} from './playbook111.mjs';
+import {installCourt,readCard,writeCard,stations,stops,venue,sports,ninth,inside,stairs,limits,footprints,balcony} from './playbook111.mjs';
 import {mountRally} from './rally111.mjs';
 import {mountDrill} from './drills111.mjs';
 
@@ -20,6 +20,174 @@ function el(parent,tag,copy,cls){
 function button(parent,id,copy,fn,cls){
  const b=el(parent,'button',copy,cls);b.type='button';b.dataset.field=id;b.onclick=fn;return b;
 }
+// Zone centres are for identifying rooms. Each visit still lands on the
+// original checked floor point, never in the water, on a net or in a void.
+const zones=[null,
+ [['pool',164,26.6],['changing',127,26],['cafe',108,40],['main',104,18],['arc',62,25.5],['multi',28,27]],
+ [['yoga',132,35],['dojo',106,35],['dance',117,15],['squash',80.5,14]],
+ [['stretch',170,35],['lift',144,35],['spin',170,15],['row',144,15],['track',99,8],['rail',63,41]],
+ [['line',147,26.6],['table',47,25]]
+];
+function floorPaper(canvas,s,f,n,marks){
+ const k=s.data.meterScale,{w,h}=s.data.scenes[sports];
+ const compact=window.innerWidth<600;
+ const base=document.createElement('canvas');
+ let ctx=base.getContext('2d');
+ const [l,r,t,b]=limits[n]||[0,213,0,54],scale=(canvas.width-144)/(r-l);
+ base.width=canvas.width;base.height=canvas.height=Math.round((b-t)*scale+(compact?155:120));
+ const X=x=>canvas.width/2+((l+r)/2-x)*scale,Y=z=>canvas.height/2+((t+b)/2-z)*scale;
+ const ink='#31566a',light='#f9fbf7',blue='#3c83ae',green='#6ab09d';
+ ctx.fillStyle='#e4ecec';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.save();ctx.translate(X(0),Y(0));ctx.scale(-scale,-scale);
+ function rect(x,z,a,d,color){ctx.fillStyle=color;ctx.fillRect(x,z,a,d);}
+ function edge(x,z,a,d,color=ink,width=.32,radius=0){
+  ctx.beginPath();ctx.roundRect(x,z,a,d,radius);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+ }
+ if(n===1){
+  // The entry bays and small rooms use the actual packed standing mask.
+  // Paint horizontal runs once per tab change; hovering only redraws the ink.
+  const solid=(x,z)=>{const i=z*w+x;return x>=0&&x<w&&z>=0&&z<h&&!!(f.raw[i>>3]&(1<<(i&7)));};
+  for(let z=0;z<h;z++){
+   let start=-1;
+   for(let x=0;x<=w;x++){
+    if(solid(x,z)){if(start<0)start=x;}
+    else if(start>=0){
+     rect((start-.5)/k,(z-.5)/k,(x-start)/k,1.1/k,light);
+     rect((start-.5)/k,(z-.5)/k,.51,1.1/k,ink);
+     rect((x-.5)/k-.51,(z-.5)/k,.51,1.1/k,ink);
+     for(let a=start;a<x;a++)if(!solid(a,z-1)||!solid(a,z+1))rect((a-.5)/k,(z-.5)/k,1.1/k,1.1/k,ink);
+     start=-1;
+    }
+   }
+  }
+  rect(14.5,13.4,26.7,26.4,'#a6d2bc');
+  rect(16.64,17.6,9,18,'#ebb97d');edge(16.64,17.6,9,18,light);
+  edge(28.5,14,12.4,25.2,light);rect(28.5,26.4,12.4,.4,light);
+  rect(44,8,37,30,'#f0e1c1');rect(97,32,18,14,'#f6dfb8');
+  for(const z of [9,31])rect(118,z,20,12,'#d3e4e5');
+  rect(138,9,45.5,34,'#d5eeef');
+ }else{
+  rect(l,t,r-l,b-t,light);edge(l,t,r-l,b-t,ink,.52);
+  if(n===2){
+   rect(74,9.5,13,9.75,'#b8d8da');rect(95,8.6,44,14,'#f4e2bc');
+   rect(98,29.4,16,12,'#edc598');rect(119,29.4,26,12,'#c6ded2');
+  }else if(n===3){
+   for(const x of [132.5,158.5])for(const z of [8.4,27.8])rect(x,z,23,14,'#c6ded2');
+   const loop=95+(4-Math.PI)*9;
+   for(const [d,c] of [[-.74,blue],[.74,green]])edge(20-d,8-d,loop+2*d,35+2*d,c,1.38,9+d);
+  }else{
+   rect(24,6,52,39,'#b8d8da');
+   for(let x=120;x<=175;x+=11){
+    rect(x-5.36,16.9,10.72,19.4,green);edge(x-3.05,19.9,6.1,13.4,light);
+   }
+  }
+ }
+ for(const [a,c,d,e] of footprints(n)){
+  const width=c-a,height=e-d;
+  rect(a,d,Math.max(.5,width),Math.max(.5,height),width>30&&height>20?'#d4e5e6':ink);
+ }
+ if(n===1){
+  rect(151.5,16.6,25,20,blue);
+  for(let i=1;i<8;i++)rect(151.5,16.6+i*2.5,25,.22,light);
+  for(let i=1;i<6;i++)rect(51.5,8.5+i,21,.16,light);
+ }else if(n===3){
+  const [a,c,d,e]=balcony;edge(a,d,c-a,e-d,ink,.56);
+ }
+ if(n===1||n===3){
+  edge(48,18,28,15,blue,.52);rect(61.8,18,.4,15,blue);
+  for(const x of [48,70.2])edge(x,23.05,5.8,4.9,blue);
+ }
+ ctx.restore();
+ ctx.fillStyle=ink;ctx.font='bold '+(compact?38:24)+'px system-ui';
+ ctx.fillText('↑ N',canvas.width-(compact?95:64),compact?48:36);
+ ctx.fillRect(22,canvas.height-19,10*scale,4);ctx.fillText('10 m',22,canvas.height-26);
+ for(const m of marks){m.x=X(m.at[0]);m.y=Y(m.at[1]);}
+ // Reuse the static drawing while previewing routes, including the same
+ // stair landing on every floor. No scene, floor, save or player mutation.
+ ctx=canvas.getContext('2d');
+ return (chosen,path)=>{
+  ctx.drawImage(base,0,0);
+  if(path?.length){
+   ctx.beginPath();ctx.moveTo(X(s.x/k),Y(s.y/k));
+   for(const [x,z] of path)ctx.lineTo(X(x/k),Y(z/k));
+   ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=12;ctx.strokeStyle='#fff';ctx.stroke();
+   ctx.lineWidth=7;ctx.strokeStyle='#be4c22';ctx.stroke();
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(compact?45:27)+'px system-ui';
+  for(const m of marks){
+   ctx.beginPath();ctx.arc(m.x,m.y,(compact?35:22)+(chosen===m?5:0),0,Math.PI*2);
+   ctx.fillStyle=chosen===m?'#ad4526':m.color;ctx.fill();
+   ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+   ctx.fillStyle='#fff';ctx.fillText(m.symbol,m.x,m.y+1);
+  }
+  if(n===f.level){
+   ctx.save();ctx.translate(X(s.x/k),Y(s.y/k));ctx.rotate(Math.atan2(-s.facing[1],-s.facing[0]));
+   if(compact)ctx.scale(1.38,1.38);
+   ctx.beginPath();ctx.arc(0,0,14,.52,Math.PI*2-.52);ctx.lineTo(25,0);ctx.closePath();
+   ctx.fillStyle='#eb541f';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();ctx.restore();
+  }
+ };
+}
+function directoryMap(area,s,f,say,teleport){
+ const box=el(area,'div',null,'fc-plan'),tabs=el(box,'div',null,'fc-tabs');
+ const title=el(box,'div',null,'fc-title'),canvas=el(box,'canvas');canvas.width=1300;
+ const hint=el(box,'div',null,'fc-hint'),list=el(box,'div',null,'fc-zones');
+ hint.setAttribute('role','status');
+ const k=s.data.meterScale;
+ function show(n){
+  box.dataset.floor=n;
+  for(const [i,b] of Array.from(tabs.children).entries())b.setAttribute('aria-pressed',String(n===i+1));
+  list.replaceChildren();title.replaceChildren();
+  el(title,'strong',n+'F  '+say(...names[n]));
+  el(title,'span',n===1?say('首层按公开图简化 · 门位沿用游戏','Based on 1F plan · game exits'):say('按设施资料推定','Approximate layout'));
+  const marks=zones[n].map(([id,x,z],i)=>{
+   const dest=stops.find(p=>p.id===id);
+   return {at:[x,z],dest,text:say(...dest.label),symbol:String(i+1),color:'#17516a'};
+  });
+  marks.push({at:[91,30],dest:{...stairs,level:n},text:say('旋梯平台','Landing'),symbol:'S',color:'#68588e'});
+  if(n===1)for(const key of s.data.scenes[sports].doors){
+   const d=s.doors[key];if(!d?.active)continue;
+   const spot=[d.inside.x/k,d.inside.y/k,Math.atan2(d.dx,d.dy)];
+   const name=key.includes('-south-')?say('南门','South'):key.includes('-west-')?say('西门','West'):say('东门','East');
+   marks.push({at:spot,dest:{id:key,spot},text:name,symbol:'E',color:'#288063'});
+  }
+  canvas.setAttribute('aria-label',n+'F · '+marks.map(m=>m.symbol+' '+m.text).join(' / '));
+  const paint=floorPaper(canvas,s,f,n,marks);
+  function preview(m){
+   let path=null,dist=0;
+   if(m&&n===f.level){
+    let x=s.x,y=s.y;
+    path=f.guidePath(s,{x:m.dest.spot[0]*k,y:m.dest.spot[1]*k},n);
+    for(const [u,v] of path||[]){dist+=Math.hypot(u-x,v-y);x=u;y=v;}
+   }
+   paint(m,path);
+   hint.textContent=m?m.text+(path?' · '+say('步行约 ','Walk about ')+Math.ceil(dist/k)+' m':''):
+    (n===f.level?say('橙点为你的位置','Orange marks your position'):say('你在','You are on'))+' '+f.level+'F · '+say('点选标记直接前往','Select a marker to visit');
+  }
+  for(const m of marks){
+   const go=()=>teleport(m.dest);
+   const b=button(list,'zone-'+m.dest.id,'',go);
+   const badge=el(b,'b',m.symbol);badge.style.background=m.color;el(b,'span',m.text);
+   b.onfocus=b.onmouseenter=()=>preview(m);
+  }
+  function nearest(e){
+   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;
+   let match=null,d=Math.min(51,Math.max(30,14*canvas.width/r.width));
+   for(const m of marks){const a=Math.hypot(x-m.x,y-m.y);if(a<d){match=m;d=a;}}
+   return match;
+  }
+  let last=null;
+  canvas.onmousemove=e=>{
+   const m=nearest(e);if(m!==last){preview(m);last=m;}
+   canvas.style.cursor=m?'pointer':'default';
+  };
+  canvas.onclick=e=>{const m=nearest(e);if(m)teleport(m.dest);};
+  canvas.onmouseleave=list.onmouseleave=()=>{last=null;preview(null);};
+  preview(null);
+ }
+ for(let n=1;n<=4;n++)button(tabs,'plan-'+n,n+'F',()=>show(n));
+ show(f.level);
+}
 export function installField(s){
  const f=installCourt(s),k=s.data.meterScale;
  const south=s.data.scenes[sports].doors.find(key=>key.includes('-south-'));
@@ -40,7 +208,7 @@ export function installField(s){
   if(n!==1&&j.progress.length>=500&&!j.progress.some(t=>/^fieldLevel111\/[2-5]$/.test(t)))
    return host.toast(host.say('进度记录已满，无法保存新楼层。','No room to save another floor.'));
   const exit=destination.id==='exit',d=s.doors[f.active()&&s.doors[s.last]?.scene===sports?s.last:south];
-  const [x,z,yaw]=exit?[d.outside.x/k,d.outside.y/k,Math.atan2(-d.dx,-d.dy)]:destination.spot;
+  const [x,z,yaw]=exit?[d.outside.x/k,d.outside.y/k,Math.atan2(d.dx,d.dy)]:destination.spot;
   const previous=f.level,scene=exit?'campus':sports;
   f.select(n);
   if(!s.clear(x*k,z*k,scene)){
@@ -127,7 +295,7 @@ export function installField(s){
    line(label([
     ['一楼有攀岩、球场和泳池。旋梯的入口在攀岩墙左侧，在白色扶手前互动就能选择楼层。','The arena, climbing wall and pool are on the ground floor. Use the white spiral staircase left of the climbing wall to change floors.'],
     ['器材登记册里有一行没被划掉的名字，借了一颗排球，归还地点只填了一个罗马数字 IX。','One entry in the equipment log remains open. A volleyball, with only the Roman numeral IX in the return column.'],
-    ['周三开放练习。一个人来也可以，去西侧找 Miles，或者上四楼问 Nora。','Wednesday open practice. Come solo. Find Miles in the west wing or ask for Nora on the fourth floor.']
+    ['周三开放练习。一个人来也可以，去东侧找 Miles，或者上四楼问 Nora。','Wednesday open practice. Come solo. Find Miles in the east wing or ask for Nora on the fourth floor.']
    ][who-3]));
    button(area,'guide',say('查看楼层','View levels'),()=>open('map'),'fc-primary');
   }else if(mode==='letter'){
@@ -146,6 +314,7 @@ export function installField(s){
    lead(label(venue));
    line(say('选择目的地前往。靠近队员或旋梯，用 '+s.prefs.bind+' 互动。','Choose a destination. Use '+s.prefs.bind+' by an athlete or the spiral staircase.'));
    if(f.level===5)button(area,'back',say('原路回到池畔','Back to the pool'),()=>teleport(ninth),'fc-primary');
+   else directoryMap(area,s,f,say,teleport);
    for(let n=1;n<=4;n++){
     const band=el(area,'div',null,'fc-band');
     el(band,'strong',n+'F     '+label(names[n]));
@@ -196,6 +365,17 @@ dialog[data-page=field111]>article{display:block;padding:0;max-height:inherit;ov
 #field111 small{display:block;font:500 12px system-ui;margin-top:4px}
 #field111 aside{border-left:3px solid #cf8a31;padding:10px 14px;background:#fff8e7;margin:12px 0;color:#66451a;font-size:15px}
 #field111 .fc-row{margin-top:10px;flex-wrap:wrap}
+#field111 .fc-top{position:sticky;top:0;z-index:1}
+#field111 .fc-plan{background:white;padding:10px;border-radius:12px;border:1px solid #c8d8df;color:#123d56}
+#field111 .fc-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#field111 .fc-tabs [aria-pressed=true]{background:#115b61;color:white;border-color:#115b61}
+#field111 .fc-title{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:9px 0 6px;font-size:14px}
+#field111 .fc-title span,#field111 .fc-hint{font-size:12px;color:#456477}
+#field111 .fc-hint{margin:5px 0 8px}
+#field111 .fc-plan canvas{display:block;width:100%;height:auto;position:static;touch-action:pan-y;border-radius:7px}
+#field111 .fc-zones{display:flex;flex-wrap:wrap;gap:4px}
+#field111 .fc-zones button{gap:6px;min-height:36px;padding:5px 8px;font-size:13px;background:#f5f9fa;border-color:#e4ecee}
+#field111 .fc-zones b{color:white;border-radius:50%;width:21px;line-height:21px;font-size:12px;text-align:center}
 #field111 .fc-primary,#hud111 button[data-field=use]{background:#106c6d;color:white;margin:10px 6px 0 0;min-height:43px}
 #field111 button:is(:hover,:focus-visible),#hud111 button:is(:hover,:focus-visible){border-color:#ebaa4f;outline:2px solid #d49a45}
 #hud111{position:fixed;z-index:20;left:50%;bottom:max(6.2vh,26px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:86vw;width:max-content;pointer-events:none}

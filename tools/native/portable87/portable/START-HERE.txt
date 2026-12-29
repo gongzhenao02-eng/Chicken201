@@ -1,7 +1,17 @@
-DKU Online Web V117
+DKU Online Web V117.11
 Choose Campus today on the welcome screen or open hub/index.html for daily tools. Search for buildings, entrances or halls such as 15F. The map is for the virtual campus.
+In solo mode press J for The Seventh Figure. Collect evidence and interview four witnesses across six buildings. Use Shift + F outdoors for the bike, scooter, board or walking. Space brakes on the bike and scooter. Press F to get off.
+Press K to opt in to encounters in two tabs on the same browser and HTTP origin. Each player must opt in. Pairing is local to this browser. The existing online room supports waves and public markers.
 首屏可选简体中文或 English。便携版中文说明见「打开方法.txt」。
 中英文完整玩法见 PLAY117.md。
+Press Shift + M in the solo campus to search for IB1046, AB 2202 or a place name. Preview a result and choose Visit or Walk to.
+Choose Follow route to walk to another floor or cross between the two Community Center wings. Try the star preview in the observatory.
+
+V117.10   /   Indoor floor plans
+In solo mode, put the tablet away and press Shift + M for public buildings.
+M opens your current map. Pick a floor, then select a destination. Use Q by
+a lift, stairs or the Level 3 bridge. In AB select Teaching wing on its map.
+Plans without public drawings are marked approximate. Game use only.
 
 OPEN THE GAME
 

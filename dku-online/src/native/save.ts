@@ -36,8 +36,8 @@ export function valid(s:Motion,v:Journal){
     Object.entries(schema).every(([k,val])=>typeof v[k]===typeof val) &&
     v.version===2 && v.owner==='guest' && ['zh','en'].includes(v.lang) && Object.hasOwn(s.data.avatars,v.avatar) &&
     Number.isInteger(v.view)&&v.view>=0&&v.view<=4&&Number.isInteger(v.sky)&&v.sky>=0&&v.sky<=3 && v.zoom>=.5 && v.zoom<=4 &&
-    Object.hasOwn(s.data.scenes,v.scene) && (v.scene==='academic-building'&&s.ab?!!s.ab.decode(v):v.scene==='sports-complex'&&s.field111?s.field111.valid(v):s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
-    (!v.last?v.scene==='campus':Object.hasOwn(s.doors,v.last)&&(v.scene==='campus'||v.scene===s.doors[v.last].scene||s.dorm?.matches(v.scene,v.last)||!!s.gallery&&v.scene===s.gallery.scene&&v.last===s.gallery.door)) &&
+    Object.hasOwn(s.data.scenes,v.scene) && (v.scene==='academic-building'&&s.ab?!!s.ab.decode(v):s.atlas119?.supports(v.scene)?s.atlas119.valid(v):v.scene==='sports-complex'&&s.field111?s.field111.valid(v):s.clear(v.x,v.y,v.scene)||s.pendingSites===true&&newGround(v)) &&
+    (!v.last?v.scene==='campus':Object.hasOwn(s.doors,v.last)&&(v.scene==='campus'||v.scene===s.doors[v.last].scene||s.atlas119?.inWing(v.scene,s.doors[v.last])||s.dorm?.matches(v.scene,v.last)||!!s.gallery&&v.scene===s.gallery.scene&&v.last===s.gallery.door)) &&
     (!v.marker||v.marker==='track'||Object.hasOwn(s.data.targets,v.marker)||Object.hasOwn(s.data.moments||{},v.marker)) &&
     [v.progress,v.plans,v.seen,v.saved,v.stamps].every(a=>Array.isArray(a)&&a.length<=500&&a.every(i=>typeof i==='string'&&i.length<=512)) &&
     [...v.saved,...v.seen].every(id=>Object.hasOwn(s.data.targets,id));
@@ -53,6 +53,11 @@ export function recoverDoors(s,v){
   // locations to the regular validator, and keep the original backup.
   if(j.scene==='campus'&&Number.isFinite(j.x)&&Number.isFinite(j.y)){
     const x=Math.round(j.x),y=Math.round(j.y);
+    // Accept only cells valid in the previous raster. Never turn an invalid
+    // save into a valid one merely because its coordinates are outside.
+    if(s.inCampus120&&!s.inCampus120(j.x,j.y)&&s.clear(j.x,j.y,'campus',true)){
+      j.x=s.data.spawn.x;j.y=s.data.spawn.y;j.last='';
+    }
     for(const [l,t,r,b] of s.data.adminRecovery75??[]){
       if(x>=l&&x<=r&&y>=t&&y<=b&&!s.clear(j.x,j.y,'campus')&&s.clear(l-1,j.y,'campus')){
         j.x=l-1;
@@ -81,6 +86,7 @@ export function recoverDoors(s,v){
   }
   // Encoded floor coordinates stay inside the existing v2 schema and leave old journals readable.
   s.dorm?.migrate(j);
+  s.atlas119?.migrate?.(j);
   if(s.ab)s.ab.migrate(j);
   else if(j.scene==='academic-building'&&Number.isFinite(j.x+j.y)&&j.x>380&&s.doors[j.last]?.scene===j.scene){
     const d=s.doors[j.last];const dest=(s.doors[d.replacement]||d).inside;

@@ -10,6 +10,8 @@ const paths={
   news:'<path fill="currentColor" fill-opacity=".16" d="M4 12a2 2 0 0 1 2-2h5l12-6v20l-12-5H6a2 2 0 0 1-2-2ZM11 10v9M7 20l2.8 7h4.7l-2.8-7M27 11q4 3 0 7"/>',
   fold:'<path d="m8 12 8 8 8-8"/>',
   pin:'<path d="M16 29C12 24 6 18.4 6 12A10 10 0 0 1 26 12C26 18.4 20 24 16 29Z"/><circle cx="16" cy="12" r="3.4"/>',
+  bike:'<circle cx="7" cy="22" r="5.45"/><circle cx="25" cy="22" r="5.45"/><path d="M7 22l5-10h9l-5 10H7m9 0L11 8H8m17 14L20 6h5M8 8h6"/>',
+  scooter:'<circle cx="6" cy="24" r="3.5"/><circle cx="26" cy="24" r="3.5"/><path d="M6 23h12l6-9m2 10L22 5h-5"/>',
   board:'<g transform="rotate(-16 16 16)"><path d="M2 12q2.7 4 6 4h16q4 0 6-4M6 16l2 3M26 16l-2 3" stroke-width="2.65"/><circle cx="8.5" cy="21" r="2.65"/><circle cx="23.5" cy="21" r="2.65"/></g>',
   walk:'<circle cx="18" cy="5.3" r="2.5"/><path d="m7 18 3-6 6-2 5 6 5 1m-10-6-3 9-6 8m7-10 6 4 2 7"/>',
   dash:'<path d="M2.7 11.2h8M1.5 16h7m-4.8 4.8h7"/><path stroke-width="2.3" d="m12 7 8.7 9L12 25l3.9-9Z" fill="currentColor" fill-opacity=".27"/><path stroke-width="2.9" d="m21 7 8.5 9-8.5 9"/>',
@@ -150,10 +152,10 @@ export function campusHud({field,meta,canvas,pace,data,locale:L,say,show,action,
       refresh();
     }else if(language!==L.state.lang||Date.now()>=nextCheck)refresh();
   }
-  function setPace(label,walking){
+  function setPace(label,mode){
     const caption=document.createElement('span');caption.textContent=label;
     const key=document.createElement('kbd');key.textContent='F';
-    pace.replaceChildren(icon(walking?'walk':'board'),caption,key);
+    pace.replaceChildren(icon(mode),caption,key);
   }
   refresh();
   return {sync,setPace};

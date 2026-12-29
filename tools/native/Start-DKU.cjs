@@ -20,8 +20,18 @@ function validator(stat){
 function matches(value,tag){
   return value&&value.split(',').some(s=>s.trim()==='*'||s.trim().replace(/^W\//,'')===tag.slice(2));
 }
+// A single audio byte range. Ignore malformed or multipart fields. Invalid
+// positions in a syntactically valid request get a 416 with the real size.
+function audioSpan(field,size){
+  if(!field)return null;
+  const m=/^bytes=(\d*)-(\d*)$/i.exec(field.trim());
+  if(!m||!(m[1]||m[2]))return null;
+  const start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+  const end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+  return start>end||start>=size?{bad:true}:{start,end};
+}
 const mime={js:'text/javascript',mjs:'text/javascript',html:'text/html',css:'text/css',json:'application/json',
-  svg:'image/svg+xml',wav:'audio/wav',glb:'model/gltf-binary',png:'image/png',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',otf:'font/otf',txt:'text/plain'};
+  svg:'image/svg+xml',wav:'audio/wav',mp3:'audio/mpeg',glb:'model/gltf-binary',png:'image/png',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',otf:'font/otf',txt:'text/plain'};
 http.createServer((req,res)=>{
   function fail(code){res.writeHead(code);res.end();}
   if(!['GET','HEAD'].includes(req.method))return fail(405);
@@ -56,10 +66,20 @@ http.createServer((req,res)=>{
       }
       // Loopback only. Avoid compressing 174 MiB of geometry in the same
       // CPU budget as the game's shader compilation and model decoding.
-      res.writeHead(200,{...headers,'Content-Type':mime[path.extname(name).slice(1)]||'application/octet-stream',
-        'Content-Length':stat.size});
+      const audio=/\.(mp3|wav)$/i.test(name);
+      if(audio)headers['Accept-Ranges']='bytes';
+      // A weak validator cannot authorize an If-Range response.
+      const span=audio&&req.method==='GET'&&!req.headers['if-range']&&audioSpan(req.headers.range,stat.size);
+      if(span?.bad){
+        res.writeHead(416,{...headers,'Content-Range':'bytes */'+stat.size,'Content-Length':0});
+        return res.end();
+      }
+      if(span)headers['Content-Range']='bytes '+span.start+'-'+span.end+'/'+stat.size;
+      res.writeHead(span?206:200,{...headers,'Content-Type':mime[path.extname(name).slice(1)]||'application/octet-stream',
+        'Content-Length':span?span.end-span.start+1:stat.size});
       if(req.method==='HEAD')return res.end();
-      const input=fs.createReadStream(real,{highWaterMark:stat.size>=1048576?262144:65536});
+      const options={highWaterMark:stat.size>=1048576?262144:65536};
+      const input=fs.createReadStream(real,span?{...options,...span}:options);
       pipeline(input,res,err=>{if(err)res.destroy();});
     });
   });

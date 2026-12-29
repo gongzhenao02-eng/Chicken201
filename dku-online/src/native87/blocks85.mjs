@@ -57,6 +57,49 @@ function copyUV(src,dst,offset,count){
   }
 }
 
+// A material can span the entire map. Bin all packed facade centres once
+// across finish boundaries. Keep the strongest and weakest sphere threshold
+// separate to match Three even at tangencies or under non-unit planes.
+function facadeCells(packs){
+  const index=new Map();
+  for(const {bounds,candidates} of packs){
+    for(let j=0;j<bounds.length;j+=4){
+      const x=bounds[j],y=bounds[j+1],z=bounds[j+2],r=bounds[j+3];
+      const size=r< -40?128:48;
+      const key=size+':'+Math.floor(x/size)+':'+Math.floor(z/size);
+      let cell=index.get(key);
+      if(!cell)index.set(key,cell={x,y,z,X:x,Y:y,Z:z,lo:r,hi:r,items:[]});
+      else{
+        cell.x=Math.min(cell.x,x);cell.X=Math.max(cell.X,x);
+        cell.y=Math.min(cell.y,y);cell.Y=Math.max(cell.Y,y);
+        cell.z=Math.min(cell.z,z);cell.Z=Math.max(cell.Z,z);
+        cell.lo=Math.min(cell.lo,r);cell.hi=Math.max(cell.hi,r);
+      }
+      cell.items.push({x,y,z,r,candidates,page:j>>>7,bit:1<<((j>>>2)&31)});
+    }
+  }
+  const cells=[...index.values()];
+  return planes=>{
+    for(let i=0;i<packs.length;i++)packs[i].candidates.fill(0);
+    next:for(let i=0;i<cells.length;i++){
+      const {x,y,z,X,Y,Z,lo,hi,items}=cells[i];
+      let mask=0;
+      for(let k=0;k<6;k++){
+        const p=planes[k],n=p.normal;
+        if(n.x*(n.x>0?X:x)+n.y*(n.y>0?Y:y)+n.z*(n.z>0?Z:z)+p.constant<lo)continue next;
+        if(n.x*(n.x>0?x:X)+n.y*(n.y>0?y:Y)+n.z*(n.z>0?z:Z)+p.constant<hi)mask|=1<<k;
+      }
+      leaf:for(let j=0;j<items.length;j++){
+        const e=items[j];
+        for(let bits=mask;bits;bits&=bits-1){
+          const p=planes[31-Math.clz32(bits&-bits)],n=p.normal;
+          if(n.x*e.x+n.y*e.y+n.z*e.z+p.constant<e.r)continue leaf;
+        }
+        e.candidates[e.page]|=e.bit;
+      }
+    }
+  };
+}
 function pack(group,vertices,indices){
   const g=new T.BufferGeometry();
   const p=new Float32Array(3*vertices),n=new Float32Array(3*vertices);
@@ -116,18 +159,11 @@ function pack(group,vertices,indices){
     node.layers.disableAll();
     node.userData.packed86=false;
   }
-  function outside(planes,j){
-    const x=bounds[j],y=bounds[j+1],z=bounds[j+2],limit=bounds[j+3];
-    for(let k=0;k<6;k++){
-      const plane=planes[k],n=plane.normal;
-      if(n.x*x+n.y*y+n.z*z+plane.constant<limit)return true;
-    }
-    return false;
-  }
   // Reuse only the sphere shortlist. Keep checking every accepted node's
   // current parent chain, since district visibility can switch at a fixed
   // eye. Visit candidates in source order to preserve contiguous indices.
   const admitted=new Uint32Array(Math.ceil(entries.length/32));
+  const candidates=new Uint32Array(admitted.length);
   function select(frustum,same){
     const planes=frustum.intersectsSphere===T.Frustum.prototype.intersectsSphere?frustum.planes:null;
     let used=0,start=Infinity,end=0;
@@ -136,9 +172,9 @@ function pack(group,vertices,indices){
       let mask=admitted[page];
       if(!same){
         const stop=Math.min(first+32,entries.length);
-        let next=0;
-        for(let i=first;i<stop;i++){
-          if(planes?!outside(planes,i*4):frustum.intersectsSphere(entries[i].sphere))next|=1<<(i-first);
+        let next=planes?candidates[page]:0;
+        if(!planes)for(let i=first;i<stop;i++){
+          if(frustum.intersectsSphere(entries[i].sphere))next|=1<<(i-first);
         }
         // Clear only nodes leaving the shortlist. Any rejected earlier
         // already have offset -1, so inactive entries need no traversal.
@@ -174,7 +210,7 @@ function pack(group,vertices,indices){
     g.setDrawRange(0,used);
     if(end>start)dirtyRange94(index,start,end-start);
   }
-  return {mesh,select};
+  return {mesh,select,bounds,candidates};
 }
 
 export function campusBatches(model){
@@ -207,7 +243,7 @@ export function campusBatches(model){
     layers.matrixAutoUpdate=layers.matrixWorldAutoUpdate=false;
   }
   for(const {mesh} of packs)layers.add(mesh);
-  const previous=new T.Frustum();
+  const previous=new T.Frustum(),query=facadeCells(packs);
   let valid=false;
   return frustum=>{
     let same=false;
@@ -215,9 +251,73 @@ export function campusBatches(model){
       let i=0;
       if(valid)while(i<6&&previous.planes[i].equals(frustum.planes[i]))i++;
       same=i===6;
-      if(!same)previous.copy(frustum);
+      if(!same){previous.copy(frustum);query(frustum.planes);}
       valid=true;
     }else valid=false;
     for(let i=0;i<packs.length;i++)packs[i].select(frustum,same);
+  };
+}
+
+// The outdoor furnishings are fixed unit cubes, grouped by colour. A single
+// batch spans several buildings. Keep one immutable CPU source and one GPU
+// attribute per batch, retaining the source order and the original sort sphere.
+// Only layer-zero boxes created in furnish() participate, never room geometry,
+// picking meshes, animated objects or objects shared by a mirror pass.
+export function exteriorBoxes121(){
+  const cache=new WeakMap(),last=new T.Frustum(),identity=new T.Matrix4();
+  let revision=0;
+  function create(mesh){
+    const attr=mesh.instanceMatrix,boxes=[],cells=[];
+    const temp=new T.Matrix4();
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    for(let i=0;i<attr.count;i++){
+      temp.fromArray(attr.array,i*16);
+      const box=mesh.geometry.boundingBox.clone().applyMatrix4(temp).expandByScalar(.05);
+      boxes.push(box);
+      if(!(i%16))cells.push(box.clone());
+      else cells[i>>>4].union(box);
+    }
+    if(!mesh.boundingSphere)mesh.computeBoundingSphere();
+    const row={attr,boxes,cells,rev:0,source:attr.array.slice(),
+      slots:Int32Array.from({length:attr.count},(_,i)=>i)};
+    cache.set(mesh,row);
+    return row;
+  }
+  function select(mesh,row,frustum){
+    const {boxes,cells,source,slots,attr}=row;
+    let kept=0,lo=boxes.length,hi=0;
+    for(let c=0;c<cells.length;c++){
+      if(frustum&&!frustum.intersectsBox(cells[c]))continue;
+      const stop=Math.min((c+1)*16,boxes.length);
+      for(let i=c*16;i<stop;i++){
+        if(frustum&&!frustum.intersectsBox(boxes[i]))continue;
+        if(slots[kept]!==i){
+          slots[kept]=i;lo=Math.min(lo,kept);hi=kept+1;
+          for(let j=0;j<16;j++)attr.array[kept*16+j]=source[i*16+j];
+        }
+        kept++;
+      }
+    }
+    if(hi>lo)dirtyRange94(attr,lo*16,(hi-lo)*16);
+    mesh.visible=kept>0;
+    mesh.count=kept;
+    row.rev=frustum?revision:0;
+  }
+  function sameLens(frustum){
+    for(let i=0;i<6;i++)if(!last.planes[i].equals(frustum.planes[i]))return false;
+    return true;
+  }
+  return (group,frustum)=>{
+    if(frustum&&(!revision||!sameLens(frustum))){
+      revision++;
+      last.copy(frustum);
+    }
+    for(const mesh of group.children){
+      if(!mesh.userData.fixedBoxes121)continue;
+      const row=cache.get(mesh)||create(mesh);
+      if(!frustum||mesh.layers.mask!==1||!mesh.matrixWorld.equals(identity)){
+        if(row.rev)select(mesh,row,null);
+      }else if(row.rev!==revision)select(mesh,row,frustum);
+    }
   };
 }

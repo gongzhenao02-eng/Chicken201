@@ -28,6 +28,7 @@ export const AppRegistry = [
     screen('Profile','profile'),panel('Account','mine'),panel('Character','choose'),documentTab('Activities','../profile.html')
   ]},
   {id:'studio', name:'Studio', dock:5, tabs:[panel('Studio','studio')]},
+  {id:'music', name:'Music', tabs:[panel('Courtyard Echoes','soundtrack')]},
   {id:'settings', name:'Settings', preferences:true, dock:6, dockOnly:true, tabs:[
     {...panel('General','settings'),icon:'settings',keywords:'设置 分辨率 语言 音乐 镜头 动作 显示 角色 资料 resolution language music camera motion display avatar profile'},
     {...panel('Environment','climate'),icon:'map',keywords:'光影 季节 声音 天气 画质 lighting season audio sound weather graphics'},
@@ -56,7 +57,7 @@ const labels={
  'Student resources':'办事指南',Market:'校园集市',Clubs:'社团',Community:'社区',Groups:'小组',Multiplayer:'多人漫游',
  Journal:'校园日志',Today:'今日',Notices:'公告',Letters:'来信',Tasks:'任务',Walks:'漫步','Live campus':'在线校园',
  Guides:'向导','Campus NPCs':'校园向导',Profile:'个人资料',Account:'账号',Character:'角色',Activities:'个人活动',
- Studio:'摄影室',Settings:'设置',General:'通用',Environment:'环境',Help:'帮助',Overview:'概览',
+ Music:'音乐','Courtyard Echoes':'水庭回声',Studio:'摄影室',Settings:'设置',General:'通用',Environment:'环境',Help:'帮助',Overview:'概览',
  'New post':'发帖',Message:'发消息','New plan':'新建计划','New event':'创建活动','New task':'新建任务',
  Applications:'应用',Dock:'程序坞','Network online':'已联网',Offline:'离线','Kunshan time':'昆山时间',
  'Put away tablet (Esc)':'收起平板（Esc）','Open tablet (Esc)':'打开平板（Esc）',Home:'主屏幕','Home (Esc)':'主屏幕（Esc）',

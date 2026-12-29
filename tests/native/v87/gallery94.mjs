@@ -83,9 +83,11 @@ function session(){
  hall.bind({s,j,canvas,save,steering,clear:()=>s.travel.stop(),toast:n=>notices.push(n)});
  const root=document.body.children[0],target=root.by('target'),panel=root.tag('SECTION');
  let dispatch,tours=0;
+ const panels=[];
  const inactive={active:()=>false};
  runInNewContext(listener,{
-  window:{addEventListener:(_,fn)=>{dispatch=fn;}},s,j,hall,arrival:{},album:inactive,tablet:{openNow:false},dialog:{open:false},canvas,
+  atlas:{open:()=>panels.push('atlas')},link:inactive,show:k=>panels.push(k),
+  window:{addEventListener:(_,fn)=>{dispatch=fn;}},s,j,hall,wantAB:false,arrival:{},album:inactive,tablet:{openNow:false},dialog:{open:false},canvas,
   scenes:inactive,studio:inactive,npcUi:null,keys:new Set(),heldDuringTalk:new Set(),pilot:{},perf94:null,
   shortcuts:{KeyM:'map',KeyN:'sky'},abUI:{tourKey:code=>{if(code!=='KeyJ')return false;tours++;return true;}},
   action(k){if(!hall.handle(k)&&k==='sky')hall.disable();}
@@ -129,11 +131,11 @@ function session(){
   for(const k of ['scene','x','y','last'])s[k]=j[k];
   hall.restore();tick();
  }
- return {s,j,store,storage,notices,hall,steering,root,target,panel,save,key,tick,enter,aim,painter,swap,reload,tours:()=>tours};
+ return {s,j,store,storage,notices,hall,steering,root,target,panel,save,key,tick,enter,aim,painter,swap,reload,tours:()=>tours,panels};
 }
 
 {
- const {s,hall,enter,save,reload,aim,key,root,tick,tours}=session();
+ const {s,hall,enter,save,reload,aim,key,root,tick,tours,panels}=session();
  for(const d of doors){
   if(d.id===westDoor)continue;
   enter(d);assert(!hall.active());assert(s.clear(s.x,s.y));
@@ -144,6 +146,8 @@ function session(){
  assert.equal(s.scene,room);s.lock='';
  assert.equal(s.step(w.dx,w.dy),westDoor);assert.equal(s.scene,'campus');
  s.ab={visiting:true,active:()=>true};key('KeyJ');assert.equal(tours(),1);delete s.ab;
+ assert.deepEqual(panels,[]);
+ key('KeyJ');key('KeyM',{shiftKey:true});assert.deepEqual(panels,['mystery120','atlas']);
  enter();await settle();tick();assert.equal(hall.position()[1],3.35);
  assert.equal(hall.catalogue.length,35);
  assert(!clearHall(0,84));assert(!clearHall(0,0));assert(!clearHall(3.65,81.8));

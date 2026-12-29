@@ -5,6 +5,10 @@ const postColumns=[[-6.52,4.28],[6.52,4.28],[-6.52,17.32],[6.52,17.32],
  [-8.53,7.77],[-8.53,13.83],[8.53,7.77],[8.53,13.83],[-3.58,19.37],[3.58,19.37]];
 const benchesA=[[-5.71,7.69,half],[5.71,7.69,-half],[-5.71,13.91,half],[5.71,13.91,-half]];
 const basin=[.83,12.3];
+// These four discs are the kelp planters. plans102 replaces blocks with
+// all current contacts at startup, including the 4.86 m glazing panels.
+// Do not infer planter radii from the width of those panels.
+const kelpPlanters=[[-8.8,7.86,.78],[8.92,15.94,.81],[4.48,21.05,.72],[-4.98,20.78,.64]];
 const dRise=z=>Math.min(3.5,Math.max(0,(z-4)*.35));
 // Every stair box is sampled at the centre of its 50 cm tread.
 const towerLevels=(x,z)=>Math.abs(x)>5.55&&z>=4&&z<14?dRise(4.25+Math.floor((z-4)*2)*.5):z>=14?3.5:0;
@@ -33,14 +37,14 @@ export const atriums={
    spawn:[0,3.24,-.26],exit:[0,.265,pi],
    floor:[[0,12,11.76]],
    blocks:[[...basin,2.55],[6.48,6.47,2.41,1.29,-2.33],[.6,20.81,2.22,1.22],[-5,6.4,.385],[-8.61,13.94,2.08],
-     [-8.8,7.86,.78],[8.92,15.94,.81],[4.48,21.05,.72],[-4.98,20.78,.64]],
+     ...kelpPlanters],
    // The outer glazing is faceted. Its continuous sill lies 33 cm inside
    // the pane, with two separate doorposts at the entrance.
    contacts:[...Array.from({length:16},(_,i)=>{
      const a=i*pi/8;return [11.849*Math.sin(a),12+11.849*Math.cos(a),4.86,.348,-a,.63];
    }),[-1.698,.255,.136],[1.698,.255,.136],[-.987,23.613,.08],[2.187,23.613,.08],
    [...basin,2.55],[6.48,6.47,2.38,1.28,-2.33,1.52],[.6,20.81,2.18,1.19],[-8.61,13.94,2.05],
-   [-8.8,7.86,.78],[8.92,15.94,.81],[4.48,21.05,.72],[-4.98,20.78,.64]],
+   ...kelpPlanters],
    points:{guest:[2.75,8.3,-.68],left:[6.48,6.47,-2.33],right:[.6,20.81,0],talk:[-5,6.4,2.32],back:[-7.03,13.94,half]},
  },
  D:{
@@ -351,7 +355,7 @@ function buildReef(t){
     ball(0x153e67,3.087,.071,0,2.971,.778,.841,0,.204);
   });
   fx(0);
-  for(let [x,z,r] of plan.blocks.slice(5)){
+  for(const [x,z,r] of kelpPlanters){
     tube(gasket,x,.427,z,r*1.98,.851,r*1.98);
     hoop(ice,x,.822,z,r,0,half);
     for(let k=0;k<9;k++)leaf(pick([teal,0x27757d,0x338795]),x+rand()*.611-.307,1.183,z+rand()*.601-.3,.271,.623+rand()*1.146,.11,rand()*pi,rand()-.5);

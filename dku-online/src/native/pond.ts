@@ -8,7 +8,7 @@ export function pond(s,j,ctx){
  // Never persist the host's server spawn over the solo journal.
  function rememberSolo(){
    solo={x:s.x,y:s.y,scene:s.scene,last:s.last,lock:s.lock,returnVia:s.returnVia,
-     portal:s.portal,stroll:s.stroll,facing:s.facing,floor:s.travel.floor};
+     portal:s.portal,stroll:s.ride120?.mounted?true:s.stroll,facing:s.facing,floor:s.travel.floor};
  }
  s.peers=peers;
  const panel=()=>ctx.show('pond',true);
@@ -21,6 +21,9 @@ export function pond(s,j,ctx){
      const {floor,...fields}=restore;
      Object.assign(s,fields);s.travel.floor=floor;
      if(s.ab){s.ab.pendingExit=null;s.ab.snap=true;}
+   }
+   if(session&&s.scene==='campus'&&s.inCampus120&&!s.inCampus120(s.x,s.y)){
+     Object.assign(s,{x:s.data.spawn.x,y:s.data.spawn.y,last:'',lock:''});
    }
    resumeAB?.();resumeAB=null;
    round++;session='';room='';pending=[];elapsed=0;sequence=0;wave=false;point='';peers.clear();
@@ -137,5 +140,9 @@ export function pond(s,j,ctx){
  }
  window.addEventListener('pagehide',()=>leave());
  window.addEventListener('blur',()=>{const token=round;setTimeout(()=>{if(round===token&&socket&&!meeting&&!document.hasFocus())leave(true);},2200);});
- return {menu,update,leave,meet,detailed:()=>!!meeting&&!!session,wave:()=>{if(session){wave=true;s.gesture='wave';}},active:()=>!!session};
+ function share(id:string){
+   if(!session||!Object.hasOwn(s.data.targets,id)||!['POINT','PLACE','DOOR'].includes(s.data.targets[id].kind))return false;
+   point=id;return true;
+ }
+ return {menu,update,leave,meet,share,detailed:()=>!!meeting&&!!session,wave:()=>{if(session){wave=true;s.gesture='wave';}},active:()=>!!session};
 }

@@ -38,6 +38,10 @@ def stage(destination):
     roster = json.loads((ORIGINAL/'cast.json').read_bytes())
     if {row['id'] for row in roster if row['skinned']} != set(by_id):
         raise ValueError('NPC runtime roster and rig pack disagree')
+    # A saved V117 editor document can still refer to this standalone
+    # mascot. Preserve it even on a clean build with no prior assets.
+    extra='models/deepseek-chibi-whale.glb'
+    shutil.copyfile(ORIGINAL/extra,destination/extra)
     for row in roster:
         if not row['skinned']:
             shutil.copyfile(ORIGINAL/row['file'],destination/row['file'])

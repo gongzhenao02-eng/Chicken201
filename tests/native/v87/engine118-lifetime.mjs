@@ -1,0 +1,180 @@
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import assert from 'node:assert/strict';
+const root=new URL('../../../dku-online/',import.meta.url),src=new URL('src/native87/',root);
+registerHooks({resolve(id,ctx,next){
+ if(id==='three')return next(new URL('vendor/three.module.js',root).href,ctx);
+ if(id==='./public-assets.mjs')return next('data:text/javascript,export const art=x=>x,mapTexture=(l,k)=>globalThis.readMap(k);',ctx);
+ if(ctx.parentURL===new URL('ab/appearance.mjs',src).href&&['./floor.mjs','./plan.mjs'].includes(id))
+  return next(new URL(id,new URL('src/native/ab/',root)).href,ctx);
+ return next(id,ctx);
+}});
+const {mount}=await import(new URL('ab/appearance.mjs',src));
+const T=await import('three');
+const {fieldHouse}=await import(new URL('arena111.mjs',src));
+const {publicInterior}=await import(new URL('hallways107.mjs',src));
+const {Motion}=await import(new URL('native/motion.mjs',root));
+const read=id=>readFileSync(new URL('native/pack/'+id,root));
+const data=JSON.parse(read('campus.json'));
+const ctx=new Proxy({},{get(){return ()=>ctx;}});
+globalThis.document={createElement(tag){assert.equal(tag,'canvas');return {getContext:()=>ctx};}};
+const cube=new T.BoxGeometry(),raw=read('sports-complex.stand'),campus=read('campus.stand');
+const j={lang:'zh',progress:[]};
+
+const {drawRoom118}=await import(new URL('room118.mjs',src));
+const source=readFileSync(new URL('view.ts',src),'utf8');
+const begin=source.indexOf('const recentRooms=new Map()'),end=source.indexOf('const aim=new T.Vector3(),focus=',begin);
+assert(begin>0&&end>begin);const body=source.slice(begin,end);
+const s=new Motion(data,{campus,'sports-complex':raw,library:read('library.stand')});
+s.field111={level:1,raw,revision:0,active:()=>s.scene==='sports-complex'};
+const cam=new T.PerspectiveCamera(),lens=new T.Frustum().setFromProjectionMatrix(cam.projectionMatrix);
+// Exercise the actual view cache with the shipped stands, including the
+// full-size sports layouts and the camera-specific draw buffers.
+{
+ const furniture=new T.Group(),layouts=[{},{}],m=new T.Matrix4(),made={};
+ let live=0,released=0,maxBytes=0,maxPixels=0,freedTextures=0;
+ const kit={T,cube,m,s,j,drawRoom118,cam,lens,furniture,fieldHouse,publicInterior,finishes:{furnishing:()=>new T.MeshBasicMaterial()}};
+ const create=new Function('env','const {T,cube,m,s,j,drawRoom118,cam,lens,furniture,fieldHouse,publicInterior,finishes}=env;'+body+';return {show(layout){furnish(layout,s.scene!=="campus");if(shell107)drawRoom118(shell107,cam,lens,()=>{});return recentBytes;},release};');
+ const runner=create(kit),seen=new Set(),textures=new Set(),first=new Map();
+ const trip=['library','campus',1,3,1,'campus'];
+ for(const next of [...trip,...trip,...trip,'library']){
+   s.scene=typeof next==='number'?'sports-complex':next;
+   if(s.field111.active())s.field111.level=next;
+   const bytes=runner.show(s.field111.active()?layouts[next===1?0:1]:s.data.scenes[s.scene].boxes);
+   maxBytes=Math.max(bytes,maxBytes);
+   const head=furniture.children[0];
+   if(!seen.has(head))made[s.scene]=(made[s.scene]||0)+1;
+   if(s.field111.active()){
+     let pixels=0;
+     for(const key of ['panels','paint','shade']){
+       const tex=head.material.uniforms[key].value;
+       assert.ok(tex.isCanvasTexture&&tex.image.width>1&&tex.image.height>1);
+       assert.ok(!textures.has(tex));textures.add(tex);
+       pixels+=tex.image.width*tex.image.height;
+       tex.addEventListener('dispose',()=>freedTextures++);
+     }
+     maxPixels=Math.max(maxPixels,pixels);
+   }else{
+     if(first.has(s.scene))assert.equal(head,first.get(s.scene));
+     first.set(s.scene,head);
+   }
+   for(const part of furniture.children)if(!seen.has(part)){
+     live++;seen.add(part);
+     part.addEventListener('dispose',()=>released++);
+   }
+ }
+ runner.release();
+ assert.equal(live,released);
+ assert.deepEqual(made,{library:1,campus:1,'sports-complex':9});
+ assert.ok(maxBytes>0&&maxBytes<=6*1024*1024);
+ assert.equal(textures.size,27);assert.equal(freedTextures,27);
+ for(const {image} of textures)assert.deepEqual([image.width,image.height],[1,1]);
+ console.log('PASS layout reuse and disposal',{made,maxBytes,live,released,freedTextures,maxPixels});
+}
+
+// Abort before or between either asset, at either shader compile, and after
+// success. Promise controls model loaders that cannot cancel their transport.
+globalThis.window={matchMedia:()=>({matches:false})};
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const loadTexture=T.TextureLoader.prototype.loadAsync;
+async function exercise(stop){
+ const lifetime=new AbortController(),world=new T.Scene(),group=new T.Group();
+ const glb=Promise.withResolvers(),jpg=Promise.withResolvers(),pause=Promise.withResolvers();
+ const disposed={geometry:0,map:0,grounds:0,image:0};
+ const geo=new T.BoxGeometry(),map=new T.Texture({close(){disposed.image++;}}),grounds=new T.Texture();
+ for(const [key,res] of Object.entries({geometry:geo,map,grounds}))
+  res.addEventListener('dispose',()=>disposed[key]++);
+ for(let i=0;i<2;i++)group.add(new T.Mesh(geo,new T.MeshBasicMaterial({name:'Graphics',map})));
+ const ab={active:()=>true,field:{eventOn:true},ready:false},state={prefs:{quality:'high'}};
+ const main={},mirror={};
+ let current=main,compiles=0,loads=0;
+ const renderer={
+  extensions:{has:()=>true},getRenderTarget:()=>current,setRenderTarget:t=>current=t,
+  async compileAsync(){
+   compiles++;assert.equal(current,compiles===1?main:mirror);
+   if(stop==='fail'&&compiles===2)throw Error('compile failure');
+   if(stop===compiles)return pause.promise;
+  }
+ };
+ T.TextureLoader.prototype.loadAsync=()=>{loads++;return jpg.promise;};
+ const loader={loadAsync(){loads++;return glb.promise;}};
+ if(stop==='pre')lifetime.abort();
+ const job=mount(world,loader,state,renderer,cam,ab,mirror,null,null,lifetime.signal);
+ if(stop==='pre'){assert.equal(await job,null);assert.equal(loads,0);return;}
+ assert.equal(loads,2);
+ if(stop!=='transport'&&stop!=='photo')glb.resolve({scene:group});
+ if(stop!=='transport'&&stop!=='building')jpg.resolve(grounds);
+ if(stop==='fail')await assert.rejects(job,/compile failure/);
+ else if(stop==='ready'){
+  const indoor=await job;
+  assert.equal(compiles,2);assert.ok(ab.ready);assert.equal(group.parent,world);
+  indoor.update(true,'night');assert.ok(group.visible);
+  lifetime.abort();indoor.dispose();indoor.update(true,'night');
+ }else{
+  await tick();
+  assert.equal(compiles,typeof stop==='number'?stop:0);
+  assert.equal(current,main);
+  lifetime.abort();assert.equal(await job,null);
+ }
+ glb.resolve({scene:group});jpg.resolve(grounds);pause.resolve();
+ await tick();lifetime.abort();
+ assert.equal(ab.ready,false);assert.equal(group.parent,null);assert.equal(group.visible,false);
+ assert.equal(current,main);assert.equal(world.children.length,0);
+ assert.deepEqual(disposed,{geometry:1,map:1,grounds:1,image:1});
+ if(typeof stop==='number')assert.equal(compiles,stop);
+}
+try{
+ for(const step of ['pre','transport','photo','building',1,2,'fail','ready'])await exercise(step);
+}finally{T.TextureLoader.prototype.loadAsync=loadTexture;}
+console.log('PASS AB lifetime across transport, both compiles, error and completion');
+// Three r180 discards renderer.properties synchronously in dispose(). Its
+// built-in polling timer has no cancellation hook. Model that exact API
+// and force an abort on either of the two pending 10 ms polls.
+assert.equal(T.REVISION,'180','Revalidate asynchronous compilation before changing Three');
+const schedule=globalThis.setTimeout,cancel=globalThis.clearTimeout;
+async function pollCompile(stop){
+ const lifetime=new AbortController(),world=new T.Scene(),scene=new T.Group();
+ const main={},mirror={},ab={},timers=new Set(),fast={},slow={};
+ const loader={loadAsync:async()=>({scene})};
+ let current=main,passes=0,fastQueries=0,slowQueries=0;
+ const renderer={
+  extensions:{has:()=>true},getRenderTarget:()=>current,setRenderTarget:t=>current=t,
+  compile(object,camera,target){
+   assert.equal(object,scene);assert.equal(camera,cam);passes++;
+   assert.equal(current,passes===1?main:mirror);
+   assert.equal(target,passes===1?world:undefined);
+   return new Set([fast,slow]);
+  },
+  properties:{get(material){
+   assert.ok(!lifetime.signal.aborted);
+   return {currentProgram:{isReady(){
+    if(material===fast){fastQueries++;return true;}
+    ++slowQueries;return slowQueries%2===0;
+   }}};
+  }}
+ };
+ globalThis.setTimeout=(fn,ms)=>{assert.equal(ms,10);timers.add(fn);return fn;};
+ globalThis.clearTimeout=fn=>timers.delete(fn);
+ T.TextureLoader.prototype.loadAsync=async()=>null;
+ const job=mount(world,loader,{prefs:{quality:'high'}},renderer,cam,ab,mirror,null,null,lifetime.signal);
+ for(let pass=1;pass<=2;pass++){
+  await tick();assert.equal(timers.size,1);assert.equal(passes,pass);assert.equal(current,main);
+  const [timer]=timers;
+  if(pass===stop){
+   lifetime.abort();assert.equal(timers.size,0);assert.equal(await job,null);
+   assert.equal(scene.parent,null);assert.ok(!ab.ready);
+   timer();assert.equal(timers.size,0);
+   assert.equal(slowQueries,pass*2-1);return;
+  }
+  timers.delete(timer);timer();
+ }
+ const indoor=await job;
+ assert.equal(timers.size,0);assert.equal(fastQueries,2);assert.equal(slowQueries,4);
+ assert.equal(passes,2);assert.ok(ab.ready);indoor.dispose();
+}
+try{for(const stage of [1,2,0])await pollCompile(stage);}
+finally{
+ globalThis.setTimeout=schedule;globalThis.clearTimeout=cancel;
+ T.TextureLoader.prototype.loadAsync=loadTexture;
+}
+console.log('PASS Three r180 compile readiness, target restoration and timer cancellation');

@@ -151,6 +151,9 @@ export function router(data,graph=data.nav,privateEntrance=(id:string)=>false){
     if(!t)return null;
     if(t.anchor)t=data.targets[t.anchor];
     if(t.retired)t=data.targets[doors[t.id].replacement];
+    // The old map pin is inside a fenced break. End the walking route
+    // on the adjacent playable side, keeping the landmark and label intact.
+    if(t.id==='place:tennis-courts')t={...t,x:1460,y:259};
     const building=t.kind==='PLACE'||t.kind==='GATE';
     const choices=building?(t.doors||[]).filter(k=>gate.has(k)):[];
     if(choices.some(k=>doors[k].scene===s.scene&&(t.kind==='PLACE'||k===s.last)))

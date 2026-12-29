@@ -492,6 +492,55 @@ function leafMasks92(pixels){
   return mask;
 }
 
+// A mirror often sees the opposite bank. It may not use the main camera's
+// selection or its visibility history. Group the immutable tile bounds across
+// species, then recover their original traversal order with a reusable bitset.
+// The loose tile test (including its Y distance) remains exactly the V117
+// test. Rebuild when placements are retired, not when light or wind changes.
+function mirrorIndex117(sets){
+  const rows=[],zones=new Map();
+  for(const {kind,tree,tiles} of sets){
+    if(!tree)continue;
+    const distant=kind.replace('canopy','distant'),far=kind.replace('canopy','horizon');
+    for(const tile of tiles){
+      if(!tile.items.length)continue;
+      const {x,z}=tile.center,sector=Math.floor(x/88)+65536*Math.floor(z/88);
+      let zone=zones.get(sector);
+      if(!zone){zone={box:new T.Box3(),ids:[]};zones.set(sector,zone);}
+      zone.box.union(tile.box);
+      zone.ids.push(rows.length);
+      rows.push({tile,distant,far});
+    }
+  }
+  const cells=[...zones.values()],bits=new Uint32Array(Math.ceil(rows.length/32));
+  function select(eye,lens){
+    bits.fill(0);
+    for(let i=0;i<cells.length;i++){
+      const c=cells[i];
+      if(c.box.distanceToPoint(eye)>126||!lens.intersectsBox(c.box))continue;
+      const ids=c.ids;
+      for(let j=0;j<ids.length;j++)bits[ids[j]>>>5]|=1<<(ids[j]&31);
+    }
+    return bits;
+  }
+  return {rows,select};
+}
+
+// A few trees entering or leaving either edge of the view can leave most of
+// a stable instance buffer unchanged. At most two uploads, and only split
+// when avoiding a substantial transfer. If the last draw was gated by the
+// streaming barrier, dirtyRange94 unions all pending edits before submission.
+function publishPoses117(batch){
+  const {first,end,gapStart,gapEnd}=batch.userData;
+  if(first===-1)return;
+  const attr=batch.instanceMatrix;
+  if(gapEnd-gapStart>=32&&!attr.updateRanges.length){
+    attr.addUpdateRange(16*first,16*(gapStart-first));
+    attr.addUpdateRange(16*gapEnd,16*(end-gapEnd));
+    attr.needsUpdate=true;
+  }else dirtyRange94(attr,16*first,16*(end-first));
+}
+
 export async function court(world,data,outdoor,prepared=null,leavesReady=warmLeaves117(art)){
   const response=prepared?null:await art('pack/iris.bin');
   if(!prepared&&!response.ok)throw Error('iris.bin');
@@ -972,7 +1021,12 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         // The autumn exceptions depend only on the species and planting
         // coordinates. Main and reflected cameras share this schedule.
         const crown=tree?crownSchedule(kind,a,b):null;
-        patch.items.push({a,h,b,k,center,r,pose,shadow,cover,box:clip,bloom,crown});
+        // These dimensions are fixed by the source planting. Keep the two
+        // original scales so the exact LOD boundaries survive preset changes.
+        const smallScale=tree&&k<1.15?Math.max(.71,.35+.565*k):1;
+        const bankScale=tree&&k>1.37&&(b>216||a< -302&&b>86)
+          ?Math.min(2.066,.786+.584*k):smallScale;
+        patch.items.push({a,h,b,k,center,r,pose,shadow,cover,box:clip,bloom,crown,smallScale,bankScale});
       }
       const tiles=[...grid.values()];
       for(const patch of tiles){
@@ -1038,17 +1092,36 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     }
     // Reflections use only canopy groups. Rebuild this list together
     // with the main index when a landmark retires any original planting.
-    const trees=sets.filter(g=>g.tree).map(({kind,tiles})=>({
-      tiles,distant:kind.replace('canopy','distant'),far:kind.replace('canopy','horizon')
-    }));
-    return {...index,bounds,points,clips,trees};
+    const trees=mirrorIndex117(sets);
+    // Keep the full reflection margin only on surfaces that can actually
+    // appear in the court mirror. Evaluate the original sphere-based
+    // sector mask at the ordinary field of view for everything else.
+    // Consecutive tile intervals preserve author order without sorting.
+    let start=0;
+    const groups=sets.map(g=>{
+      const row={layer:g.batch.layers,first:start,end:start+g.tiles.length};
+      start=row.end;
+      return row;
+    });
+    function addMirror(bits){
+      for(let i=0;i<groups.length;i++){
+        const g=groups[i];
+        if(g.layer.isEnabled(2))
+          for(let j=g.first;j<g.end;j++)bits[j>>>5]|=1<<(j&31);
+      }
+    }
+    return {...index,bounds,points,clips,trees,addMirror};
   }
   const active=[],empty=spatialIndex([]);
   let revision=0;
   function write(batch,cache,i,pose){
     cache.slots[i]=pose;
     batch.setMatrixAt(i,pose);
-    if(cache.first===-1)cache.first=i;
+    // All writers visit slot indices in increasing order.
+    if(cache.first===-1){cache.first=i;cache.gapStart=cache.gapEnd=0;}
+    else if(i-cache.end>cache.gapEnd-cache.gapStart){
+      cache.gapStart=cache.end;cache.gapEnd=i;
+    }
     cache.end=i+1;
   }
   function put(batch,pose){
@@ -1135,7 +1208,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     const tolerance=reach?.004:.12;
     let band=0;
     while(band<heights.length&&ry>heights[band])band++;
-    const {fair,scene}=s,mode=weather.mode,sight=!!s.sight,wet=rainfall>.24;
+    // Old single-room planters, bookcases and banners use a different
+    // floor origin. Retain those placements only on the original layout.
+    const scene=s.atlas119?.active()?'':s.scene;
+    const {fair}=s,mode=weather.mode,sight=!!s.sight,wet=rainfall>.24;
     const shimmer=starry93.value>.5&&scene==='campus'&&!s.closeup&&ry<35;
     if(last&&last.shimmer===shimmer&&last.full===full&&last.fair===fair&&last.scene===scene&&last.sight===sight&&
        last.clipped===!!frustum&&last.perspective===!!reach&&last.allowReflection===allowReflection&&
@@ -1180,7 +1256,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     // are visible from F004 and F035 (up to 406 m). Hiding just
     // these batches leaves a blank sheet of glass behind them.
     const frontRange=Math.min(483,treeRange);
-    const bits=index.select(x,y,z,sin,cos,sa,ca,maxRX,maxRY,reach,margin,slope,treeRange);
+    const bits=index.select(x,y,z,sin,cos,sa,ca,rx,ry,reach,margin,slope,treeRange);
+    if(allowReflection)index.addMirror(bits);
     const {bounds,points,clips}=index;
     for(let page=0;page<bits.length;page++){
       let mask=bits[page];
@@ -1278,9 +1355,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           // The high banks frame the opening approach. A 14 m crown
           // projects to >80 pixels there, even at over 100 m. Spend
           // silhouette detail only on those large, directly visible trees.
-          const bankScale=tree&&!eco&&k>1.37&&(b>216||a< -302&&b>86)
-            ?Math.min(2.066,.786+.584*k):1;
-          const crownScale87=tree&&k<1.15?Math.max(.71,.35+.565*k):bankScale;
+          const crownScale87=eco?items[q].smallScale:items[q].bankScale;
           const lod41=reach?ahead:Math.sqrt(distance2);
           let far;
           if(rule.field)far=(!reach&&ry>(eco?20:40))||lod41>rule.limits[level];
@@ -1312,9 +1387,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     for(const b of active){
       b.visible=b.parent.visible=true;
       if(b.userData.stable)compact(b,b.userData);
-      const {first,end}=b.userData;
-      if(first===-1)continue;
-      dirtyRange94(b.instanceMatrix,16*first,16*(end-first));
+      publishPoses117(b);
     }
     fireflies.update(shimmer,active,level,ex,ez);
   }
@@ -1400,8 +1473,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
       batch.visible=false;batch.count=0;
       batch.userData.first=-1;
     }
-    for(const {tiles,distant,far} of trees){
-      for(const tile of tiles){
+    const mirrorBits=trees.select(eye,mirrorVolume);
+    for(let page=0;page<mirrorBits.length;page++){
+      for(let bits=mirrorBits[page];bits;bits&=bits-1){
+        const {tile,distant,far}=trees.rows[(page<<5)+31-Math.clz32(bits&-bits)];
         if(tile.box.distanceToPoint(eye)>126||!mirrorVolume.intersectsBox(tile.box))continue;
         for(const {a,b,pose,bloom,box,crown} of tile.items){
           const dist=(a-eye.x)**2+(b-eye.z)**2;
@@ -1423,11 +1498,14 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
     for(const b of reflected.values()){
       if(!b.count)continue;
       b.visible=true;
-      const {first,end}=b.userData;
-      if(first!==-1)dirtyRange94(b.instanceMatrix,16*first,16*(end-first));
+      publishPoses117(b);
     }
   };
   draw.bindSurvey=finishes=>{
+    // Keep these shared materials local to a single world's sky uniforms.
+    // Each key represents the full program, raster state and constant inputs.
+    // Transparent meshes keep their own authored order and geometry.
+    const sheets=new Map();
     const materials=new Map();
     for(const [key,id] of Object.entries(data.relief36)){
       // Survey materials replace the provisional lacquer. Two meshes can
@@ -1442,6 +1520,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         const across=key.endsWith('North'),up=key.endsWith('East');
         const spanCloth=across?'(meshXY.x-250.472)/2.916':up?'(meshXY.x+221.803)*11./35.4':'(meshXY.x+94.655)/3.0458';
         const fenceXY=westMesh?`vec2(dot(p.xz-vec2(-276.045,128.975),${axis})/.9996,p.y)`:tennis&&!across?'p.zy':'p.xy';
+        const program='net/'+fenceXY+'/'+(cloth?'cloth/'+spanCloth+'/'+(across||up):westMesh?'west':tennis?'tennis':'standard');
+        if(sheets.has(program)){batches[key].material=sheets.get(program);continue;}
         // One transparent quad per end. Filter both diagonal threads in
         // screen space so the green mesh fades smoothly at long range.
         const net=new T.ShaderMaterial({
@@ -1475,11 +1555,15 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         });
         net.forceSinglePass=true;
         batches[key].material=net;
+        net.userData.affine120=true;
+        sheets.set(program,net);
       }else if(key.startsWith('fw67GuardAtrium')){
         // The IB light wells (087 / 5019 / 4979) have a second set of
         // mullions behind one uninterrupted outer sheet. Community east
         // (072) has four independent lights and a much shallower portico.
         const east=key==='fw67GuardAtriumCenter';
+        const program='atrium/'+east;
+        if(sheets.has(program)){batches[key].material=sheets.get(program);continue;}
         const pane=new T.ShaderMaterial({
           transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
           uniforms:{...outdoor,sky:outdoor.cap28,haze:outdoor.rim28},
@@ -1503,7 +1587,10 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         });
         pane.forceSinglePass=true;
         batches[key].material=pane;
+        pane.userData.affine120=true;
+        sheets.set(program,pane);
       }else if(key.startsWith('fw67GuardBikes')){
+        if(sheets.has('shelter')){batches[key].material=sheets.get('shelter');continue;}
         const shelter=new T.ShaderMaterial({
           transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
           uniforms:{...outdoor,sky:outdoor.cap28,haze:outdoor.rim28},
@@ -1536,6 +1623,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         });
         shelter.forceSinglePass=true;
         batches[key].material=shelter;
+        shelter.userData.affine120=true;
+        sheets.set('shelter',shelter);
       }else if(key==='fw59Glass'||key==='fw64Glass'||key==='fw65Glass'||
                key==='fw67GuardAB'||key==='fw67GuardService'||key==='fw67GuardSportsRamp'||key==='fw67GuardHall'){
         // Clear guardrails run on both axes and also turn at landings.
@@ -1543,6 +1632,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         // The survey guards already contain reverse triangles and
         // the hotel rails are thin closed boxes. Blend only one face.
         const singleSheet=key==='fw59Glass'||key==='fw65Glass';
+        const program='guard/'+singleSheet;
+        if(sheets.has(program)){batches[key].material=sheets.get(program);continue;}
         const pane=new T.ShaderMaterial({
           transparent:true,depthWrite:false,side:singleSheet?T.DoubleSide:T.FrontSide,toneMapped:false,
           uniforms:{...outdoor,sky:outdoor.cap28,haze:outdoor.rim28},
@@ -1569,8 +1660,12 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         });
         pane.forceSinglePass=true;
         batches[key].material=pane;
+        pane.userData.affine120=true;
+        sheets.set(program,pane);
       }else if(key==='fw67Tint'||key.startsWith('fw67Glass')||key.startsWith('fw67Guard')){
         const cover=key==='fw67Tint',cycle=key==='fw67GlassCycle';
+        const program='tint/'+cover+'/'+cycle;
+        if(sheets.has(program)){batches[key].material=sheets.get(program);continue;}
         batches[key].material=new T.ShaderMaterial({
           transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
           uniforms:{cover:{value:cover},cycle:{value:cycle},sky:outdoor.cap28},
@@ -1584,6 +1679,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
             }`
         });
         batches[key].material.forceSinglePass=true;
+        batches[key].material.userData.affine120=true;
+        sheets.set(program,batches[key].material);
       }else if(key==='fw82110'||key==='farfw82110'){
         // Grate and oversized arc overlay share the same streamed batch.
         batches[key].material=finishes.relief(id,2);

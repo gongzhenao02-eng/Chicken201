@@ -190,6 +190,7 @@ export function TabletOS(world){
   },true);
   window.addEventListener('blur',dismissShare);
   function home(){
+    world.cancelVisit?.();
     controller.set(true);
     dismissShare();
     prefs.update(null);
@@ -260,6 +261,7 @@ export function TabletOS(world){
   }
   function launch(route,source){
     if(!route)return;
+    world.cancelVisit?.();
     if(source)origin=source;
     present(route,source);
     if(route.tab.panel){

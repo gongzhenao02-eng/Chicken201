@@ -4,12 +4,13 @@ import {sections,westDoor,windowYaw,gallerySeats} from './gallery94.mjs';
 import {westPoint,westMaterial,westRoom,westArt,lakeMap} from './annex108.mjs';
 import {identities} from './names110.mjs';
 
+import {cornice118,finish118} from './salon118.mjs';
 const F=identities.F;
 
 // Single pass for the architecture. Wall washers, skylight and stone highlights
 // use the same gallery-space coordinates on every slab. No shadow-map pass.
 function plaster(){
-  return new T.ShaderMaterial({uniforms:{light94:{value:0},night94:{value:0}},
+  return new T.ShaderMaterial({uniforms:{light94:{value:0},night94:{value:0},observer118:{value:new T.Vector2()}},
     vertexShader:`
       varying vec3 base,vP,N;
       void main(){
@@ -21,6 +22,7 @@ function plaster(){
     fragmentShader:`
       varying vec3 base,vP,N;
       uniform float light94,night94;
+      ${finish118}
       void main(){
         float z=-vP.z,x=abs(vP.x),y=vP.y;
         float dz=abs(mod(z-(z>47.?50.:8.)+3.,6.)-3.);
@@ -45,7 +47,8 @@ function plaster(){
           if(z>40.&&z<49.)colour+=mix(vec3(.23,.19,.12),vec3(.01,.05,.16),night94)*exp(-.22*pow(abs(z-44.-vP.x*.31),2.));
         }
         if(y>ceiling-.05)colour=base*.85;
-        colour+=vec3((stain-.5)*.008);
+        colour=finishSalon118(colour,z,x,y,ceiling,wash,lamp);
+        colour+=vec3((stain-.5)*.004);
         gl_FragColor=vec4(colour,1.);
         #include <colorspace_fragment>
       }`});
@@ -182,7 +185,7 @@ export function hall94(world,s,j){
     box(oak,-4.29,.49,44,1.12,.98,1.48);
     for(const sign of [-1,1])box(0xfcebbd,-4.19,1.019,44+sign*.28,.72,.06,.54,0,0,sign*.087);
     label(['展册   /   ALBUM','ALBUM'],-4.95,1.5,44,1.4,.36,Math.PI/2);
-    painter();flush();world.add(root);
+    painter();cornice118(box,sections);flush();world.add(root);
   }
   function seat(x,z,r=0){
     box(oak,x,.51,z,.62,.102,1.62,r);
@@ -354,6 +357,7 @@ export function hall94(world,s,j){
     const [x,z]=g.position(),stars=!!s.starry93;
     updateWest(x,z);
     paint.uniforms.night94.value=stars?1:0;
+    paint.uniforms.observer118.value.set(x,z);
     if(windowFailed!==stars)windowFailed=undefined;
     if(starWindow!==stars&&!windowPending&&windowFailed!==stars){
       windowPending=true;

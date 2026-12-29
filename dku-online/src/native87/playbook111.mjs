@@ -4,27 +4,27 @@ import {poolBounds} from './natatorium111.mjs';
 import {gymBounds} from './gym111.mjs';
 export const sports='sports-complex';
 export const venue=['综合体育馆','DKU Sports Complex'];
-// Metres, positive z points south. The spot is where a visitor stands, the
+// Solo court space is rotated 180° from the campus. X points west and Z north. The spot is where a visitor stands, the
 // anchor is the object to approach. All three exits use actual campus doors.
 export const stations=[
  {id:'volley',label:['潮汐主场 · 排球','Tide Court · Volleyball'],name:'Ivy Park',role:['二传手','Setter'],game:['六球挑战','Six Up'],max:600,
-  at:[66.15,37.55],spot:[67.1,39.58,-.065],color:0x117d86,
+  at:[17.15,37.55],spot:[18.1,39.58,-.065],color:0x117d86,
   script:[
    ['我们每次合练都从一颗坏球开始。上学期第一场，开局我把球发到了记录台。','We start every practice with a bad serve. First match last term, I sent mine straight to the scorer’s table.'],
    ['我在底线站了很久。隔壁场的 Miles 把球滚回来，说还有五个。','I stood on that line for a long time. Miles rolled the ball back from the next court and said I had five left.'],
    ['所以我给你六个球。先选落点，抛球，再在最高点附近击球。打完一轮，把计分板上的第一格留给自己。','You get six, too. Pick a landing zone, toss, then hit near the top of the arc. Finish the set and one panel on that board is yours.']],
   reply:['发丢的那颗，我后来在球上签了名。去找 Miles，他会解释那排歪歪扭扭的字。','I signed the ball I missed with. Ask Miles about the crooked handwriting.']},
- {id:'hoops',label:['西翼 · 篮球场','West Court · Basketball'],name:'Miles Shaw',role:['控球后卫','Point guard'],game:['擦板入筐','Off the Glass'],max:300,
-  at:[48.7,34.85],spot:[49.4,37.15,-.148],color:0x154ca3,
+ {id:'hoops',label:['东翼 · 主篮球场','East Arena · Basketball'],name:'Miles Shaw',role:['控球后卫','Point guard'],game:['擦板入筐','Off the Glass'],max:300,
+  at:[68.7,34.85],spot:[69.4,37.15,-.148],color:0x154ca3,
   script:[
    ['Ivy 的排球第一次飞过来时，我正蹲在篮架后面换鞋带。球停在脚边，上面写着“归还”。','I was behind the hoop fixing a lace when Ivy’s volleyball rolled against my foot. Someone had written “Return” on it.'],
    ['我顺手加了四个字，“到手里”。球偏偏是圆的，写到最后一个字都快绕到背面去了。','I added “to a person.” Ever tried writing on a ball? By the last letter I was practically on the other side.'],
-   ['今天借你这块场地。看好每一球的出手区，连续投三次。打完记得去东翼问问 Nora，她把球还给了谁。','Take the floor. Watch the release zone and take three shots. Then ask Nora in the east wing who got that ball.']],
+   ['今天借你这块场地。看好每一球的出手区，连续投三次。打完记得去西翼问问 Nora，她把球还给了谁。','Take the floor. Watch the release zone and take three shots. Then ask Nora in the west wing who got that ball.']],
   reply:['我以为这句话够清楚了。Nora 说，你还得知道收球的人站在哪儿。','I thought that note was clear enough. Nora pointed out you still have to know where the other person is standing.']},
- {id:'flight',level:4,label:['东翼 · 羽毛球场','East Flight · Badminton'],name:'Nora Wells',role:['双打队员','Doubles player'],game:['回到中场','Back to Base'],max:400,
+ {id:'flight',level:4,label:['西翼 · 羽毛球场','West Hall · Badminton'],name:'Nora Wells',role:['双打队员','Doubles player'],game:['回到中场','Back to Base'],max:400,
   at:[158.1,34.55],spot:[157.55,36.72,.224],color:0xbe5824,
   script:[
-   ['下雨那天，三支队伍都挤进了体育馆。我们把东边第三片场地让给了没带搭档的人。','The rain pushed three teams indoors. We gave the third court to people who came without a partner.'],
+   ['下雨那天，三支队伍都挤进了体育馆。我们把西边第三片场地让给了没带搭档的人。','The rain pushed three teams indoors. We gave the third court to people who came without a partner.'],
    ['一个刚进校的同学抱着那颗排球，沿着边线走了两趟。我问她找谁，她说她想打球，又不知道找谁。','A first-year walked the sideline twice with that volleyball. I asked who she was looking for. She said she wanted to play but didn’t know anyone.'],
    ['我把另一支拍子递给她。现在换你来。记住我的四个落点，按顺序把脚步跑对。','I handed her my spare racket. Your turn. Watch the four landings and retrace them in order.']],
   reply:['她后来成了我的双打搭档。今晚第三片场也空着，给下一个一个人来的人。','She became my doubles partner. Court three is free again tonight for the next person who comes alone.']},
@@ -35,8 +35,11 @@ export const stations=[
 export const stairs={id:'stairs',label:['中央旋梯','Spiral staircase'],spot:[92.1,37.11,.112]};
 export const stops=[
  {id:'main',label:['入口攀岩墙','Climbing atrium'],spot:[98.5,40.35,-.058]},stairs,
- {id:'arc',label:['主篮球馆','Basketball arena'],spot:[53.08,39.6,.64]},
+ {id:'arc',label:['主篮球馆','Basketball arena'],spot:[73.08,39.6,.64]},
  {id:'pool',label:['八泳道恒温泳池','Eight-lane pool'],spot:[147,27.8,-1.57]},
+ {id:'cafe',label:['中庭咖啡区','Atrium café'],spot:[106.5,37.5,-1.57]},
+ {id:'changing',label:['泳池更衣廊','Pool changing corridor'],spot:[127,25.6,0]},
+ {id:'multi',label:['多功能球场','Multipurpose courts'],spot:[34.7,42,0]},
  ...stations.slice(0,2),
  {id:'table',level:4,label:['乒乓球区','Table tennis'],spot:[48.4,39.14,.315]},
  {id:'squash',level:2,label:['壁球室','Squash courts'],spot:[80.5,22.8,.215]},
@@ -44,7 +47,7 @@ export const stops=[
  {id:'dojo',level:2,label:['武道馆','Dojo'],spot:[106,42,0]},
  {id:'yoga',level:2,label:['瑜伽室','Yoga studio'],spot:[125,42,0]},
  {id:'track',level:3,label:['双道室内跑道','Indoor running track'],spot:[94,43,1.57]},
- {id:'rail',level:3,label:['球场上空','Arena overlook'],spot:[43,41.3,.05]},
+ {id:'rail',level:3,label:['球场上空','Arena overlook'],spot:[63,41.3,.05]},
  {id:'row',level:3,label:['划船训练','Rowing'],spot:[144,21.6,0]},
  {id:'spin',level:3,label:['动感单车','Indoor cycling'],spot:[170,23.4,0]},
  {id:'lift',level:3,label:['力量训练','Free weights'],spot:[145,42.2,0]},
@@ -55,12 +58,26 @@ export const stops=[
 export const limits=[null,null,[68,147,4,47],[16,187,4,47],[23,185,5,46],[178,191,28,41]];
 export const ninth={id:'seam',spot:[181.5,35.35,-Math.PI/2],label:['触碰铜线','Touch the brass inlay']};
 export const inside={id:'ninth',level:5,spot:[179.6,35.35,-Math.PI/2]};
-export const balcony=[25.7,61,11.7,39.3];
+export const balcony=[45.7,81,11.7,39.3];
 const staircase=[86,96,25,35];
+// The pool service spine, café and two arena dividers share their footprints
+// with the instanced mesh. Leave the central east–west crossing unobstructed.
+export const groundFit=[
+ ...[42,83.7].flatMap(x=>[['divider',x,13,.35,16],['divider',x,37,.35,12]]),
+ ...[9,31].flatMap(z=>[
+  ['wall',118,z+6,.28,12],['wall',128,z===9?9:43,20,.28],
+  ['wall',121.5,z===9?21:31,7,.28],['wall',133.5,z===9?21:31,9,.28],
+  ['lockers',127.5,z===9?9.6:42.4,17,.81],
+  ['lockers',123,z+6,6,.92],['lockers',132.5,z+6,6,.92]
+ ]),
+ ['bar',111.7,38.5,1.28,6],['bar',110.6,41.25,1.1,1.8],['bar',110.6,35.75,1.1,1.8],
+ ...[39.3,43.7].flatMap(z=>[100.9,105.3].map(x=>['table',x,z,2.05,1.42]))
+];
 export function footprints(level){
- const nets=boundsFor(level).map(([a,b,c,d],i)=>level===1&&i<4?[a-33,b-33,c,d]:[a,b,c,d]);
+ const nets=boundsFor(level);
  const extras=[null,
-  [[31.5,52.5,8.5,14.5],[96.8,111.2,16.2,21.75],...poolBounds,
+  [[51.5,72.5,8.5,14.5],[96.8,111.2,16.2,21.75],...poolBounds,
+   ...groundFit.map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
    [183.32,183.68,9,43],[138,183.5,8.8,9.2],[138,183.5,42.8,43.2],[137.8,138.2,9,22],[137.8,138.2,31,43]],
   [],[balcony],[],[[187.2,189,33.7,36.9],[180,189,28,29.5],[180,189,39.5,41]]
  ];
@@ -117,12 +134,12 @@ export function installCourt(s){
   const a=Math.round(x),b=Math.round(z),i=b*w+a;
   return a>=0&&b>=0&&a<w&&b<h&&!!(mask[i>>3]&(1<<(i&7)));
  };
- // The campus graph picks a door, but its indoor edges predate the
- // practice equipment. Walk the same 1F collision grid used by the player.
+ // The campus graph and guides always use 1F. The local directory can also
+ // preview a route on the current upper floor without changing the scene.
  // Allocate the queue once, only when a guide actually visits this building.
  let parent,queue;
- function guidePath(from,target){
-  const mask=grids[1];
+ function guidePath(from,target,floor=1){
+  const mask=grids[floor];
   if(!test(mask,from.x,from.y)||!test(mask,target.x,target.y))return null;
   const start=Math.round(from.y)*w+Math.round(from.x),end=Math.round(target.y)*w+Math.round(target.x);
   if(start===end)return [[target.x,target.y]];
@@ -170,6 +187,20 @@ export function installCourt(s){
   if(isFinite(dist)){v.x=xx;v.y=zz;}
  }
  let level=1,solo=true;
+ // The original game and saves use west-positive court coordinates. The
+ // campus has east-positive X, so an entrance changes basis as well as room.
+ // Motion reads the source normal before crossing and the destination normal
+ // after setting scene. Keep the campus graph and authoritative doors intact.
+ const outer=info.doors.map(key=>s.doors[key]);
+ const local=outer.map(d=>{
+  const opposite=outer.find(p=>p.dx===-d.dx&&p.dy===-d.dy);
+  const inside=opposite?.inside||{x:113.5*k,y:4*k,east:113.5,north:-4};
+  return {...d,inside:{...inside},
+   get dx(){return solo&&s.scene===sports?-d.dx:d.dx;},
+   get dy(){return solo&&s.scene===sports?-d.dy:d.dy;}
+  };
+ });
+ function setDoors(){for(const d of solo?local:outer)s.doors[d.id]=d;}
  function select(n){
   level=n;s.grids[sports]=solo?grids[n]:raw;
  }
@@ -182,10 +213,10 @@ export function installCourt(s){
  }
  function setSolo(on){
   if(on===solo)return;
-  solo=on;select(1);
+  solo=on;setDoors();select(1);
   if(on)migrate(s);
  }
  const active=()=>solo&&s.scene===sports;
- select(1);
+ setDoors();select(1);
  return s.field111={raw,guideFloor:grids[1],guidePath,active,valid,select,restore,setSolo,stamp,get layout(){return active()?layouts[level]:null;},get level(){return level;}};
 }

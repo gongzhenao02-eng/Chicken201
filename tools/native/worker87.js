@@ -3,7 +3,7 @@ const prefix='dku-native:'+self.registration.scope+':';
 const name=prefix+'v88:'+revision;
 const localPreview=self.location.hostname==='127.0.0.1' || self.location.hostname==='localhost';
 const urls=new Map(Object.entries(files).map(([k,v])=>[new URL(k,self.registration.scope).href,v]));
-const media=/\.(bin|glb|wav|png|json|stand|otf|jpg|webp)$/;
+const media=/\.(bin|glb|wav|mp3|png|json|stand|otf|jpg|webp)$/;
 const stagedName='dku-entry:'+self.registration.scope;
 async function valid(response,expected){
   if(!response||!response.ok||response.redirected)return false;
@@ -31,12 +31,9 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
     if(existing&&await valid(await cache.match(url),expected))return;
     const entry=staged&&await staged.match(url);
     let r=entry||previous&&await previous.match(url);
-    // V84 didn't provide validators. Refresh a migrated local media entry
-    // once so even responses too large for the HTTP cache can revalidate.
-    if(localPreview&&r&&!entry&&media.test(url)&&!r.headers.has('ETag')){
-      const current=await fetch(url,{cache:'no-cache',credentials:'omit',redirect:'error'}).catch(()=>null);
-      if(current&&current.ok)r=current;
-    }
+    // Reuse the previous response even on a plain localhost server without
+    // ETags. Re-fetching every large model can fail mid-install. store()
+    // verifies the bytes against this revision and retries mismatches below.
     if(!r)r=await fetch(url,{cache:'force-cache',credentials:'omit',redirect:'error'});
     if(!await store(url,expected,r)){
       r=await fetch(url,{cache:'reload',credentials:'omit',redirect:'error'});
@@ -93,6 +90,45 @@ async function preview(request,url){
     return fallback;
   }
 }
+// A single audio byte range. Ignore malformed or multipart fields. Invalid
+// positions in a syntactically valid request get a 416 with the real size.
+function audioSpan(field,size){
+  if(!field)return null;
+  const m=/^bytes=(\d*)-(\d*)$/i.exec(field.trim());
+  if(!m||!(m[1]||m[2]))return null;
+  const start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+  const end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+  return start>end||start>=size?{bad:true}:{start,end};
+}
+// Only slice decoded, successful audio objects. Never materialize the
+// geometry or a partial network stream as a Blob. A normal local request
+// is still validated by the user's chosen server.
+async function serveAudio(request,url){
+  if(localPreview){
+    try{
+      const response=await fetch(request,{cache:'no-cache'});
+      if(response.status!==200)return response;
+      return partialAudio(request,response);
+    }catch{/* Try the verified install when the launcher is not running. */}
+  }
+  const full=await caches.match(url,{cacheName:name});
+  return full?partialAudio(request,full):fetch(request);
+}
+async function partialAudio(request,full){
+  if(full.status!==200||request.headers.has('if-range'))return full;
+  const file=await full.blob(),span=audioSpan(request.headers.get('range'),file.size);
+  const headers=new Headers(full.headers);
+  headers.delete('content-encoding');
+  headers.set('accept-ranges','bytes');
+  if(span?.bad){
+    headers.set('content-range','bytes */'+file.size);headers.set('content-length','0');
+    return new Response(null,{status:416,headers});
+  }
+  headers.set('content-length',String(span?span.end-span.start+1:file.size));
+  if(!span)return new Response(file,{status:200,headers});
+  headers.set('content-range','bytes '+span.start+'-'+span.end+'/'+file.size);
+  return new Response(file.slice(span.start,span.end+1),{status:206,headers});
+}
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const u=new URL(event.request.url);
@@ -103,6 +139,9 @@ self.addEventListener('fetch',event=>{
     if(u.href===self.registration.scope+'lab/')u.pathname+='index.html';
   }
   if(!urls.has(u.href))return;
+  if(event.request.headers.has('range')&&/\.(?:mp3|wav)$/i.test(u.pathname)){
+    event.respondWith(serveAudio(event.request,u.href));return;
+  }
   if(localPreview)event.respondWith(preview(event.request,u.href));
   else event.respondWith(caches.match(u.href,{cacheName:name}).then(r=>r||fetch(event.request)));
 });

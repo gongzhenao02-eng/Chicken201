@@ -2,6 +2,7 @@
 // ?profile=1, then DKUProfile94.segment('sports') or DKUProfile94.download().
 // Rows hold relative times, counters and a scene number, never player state,
 // account/route IDs, positions, key sequences, dialog text or network payloads.
+import {trackStorage117} from './telemetry117.mjs';
 const sessions=new WeakMap();
 const segments=['cold','south','plaza','library','residence','sports','brook','waterfront','indoor','AB','walk','run','skate','tour','starry','warm'];
 const passes=['main','reflect47','floorReflection'];
@@ -33,6 +34,7 @@ export function profiler94(s){
  if(sessions.has(s))return sessions.get(s);
  const data=new Float32Array(N*stride),pages=new Array(N),events=new Array(512),origin=clock();
  const scenes=Object.keys(s.data?.scenes||{}).filter(id=>/^[a-z0-9_-]{1,60}$/i.test(id));
+ let storage=null;
  let frame=0,totalEvents=0,base=-1,segment=0,previous=0,prevRaf=0,submitted=0,first=0,lastScene=s.scene;
  let inputAt=0,inputCode='',inputX=0,inputY=0,movedAt=0,prevYaw,turned=false,effectAt=0,seenEffect=false;
  let lastMark=0,beginAt=0,renderer,regions,guides,pass,gl,ext;
@@ -54,6 +56,12 @@ export function profiler94(s){
  }
  function begin(now,ready,dialog,paused){
   const start=clock();
+  // A warm-up callback can miss its first draw while stream data arrives.
+  // Measure that delay from resumption even when the menu was static.
+  if(prevSuspended&&!dialog&&!paused&&!document.hidden){
+   if(submitted)submitted=start;
+   if(waitStart)waitStart=start;
+  }
   base=(frame++%N)*stride;
   data.fill(0,base,base+stride);pages[base/stride]=null;
   data[base+col.atMs]=start-origin;
@@ -159,6 +167,7 @@ export function profiler94(s){
  function attach(r){
   if(renderer===r)return;
   detach();renderer=r;gl=r.getContext();
+  storage=trackStorage117(gl,wrap);
   ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
   gpu.supported=!!(ext&&gl.createQuery);
   wrap(r,'render',original=>function(...args){
@@ -196,7 +205,7 @@ export function profiler94(s){
  }
  function detach(){
   clearQueries();while(undo.length)undo.pop()();
-  renderer=gl=ext=regions=guides=null;pass=null;
+  renderer=gl=ext=regions=guides=storage=null;pass=null;
  }
  function snapshot(){
   const rows=[],waitingPages=[],groups=new Map(),count=Math.min(frame,N);
@@ -232,7 +241,7 @@ export function profiler94(s){
   const region=regions?.diagnostics?.();
   if(region)for(const p of region.pages){p.failed=!!p.error;delete p.error;}
   const n=Math.min(totalEvents,events.length);
-  return {version:1,capacity:N,overwritten:frame-count,
+  return {version:1,storage:storage?.(),capacity:N,overwritten:frame-count,
    timing:'CPU main submission, not display presentation. GPU covers main pass when available. Zero means no sample. Segment timers can overlap.',
    flags,fields,scenes,segments,summary,rows,waitingPages,
    events:Array.from({length:n},(_,i)=>events[(totalEvents-n+i)%events.length]),
@@ -253,7 +262,7 @@ export function profiler94(s){
   route(start){const ms=clock()-start;add('routeMs',ms);if(base<0)event('route',ms);},
   sources(stream,actors){regions=stream;guides=actors;}};
  sessions.set(s,api);
- globalThis.DKUProfile94=Object.freeze({snapshot,download,segment(name){
+ globalThis.DKUProfile94=Object.freeze({snapshot,download,storage:()=>storage?.(),segment(name){
   const index=segments.indexOf(name);
   if(index<0)return false;
   segment=index;event('segment');return true;
