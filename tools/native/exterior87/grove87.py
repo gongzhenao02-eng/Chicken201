@@ -35,13 +35,15 @@ def build():
  def brace(x,z,k,angle):
   f=Frame((x,z),layer='M').sub(turn=angle)
   top=.94+.3*k
-  f.post(0,0,top-.033,.083,.115,'454c3e',9)
+  # IMG_8994 / 9006: slender dark stakes, banded close to the trunk.
+  # Keep the three legs inside the tree well, including their foot plates.
+  f.post(0,0,top-.033,.074,.135,'45483f',9)
   for j in range(3):
    b=f.sub(turn=2*pi/3*j)
-   b.beam((.705,.011,0),(.048,top+.061,0),.052,'988164',.044)
-   b.beam((.624,.137,0),(.661,.071,0),.058,'5c5446',.057,'F')
-   b.beam((.088,top-.01,0),(.066,top+.037,0),.069,'3c4540',.068,'F')
-   b.post(.714,0,.006,.116,.046,'6a6153',5)
+   b.beam((.598,.004,0),(.092,top+.044,0),.039,'705e4b',.037)
+   b.beam((.548,.134,0),(.578,.061,0),.045,'514c40',.044,'F')
+   b.beam((.119,top-.02,0),(.096,top+.036,0),.052,'3c4540',.05,'F')
+   b.post(.601,0,-.017,.083,.032,'524d40',5)
   mulch(x,z,.026,.646)
  def add_tree(x,z,name,k,limit,stakes=False):
   if not lawn(x,z,1.02) or not walk(x,z):return False
@@ -203,7 +205,8 @@ def build():
    if walk(a,b) and height(a,b)[0]<8 and ring.query((a,b))[0]>7.41:border(a,b,'canopy5',1.79+u01()*.38,2.12)
  # F1410. Dense planted frontage, with three clear strips at the
  # perpendicular walk, the two service doors and the parking aprons.
- for x,z,k in [(265.77,-101.68,.99),(265.98,-111.72,.83),
+ # The last stem and all feet must clear the res-south transverse walk.
+ for x,z,k in [(265.77,-103.12,.99),(265.98,-111.72,.83),
                (266.18,-120.31,.964),
                (264.54,-155.45,.97),
                (264.69,-178.77,.918),
@@ -214,6 +217,8 @@ def build():
   angle=u01()*6.283
   plant('canopy0' if x>265. or x<263. else 'canopy4',x,z,k,angle)
   brace(x,z,k,angle)
+ from planting_edges import track_grade
+ soil=track_grade()
  for a,b,x in [(-139.91,-134.85,264.02),(-131.7,-125.54,264.05),
                (-124.22,-102.52,265.594),(-176.421,-165.891,264.944),
                (-162.657,-157.945,264.944),(-157.26,-152.84,265.88)]:
@@ -223,7 +228,8 @@ def build():
    for sign in (1,-1):
     if x<265.1 and sign==1:continue
     xx=x+dx*sign+.309*(u01()-.5)
-    plant('v38Ground',xx,z,.579+.286*u01(),y=.124)
+    base=min(soil(xx+u,z+v) for u,v in ((0,0),(.52,0),(-.52,0),(0,.52),(0,-.52)))
+    plant('v38Ground',xx,z,.579+.286*u01(),y=round(base-.018,4))
     if i%2==0:
      # F1383/1410. The planted return by the racks is continuous.
      # Keep both service door openings and the rack aisle clear.
@@ -232,7 +238,7 @@ def build():
      if abs(z+133.175)>1.49 and abs(z+164.194)>1.49:
       if tight:
        xx=263.994 if z> -150. else 264.706
-      plant('v38Clipped',xx,z,k*(1.344 if tight else 1.514),y=.115)
+      plant('v38Clipped',xx,z,k*(1.344 if tight else 1.514),y=round(soil(xx,z)-.015,4))
  # F1178-1227: dark perennial mass below the bare shoots; a low
  # clipped edge separates it from both parallel walks. Keep the
  # cross-passage to the building open at x318..322.
@@ -297,7 +303,7 @@ def build():
   plant('fwFineTree',x,z,k,yaw)
   mulch(x,z,.031,.68)
  for x,z,k in [(-87.47,79.94,1.774),(-92.597,77.671,1.903),
-               (-99.182,79.016,1.814),(-107.77,79.141,1.681),(-114.48,76.867,1.752),
+               (-99.182,79.016,1.814),(-107.77,79.141,1.681),(-113.1,78.94,1.752),
                (-122.33,79.996,1.675),(-96.43,90.424,1.392),(-104.16,90.551,1.587),
                (-113.147,90.509,1.682),(-122.824,90.471,1.373)]:
   plant('canopy0',x,z,k)
@@ -521,4 +527,8 @@ def build():
  f.post(0,0,.009,2.601,.059,'7d817c',8)
  f.box(0,1.93,0,1.348,.724,.082,'b8b6a8','bcb9b1',True)
  f.box(0,1.968,.044,1.286,.659,.018,'ece9db')
+ from planting_edges import beds
+ beds()
+ from grounds1227 import trees as west_wells
+ west_wells(plant)
  return dict(new)

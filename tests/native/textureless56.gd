@@ -19,13 +19,18 @@ func run():
         push_error("texture-free world did not load")
         quit(1)
         return
+    # The global night-effect textures are separate from local terrain fields.
+    var shared={"surface.gdshader":["pools93"],"horizon.gdshader":[],"lacquer.gdshader":["palette93"]}
     for shader in ["surface.gdshader","horizon.gdshader","lacquer.gdshader"]:
         var source=FileAccess.get_file_as_string("res://"+shader)
         var fields=[]
+        var globals=[]
         for line in source.split("\n"):
-            if "uniform sampler2D" in line:
+            if line.strip_edges().begins_with("global uniform sampler2D "):
+                globals.append(line.strip_edges().get_slice(" ",3))
+            elif "uniform sampler2D" in line:
                 fields.append(line.strip_edges().get_slice(" ",2))
-        if fields!=(["site57","relief57"] if shader=="surface.gdshader" else []):
+        if fields!=(["site57","relief57"] if shader=="surface.gdshader" else []) or globals!=shared[shader]:
             push_error("unexpected control fields in "+shader)
             quit(1)
             return

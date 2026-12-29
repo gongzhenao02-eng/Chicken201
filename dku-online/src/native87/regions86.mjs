@@ -2,7 +2,7 @@
 // node order and local bounds up front so all scene and placement IDs survive
 // streaming, including the objects with off-centre pivots.
 import * as T from 'three';
-import {decodeRegion88,yieldRegion88,recordWidth117,stageTree118} from './region-codec88.mjs';
+import {decodeRegion88,decodeField105,yieldRegion88,recordWidth117,stageTree118} from './region-codec88.mjs';
 import {art} from './public-assets.mjs';
 
 // The portable packer embeds the self-contained worker module here.
@@ -41,7 +41,7 @@ async function timedRead(file,read,active){
     clearTimeout(timer);
   }
 }
-function decoder(){
+function decoder(field=false){
   let worker=null,sequence=0,localURL=null;
   const pending=new Map(),reads=new Set(),lifetime=new AbortController();
   function revoke(){
@@ -58,7 +58,7 @@ function decoder(){
   if(typeof Worker==='function'&&(bundledRegionCodec||globalThis.location?.protocol!=='file:')){
     try{
       if(bundledRegionCodec)localURL=URL.createObjectURL(new Blob([bundledRegionCodec],{type:'text/javascript'}));
-      worker=new Worker(localURL||new URL('./region-codec88.mjs',import.meta.url),{type:localURL?'classic':'module',name:'Campus regions'});
+      worker=new Worker(localURL||new URL('./region-codec88.mjs',import.meta.url),{type:localURL?'classic':'module',name:field?'Outdoor lighting':'Campus regions'});
       worker.onerror=event=>{event.preventDefault();stop();};
       worker.onmessageerror=stop;
       worker.onmessage=({data:{id,result,error,times}})=>{
@@ -94,22 +94,44 @@ function decoder(){
     times.worker=!!worker;
     const {file,bytes,encoding,wireBytes,sha256}=c;
     const meta={file,bytes,encoding,wireBytes,sha256,directory,prepareTrees:true};
-    if(!worker)return decodeRegion88(wire,meta,runs,times,true,lifetime.signal);
+    const local=()=>field?decodeField105(wire,meta,true,lifetime.signal):
+      decodeRegion88(wire,meta,runs,times,true,lifetime.signal);
+    if(!worker)return local();
     return new Promise((resolve,reject)=>{
       const id=++sequence;
       pending.set(id,{resolve,reject,times,timer:setTimeout(stop,30000)});
-      try{worker.postMessage({id,wire,meta,runs},Array.isArray(wire)?[]:[wire]);}
+      try{worker.postMessage({id,wire,meta,runs,field},Array.isArray(wire)?[]:[wire]);}
       catch(error){
         // A synchronous failure normally leaves the transfer attached.
         // Reuse it instead of stalling for another fetch of the same page.
         clearTimeout(pending.get(id)?.timer);pending.delete(id);stop();
         if(!Array.isArray(wire)&&!wire.byteLength){reject(error);return;}
         times.worker=false;
-        resolve(decodeRegion88(wire,meta,runs,times,true,lifetime.signal));
+        resolve(local());
       }
     });
   }
-  return {get,stop,close};
+  return {get,stop,close,get active(){return !!worker;}};
+}
+// A short-lived queue for both outdoor fields. Keep the full page
+// priority and cancellation budget available to the campus stream.
+export function fieldReader105(){
+  let closed=false;
+  const codec=decoder(true);
+  return {
+    async read(entry,size){
+      if(closed)throw Error("Outdoor reader closed");
+      const c={file:entry.file,wireBytes:entry.bytes,sha256:entry.sha256,bytes:size,
+        encoding:'gzip',times:{attempts:0,readMs:0}};
+      try{return new Uint8Array((await codec.get(c)).buffer);}
+      catch(error){
+        if(closed||!c.times.worker||codec.active)throw error;
+        codec.stop(); // A transfer may have detached the original buffer.
+        return new Uint8Array((await codec.get(c)).buffer);
+      }
+    },
+    close(){closed=true;codec.close();}
+  };
 }
 export async function campusLibrary(data,point){
   const m=await timedRead('iris86.json',async signal=>{

@@ -135,7 +135,16 @@ function createRoom(letter,mobile,en){
  build(group,keep,shader,letter,animate,mobile,en);
  return {group,letter,mobile,en,areas,shader,resources,animate,bytes:retainedBytes(resources)};
 }
-export function rooms101(world,s,j){
+function dropProgram(uniforms={}){
+  return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,
+     vertexShader:`uniform float t,v;varying float a; void main(){vec3 p=position;p.y=mod(p.y+t*v,6.6);p.x+=sin(t*.6+p.z+p.y)*.42;
+     vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(31./(-q.z),1.,8.);a=smoothstep(.5,3.,-q.z)*(.56+.34*sin(t+p.y+p.z));}`,
+     fragmentShader:`uniform vec3 tint;varying float a;void main(){vec2 q=gl_PointCoord-.5;gl_FragColor=vec4(tint,a*(1.-smoothstep(.018,.25,dot(q,q))));
+     #include <colorspace_fragment>
+     }`});
+}
+
+export function rooms101(world,s,j,renderer=null){
  let current=null,spare=null,time=0,expiry;
  const hit=new T.Vector3();
  // Tiny devices and the explicit battery-saving preset release immediately.
@@ -159,7 +168,51 @@ export function rooms101(world,s,j){
    const room=spare;spare=null;return room;
  }
  function expire(){release(take());}
+ function park(room){
+   if(spare)expire();
+   room.group.removeFromParent();spare=room;
+   expiry=setTimeout(expire,30000);expiry.unref?.();
+ }
+ // A settled hall choice may prepare the exact room in the existing
+ // detached slot. No speculative work at boot, on touch devices or on
+ // constrained memory. An immediate click still follows the regular path.
+ let intent=0,upload=0;
+ function cancel(){
+   if(intent)clearTimeout(intent);
+   if(upload)cancelAnimationFrame(upload);
+   intent=upload=0;
+ }
+ function preview(letter){
+   cancel();
+   if(!Object.hasOwn(rooms,letter)||current?.letter===letter)return;
+   const en=j.lang==='en';
+   const valid=()=>!document.hidden&&en===(j.lang==='en')&&
+     s.prefs.quality!=='mobile'&&s.prefs.quality!=='low'&&
+     document.querySelector('dialog[open] #r101')&&!renderer.getContext().isContextLost();
+   intent=setTimeout(()=>{
+     intent=0;
+     if(!valid()||current?.letter===letter)return;
+     if(!spare||spare.letter!==letter||spare.en!==en){
+       const room=createRoom(letter,false,en);
+       if(room.bytes>limit){release(room);return;}
+       park(room);
+     }
+     const room=spare,maps=room.resources.filter(v=>v.isCanvasTexture);
+     let i=0;
+     function next(){
+       upload=0;
+       if(spare!==room||!valid()||i>=maps.length)return;
+       try{renderer.initTexture(maps[i++]);}
+       catch{return;} // first display handles unavailable uploads
+       if(i<maps.length)upload=requestAnimationFrame(next);
+     }
+     upload=requestAnimationFrame(next);
+   },120);
+ }
+ if(renderer?.initTexture&&s?.dorm&&ram>4&&!matchMedia('(pointer: coarse)').matches)
+   s.dorm.preview=preview;
  function dispose(){
+   cancel();if(s?.dorm?.preview===preview)delete s.dorm.preview;
    expire();release(current);current=null;time=0;
  }
  function update(letter,dt=0,stamp=false){
@@ -169,12 +222,11 @@ export function rooms101(world,s,j){
    if(spare&&(mobile||spare.en!==en))expire();
    if(!current||current.letter!==letter||current.mobile!==mobile||current.en!==en){
      if(!letter&&!current)return;
+     cancel();
      const reuse=spare?.letter===letter?take():null;
      if(current){
        if(!mobile&&!current.mobile&&current.en===en&&current.bytes<=limit){
-         if(spare)expire();
-         current.group.removeFromParent();spare=current;
-         expiry=setTimeout(expire,30000);expiry.unref?.();
+         park(current);
        }else release(current);
        current=null;
      }
@@ -187,7 +239,9 @@ export function rooms101(world,s,j){
    current.shader.uniforms.unlocked.value=s?.dorm?.secrets?.lit(letter)?1:0;
    for(const f of current.animate)f(time,!!stamp);
  }
- return {update,pick,dispose,get residents(){return current?.group.userData.residents;}};
+ return {update,pick,dispose,dropProgram,
+   get residents(){return current?.group.userData.residents;},
+   program:()=>new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment})};
 }
 function build(group,keep,shader,id,animate,mobile,en){
  const [cn,base,wall,hot,cool]=rooms[id];
@@ -583,12 +637,7 @@ function build(group,keep,shader,id,animate,mobile,en){
    const geo=keep(new T.BufferGeometry()),coords=new Float32Array(3*count);
    for(let k=0;k<count;k++){coords[3*k]=rand()*12-6;coords[3*k+1]=rand()*6.4;coords[3*k+2]=rand()*-20-2;}
    geo.setAttribute('position',new T.BufferAttribute(coords,3));
-   const ma=keep(new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:shader.uniforms.t,tint:{value:new T.Color(color)},v:{value:id==='B'?.21:-.136}},
-     vertexShader:`uniform float t,v;varying float a; void main(){vec3 p=position;p.y=mod(p.y+t*v,6.6);p.x+=sin(t*.6+p.z+p.y)*.42;
-     vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(31./(-q.z),1.,8.);a=smoothstep(.5,3.,-q.z)*(.56+.34*sin(t+p.y+p.z));}`,
-     fragmentShader:`uniform vec3 tint;varying float a;void main(){vec2 q=gl_PointCoord-.5;gl_FragColor=vec4(tint,a*(1.-smoothstep(.018,.25,dot(q,q))));
-     #include <colorspace_fragment>
-     }`}));
+   const ma=keep(dropProgram({t:shader.uniforms.t,tint:{value:new T.Color(color)},v:{value:id==='B'?.21:-.136}}));
    group.add(new T.Points(geo,ma));
  }
  const kit={id,plan,pi,half,tau,bronze,gold,ink,oak,cream,teal,cn,title,base,wall,hot,cool,person,marker,rand,pick,mobile,en,sides,at,part,box,ball,tube,cone,leaf,hoop,lit,bar,picture,titleplate,rodLamp,stool,envelope,cup,counter,book,shrub,pane,clock,bench,arch,drops,fx:n=>{effect=n}};

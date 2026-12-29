@@ -3,6 +3,9 @@ import {waterCuts,boundary} from './waterways.mjs';
 import {poolCut,sluiceDrop} from './ib-pools.mjs';
 import {shadows92} from './daylight.mjs';
 import {entryShader} from './compile86.mjs';
+import {depthSurface} from './depth105.mjs';
+import {reflectBindings} from './warm105.mjs';
+import {arrivalPrograms,palettePrograms,pavingPrograms} from './palette105.mjs';
 import {art} from './public-assets.mjs';
 import * as T from 'three';
 
@@ -345,6 +348,16 @@ const fragmentShader=`
   // colour variation spans several stones. Cut off fine grains at distance.
   vec3 pathFinish(vec3 c,vec3 p,float kind){
     if(p.y<0. || p.y>.72 || depthJade>45.)return c;
+    if(kind==50. && p.x< -243. && p.x> -278. && p.z> -176.14 && p.z< -156.75 &&
+       p.y>.075 && p.y<.080){
+      // Only the asphalt sheet and spur. Avoid touching paint, tyres and curbs.
+      float px=length(fwidth(p.xz));
+      float wear=abs(abs(abs(p.z+167.57)-1.39)-.72);
+      float fleck=hash56(floor(p.xz*88.))-.5;
+      float stain=field56(p.xz*.3).g-.5;
+      return c*(1.+(1.-smoothstep(.03,.12,px))*(.19*stain-.09*(1.-smoothstep(.07,.34,wear)))
+                  +.34*fleck*(1.-smoothstep(.006,.043,px)));
+    }
     bool timber=kind==6. || kind==12. || kind==19.;
     bool slab=kind==3. || kind==4. || kind==11. || kind==13. || kind==16. ||
               kind==23. || kind==28. || kind==31. || kind==39. || kind==42. || kind==56.;
@@ -486,7 +499,7 @@ const fragmentShader=`
         float d=0.,width=0.,u=0.,run=.5,top=.575,rise=.13;
         if(east){d=116.875-p.z;width=2.382;u=p.x+59.93;}
         else if(abs(p.x+201.55)<1.27 && p.z<119.88){d=119.875-p.z;width=2.54;u=p.x+201.55;}
-        else if(abs(p.z-133.79)<1.68 && p.x< -203.125){d=-203.125-p.x;width=3.36;u=p.z-133.79;}
+        else if(abs(p.z-133.79)<1.68 && p.x< -203.125){d=-203.125-p.x;width=3.36;u=p.z-133.79;rise=.08;}
         else if(abs(p.x+200.25)<.875 && p.z>137.625){d=p.z-137.625;width=1.75;u=p.x+200.25;}
         else return;
         if(d<0. || d>1.501 || abs(p.y-(top-rise*(1.+floor(d/run))))>.002)return;
@@ -736,7 +749,10 @@ const fragmentShader=`
       vec4 clip=waterVP92*vec4(p,1.);
       vec2 uv=clip.xy/clip.w*vec2(.5,-.5)+.5;
       float valid=smoothstep(-.012,.008,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
-      float drift=(east?.00046+.003*clamp(touch33.w,0.,1.):pool?.00231:canal?.00129:.000327)*wind+.00155*cloud28.x;
+      // The main lake is sheltered, but the near water still breaks up
+      // reflected edges. Retain the current mirror pass and calmer horizon.
+      float drift=(east?.00046+.003*clamp(touch33.w,0.,1.):pool?.00231:canal?.00129:
+                   .00052+.00114*fade)*wind+.00155*cloud28.x;
       vec2 q=clamp(uv+wave*vec2(.59,1.)*drift*rim,vec2(.001),vec2(.999));
       vec3 sky=texture(waterImage92,q).rgb;
       if(pool && !east){
@@ -780,6 +796,10 @@ const fragmentShader=`
     float spec=pow(max(0.,dot(reflect(dir,normalize(vec3(wave.x*.026,1.,wave.y*.048))),normalize(sun28.xyz))),365.);
     water+=vec3(.67,.54,.36)*spec*(1.-night)*(1.-cloud28.x);
     water+=vec3(.004,.005,.005)*wave.y*(1.-night);
+    if(!pool && !canal){
+      float glimmer=(.46*wave.x+.54*wave.y)*(.26+.74*fade);
+      water+=vec3(.014,.021,.023)*glimmer*rim*(1.-night);
+    }
     return mist28(water*(.68+.32*rim),depthJade);
   }
   void main(){
@@ -913,8 +933,14 @@ const fragmentShader=`
         vec3 north=mix(vec3(.114,.147,.185),vec3(.193,.23,.266),upperPane);
         vec3 image=mix(north*(1.-.77*night),min(mirror,vec3(.434,.493,.546)),.236+.079*rim+wash);
         if(lower)image+=vec3(.052,.049,.044)*blade*upperPane*(1.-night);
-        c=mix(min(c,vec3(.492,.53,.564)),image,.952);
-        opacity=max(opacity,mix(.836,.943,upperPane));
+        // Keep the existing columns visible in the concourse. The
+        // coated upper windows read as a slightly denser second layer.
+        float groove=abs(fract((p.x-322.964)/1.49+.5)-.5)*1.49;
+        float rebate=1.-smoothstep(.022,.083+span,groove);
+        c=mix(min(c,vec3(.562,.595,.637)),image,.724+.108*upperPane);
+        c*=1.-.18*nearPanel*rebate;
+        c+=vec3(.017,.025,.026)*(1.-night)*(1.-upperPane);
+        opacity=max(opacity,mix(.694,.872,upperPane));
       }else if(p.z> -11.6 && p.x>=318.93 && face36.z>.77){
         vec3 sun=normalize(sun28.xyz);
         float glow=clamp(dot(sun,reflected),0.,1.);
@@ -1002,7 +1028,11 @@ const fragmentShader=`
             vec4 clip=waterVP92*vec4(coord26,1.);
             vec2 uv=clip.xy/clip.w*vec2(.5,-.5)+.5;
             if(clip.w>.1 && all(greaterThan(uv,vec2(.0))) && all(lessThan(uv,vec2(1.)))){
-                surfaceColor=vec4(texture(waterImage92,uv).rgb*.744+vec3(.031,.059,.064),1.);
+                if(lake){
+                    float phase=dot(coord26.xz,vec2(2.39,12.87))+waterMode92.y*1.3;
+                    uv.y+=.00123*sin(phase)*(1.-smoothstep(.08,.58,length(fwidth(coord26.xz))));
+                }
+                surfaceColor=vec4(texture(waterImage92,clamp(uv,vec2(.001),vec2(.999))).rgb*.744+vec3(.031,.059,.064),1.);
                 return;
             }
         }
@@ -1122,9 +1152,11 @@ const fragmentShader=`
         return;
     }
     if(era28.z>=0. && coord26.y<.15 && coord26.y>-.151 && abs(face36.y)>.67){
+        // Keep the dry stone entrance out of both reflection footprints.
+        vec4 poolBox=coord26.x<basinEast92.x-.001?basinWest92:basinEast92;
         bool still=profile26.x==42. && abs(coord26.y-.053)<.0006 &&
-                   coord26.x>basinWest92.x-.001 && coord26.x<basinEast92.z+.001 &&
-                   coord26.z>basinWest92.y-.001 && coord26.z<basinWest92.w+.001;
+                   all(greaterThanEqual(coord26.xz,poolBox.xy-.001)) &&
+                   all(lessThanEqual(coord26.xz,poolBox.zw+.001));
         bool lake=(profile36.x<=4. || profile36.x==11.) &&
                   ((abs(coord26.x+202.)<73. && abs(coord26.z-11.)<102.) ||
                    (coord26.x> -136. && coord26.x< -70. && abs(coord26.z-101.)<11.));
@@ -1215,6 +1247,36 @@ vec3 plaza26(vec3 dye,vec2 coord,vec3 thread,float span,float fade,bool bridge){
     if(span<.046)speckle=(fbm56(coord.yx*.422)-.5)*(1.-smoothstep(.016,.046,span));
     return result*mortar*(1.0+.236*thread.r+.071*thread.g+.171*speckle-.086*chip);
 }
+// Short parallax into the reveal, not a second room or transparent
+// render pass. In particular keep the story interiors out of the street.
+vec3 entryLight(vec3 c,vec3 p,vec3 n,float span){
+    bool admin=abs(p.x-211.263)<.17 && abs(p.z-52.78)<3.16;
+    bool book=abs(p.x-121.476)<.34 && abs(p.z-51.88)<2.07;
+    bool community=abs(p.z+10.574)<.19 && abs(p.x-167.20)<3.23;
+    bool mainDoor=admin||book||community;
+    bool lecture=abs(p.x+72.39)<1.5 && p.z> -54. && p.z<58. && abs(n.x)>.8;
+    bool shop=p.x>210.9 && p.x<249. && abs(p.z-136.2)<.65;
+    bool innovation=p.x> -196. && p.x< -71. && p.z>148.93 && p.z<151.67;
+    if(!(mainDoor||lecture||shop||innovation)||p.y>(mainDoor?3.36:16.8)||p.y<.12)return c;
+    vec3 v=normalize(p-eye28.xyz);
+    float front=abs(dot(n,v));
+    vec3 back=p+v*(mainDoor?1.48:1.06)/max(.29,front);
+    float h=abs(n.x)>.65?back.z:back.x;
+    float bay=mainDoor?1.57:3.36;
+    float y=mainDoor?back.y:mod(back.y-.21,lecture?4.54:4.235);
+    float jamb=abs(fract(h/bay+.5)-.5)*bay;
+    float post=1.-smoothstep(.052,.121+span,jamb);
+    float gap=abs(y-(mainDoor?2.54:3.72));
+    float head=1.-smoothstep(.047,.153+span,gap);
+    float floorLight=1.-smoothstep(.07,.53+span,y);
+    float day=1.-cap28.w;
+    float daylight=smoothstep(.07,.94,front)*day*(1.-.38*cloud28.x);
+    vec3 bounce=mix(vec3(.217,.265,.273),vec3(.52,.472,.387),floorLight);
+    bounce+=vec3(.273,.246,.184)*head;
+    bounce*=1.-.43*post;
+    float gain=mainDoor?.43:lecture?.19:.126;
+    return mix(c,bounce,gain*daylight*(1.-smoothstep(.18,.44,span)));
+}
 // Keep the original meshes, field maps, cutaway, light and contact shadows
 // while the detailed facade/water program links on the driver. No extra pass.
 // Keep only the opaque finishes on the shared lighting path. The real
@@ -1258,6 +1320,27 @@ vec3 opaque92(vec3 dye,vec3 p,vec3 n,vec4 light,float radius,vec2 uv,float k,vec
         // mobile clients need the same markings on top of it (frames 423–580, 2625–2874).
         if(ground && outside && abs(p.x-315.894)<49. && abs(p.z+138.43)<87.)
             c=stadium31(c,p.xz,span,g,g.zyx);
+    // SETTLED_BEGIN
+    }else if((k==43. || k==52.) && outside && ground && abs(p.x+276.045)<31. && abs(p.z-128.975)<28.){
+        // Match field44.court's oblique basis. Only the perimeter
+        // surfaces take the bond. Preserve paint, netting and curb tops.
+        vec2 d=p.xz-vec2(-276.045,128.975);
+        vec2 local=vec2(dot(d,vec2(.9794,-.2018)),dot(d,vec2(.174,.9845)))/.9996;
+        if(k==43. && p.y<.056 && (abs(local.x)>17.11 || abs(local.y)>20.54)){
+            vec2 grid=abs(local.y)<20.55?local.yx:local;
+            c=paver41(grid,vec2(.387,.183),dye,q,span,g,.5);
+            c*=.974+.046*(noise56(grid*3.47)-.5);
+        }else if(k==52. && p.y<.021){
+            float humus=noise56(local*1.871)-.5;
+            float mulch=(noise56(local*vec2(14.,32.))-.5)*(1.-smoothstep(.016,.063,span));
+            c*=.956+.28*humus+.34*mulch+.17*g.g;
+        }
+    }else if(k==42. && outside && ground && abs(p.y-.052)<.002 &&
+             p.x>193. && p.x<259. && p.z>136. && p.z<154.){
+        // Keep the existing VC joint positions. Add filtered grain to
+        // the individual slabs without overlaying a second grid.
+        c*=.989+.067*g.r+.037*g.b+.041*(noise56(q*1.81)-.5);
+    // SETTLED_END
     }else if(k==13. || k==16.){
         c=plaza26(dye,q,g,span,1.-smoothstep(.038,.21,span),k==16.);
     }else if(k==18.){
@@ -1341,6 +1424,22 @@ vec3 opaque92(vec3 dye,vec3 p,vec3 n,vec4 light,float radius,vec2 uv,float k,vec
     }
     #endif
     if(side.y<.6 && k!=12.)c*=.774+.226*smoothstep(.0,1.62,p.y);
+    // F1410: red folded returns are present on site. The fast finish
+    // used to skip the enamel treatment used by the survey renderer.
+    if(k==5. && outside && p.z< -55. && p.z> -232. && p.x>34. && p.x<268. &&
+       p.y>.22 && dye.r>.34 && dye.r>1.76*dye.g && dye.r>1.39*dye.b){
+        vec2 sheet=q*vec2(.746,1.154);
+        float edge=seam26(sheet,.0038);
+        float satin=noise56(q*vec2(4.2,1.17))-.5;
+        vec3 paint=c*vec3(.745,.953,.939)+vec3(.013,.042,.038);
+        c=paint*(1.+.056*satin-.109*edge);
+    }
+    if(outside && k==5. && p.z>149.3 && p.z<151.7 && p.x> -196. &&
+       p.x< -71. && p.y>4.15 && p.y<16.2 && side.z>.74){
+        // IB: shallow folded seams, a small variation in coating by bay.
+        vec2 panel=(p.xy+vec2(149.177,-4.19))/vec2(1.528,3.941);
+        c*=1.+.057*(hash26(floor(panel))-.5)-.098*seam26(panel,.003);
+    }
     if(outside && side.y<.67 && k!=10.)c*=mix(vec3(.843,.917,.99),vec3(1.179,1.101,.988),abs(dot(n,sun)));
     c=mix(c,vec3(.72,.794,.861),.041*smoothstep(78.,248.,depthJade))*light.rgb;
     if(outside){
@@ -1389,7 +1488,10 @@ vec3 finish26(vec3 dye,vec3 p,vec3 n,vec3 sight,vec4 profile,vec4 light,float ra
           float ripple=noise56(q*vec2(2.2,10.1)+vec2(0.,era28.x*.23))-.5;
           float shade=smoothstep(.16,.58,bank28(q,.0).g);
           vec3 tint=p.x< -285.?vec3(.196,.245,.166):vec3(.162,.261,.263);
-          water=mix(tint,rim28.rgb,.16+.39*fres*fres+.09*ripple);
+          // Retain a blue sky gradient when no mirror target is available.
+          vec3 sky=mix(rim28.rgb,cap28.rgb,.29+.54*(1.-fres));
+          water=mix(tint,sky,.144+.45*fres*fres+.118*ripple);
+          water+=vec3(.018,.033,.037)*ripple*(1.-cap28.w);
           water*=1.-.19*shade+.064*g.b;
         }
         c=mist28(water*light.rgb,depthJade);
@@ -1414,10 +1516,16 @@ vec3 finish26(vec3 dye,vec3 p,vec3 n,vec3 sight,vec4 profile,vec4 light,float ra
         vec3 image=mix(vec3(.147,.183,.198),mix(rim28.rgb,cap28.rgb,smoothstep(.06,.68,ray.y)),sky);
         float facing=clamp(abs(dot(n,v)),0.,1.);
         c=mix(vec3(.066,.117,.168)*(1.-.84*cap28.w),image,.713-.41*facing);
+        float haze=smoothstep(-.264,.417,ray.y);
+        float shade=hash26(floor(vec2((side.x>.65?p.z:p.x)/3.36,p.y/4.24)));
+        c+=vec3(.053,.065,.064)*(.29+.47*haze+.29*shade)*(1.-cap28.w);
         c=mist28(c,depthJade);
     #else
         c=facade92(dye,p,n,span);
     #endif
+        // SETTLED_BEGIN
+        c=entryLight(c,p,n,span);
+        // SETTLED_END
         c=mix(c,vec3(.092,.273,.314),edge*.79);
     // ENVELOPE_END92
     }else{
@@ -1444,14 +1552,43 @@ function calibratedShader(kind){
 }
 const sportShader=entryShader(fragmentShader,true);
 
+function surfaceProxy(fragmentShader){
+  return new T.Mesh(new T.BufferGeometry(),
+    new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader}));
+}
+
 // Share the same RawShaderMaterial program key with all entry surfaces.
 // Keep the warm-up reference alive until the real scene owns the program.
-export function primeArrival(renderer,camera,world,sky){
-  const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,toneMapped:false,vertexShader,fragmentShader:firstShader});
-  const proxy=new T.Mesh(new T.BufferGeometry(),mat);
-  const ready=Promise.all([renderer.compileAsync(sky,camera,world),renderer.compileAsync(proxy,camera,world)]);
-  ready.catch(()=>{}); // the normal scene compile handles unavailable programs
-  return ()=>ready.catch(()=>{}).finally(()=>{proxy.geometry.dispose();mat.dispose();});
+export function primeArrival(renderer,camera,world,sky,finishes=null,warm=false){
+  const started=performance.now();
+  const byKind=finishes&&arrivalPrograms(firstShader,finishes);
+  const sources=byKind?[...new Set(byKind.values())]:[firstShader];
+  const proxies=sources.map(surfaceProxy);
+  renderer.compileAsync(sky,camera,world).catch(()=>{});
+  const ready=Promise.allSettled(proxies.map(async mesh=>{
+    await renderer.compileAsync(mesh,camera,world);
+    if(!byKind)return true;
+    const gl=renderer.getContext(),program=renderer.properties.get(mesh.material).currentProgram?.program;
+    return program&&!gl.isContextLost()&&gl.getProgramParameter(program,gl.LINK_STATUS);
+  }));
+  const palette=byKind?ready.then(rows=>rows.every(r=>r.status==='fulfilled'&&r.value)?byKind:null):null;
+  // On rapid D3D11 reloads, importing cached programs can stall presentation
+  // twice during the first turn. Submit while decoding geometry. The time
+  // here is only a cache hint. Do not delay entry on the full shader links.
+  const exterior=warm&&palette?palette.then(ok=>{
+    if(!ok||performance.now()-started>=200)return null;
+    const variants=palettePrograms(calibratedShader,finishes);
+    if(!variants)return null;
+    const pins=[...new Set(variants.values())].map(surfaceProxy);
+    // prepare() will acquire each program, validate the link and reflect
+    // bindings as usual. No optional work here can publish a material.
+    void Promise.allSettled(pins.map(async mesh=>renderer.compileAsync(mesh,camera,world)));
+    return {variants,pins};
+  }).catch(()=>null):null;
+  return {
+    palette,exterior,
+    release:()=>ready.then(()=>{for(const mesh of proxies){mesh.geometry.dispose();mesh.material.dispose();}})
+  };
 }
 
 // Read the two per-pane streams without expanding the campus mesh twice.
@@ -1485,7 +1622,33 @@ export function addressPanes46(asset,bytes,expected){
   if(byId.size)throw Error('Unmatched glass primitives '+byId.size);
 }
 
-export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>false){
+// Keep the parser and its compressed GLB out of the closure shared by
+// every onBeforeRender callback. Only the decoded meshes and palette live
+// past binding. The district installer still needs the original associations.
+function bindFinishes(asset,data,material,materials){
+  function replace(src){
+    if(materials.has(src))return materials.get(src);
+    const row=data.finishes[asset.parser.associations.get(src)?.materials]||data.finishes.find(r=>r[0]===src.name);
+    if(!row)throw Error('Unknown campus material '+src.name);
+    if(row[1]<0){
+      if(!/water$|pool surface$/i.test(row[0]))return src;
+      const next=material([row[0],21,...row.slice(2)]);
+      materials.set(src,next);
+      return next;
+    }
+    const next=material(row);
+    materials.set(src,next);
+    return next;
+  }
+  asset.scene.traverse(node=>{
+    if(!node.isMesh)return;
+    const uv=node.geometry.getAttribute('uv1');
+    if(uv)node.geometry.setAttribute('detailUv26',uv);
+    node.material=Array.isArray(node.material)?node.material.map(replace):replace(node.material);
+  });
+}
+
+export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>false,entry=null,settleExterior=null,early=null){
   async function field57(name){
     const file=await art('pack/'+name+'.png');
     if(!file.ok)throw Error(name);
@@ -1510,52 +1673,142 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   const query=new URLSearchParams(location.search);
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile');
   const safe=query.get('safe')==='1';
-  let ready=false,enhanced=false,pin=null;
-  // Three increments render.frame for each pass, including reflections.
-  // A preset/sky transition can only occur between these synchronous draws.
-  // Resolve the shader family once per pass, preserving independent palette,
-  // instance and sports-window uniforms for every material.
-  let pass=-1,sharedProgram=null;
-  function resolveProgram(){
-    if(safe||mobile())return mobileShader;
-    if(ready)return fragmentShader;
-    if(enhanced)return null; // profile-dependent site or facade family
-    return !parallel||outdoor.starry93?.value>.5?mobileShader:firstShader;
+  const coverage=safe?null:depthSurface(world,renderer,vertexShader,firstShader,eye,boundary);
+  let ready=false,enhanced=false,pin=null,calibratedByKind=null;
+  const lightweight=()=>safe||!parallel||mobile()||outdoor.starry93?.value>.5;
+  // Low and Mobile share the settled paving / night shader. On a cold
+  // driver it can take seconds to link. Keep drawing the real arrival
+  // surface while that happens. Never select an unfinished program in a
+  // material callback, even if the player switches presets repeatedly.
+  let lightReady=safe||!parallel,lightByKind=null;
+  const companions=[],lightPins=[];
+  const canSpecialise=()=>/Windows/i.test(navigator.userAgent)&&!matchMedia('(pointer: coarse)').matches&&!query.has('noPalette');
+  const initial=entry?await entry:null;
+  let staged=early?await early:null;
+  // Keep the mainline's per-render dispatch, including mirror passes.
+  // Select a ready family once per pass; individual instances can still
+  // have different finish IDs. Creation outside render reads current state.
+  const arrivalFor=kind=>initial?.get(kind)||firstShader;
+  const lightFor=kind=>lightByKind?.get(kind)||mobileShader;
+  const detailedFor=kind=>calibratedByKind?.get(kind)||calibratedShader(kind);
+  const generalFor=()=>fragmentShader;
+  let managed=false;
+  function resolveProgram(drawing=false){
+    // Standalone renderers may draw the materials without calling update().
+    // In that API there is no preparation phase, so retain synchronous preset
+    // selection. In-game, update() always precedes the first visible pass.
+    const canUseLight=lightReady||(drawing&&!managed);
+    if(safe||mobile())return canUseLight?lightFor:arrivalFor;
+    if(ready)return generalFor;
+    if(enhanced)return detailedFor;
+    return canUseLight&&(!parallel||outdoor.starry93?.value>.5)?lightFor:arrivalFor;
   }
+  let pass=-1,sharedProgram=arrivalFor;
   function programFor(kind,frame=undefined){
-    if(frame===undefined)return resolveProgram()??calibratedShader(kind);
+    if(frame===undefined)return resolveProgram()(kind);
     if(frame!==pass){
-      pass=frame;
-      sharedProgram=resolveProgram();
+      pass=frame;sharedProgram=resolveProgram(true);
     }
-    return sharedProgram??calibratedShader(kind);
+    return sharedProgram(kind);
   }
-  const companions=[];
-  // KHR linking only. The complete material set is published in one
-  // frame after both programs report LINK_STATUS. Keep both proxies
-  // alive for switches between quality presets and return visits.
+  // Reflect each completed program while the others are still compiling.
+  // Publish a preset atomically. Drivers that reject a specialised program
+  // can still use the original program(s). Retain successful proxies until
+  // disposal, so Three can reuse programs across repeated quality changes.
+  function unpin(proxies){
+    for(const mesh of proxies){mesh.geometry.dispose();mesh.material.dispose();}
+    proxies.length=0;
+  }
+  let resumeExterior=null;
+  async function prepare(camera,proxies,sources,driverTail=null){
+    const gl=renderer.getContext();
+    // Bound simultaneous cold translations in ANGLE's GPU process. Six cold
+    // programs at once contend with the game and don't finish sooner.
+    let next=0,notBefore=0;
+    async function link(fragmentShader){
+      const mesh=surfaceProxy(fragmentShader),mat=mesh.material;
+      proxies.push(mesh);
+      const track=settleExterior&&fragmentShader===driverTail;
+      const submitted=track?performance.now():0;
+      await renderer.compileAsync(mesh,camera,world);
+      if(closed||gl.isContextLost())return false;
+      const program=renderer.properties.get(mat).currentProgram?.program;
+      if(!program||!gl.getProgramParameter(program,gl.LINK_STATUS))return false;
+      reflectBindings(renderer,mesh);
+      if(track){
+        // On D3D11 a cold mixed-facade program can still stall the GPU
+        // process after KHR completion. Count from this program's completion
+        // so the other five can cover the tail. Fast links get no hold.
+        // See the first-draw traces in the performance study.
+        const now=performance.now(),cost=now-submitted;
+        if(cost>1000)notBefore=now+Math.min(settleExterior.limit,cost*settleExterior.fraction);
+      }
+      return true;
+    }
+    // On a small D3D11 CPU pool simultaneous links can starve input for
+    // over a second. Only bound the six complete exterior programs.
+    // On NVIDIA the longest program gets a head start during the busy
+    // first visit. Paving, retries and other drivers retain their policy.
+    const cores=driverTail&&settleExterior?globalThis.navigator?.hardwareConcurrency:0;
+    const limited=Number.isInteger(cores)&&cores>0&&cores<=settleExterior?.twoUpTo;
+    const width=limited?(cores<=2?1:2):4;
+    if(width===2&&cores<=settleExterior.firstSoloUpTo&&sources.length){
+      if(closed||gl.isContextLost()||!await link(sources[next++]).catch(()=>false))return false;
+    }
+    const pending=Array.from({length:Math.min(sources.length-next,width)},async()=>{
+      while(next<sources.length){
+        if(closed||gl.isContextLost()||!await link(sources[next++]))return false;
+      }
+      return true;
+    });
+    const results=await Promise.allSettled(pending);
+    if(closed||gl.isContextLost()||!results.every(r=>r.status==='fulfilled'&&r.value))return false;
+    const remain=notBefore&&notBefore-performance.now();
+    if(remain>0){
+      // Only the optional material swap waits. The real campus, weather,
+      // input, area loading and simulation keep running on the entry shader.
+      await new Promise(resolve=>{
+        const timer=setTimeout(finish,remain);
+        function finish(){clearTimeout(timer);resumeExterior=null;resolve(true);}
+        resumeExterior=finish;
+      });
+    }
+    return !closed&&!gl.isContextLost();
+  }
+  async function prepareLight(camera){
+    if(canSpecialise())lightByKind=pavingPrograms(mobileShader,data.finishes);
+    if(lightByKind){
+      lightReady=await prepare(camera,lightPins,[...new Set(lightByKind.values())]);
+      if(lightReady||closed||renderer.getContext().isContextLost())return;
+      unpin(lightPins);lightByKind=null;
+      console.warn('Retrying with the general paving program');
+    }
+    lightReady=await prepare(camera,lightPins,[mobileShader]);
+    if(!lightReady&&!closed&&!renderer.getContext().isContextLost())console.warn('Keeping the arrival surface for this preset');
+  }
   async function enrich(camera){
     if(closed||safe||!parallel||ready||companions.length)return false;
     const gl=renderer.getContext();
     if(gl.isContextLost())return false;
-    const programs=[siteShader,envelopeShader].map(fragmentShader=>{
-      const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,
-          toneMapped:false,vertexShader,fragmentShader});
-      const mesh=new T.Mesh(new T.BufferGeometry(),mat);
-      companions.push(mesh);
-      return renderer.compileAsync(mesh,camera,world);
-    });
-    await Promise.all(programs);
-    if(closed||gl.isContextLost())return false;
-    enhanced=companions.every(mesh=>{
-      const program=renderer.properties.get(mesh.material).currentProgram?.program;
-      return !!program&&!!gl.getProgramParameter(program,gl.LINK_STATUS);
-    });
+    if(canSpecialise())calibratedByKind=staged?.variants||palettePrograms(calibratedShader,data.finishes);
+    if(calibratedByKind){
+      // Start the two longest programs (mixed facades and ornaments)
+      // first. Retain all programs if a future palette adds groups.
+      const order=[22,7,0,5,1,9].map(k=>calibratedByKind.get(k)).filter(Boolean);
+      enhanced=await prepare(camera,companions,[...new Set([...order,...calibratedByKind.values()])],
+        calibratedByKind.get(22));
+      if(staged){unpin(staged.pins);staged=null;}
+      if(enhanced||closed||gl.isContextLost())return enhanced;
+      unpin(companions);calibratedByKind=null;
+      console.warn('Retrying with the general exterior materials');
+    }
+    enhanced=await prepare(camera,companions,[siteShader,envelopeShader]);
+    if(!enhanced&&!closed&&!gl.isContextLost())console.warn('Keeping first-frame outdoor materials');
     return enhanced;
   }
   let closed=false;
-  async function primeMaps(){
-    for(const map of [site,relief]){
+  async function primeMaps(letters=null){
+    for(const map of letters?[site,relief,letters]:[site,relief]){
       if(closed||renderer.getContext().isContextLost())return;
       renderer.initTexture(map);
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -1615,26 +1868,7 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
     mat.defaultAttributeValues.detailUv26=[0,0];
     return mat;
   }
-  function replace(src){
-    if(materials.has(src))return materials.get(src);
-    const row=data.finishes[asset.parser.associations.get(src)?.materials]||data.finishes.find(r=>r[0]===src.name);
-    if(!row)throw Error('Unknown campus material '+src.name);
-    if(row[1]<0){
-      if(!/water$|pool surface$/i.test(row[0]))return src;
-      const next=material([row[0],21,...row.slice(2)]);
-      materials.set(src,next);
-      return next;
-    }
-    const next=material(row);
-    materials.set(src,next);
-    return next;
-  }
-  asset.scene.traverse(node=>{
-    if(!node.isMesh)return;
-    const uv=node.geometry.getAttribute('uv1');
-    if(uv)node.geometry.setAttribute('detailUv26',uv);
-    node.material=Array.isArray(node.material)?node.material.map(replace):replace(node.material);
-  });
+  bindFinishes(asset,data,material,materials);
   function furnishing(color,interior){
     if(!interior && ['617986','496472','768e98'].includes(color)){
       const tag=color==='617986'?4:color==='768e98'?10:0;
@@ -1659,6 +1893,9 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   world.add(locator);
   const anchor=new T.Vector3();
   function update(x,y,z,cam,h,mode,studio,closeup,half){
+    managed=true;
+    if(!closed&&!lightReady&&!lightPins.length&&lightweight()&&!renderer.getContext().isContextLost())
+      prepareLight(cam).catch(e=>{if(!closed)console.warn('Keeping the arrival surface for this preset',e);});
     const lens=2*half,units=lens/h;
     eye.value.set(x,y+.94,z,studio?0:Math.min(7.5,Math.max(1.42,1.22+lens*.113)));
     light.value.fromArray(palette[mode]||palette.neutral);
@@ -1671,12 +1908,14 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   }
   function dispose(){
     closed=true;
+    resumeExterior?.();
     if(pin){pin.geometry.dispose();pin.material.dispose();}
-    for(const companion of companions){companion.geometry.dispose();companion.material.dispose();}
+    unpin(lightPins);unpin(companions);
+    if(staged){unpin(staged.pins);staged=null;}
     for(const map of [site,relief]){map.dispose();map.image.close();}
     for(const src of materials.keys())src.dispose();
   }
-  return {update,reflection,furnishing,primeMaps,enrich,get enhanced(){return enhanced||ready;},get legacyReady(){return ready;},refine,dispose,eye,light,entryLanes,relief57:{value:relief},relief:(n,variant=0,planted=false)=>{
+  return {update,reflection,furnishing,primeMaps,enrich,get enhanced(){return enhanced||ready;},get legacyReady(){return ready;},refine,dispose,eye,light,entryLanes,coverage,relief57:{value:relief},relief:(n,variant=0,planted=false)=>{
     const finish=material(["Relief",n,0,0,variant,1,1,1]);
     finish.uniforms.border94.value=planted;
     // Each regular relief placement stays within the fixed survey pad.

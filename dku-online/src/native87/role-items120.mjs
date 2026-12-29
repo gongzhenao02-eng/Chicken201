@@ -10,13 +10,29 @@ function arm(scene,root,side,wrist,grip){
  const a=new T.Vector3(),b=a.clone(),c=a.clone(),dir=a.clone(),pole=a.clone(),e=a.clone();
  const start=a.clone(),from=a.clone(),to=a.clone(),q=new T.Quaternion(),frame=q.clone();
  const target=new T.Vector3(...wrist),palm=new T.Vector3(...grip);
+ // Each getWorld* normally rebuilds the chain up to the scene root.
+ // The shipped rigs have a direct arm chain. Refresh the full chain once,
+ // then only the three matrices downstream of each changed joint. Imported
+ // skeletons with twist bones keep Three's general parent traversal.
+ const direct=elbow.parent===shoulder&&hand.parent===elbow&&finger.parent===hand;
+ const scale=new T.Vector3();
+ const position=(bone,out)=>direct?out.setFromMatrixPosition(bone.matrixWorld):bone.getWorldPosition(out);
  const sign=side==='L'?1:-1;
  let applied=false;
  function rotate(parent,child,point){
-   parent.getWorldPosition(start);
-   child.getWorldPosition(from).sub(start).normalize();
+   if(direct){
+     if(parent!==shoulder){
+       // The preceding rotation invalidated exactly this part of the chain.
+       parent.parent.updateWorldMatrix(false,false);
+       parent.updateWorldMatrix(false,false);
+       child.updateWorldMatrix(false,false);
+     }
+     parent.parent.matrixWorld.decompose(to,frame,scale);
+   }else parent.parent.getWorldQuaternion(frame);
+   frame.invert();
+   position(parent,start);
+   position(child,from).sub(start).normalize();
    to.copy(point).sub(start).normalize();
-   parent.parent.getWorldQuaternion(frame).invert();
    q.setFromUnitVectors(from,to);
    q.premultiply(frame).multiply(frame.invert());
    parent.quaternion.premultiply(q).normalize();
@@ -28,7 +44,8 @@ function arm(scene,root,side,wrist,grip){
    applied=true;
    // Use the actual lengths of this rig so short sleeves and long arms
    // meet the same object. Clamp unreachable goals without stretching.
-   shoulder.getWorldPosition(a);elbow.getWorldPosition(b);hand.getWorldPosition(c);
+   if(direct)hand.updateWorldMatrix(true,false);
+   position(shoulder,a);position(elbow,b);position(hand,c);
    const l=a.distanceTo(b),r=b.distanceTo(c);
    if(l<.001||r<.001)return;
    root.localToWorld(b.copy(target));dir.subVectors(b,a);

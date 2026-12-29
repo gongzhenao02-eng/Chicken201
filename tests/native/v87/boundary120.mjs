@@ -66,6 +66,17 @@ function migration(x,y){
   assert.deepEqual(restore(s,store).j,expected);
 }
 for(const point of legacy.values())migration(...point);
+// A former 118 walk became an isolated one-cell island in the new survey.
+// Both the normal journal and imported files pass through recoverDoors.
+for(const [x,y] of [[921,461],[921.26,460.77],[920.69,461.36]]){
+  assert(oldCell(921+461*w)&&!inside(x,y)&&s.clear(920,462,'campus'));
+  const v=journalAt(x,y),raw=JSON.stringify(v);
+  const {j,blocked}=restore(s,{getItem:k=>k===mainKey?raw:null});
+  assert(!blocked);
+  assert.deepEqual(j,{...v,x:920,y:462,last:''});
+  assert(Math.hypot(x-j.x,y-j.y)<data.meterScale);
+  assert(s.clear(j.x,j.y,'campus'));
+}
 for(const bad of [journalAt(-100,20),journalAt(0,0),{...journalAt(...legacy.get('north')),avatar:'__invalid__'}]){
   assert(restore(s,{getItem:k=>k===mainKey?JSON.stringify(bad):null}).blocked);
 }

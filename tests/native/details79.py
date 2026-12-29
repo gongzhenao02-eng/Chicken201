@@ -3,7 +3,7 @@ import hashlib
 import numpy as np
 from portal51_check import data, layout, mesh, root, verts
 from bridge69 import NORTH, RIGHT
-from pavilion69 import X, Z, END
+from pavilion69 import X, Z, END, EAST_GLASS
 
 # Match the runtime's row-major collision bits on twelve parallel transects.
 # Lighting, gutter and paving changes must not cut off the V78 routes.
@@ -31,9 +31,11 @@ assert garden[:,1].max()>1 and garden[:,1].min()<.02
 for x,z in [(-207.8,-28.55),(-201.65,-27.87),(-194.24,-28.27)]:
     assert np.count_nonzero((abs(garden[:,0]-x)<.53)&(abs(garden[:,2]-z)<.49)&(garden[:,1]<.149))>50
 end = mesh('fw69Pavilion')
-for sign in (-1,1):
+# F1048, F1067, F1086: the east rim follows the recessed glass, not the roof tip.
+assert (END,EAST_GLASS)==(10.527,8.212)
+for sign,edge in ((-1,END),(1,EAST_GLASS)):
     for side in (-1,1):
-        near(end,X+sign*(END+.198+.043/2),1.574+.749/2,Z+side*(.136+.035/2))
+        near(end,X+sign*(edge+.198+.043/2),1.574+.749/2,Z+side*(.136+.035/2))
 
 # The window band has a bracket at each end and at each second bay.
 hall = mesh('fw79Hall')

@@ -26,7 +26,7 @@ OCTOBER={'bare3':237,'farbare3':127,'ridgebare3':62}
 CROWN=re.compile(r'(canopy|distant|horizon|ridge)[0-6]')
 # Only the planted components of the old relief meshes are eligible for
 # adjustment. Other scenery in a mixed batch is deliberately left alone.
-ROW=re.compile(r'(?:far)?fw(?:69(?:Brook(?:Row|Bed|Tips)-?1|(?:Car|CourtRoad|Parking)Hedge|DormHedge[0-6]|BackHedge[0-3]|Shrub[0-8]|ServiceShrubs)|50WalkHedge[01]|42Hedge|68QuayHedge)')
+ROW=re.compile(r'(?:far)?fw(?:69(?:Brook(?:Row|Bed|Tips)-?1|(?:Car|CourtRoad|Parking)Hedge|DormHedge[0-6]|BackHedge[0-3]|Shrub[0-8]|ServiceShrubs|TrackHedge[0-2])|50WalkHedge[01]|42Hedge|68QuayHedge|67DomeHedge-?1x[0-2])')
 CLIPPED={'v38Clipped','farv38Clipped'}
 HEDGE={'v38Hedge','farv38Hedge'}
 
@@ -112,7 +112,7 @@ def hedge(far,rng,stats):
     x,y,z=p.T
     v=np.clip(y/.61,0,1)**1.34
     mottling=1.+.086*np.sin(8.3*x+5.17*z)+.095*np.sin(13.9*x-7.3*y+8.1*z)
-    c=(np.array([5.1,17.,7.])+np.array([19.2,39.,7.7])*v[:,None])*mottling[:,None]
+    c=(np.array([8.4,21.,7.7])+np.array([18.2,35.,8.7])*v[:,None])*mottling[:,None]
     u=np.zeros((len(p),2))
     if not far:
         # Jittered strata on both walls and across the top keep the ends
@@ -179,9 +179,9 @@ def branches(name,p,c,u,t,rng,stats):
         length=np.linalg.norm(outer-old[:,:2].mean(1),axis=1)
         f=rng.uniform(.807 if willow else .899,1.047,(len(q),1))
         side=unit(np.cross(v,outer-old[:,:2].mean(1)))
-        curl=side*rng.uniform(-.038,.038,(len(q),1))*length[:,None]
+        curl=side*rng.uniform(-.083,.083,(len(q),1))*length[:,None]
         p[q[:,2]]=outer+.5*f*v+curl
-        p[q[:,3]]=outer-.5*f*v+curl
+        p[q[:,3]]=outer-.5*f*v-.53*curl
         # Broad near sprays are a little cooler inside, with warm new tips.
         c[q]*=rng.uniform(.933,1.085,(len(q),1,1))
         c[q[:,2:4]]*=np.array([.973,1.018,.971])
@@ -268,6 +268,12 @@ def sprays92(name,p,c,u,t,rng,stats):
                 offset=normal*rng.uniform(-.39,.39) if count>3 else normal*rng.uniform(-.17,.17)
                 size=rng.uniform(.817,1.046) if count>3 else rng.uniform(.958,1.062)
                 quad=np.stack([-d-v,d-v,d+v,-d+v])*size
+                # A lightly folded spray occludes less like a flat billboard
+                # when walking past a tree. Reuse both faces of the same card.
+                if name.startswith(('canopy','distant')):
+                    bend=.082+.091*np.sin(phase+2.4*k)
+                    quad+=np.array([1.,-1.,1.,-1.])[:,None]*normal*bend
+                    quad[2:]-=.11*v
                 verts=mid+(quad+offset)*r
                 shade=np.clip(.944+.331*quad[:,1]+.089*quad[:,0]-.098*quad[:,2],.371,1.543)
                 col=rgb[None,:]*shade[:,None]*rng.uniform(.806,1.056)
@@ -318,7 +324,7 @@ def trim_row(name,p,c,u,t,stats):
             v[:,0]+=.012*lift*np.sin(x*8.09+z*5.16)
             v[:,2]+=.012*lift*np.cos(z*8.72-x*6.17)
             p[ids]=v[undo]
-            c[ids]=(color*np.array([.748,.969,1.338])*(.82+.158*lift+cloud)[:,None]+np.array([0.,.8,2.4]))[undo]
+            c[ids]=(color*np.array([.836,.984,1.19])*(.87+.135*lift+cloud*.61)[:,None]+np.array([2.,3.6,2.1]))[undo]
             stats['softHedgeQuads']+=len(quads)
     # Individually folded foliage has a consistent five-vertex topology.
     a=clump(5,8)
@@ -339,6 +345,30 @@ def trim_row(name,p,c,u,t,stats):
             c[a]+=np.array([0.,0.,1.8])
             stats['softHedgeLeaves']+=len(a)
     return p,c,u,t
+
+def stakes(p,c,t,stats):
+    """Retain the three tied poles seen in IMG_8994/9006, and a pale trunk.
+
+    Both instances use the same source kit. Move each foot and its metal cap
+    as a unit. Keep the upper attachment and trunk finish in their own space.
+    """
+    subset=groups(t,len(p))
+    for n,m in ((22,34),(23,35)):
+        for ids in subset(n,m):
+            leg=p[ids].copy()
+            lo,hi=leg[:,1].min(),leg[:,1].max()
+            if hi-lo<1.:continue
+            foot=leg[leg[:,1]<.08].mean(0)
+            top=leg[leg[:,1]>1.2].mean(0)
+            f=np.clip((leg[:,1:2]-lo)/(hi-lo),0.,1.)
+            axis=foot*(1.-f)+top*f
+            leg[:,::2]=axis[:,::2]+.75*(leg-axis)[:,::2]-.22*foot[::2]*(1.-f)
+            p[ids]=leg
+            c[ids,:3]*=np.array([.71,.78,.86])
+            stats['slimPoles']+=1
+    for ids in subset(40,64):
+        c[ids,:3]*=np.array([.53,.62,.7])
+    return p,c
 
 def parse(data):
     magic,version,length,n,jtype=struct.unpack_from('<4sIIII',data,0)
@@ -460,6 +490,29 @@ def build(source=Path('../native/pack/iris.bin'),dest=Path('iris84.bin')):
                 p[:,1]=office_level(p[:,1])
                 p[move,0]=office_face(x[move],z[move],p[move,1],True)-x0
                 update(key,p,True)
+                continue
+            if name=='fw82052':
+                # The bridge apron pre-dates the western extension of the
+                # basin. Trim the flanks and backing to the dry bridge width,
+                # keeping the remaining tiles square and on the same joints.
+                from flight import BASIN
+                prim,=model['meshes'][node['mesh']]['primitives']
+                attr=prim['attributes']
+                p=array(attr['POSITION'])
+                t=array(prim['indices']).reshape(-1,3)
+                x=p[:,0]+123.311
+                edge=119.719+5*.898
+                assert edge<BASIN[0]-.18
+                tile=p[:,1]>.083
+                z=p[:,2]-8.913
+                t=t[~np.any(tile[t] & ((x[t]>edge)|(x[t]<121.515)|(z[t]<-10.709)),axis=1)]
+                p[~tile,0]=np.clip(x[~tile],121.515,edge)-123.311
+                p[~tile,2]=np.maximum(z[~tile],-10.709)+8.913
+                used,ids=np.unique(t,return_inverse=True)
+                update(attr['POSITION'],p[used],True)
+                for key in attr.keys()-{'POSITION'}:
+                    update(attr[key],array(attr[key])[used])
+                update(prim['indices'],ids.ravel())
                 continue
             if name in ('fw44Basin','fw69PoolEdge','fw81063'):
                 from flight import cc_water
@@ -678,6 +731,16 @@ def build(source=Path('../native/pack/iris.bin'),dest=Path('iris84.bin')):
                     p[:,1]=19.8+AB_RISE+(p[:,1]-19.8)*AB_DEPTH/.85
                 update(attr['POSITION'],p,True)
                 continue
+            if name in ('fwLime','fwFineTree'):
+                prim,=model['meshes'][node['mesh']]['primitives']
+                attr=prim['attributes']
+                p=array(attr['POSITION']).astype(float)
+                c=array(attr['COLOR_0']).astype(float)
+                t=array(prim['indices']).reshape(-1,3)
+                p,c=stakes(p,c,t,stats)
+                update(attr['POSITION'],p,True)
+                update(attr['COLOR_0'],np.rint(c))
+                continue
             if not (name in OCTOBER or CROWN.fullmatch(name) or name in HEDGE|CLIPPED or ROW.fullmatch(name)):continue
             prim,=model['meshes'][node['mesh']]['primitives']
             attr=prim['attributes']
@@ -700,6 +763,14 @@ def build(source=Path('../native/pack/iris.bin'),dest=Path('iris84.bin')):
                 p,c,u,t=branches(name,p,c,u,t,rng,stats)
                 if CROWN.fullmatch(name):
                     p,c,u,t=sprays92(name,p,c,u,t,rng,stats)
+                else:
+                    # Round the clipped crown shoulders and vary growth along
+                    # the rim. Identical deformation on the two visible LODs.
+                    x,y,z=p.T
+                    lift=np.clip((y-.98)/.48,0.,1.)
+                    scale=1.+lift*(.061*np.sin(x*5.74+z*2.18)+.044*np.sin(y*7.4-z*6.17))
+                    p[:,1]+=lift*(.055*np.cos(5.*x+3.*z)-.048*(x*x+z*z))
+                    p[:,::2]*=scale[:,None]
             else:
                 p,c,u,t=trim_row(name,p,c,u,t,stats)
             p=p.astype('<f4')

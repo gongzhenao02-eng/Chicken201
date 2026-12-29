@@ -1,10 +1,10 @@
-"""Prove that the shipped 3D campus has no authored bitmap dependency."""
+"""Verify the stripped campus model, data fields and optional global effects."""
 from pathlib import Path
 import json, struct, re
 
 root=Path(__file__).resolve().parents[2]
 pack=root/'build/native/public'
-data=json.loads((pack/'campus.json').read_text())
+data=json.loads((pack/'campus.json').read_text(encoding='utf-8'))
 retired={'weave.png','sunprint.png','estuary.png','vapour.png',
          'substrate41.png','branches.png','reflect46.png'}
 controls=['site57.png','relief57.png']
@@ -29,13 +29,29 @@ for path in (root/'build/native/app/campus.bin',root/'dku-online/assets/dku-camp
         assert 'baseColorTexture' not in pbr and 'metallicRoughnessTexture' not in pbr
         assert not {'normalTexture','occlusionTexture','emissiveTexture'}&material.keys()
 
-for path in ('surface.gdshader','horizon.gdshader','lacquer.gdshader'):
-    source=(root/'build/native/app'/path).read_text()
-    fields=re.findall(r'uniform\s+sampler2D\s+(\w+)',source)
-    assert fields==(['site57','relief57'] if path=='surface.gdshader' else []),path
+# Site and relief remain the only local fields. Check the optional sky
+# and lighting inputs separately, including the shared shader sources.
+app=root/'build/native/app'
+project=(app/'project.godot').read_text(encoding='utf-8').split('[shader_globals]',1)[1]
+for key in ('palette93','pools93'):
+    entries=re.findall(r'^'+key+r'=(\{[^}]*\})$',project,re.M)
+    assert len(entries)==1 and json.loads(entries[0])=={'type':'sampler2D','value':''},key
+sky='starry93.gdshaderinc'
+brush='brush94.gdshaderinc'
+for path,includes,local,shared in (
+    ('surface.gdshader',[sky,brush],['site57','relief57'],['pools93']),
+    ('horizon.gdshader',[sky],[],[]),
+    ('lacquer.gdshader',[brush],[],['palette93']),
+    (sky,[],[],['palette93']),
+    (brush,[],[],[])):
+    source=(app/path).read_text(encoding='utf-8')
+    assert re.findall(r'#\s*include[^\n]*',source)==[f'#include "res://{inc}"' for inc in includes],path
+    assert re.findall(r'(?m)^\s*uniform\s+sampler2D\s+(\w+)\s*[:;]',source)==local,path
+    assert re.findall(r'(?m)^\s*global\s+uniform\s+sampler2D\s+(\w+)\s*[:;]',source)==shared,path
+    assert len(re.findall(r'\b[iu]?sampler\w*\b',source))==len(local)+len(shared),path
 for path in ('surface.mjs','iris.mjs'):
-    source=(root/'dku-online/native'/path).read_text()
+    source=(root/'dku-online/native'/path).read_text(encoding='utf-8')
     assert 'new T.TextureLoader()' not in source,path
     assert not any(name in source for name in retired),path
-assert 'dku-campus-geometry.glb' in (root/'dku-online/native/view.mjs').read_text()
-print('PASS V57 stripped GLB, no authored surface maps, two data fields')
+assert 'dku-campus-geometry.glb' in (root/'dku-online/native/view.mjs').read_text(encoding='utf-8')
+print('PASS stripped GLB, two local data fields and unbound global effect inputs')

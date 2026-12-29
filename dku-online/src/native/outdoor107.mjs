@@ -1,3 +1,56 @@
+// V117.11 model sections at 0.31, 0.76 and 1.41 m, rounded to centimetres.
+// These old tree sites also intersect the brook rails, perimeter posts,
+// bike hardware or planted beds. Retain their masks pending a separate
+// survey of those fixtures. Coordinates use east / south, in metres.
+const sharedSites=[
+  [-329.28,38.4],[341.9,176.74],[-352.95,-153.07],[-227.76,-111.51],[-197.78,-119.93],
+  [-297.72,-157.27],[170.95,-150.44],[-245.12,160.43],[-235.65,-164.64],[140.97,-78.9],
+  [-318.76,-156.75],[92.05,97.31],[-97.31,160.43],[158.85,-62.07],[-84.69,160.43],
+  [332.43,177.26],[-345.06,-48.92],[-309.29,56.28],[-314.55,110.99],[-318.23,89.42],
+  [-325.07,63.12],[-337.69,106.25],[-218.29,189.36],[102.57,93.63],[190.94,-175.68],
+  [-339.27,95.73],[116.77,94.68],[220.39,-189.89],[253.53,172],[173.58,-191.99],
+  [165.16,-241.43],[-314.02,124.14],[339.27,-244.06],[309.81,176.21],[-332.96,-155.7],
+  [-178.84,160.96],[236.7,-115.72],[-144.65,-162.53],[-342.95,-154.64],[245.12,-62.59],
+  [396.6,73.11],[-274.57,-180.94],[-226.18,-94.15],[-321.91,-14.2],[160.43,-191.46],
+  [242.49,-185.68],[223.55,-204.61],[397.13,118.35],[-333.48,14.73],[-203.56,-159.38],
+  [397.13,106.78],[395.55,62.07],[-189.36,158.85],[-183.57,-159.38],[-51.02,164.64],
+  [395.55,48.39],[-225.13,-159.38],[185.15,-150.44],[396.6,83.11],[-133.6,-162.01],
+  [145.7,-168.85],[315.6,-248.27],[119.4,169.9],[218.29,-175.68],[113.09,163.06],
+  [395.55,33.14],[28.93,-196.72]
+];
+
+// Recover only complete, isolated legacy tree footprints. The original
+// raster used a 7–8 cell square with clipped corners, even where later
+// planting passes removed the tree. Any connection to another solid, a
+// larger component or an off-centre anchor disqualifies the whole site.
+function oldTreeCells(data,bits){
+  const {w,h}=data.scenes.campus,[u,v,e,f]=data.anchor,S=data.meterScale;
+  const vacant=new Set(),blocked=p=>!(bits[p>>3]&(1<<(p&7)));
+  for(const [type,points] of data.furniture??[]){
+    if(type!=='tree'||points.length!==1)continue;
+    const [[x,north]]=points,z=-north;
+    // The faculty courtyard has no exterior walk-in gate. Its floor
+    // belongs to the disconnected island removed by boundary120.
+    if(x> -344.53&&x< -318.23&&z> -128.87&&z< -103.096)continue;
+    if(sharedSites.some(([a,b])=>Math.abs(a-x)<.02&&Math.abs(b-z)<.02))continue;
+    const a=u+(x-e)*S,b=v+(z-f)*S,seed=Math.round(b)*w+Math.round(a);
+    if(a<8||a>w-9||b<8||b>h-9||!blocked(seed))continue;
+    const cells=new Set([seed]);
+    let l=w,r=0,t=h,d=0,sx=0,sy=0;
+    for(const p of cells){
+      const i=p%w,j=Math.floor(p/w);
+      l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);d=Math.max(d,j);
+      sx+=i;sy+=j;
+      if(r-l>7||d-t>7||cells.size>55)break;
+      for(const q of [p-1,p+1,p-w,p+w])if(blocked(q))cells.add(q);
+    }
+    const count=cells.size;
+    if(count<44||count>55||r-l<6||r-l>7||d-t<6||d-t>7||Math.hypot(sx/count-a,sy/count-b)>.61)continue;
+    for(const p of cells)vacant.add(p);
+  }
+  return vacant;
+}
+
 // Project only permanent solids, at their rendered placement. Never turn a
 // tree crown, overhanging beam, event prop or retiring decoration into a wall.
 // The authoritative multiplayer grid is immutable; this pass receives a copy.
@@ -6,6 +59,7 @@ export function outdoorSolids(data,graph,bits,moved){
   if(!objects||!data.loop83)return;
   const [u,v,e,f]=data.anchor,S=data.meterScale,{w,h,slice:[start,end]}=data.scenes.campus;
   const changed=new Map(),reserved=new Set();
+  const vacant=oldTreeCells(data,bits);
   function protect(x,y){reserved.add(Math.round(y)*w+Math.round(x));}
   for(const p of [data.spawn,...data.loop83.sites,...Object.values(data.targets),...Object.values(data.moments||{})]){
     if(p&&(!p.scene||p.scene==='campus')&&Number.isFinite(p.x+p.y))protect(p.x,p.y);
@@ -30,6 +84,7 @@ export function outdoorSolids(data,graph,bits,moved){
   }
   function block(i,j){
     const p=i+j*w,b=p>>3,bit=1<<(p&7);
+    vacant.delete(p);
     if(i<0||j<0||i>=w||j>=h||!(bits[b]&bit)||reserved.has(p))return;
     const key=Math.floor(i/20)+Math.floor(j/20)*65536;
     let bucket=changed.get(key);
@@ -62,7 +117,7 @@ export function outdoorSolids(data,graph,bits,moved){
   for(const [x,,z,k,a] of objects.fw42Trellis||[])for(const dz of [-1.944,1.944]){
     stamp(x+Math.sin(a)*dz*k,z+Math.cos(a)*dz*k,0,.138*k);
   }
-  if(!changed.size)return;
+  if(!changed.size&&!vacant.size)return;
   // A bench against the shore or a row of planters can leave a narrow
   // strip where an old save can stand but never get out. Probe just the
   // new margins, ignoring larger areas and all reserved destinations.
@@ -114,7 +169,7 @@ export function outdoorSolids(data,graph,bits,moved){
   const oldExtra=extra.length;
   for(let i=start;i<end;i++)cut(i);
   for(let i=0;i<oldExtra;i++)cut(extra[i]);
-  if(!split.size)return;
+  if(!split.size&&!vacant.size)return;
   graph.extra=extra.filter(id=>tiles[id]);
   const arcs=[],seams=new Map(),doors=new Set(ports.map(p=>p[0]));
   function connect(i,k){
@@ -123,6 +178,44 @@ export function outdoorSolids(data,graph,bits,moved){
     if((l===r+1&&top<=bottom)||(top===bottom+1&&l<=r)){
       const j=coords.length;
       coords.push([(l+r)*.5,(top+bottom)*.5]);arcs.push([i,j],[j,k]);
+    }
+  }
+  // Add only the pieces uncovered between the old tree footprint and
+  // the new trunk. Match 20-cell navigation partitions, then form seams
+  // with their neighbours. All work here runs during bake107, never per tick.
+  if(vacant.size){
+    const buckets=new Map();
+    const cell=(x,y)=>Math.floor(x/20)+65536*Math.floor(y/20);
+    function index(id){
+      if(!tiles[id])return;
+      const [x,y]=tiles[id],key=cell(x,y);
+      if(!buckets.has(key))buckets.set(key,[]);
+      buckets.get(key).push(id);
+    }
+    for(let i=start;i<end;i++)index(i);
+    for(const i of graph.extra)index(i);
+    const first=coords.length,prior=new Map();
+    for(const p of [...vacant].sort((a,b)=>a-b)){
+      bits[p>>3]|=1<<(p&7);
+      const x=p%w,y=Math.floor(p/w);
+      if(x%20&&vacant.has(p-1))continue;
+      let r=x;
+      while((r+1)%20&&vacant.has(p+r-x+1))r++;
+      const key=x+w*r,id=prior.get(key);
+      if(y%20&&id!==undefined&&tiles[id][3]===y-1){
+        tiles[id][3]=y;coords[id][1]=(tiles[id][1]+y)/2;
+      }else{
+        const next=coords.length;
+        tiles[next]=[x,y,r,y];coords.push([(x+r)/2,y]);graph.extra.push(next);prior.set(key,next);
+      }
+    }
+    const last=coords.length;
+    for(let i=first;i<last;i++){
+      const [x,y,r,b]=tiles[i];
+      for(let j=Math.floor((y-1)/20);j<=Math.floor((b+1)/20);j++)
+        for(let col=Math.floor((x-1)/20);col<=Math.floor((r+1)/20);col++)
+          for(const k of buckets.get(col+65536*j)??[])connect(i,k);
+      index(i);
     }
   }
   for(const parts of split.values())for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++)connect(parts[i],parts[j]);

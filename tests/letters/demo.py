@@ -134,7 +134,9 @@ class Demo:
         event=self.owner.call(route)
         if s.get('D02'):return
         if event['revision']!=1 and event['gate_id']!='door:library-east-1ujcrvu':raise RuntimeError('Event changed independently')
-        move=dict(event,revision=1,place='图书馆',gate='图书馆东门',place_id='place:library',gate_id='door:library-east-1ujcrvu',
+        # A GET includes meet_stop=null. Sending that key would opt this drop-in walk into AB meeting validation.
+        move=dict(starts_at=event['starts_at'],ends_at=event['ends_at'],organizer=event['organizer'],participation=event['participation'],
+                  revision=1,place='图书馆',gate='图书馆东门',place_id='place:library',gate_id='door:library-east-1ujcrvu',
                   reason='演示内容 · 非真实活动 / Demo only · 雨天改在图书馆东门见。',clientId=self.token('rain'))
         e=self.owner.put(route,move)
         assert e['revision']==self.owner.put(route,move)['revision']==2

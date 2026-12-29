@@ -150,9 +150,10 @@ export function eastWingBounds(geometry,pose){
     p.fromBufferAttribute(position,ids?ids.getX(i):i);
     q.fromBufferAttribute(position,ids?ids.getX(i+1):i+1);
     r.fromBufferAttribute(position,ids?ids.getX(i+2):i+2);
-    // One metre behind the local facade axis. The choice only affects
-    // the fit, since even a straddling triangle stays entirely in one box.
-    const box=Math.min(p.z,q.z,r.z)<-1?side:front;
+    // The shorter west return also extends behind the front. Keep it
+    // with the south facade, so the two returns do not span open sky.
+    // The east return lies entirely east of the local origin.
+    const box=Math.min(p.x,q.x,r.x)>0&&Math.min(p.z,q.z,r.z)<-1?side:front;
     box.expandByPoint(p).expandByPoint(q).expandByPoint(r);
   }
   if(front.isEmpty()||side.isEmpty())return null;

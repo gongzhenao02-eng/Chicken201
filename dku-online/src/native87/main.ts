@@ -37,7 +37,7 @@ import {gallery} from './lookouts.mjs';
 import {atelier,postcard} from './atelier.mjs';
 import {travelDeck} from './deck.mjs';
 import {JUMP,DASH} from './travel.mjs';
-import {controls} from './orbit.mjs';
+import {controls,LocalPose} from './orbit.mjs';
 import {climate,lightMode} from './climate.mjs';
 import {pond} from './pond.mjs';
 import {router,guideDestination} from './route.mjs';
@@ -108,6 +108,42 @@ const read=async (p:string)=>{const r=await art('pack/'+p);if(!r.ok)throw Error(
 function digest(bytes:ArrayBuffer){
   return crypto.subtle.digest('SHA-256',bytes).then(h=>Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join(''));
 }
+// On Windows the first Chinese map layout can spend 30 ms shaping
+// fallback glyphs. Warm the tablet styles during load, one per idle
+// callback. Never force layout or wait for the samples. Keep them
+// outside the focus and accessibility trees until the first panel.
+function prepareTabletLabels117(loading,phrase){
+  if(!globalThis.requestIdleCallback||!/Windows/i.test(navigator.userAgent)||
+    !/^zh/i.test(document.documentElement.lang)||matchMedia('(pointer: coarse)').matches)return;
+  const base=document.createElement('div');
+  base.setAttribute('aria-hidden','true');
+  base.inert=true;
+  base.style.cssText='visibility:hidden;position:fixed;inset:0;contain:strict;width:420px;height:1px;overflow:hidden;pointer-events:none';
+  const faces=['-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif','system-ui,sans-serif',
+    '-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif'];
+  const styles=[[500,14],[600,16,2],[650,20],[500,13],[500,15],[500,15,1],[400,13],[650,14],[400,14]];
+  let closed=false,pending=0,i=0,tries=0;
+  function prepare(idle){
+    pending=0;
+    if(closed||!loading()||document.hidden||++tries>90)return;
+    if(idle.timeRemaining()>=1){
+      const [w,h,f=0]=styles[i++],sample=document.createElement('span');
+      sample.style.font=w+' '+h+'px/1.25 '+faces[f];
+      sample.style.display='block';
+      sample.textContent=phrase;
+      base.append(sample);
+      if(!base.isConnected)document.body.append(base);
+    }
+    if(i<styles.length)pending=requestIdleCallback(prepare);
+  }
+  pending=requestIdleCallback(prepare);
+  return ()=>{
+    closed=true;
+    if(pending)window.cancelIdleCallback?.(pending);
+    base.remove();
+  };
+}
+
 async function start(){
   await L.ready;
   head.textContent=L.t('ui.state.loading');
@@ -136,6 +172,7 @@ async function start(){
     return [id,new Uint8Array(bytes)];
   })));
   const s=new Motion(data,grids);
+  const pose=new LocalPose();
   const hall=installGallery(s);
   const dorm=installResidences(s);
   const arena=installField(s);
@@ -200,32 +237,46 @@ async function start(){
   const tr=(k:string)=>L.t((Object.hasOwn(data.copy,k)?'ui.copy.':'ui.action.')+k);
   const local=(value:[string,string])=>L.script(value[j.lang==='zh'?0:1]);
   const title=(id:string)=>id==='track'?tr('track'):data.moments?.[id]?local(data.moments[id].title):L.t('target.'+id+'.title');
-  const snapshot=new Map<string,any>();
+  // History outlives the panel. Retain just the values needed to restore
+  // it, never a detached input or its listeners and result closures.
+  type FieldState={type:string,value:string,selection:[number|null,number|null],
+    finder:boolean,visible?:string,scope?:string};
+  const snapshot=new Map<string,{key?:string,fields:FieldState[]}>();
   function capture(){
     if(!dialog.open||page==='mine')return;
-    const fields=Array.from(body.querySelectorAll('input'));
-    const key=Array.from(body.querySelectorAll('[data-semantic]')).find(el=>el.getBoundingClientRect().bottom>dialog.getBoundingClientRect().top+65)?.dataset.semantic;
-    snapshot.set(page,{key,fields:fields.map(input=>({input,value:input.value,selection:[input.selectionStart,input.selectionEnd]}))});
+    const fields=Array.from(body.querySelectorAll('input'),(input):FieldState=>({
+      type:input.type,value:input.type==='file'?'':input.value,
+      selection:[input.selectionStart,input.selectionEnd],
+      finder:input.classList.contains('finder'),visible:input.dataset.visible,scope:input.dataset.scope
+    }));
+    const rows=body.querySelectorAll<HTMLElement>('[data-semantic]');
+    let key:string|undefined;
+    if(rows.length){
+      const top=dialog.getBoundingClientRect().top+65;
+      for(const el of rows)if(el.getBoundingClientRect().bottom>top){key=el.dataset.semantic;break;}
+    }
+    snapshot.set(page,{key,fields});
   }
   function recover(){
     const saved=snapshot.get(page);if(!saved)return;
     const fields=Array.from(body.querySelectorAll('input'));
     for(const [i,field] of saved.fields.entries()){
-      const input=fields[i];if(!input||field.input.type!==input.type)continue;
+      const input=fields[i];if(!input||field.type!==input.type)continue;
       if(input.type==='file')continue;
       input.value=field.value;
       input.dispatchEvent(new Event('input'));
       if(field.selection[0]!==null)input.setSelectionRange(...field.selection);
     }
-    const node=Array.from(body.querySelectorAll('[data-semantic]')).find(el=>el.dataset.semantic===saved.key);
-    if(node)node.scrollIntoView({block:'nearest'});
+    if(saved.key!==undefined)for(const el of body.querySelectorAll<HTMLElement>('[data-semantic]')){
+      if(el.dataset.semantic===saved.key){el.scrollIntoView({block:'nearest'});break;}
+    }
   }
   const targets=Object.values(data.targets);
   let camera,near='',sitting=false,hidden=false,loading=true,paused=false,moving=false,ready=false,warning='',page='',timer=0;
   const keys=new Set<string>(),stack:string[]=[];
   const heldDuringTalk=new Set<string>();
   const pilot=new Passage(s);
-  let steering,tablet;
+  let steering,tablet,clearLabels;
   const panelHistory=new Map<string,{path:string[],scroll:number}>();
   function clear(keepTour=false){
     if(s.ab)s.ab.pendingExit=null;
@@ -252,7 +303,7 @@ async function start(){
     npcDirector?.saveLife();
     autosave.cancel();
     if(recovered.blocked||meet?.disableSave())return false;
-    if(link.active()&&s.scene==='campus'&&!boundary.inside(s.x,s.y))return false;
+    if(link.active()&&s.scene==='campus'&&(!boundary.inside(s.x,s.y)||!s.clear(s.x,s.y)))return false;
     try{
       arena.stamp(j);atlas?.stamp(j);persist(s,j,account.storage());
       writeFailed=false;return true;
@@ -635,7 +686,7 @@ async function start(){
     camera.regions.nearby(...q.p);
     s.travel.reset();steering.reset();sitting=false;
     Object.assign(s,{x:q.x,y:q.y,loopJump:true,lock:'',last:'',portal:false,seatTarget:null,returnVia:null,gesture:'',demo:'',sight:null});
-    fromScene='';near='';s.facing=[-Math.sin(q.yaw),-Math.cos(q.yaw)];
+    pose.reset();near='';s.facing=[-Math.sin(q.yaw),-Math.cos(q.yaw)];
     j.view=4;j.zoom=1;j.marker='';s.path=[];tag='';
     steering.orbit.goal=steering.orbit.yaw=q.yaw;camera.center();
     stop();toast(say(q.cn,q.en));
@@ -731,14 +782,14 @@ async function start(){
     }
     // recover() restores the stored query and dispatches input synchronously.
     // Reuse its first window instead of building and then removing the full list.
-    let saved=snapshot.get(page)?.fields.find(field=>field.input.classList.contains('finder'));
-    const drawHub=page==='resources'?hub.directory(input,saved?.input,()=>update()):null;
+    let saved=snapshot.get(page)?.fields.find(field=>field.finder);
+    const drawHub=page==='resources'?hub.directory(input,saved?.scope,()=>update()):null;
     let pending=0,composing=false;
     function update(more=false){
       if(pending)cancelAnimationFrame(pending);
       pending=0;
-      const restored=saved?.value===input.value?Number(saved.input.dataset.visible)||0:0;
-      saved=null;
+      const restored=saved?.value===input.value?Number(saved.visible)||0:0;
+      saved=undefined;
       return L.withEdition(L.contentLocale(),()=>renderResults(more||restored>2,restored));
     }
     function appendRows(rows:any[],draw:(item:any)=>void,restored:number){
@@ -1529,6 +1580,10 @@ async function start(){
     const direct=fieldPages.has(k)||lite||classic&&!tablet.openNow;
     if(direct){
       if(tablet.openNow)tablet.hide();
+      // A previous tablet tab can leave this dialog open non-modally.
+      // Reparenting it alone leaves it below the world and Escape cannot
+      // dismiss it. Keep a live modal intact on story repaints.
+      if(dialog.open&&(dialog.parentNode!==document.body||!dialog.matches(':modal')))dialog.close();
       if(dialog.parentNode!==document.body)document.body.append(dialog);
       dialog.inert=false;dialog.style.visibility='';
       classicLayout(k);
@@ -1539,6 +1594,7 @@ async function start(){
       if(!repaint)tablet.native(k);
     }
     dialog.scrollTop=0;
+    if(clearLabels){clearLabels();clearLabels=null;}
     if(k!=='climate')recover();
     if(k==='secrets109'){dorm.secrets.focus();return;}
     if(!repaint&&!body.contains(document.activeElement)){
@@ -1802,7 +1858,7 @@ async function start(){
     if(!link.active()&&!event.startsWith('point:'))atlas?.arrive();
     acc=0;
     if(!event.startsWith('point:')){
-      clear();fromScene='';near='';npcNear=null;s.seatTarget=null;sitting=false;
+      clear();pose.reset();near='';npcNear=null;s.seatTarget=null;sitting=false;
       doorReady=performance.now()+320;showDoor(null);
       if(inAB&&s.scene==='campus'&&s.doors[event]){
         const d=s.doors[event];s.facing=[d.dx,d.dy];
@@ -1963,7 +2019,7 @@ async function start(){
     land(x,y,yaw){
       clear();s.travel.reset();steering.reset();sitting=false;
       Object.assign(s,{scene:'campus',x,y,loopJump:true,lock:'',last:'',portal:false,seatTarget:null,returnVia:null,gesture:'',demo:'',sight:null,closeup:false,path:[],facing:[-Math.sin(yaw),-Math.cos(yaw)]});
-      fromScene='';near='';npcNear=null;tag='';j.view=4;j.marker='';
+      pose.reset();near='';npcNear=null;tag='';j.view=4;j.marker='';
       Object.assign(steering.orbit,{yaw,goal:yaw,tilt:.06,pitch:.06});
       camera?.center();stop();
     }});
@@ -1973,11 +2029,11 @@ async function start(){
     arena:()=>s.ab?.active()?toast(say('请先离开中庭','Leave AB first')):arena.enter(),
     transition:()=>abUI?.transition(),
     back:key=>{if(!s.ab)return;abLanding=s.ab.stops[key];enterAB();},
-    arrived:()=>{sitting=false;near='';npcNear=null;fromScene='';tag='';doorReady=performance.now()+320;
+    arrived:()=>{sitting=false;near='';npcNear=null;pose.reset();tag='';doorReady=performance.now()+320;
       progress(data,j,'enter:'+s.scene);s.loopJump=true;camera?.center?.();}
   });
   arena.bind({j,say,changeLanguage,show,save,toast,clear,steering,stop,
-    arrive:()=>{near='';npcNear=null;fromScene='';sitting=false;progress(data,j,'enter:'+s.scene);},
+    arrive:()=>{near='';npcNear=null;pose.reset();sitting=false;progress(data,j,'enter:'+s.scene);},
     allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!s.ab?.active()&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB});
   dorm.bind({s,j,story,say,changeLanguage,show,save,toast,clear,steering,canvas,stop,allowed:()=>!lite&&!paused&&!link.active()&&!lap.active&&!s.ab?.active()&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB,
     walkTo(id){
@@ -2016,7 +2072,6 @@ async function start(){
   let guideScene=s.scene;
   let prev=performance.now(),acc=0,lastSave=0;
   // Keep only the last two collision-resolved positions for local rendering.
-  let fromX=s.x,fromY=s.y,fromScene='';
   function frame(now:number){
     const covered=(dialog.open||tablet.openNow)&&!arrival.open&&!link.active()&&!meetingEntry113&&!lap.active&&!s.focus&&!camera?.streaming&&
       !scenes.active()&&!studio.active()&&!s.closeup&&!hall.modal&&!npcUi?.isOpen();
@@ -2032,11 +2087,11 @@ async function start(){
   }
   function advanceFrame(now){
     const dt=Math.max(0,Math.min(.12,(now-prev)/1000));prev=now;
-    if(album.active()){cadence.resetGuides();if(meter.enabled)meter.reset();acc=0;requestAnimationFrame(frame);return;}
+    if(album.active()){cadence.resetGuides();if(meter.enabled)meter.reset();acc=0;pose.reset();requestAnimationFrame(frame);return;}
     if(scenes.active()){
       cadence.resetGuides();
       if(meter.enabled)meter.reset();
-      acc=0;moving=false;
+      acc=0;pose.reset();moving=false;
       if(!document.hidden){scenes.update(dt);season.tick();camera?.draw(dt,false,sitting);}
       requestAnimationFrame(frame);return;
     }
@@ -2087,14 +2142,15 @@ async function start(){
     rides.sync(link.active(),!!(pilot.route||lap.active||sitting||s.closeup||studio.active()));
     const online=link.update(dt,active?x:0,active?y:0,running,!active||dialog.open);
     s.fair=displayFair||online||link.active();
-    if(online){acc=0;fromScene='';}
+    if(online){acc=0;pose.reset();}
     // Hold local simulation during an unfinished arrival. Keep the route
     // queued and service network/UI events, without walking on a stale view.
     else if(active&&!camera.streaming){
       acc+=dt;
+      const advanced=acc>=1/60;
       while(acc>=1/60){
         acc-=1/60;perf94?.step();
-        fromX=s.x;fromY=s.y;fromScene=s.scene;
+        pose.begin(s);
         if(pilot.route){
           const route=pilot.route,seat=route.seat;
           const result=pilot.tick();
@@ -2105,9 +2161,10 @@ async function start(){
         }
         const inAB=s.ab?.active();
         const event=(inAB&&s.ab.finishExit(x,y))||rides.step(x,y,running,s.travel.take(),keys.has('Space'));
-        if(event){settleDoor(event,inAB);break;}
+        if(event){pose.reset();settleDoor(event,inAB);break;}
       }
-    }else{acc=0;fromScene='';}
+      if(advanced)pose.finish(s);
+    }else{acc=0;pose.reset();}
     perf94?.moved();
     moving=active&&!!(x||y||s.travel.moving);
     if(now-lastSave>5000){if(!recovered.blocked)autosave.queue();lastSave=now;}
@@ -2170,20 +2227,19 @@ async function start(){
     const elapsed=dialogInterval(now,dt,reading&&!document.hidden&&!paused,innerWidth,innerHeight,devicePixelRatio);
     const measure=meter.enabled&&active&&!hidden&&!talking;
     if(meter.enabled&&!measure)meter.reset();
-    if(camera&&!paused&&!document.hidden&&elapsed!==null&&tablet.draw(now,!coveredByTablet||camera.streaming||arrival.open||!camera.regions)){
+    if(camera&&!paused&&!document.hidden&&elapsed!==null&&tablet.draw(now,!coveredByTablet||camera.streaming||arrival.open||!camera.regions,camera.paceTablet)){
       if(active&&!camera.streaming)meet?.start();
       // The orbit follows every display frame, even between 60 Hz movement ticks.
       // Never interpolate a teleport, a doorway or a network correction.
-      const blend=moving&&fromScene===s.scene&&Math.hypot(s.x-fromX,s.y-fromY)<data.meterScale
-        ?1-acc*60:0;
+      pose.sample(s,acc);
       const freeze=coveredByTablet||dialog.open&&!s.focus&&!s.npcContext.active;
       if(measure)meter.startDraw();
-      try{camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);}
+      try{camera.draw(freeze?0:elapsed,moving,sitting,pose.x,pose.y,pose.height,pose.vertical,pose.ride);}
       finally{if(measure)meter.finishDraw(!camera.streaming);}
       if(welcome.projector.running())welcome.projector.draw(visibleWorld&&!camera.streaming,now);
       if(camera.streaming&&shownDoor)showDoor(null);
       if(measure)meter.sample(now,camera.stats85,true);
-      if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;}
+      if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;pose.reset();}
     }
     requestAnimationFrame(frame);
   }
@@ -2244,8 +2300,11 @@ async function start(){
   if(new URL(location.href).searchParams.has('meet')&&!lite)stop();
   if(wantAB&&s.ab&&abUI)abUI.waitingRoom(dialog);
   if(lite){loading=false;paused=true;album.open();refreshEvents();return;}
+  if(!wantAB&&!initial&&!classic)clearLabels=prepareTabletLabels117(()=>loading&&!camera&&!dialog.open,
+    labelFor('map')+'　'+L.name()+' ▾'+' · A 1F');
   try{camera=await (await import('./view.mjs')).view(canvas,s,j,steering.orbit,npcDirector,npcCast,arrival.stage);}
   catch(err){
+    clearLabels?.();
     console.error(err);
     unavailable(err.code==='CAMPUS_MODEL'?'pack':/webgl.*context/i.test(err.message)?'webgl':'render');return;
   }

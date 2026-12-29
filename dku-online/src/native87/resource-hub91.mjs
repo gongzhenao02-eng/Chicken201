@@ -97,10 +97,10 @@ export function resourceHub({body,data,j,say,title,show,player,openExternal,open
       node(b,'span','rh-chevron','›');
     });
   }
-  function directory(input,restored,rerender){
+  function directory(input,restoredScope,rerender){
     input.placeholder=say('搜资源、办事关键词或教室号','Search services, tasks or room codes');
     input.setAttribute('aria-label',input.placeholder);
-    input.dataset.scope=restored?.dataset.scope||'home';
+    input.dataset.scope=restoredScope||'home';
     return function draw(query){
       if(query){
         const match=intents.find(([,pattern])=>pattern.test(query));

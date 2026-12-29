@@ -175,10 +175,12 @@ func select_language(choice,remember=true):
     add_child(lookout)
     lookout.setup(self)
     passage.install(self)
-    gallery=preload("res://gallery94.gd").new()
-    add_child(gallery)
-    gallery.install(self)
-    s.gallery_gate=gallery.gate
+    # The original desktop world has no gallery or painted sky.
+    if world.has_method("set_starry"):
+        gallery=load("res://gallery94.gd").new()
+        add_child(gallery)
+        gallery.install(self)
+        s.gallery_gate=gallery.gate
     door_prompt=Button.new()
     door_prompt.name="UseDoor"
     door_prompt.theme=panel.theme
@@ -1461,7 +1463,7 @@ func action(k):
         "sky","scene":
             if k=="sky":
                 sky_failed=false
-                lighting_until=Time.get_ticks_msec()+7000 if world.starry else 0
+                lighting_until=Time.get_ticks_msec()+7000 if gallery and world.starry else 0
                 if world.has_method("set_starry"):world.set_starry(false)
                 climate.p.mode="legacy"
                 climate.persist()
@@ -1662,7 +1664,7 @@ func _physics_process(_dt):
 
 func available_door():
     if not active or panel.visible or world.closeup or pond.room or lap.active or atelier.showing or lookout.showing:return {}
-    if gallery.busy() or gallery.queued or npc_director.opened or passage.route:return {}
+    if (gallery and (gallery.busy() or gallery.queued)) or npc_director.opened or passage.route:return {}
     return s.reachable_door()
 
 func conversation_nearby():
@@ -1672,7 +1674,7 @@ func conversation_nearby():
 func sync_door():
     var hit={} if hide_hud else available_door()
     door_prompt.visible=not hit.is_empty()
-    commons_prompt.visible=not hit.is_empty() and s.scene=="campus" and gallery.dorm.fronts.has(hit.id)
+    commons_prompt.visible=not hit.is_empty() and s.scene=="campus" and gallery and gallery.dorm.fronts.has(hit.id)
     if commons_prompt.visible:
         commons_prompt.text=local(["进入公共宿舍","Enter shared residence"])
         commons_prompt.accessibility_name=commons_prompt.text
@@ -1682,7 +1684,7 @@ func sync_door():
     var side=hit.via if outside else s.return_via
     if side.get("id")==hit.id:
         name_text=local(["社区中心西楼东侧门","Community Center West · east door"] if side.nx else ["学生公寓南侧门","Residence Hall · south door"])
-    elif outside and gallery.dorm.doors.has(hit.id):
+    elif outside and gallery and gallery.dorm.doors.has(hit.id):
         name_text=gallery.dorm.title(gallery.dorm.doors[hit.id])
         if gallery.dorm.fronts.has(hit.id):name_text+=local([" 正门"," · Front"])
     var verb=local(["进入","Enter"] if outside else ["出门","Exit"])
@@ -1692,7 +1694,7 @@ func sync_door():
 
 func use_commons():
     var hit=available_door()
-    if not hit or s.scene!="campus" or not gallery.dorm.fronts.has(hit.id):return false
+    if not hit or s.scene!="campus" or not gallery or not gallery.dorm.fronts.has(hit.id):return false
     var event=s.cross_door(s.doors[hit.id],hit.via)
     if event:arrived_by_door(event,true)
     return event!=""
@@ -1702,12 +1704,19 @@ func use_door():
     if not hit:return false
     var event=s.cross_door(s.doors[hit.id],hit.via)
     if event:arrived_by_door(event)
-    return bool(event or gallery.queued)
+    return bool(event or (gallery and gallery.queued))
 
 func face_door(door,entering,via={}):
     var normal=Vector2(via.nx,via.nz) if via else Vector2(door.dx,door.dy)
     var yaw=atan2(normal.x,normal.y)+(0. if entering else PI)
-    gallery.align(wrapf(yaw,-PI,PI),-.095 if j.view==4 else 0.)
+    if gallery:
+        gallery.align(wrapf(yaw,-PI,PI),-.095 if j.view==4 else 0.)
+    else:
+        world.orbit.clear()
+        world.orbit.yaw=wrapf(yaw,-PI,PI)
+        world.orbit.goal=world.orbit.yaw
+        world.orbit.pitch=-.095 if j.view==4 else 0.
+        world.orbit.tilt=world.orbit.pitch
     world.actor.yaw=PI+world.orbit.yaw
     world.actor.prev=s.world(s.x,s.y)
     world.focus=world.actor.prev+Vector3.UP*(1.42+world.actor.ground(world.actor.prev.x,world.actor.prev.z))

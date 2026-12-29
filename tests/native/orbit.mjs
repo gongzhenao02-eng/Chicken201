@@ -113,7 +113,7 @@ console.log('PASS',entries,'rotated door entries');
 const {travelDeck}=await import('../../dku-online/native/deck.mjs');
 const items={},fired=[];
 let flips=0;
-let dashOffset;
+let dashOffset,jumpPath;
 const circle={setAttribute(key,value){
   assert.equal(key,'stroke-dashoffset');
   dashOffset=Number(value);
@@ -126,6 +126,12 @@ document.createElementNS=(namespace,name)=>{
   }};
 };
 document.createElement=()=>({...node(),dataset:{},lastChild:{},append(el){items[el.id]=el;},
+  querySelector(selector){
+    assert.equal(this.id,'jump');
+    assert.equal(selector,'path');
+    assert.match(this.innerHTML,/<path d="/);
+    return {setAttribute(key,value){assert.equal(key,'d');jumpPath=value;}};
+  },
   insertBefore(el,before){assert.equal(before,this.lastChild);}
 });
 document.body={append(){}};
@@ -133,6 +139,16 @@ state.travel={request:bit=>fired.push(bit),vertical:0,cooldown:0,config:{cooldow
 const sync=travelDeck(state,j,()=>flips++);
 sync(true);
 assert.equal(dashOffset,0);
+const onFoot=jumpPath;
+assert.equal(onFoot,items.jump.innerHTML.match(/<path d="([^"]+)"/)[1]);
+state.ride120={mounted:true};
+sync(true);
+assert.notEqual(jumpPath,onFoot);
+assert.equal(items.jump.lastChild.textContent,'刹车');
+state.ride120.mounted=false;
+sync(true);
+assert.equal(jumpPath,onFoot);
+assert.equal(items.jump.lastChild.textContent,'跳跃');
 state.travel.cooldown=36;
 sync(true);
 assert.equal(dashOffset,50);

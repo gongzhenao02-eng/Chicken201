@@ -6,7 +6,8 @@ from flight import IB_WEST, IB_EAST
 # Slender mast centres on the two returns of the IB entrance court.
 MASTS=((-162.03,186.927),(-135.533,186.71),(-160.21,170.73),(-137.453,170.49))
 SIGNS=((-171.621,168.11),(-135.642,168.706))
-ISLAND=(-149.18,189.15,6.28,6.38)
+# Ring 02:33.5, west-to-south 00:33. The long axis runs towards the gate.
+ISLAND=(-149.18,189.15,4.45,6.38)
 WEST_BEDS=((25.875,46.179),(56.963,85.214))
 # Outer limits in F690, 700, 713. Clear sightline to the entry at 51.88 m.
 # Keep a narrow walk alongside the recessed reading room.
@@ -96,7 +97,7 @@ def innovation():
     for side in (-1,1):
         q=Frame(ISLAND[:2],layer='M')
         for z in (-3.18,.0):
-            x=side*(5.224 if z<0 else 5.791)
+            x=side*(.814 if z<0 else .922)*ISLAND[2]
             # The broad metal back of the lamp guard remains unmarked.
             shield=q.sub(x,z,turn=-.46*side,layer='M')
             shield.box(side*.133,.148,0,.216,1.579,.621,'a6afb7','cdd0d2',True)

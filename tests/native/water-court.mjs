@@ -22,6 +22,9 @@ function approach(x,z,dx,dz,no) {
   assert.equal(s.scene,door.scene);
 }
 const [lobby,island]=data.court47.portalZ;
+const aerial=!!data.flightSurvey?.academic;
+assert.deepEqual([lobby,island],aerial?[-12.49,39.018]:[-20.90023,34.9]);
+assert(Math.abs(data.court47.span[0]-(aerial?-8.89977:-17.31))<.00001);
 for(const delta of [-1.201,1.201])approach(-49,lobby+delta,-1,0,6);
 approach(-149.547,161.03,0,-1,9);
 // The new west door is roughly 6 m forward of the old facade. The
@@ -40,18 +43,23 @@ const side=start(-74.5,89);
 for(let i=0;i<500;i++)side.step(0,-1,false,k*2.5);
 const stop=z0+(side.y-v)/k;
 assert.equal(side.scene,'campus');
-// V117's surveyed south return stops this approach at z=69.17 m.
+// court47.walkgrid opens the landing south of 72.46 m. Only the
+// aerial ab_court.clearance adds standing room inside the south reveal.
 for(let i=0;i<60;i++)side.step(0,-1,false,k*2.5);
 assert.equal(z0+(side.y-v)/k,stop);
-assert(Math.abs(stop-69.17)<.25,`unexpected stop at ${stop}`);
+assert(Math.abs(stop-(aerial?69.17:72.46))<.25,`unexpected stop at ${stop}`);
+// In the original court -14.5 m is in the pool. Keep it as a bank
+// probe and check the fixed sidelight at NORTH-2.62 (court47.lobby).
+// On the aerial plan -14.5 m is the dry approach to the inset wall.
+const [dryZ,wallX]=aerial?[-14.5,-71.57]:[lobby-2.62,-72.054];
+const banks=[data.court47.span[0]+2,-3,10,21,island,54,66.3,75.95];
+if(!aerial)banks.push(-14.5);
 for(const speed of [false,true]) {
-  // The previous northern sample at -14.5 m is now on the dry approach.
-  // Test its actual wall as well as a point inside the relocated pool span.
-  const dry=start(-57.4,-14.5);
+  const dry=start(-57.4,dryZ);
   for(let i=0;i<75;i++)dry.step(-1,0,speed);
   assert.equal(dry.scene,'campus');
-  assert(Math.abs(x0+(dry.x-u)/k+71.57)<.25);
-  for(const z of [data.court47.span[0]+2,-3,10,21,island,54,66.3,75.95]){
+  assert(Math.abs(x0+(dry.x-u)/k-wallX)<.25);
+  for(const z of banks){
     const s=start(-57.4,z);
     for(let i=0;i<75;i++)s.step(-1,0,speed);
     const x=x0+(s.x-u)/k;
@@ -59,4 +67,4 @@ for(const speed of [false,true]) {
     assert(x>data.court47.edge && x<data.court47.edge+.99,`water edge at ${x},${z}`);
   }
 }
-console.log('PASS Court walk: 8 approaches, 2 dry stops, 16 walk/run bank stops and south landing without a teleport');
+console.log('PASS Court walk: 8 approaches, 2 dry stops,',2*banks.length,'walk/run bank stops and south landing without a teleport');

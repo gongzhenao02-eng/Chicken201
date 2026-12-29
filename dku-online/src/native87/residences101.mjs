@@ -266,6 +266,8 @@ export function installResidences(s){
       const block=element(grid,'article');
       block.style.setProperty('--ink',ink);block.style.setProperty('--foil',foil);
       const direct=control(block,'',()=>arrive(a),'enter');direct.dataset.hall=a;
+      direct.onpointerenter=direct.onfocus=()=>api.preview?.(a);
+      direct.onpointerleave=direct.onblur=()=>api.preview?.('');
       element(direct,'b',a);
       const copy=element(direct,'span');element(copy,'strong',say(cn,en));
       if(host.j.lang==='zh')element(copy,'small',en);
@@ -299,9 +301,11 @@ function installCss(){
   if(document.getElementById('roomStyles101'))return;
   const css=element(document.head,'style');css.id='roomStyles101';
   css.textContent=`
-#lobby105:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);z-index:3;bottom:calc(max(env(safe-area-inset-bottom),12px) + 17px);min-height:44px;max-width:80vw;width:max-content;padding:8px 15px;border:1px solid #b5d7dc91;border-radius:16px;background:#172f3dea;color:#e1f6fc;cursor:pointer;font:600 .86rem/1.35 system-ui}
+/* Stack both entrance actions above the bottom-centre tablet launcher. */
+#door103:not([hidden]):has(+ #lobby105:not([hidden])){bottom:calc(max(12px,env(safe-area-inset-bottom)) + 136px)}
+#lobby105:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);z-index:3;bottom:calc(max(env(safe-area-inset-bottom),12px) + 84px);min-height:44px;max-width:80vw;width:max-content;padding:8px 15px;border:1px solid #b5d7dc91;border-radius:16px;background:#172f3dea;color:#e1f6fc;cursor:pointer;font:600 .86rem/1.35 system-ui}
 #lobby105:is(:hover,:focus-visible){background:#254857;outline:2px solid #f0d491}
-@media(max-width:630px),(pointer:coarse){#lobby105:not([hidden]){bottom:calc(max(env(safe-area-inset-bottom),12px) + 84px);max-width:68vw;font-size:.8rem}}
+@media(max-width:630px),(pointer:coarse){#lobby105:not([hidden]){max-width:68vw;font-size:.8rem}}
 #r101{padding:0 0 24px;color:#173638;line-height:1.45;container-type:inline-size}
 #r101 .secrets109{display:block;background:var(--ink);color:white;padding:14px;border-radius:12px;margin-top:10px}
 #r101 .secrets109 strong{color:var(--foil);font:600 17px/1.45 Georgia,serif}

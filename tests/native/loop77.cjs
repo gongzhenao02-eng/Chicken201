@@ -8,7 +8,7 @@ const {blank,restore,mainKey}=require(folder+'/save.mjs');
 const grids=Object.fromEntries(Object.keys(d.scenes).map(k=>[k,fs.readFileSync(folder+'/pack/'+k+'.stand')]));
 const raw=require('node:zlib').gunzipSync(fs.readFileSync(folder+'/pack/landmarks.bin'));
 const ext=JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12))).scenes[0].extras;
-const spans=JSON.parse(execFileSync('python3',['-c',`
+const spans=JSON.parse(execFileSync(process.env.PYTHON || (process.platform==='win32'?'python':'python3'),['-c',`
 import sys, json, numpy as np
 sys.path.insert(0,'tools/native')
 from ring49 import Drive

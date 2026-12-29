@@ -24,6 +24,11 @@ WALL=240.126
 TRIM=217.78
 SILL=.507
 NORTH=119.766
+# DKU square, 00:01.75–00:04.25. The open centre spans eleven bays.
+# Leave the full-length rafters and their bearing lines in place. The
+# matching east ends are batched with the roof profiles in east1227.
+OPEN_START,OPEN_END=18,58
+WEST_STOP=FIRST-.06
 
 
 def level(y):
@@ -74,6 +79,10 @@ def shore(doc,raw):
             assert k.min()==0 and k.max()==106
             z[blade]=120.123+k*step+(z[blade]-117.506-k*((143.90-117.506)/106.))*2.106
             y[blade]=7.58+(y[blade]-7.314)*1.356
+            # Each slat has its own end cap, so shorten both the top
+            # and underside without breaking the closed end polygons.
+            cut=120.123+(OPEN_END+.5)*step
+            x[blade&(z>130.561)&(z<cut)&(x>230.)]=WEST_STOP
             # Positions 0–46 are the retained near-mesh IDs, 47–106
             # remain in this batch. Every intermediate blade occurs once.
             index=doc['accessors'][prim['indices']]
@@ -140,6 +149,8 @@ def shell(doc,binary,put):
                 # Shading continues at a common pitch across the join.
                 z[:]=120.123+(i-387)*(143.90-120.123)/106.+(z-z.mean())*1.015
                 y[:]=7.58+(y-7.29)*.699
+                if OPEN_START<=i-387<=OPEN_END:
+                    x[x>230.]=WEST_STOP
             elif 437<=i<=452:
                 # The narrow raised caps are visible across the top in
                 # F325, F353 and F382; the underside carries the I beams.

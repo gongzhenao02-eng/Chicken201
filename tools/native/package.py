@@ -97,7 +97,7 @@ app=r/'app'
 clean=r/'desktop'
 clean.mkdir(exist_ok=True)
 paths={}
-for p in [*Path('godot/native').iterdir(),Path('godot/fieldbook.gd'),Path('godot/journal_data.gd'),Path('godot/journal.tres'),app/'campus.bin']:
+for p in [*Path('godot/native').iterdir(),Path('godot/fieldbook.gd'),Path('godot/journal_data.gd'),Path('godot/journal.tres'),app/'diagnostics94.gd',app/'campus.bin']:
     if p.suffix in ('.tscn','.gd','.tres','.cfg','.godot','.bin','.gdshader','.gdshaderinc'):
         paths[Path(p.name)]=app/p.name
 for key in [*json.loads((app/'pack/campus.json').read_text())['assets'],'campus.json']:
