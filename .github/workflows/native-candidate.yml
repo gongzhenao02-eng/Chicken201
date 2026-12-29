@@ -41,6 +41,9 @@ on:
       - '.github/workflows/native-candidate.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   language-server:
     runs-on: ubuntu-latest
@@ -144,7 +147,7 @@ jobs:
           TABLET_URL: http://127.0.0.1:8118/native/
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/playtest" playwright@1.56.1
-          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps --only-shell chromium
           python3 -m http.server 8118 --bind 127.0.0.1 --directory dku-online &
           pid=$!
           trap 'kill "$pid"' EXIT
@@ -174,7 +177,7 @@ jobs:
       - name: Run isolated static web smoke test
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/playtest" playwright@1.56.1
-          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps --only-shell chromium
           unzip -q build/native/release/DKU-Web-26.zip -d "$RUNNER_TEMP/public"
           python3 -m http.server 8112 --bind 127.0.0.1 --directory "$RUNNER_TEMP/public" &
           pid=$!
