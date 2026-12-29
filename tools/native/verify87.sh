@@ -8,6 +8,7 @@ python3 tools/native/regions86.py verify
 python3 -B tests/native/v87/resource_catalog88.py
 python3 -B tests/native/npc_server_test.py
 node tests/native/npc-retarget.mjs --built
+node tests/native/v87/people120.mjs
 for check in integration76 ab-tour save characters npc-director npc-life passage; do
   node "tests/native/$check.mjs"
 done

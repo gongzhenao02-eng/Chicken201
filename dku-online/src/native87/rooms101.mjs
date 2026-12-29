@@ -187,7 +187,7 @@ export function rooms101(world,s,j){
    current.shader.uniforms.unlocked.value=s?.dorm?.secrets?.lit(letter)?1:0;
    for(const f of current.animate)f(time,!!stamp);
  }
- return {update,pick,dispose};
+ return {update,pick,dispose,get residents(){return current?.group.userData.residents;}};
 }
 function build(group,keep,shader,id,animate,mobile,en){
  const [cn,base,wall,hot,cool]=rooms[id];
@@ -198,6 +198,8 @@ function build(group,keep,shader,id,animate,mobile,en){
  let pose=new T.Matrix4(),depth=0;
  const poses=[pose];
  const mat=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),scale=new T.Vector3(),angles=new T.Euler();
+ const residents=group.userData.residents=[];
+ let subject=null;
  const specs=new Map(),c=new T.Color(),pictures=new Map(),palette=new Map();
  function place(x,y,z,w,h,d,ry=0,rz=0,rx=0){
    q.setFromEuler(angles.set(rx,ry,rz,'YXZ'));
@@ -210,10 +212,12 @@ function build(group,keep,shader,id,animate,mobile,en){
  function part(type,col,x,y,z,w,h,d,ry=0,rz=0,rx=0){
    // Write final float32 values directly. Avoid a retained Matrix4 and tuple
    // for every small prop, and convert repeated sRGB colours only once.
-   let batch=specs.get(type);
+   // Isolate the two stand-ins, leaving markers and furniture in the room.
+   const key=subject?subject.key+type:type;
+   let batch=specs.get(key);
    if(!batch){
      batch={count:0,matrix:new Float32Array(16*64),rgb:new Float32Array(3*64)};
-     specs.set(type,batch);
+     batch.type=type;batch.subject=subject;specs.set(key,batch);
    }
    const i=batch.count++;
    if(i*16===batch.matrix.length){
@@ -453,11 +457,16 @@ function build(group,keep,shader,id,animate,mobile,en){
  }
  const sides=[-1,1],plan=layouts[id];
  const marker=['#8d3f30','#144665','#671f26','#294240','#92352c','#552049','#235377']['ABCDEGH'.indexOf(id)];
- const [u,vz,turn]=plan.points.talk;
- at(u,plan.height?.(u,vz)||0,vz,turn,host);
+ function resident(role,student){
+   const [x,z,yaw]=plan.points[role],y=plan.height?.(x,z)||0;
+   subject={key:'hall:'+id+':'+role,position:new T.Vector3(x,y,-z),yaw,height:student?1.69:1.78,meshes:[]};
+   residents.push(subject);
+   at(x,y,z,yaw,()=>host(student));
+   subject=null;
+ }
+ resident('talk',false);resident('guest',true);
  const [gx,gz,gy]=plan.points.guest;
  at(gx,plan.height?.(gx,gz)||0,gz,gy,()=>{
-   host(true);
    // Eight rays mark an optional encounter. The old diamonds stay intact.
    for(let n=0;n<4;n++)box(lit(n%2?gold:cream),0,2.22,0,.035,n%2?.235:.41,.034,0,n*pi/4);
    hoop(lit(hot),0,2.22,0,.158);
@@ -597,10 +606,11 @@ function build(group,keep,shader,id,animate,mobile,en){
    box:()=>new T.BoxGeometry(),ball:()=>new T.SphereGeometry(.5,mobile?8:12,8),
    leaf:()=>new T.IcosahedronGeometry(.5),tube:()=>new T.CylinderGeometry(.5,.5,1,mobile?10:16),cone:()=>new T.CylinderGeometry(.115,.5,1,12),ring:()=>new T.TorusGeometry(1,.047,5,32)
  };
- for(const [type,batch] of specs){
+ for(const batch of specs.values()){
+   const {type,subject}=batch;
    const geom=keep(geometries[type]()),mesh=keep(new T.InstancedMesh(geom,shader,batch.count));
    mesh.instanceMatrix.array.set(batch.matrix.subarray(0,batch.count*16));
    mesh.instanceColor=new T.InstancedBufferAttribute(batch.rgb.slice(0,batch.count*3),3);
-   group.add(mesh);
+   group.add(mesh);subject?.meshes.push(mesh);
  }
 }

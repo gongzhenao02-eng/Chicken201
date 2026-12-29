@@ -1,6 +1,7 @@
 import {visit118} from './walk118.mjs';
 import {score118,scorePanel,programName} from './score118.mjs';
 import {coveredFrames113,conversationFrames117} from './pacing113.mjs';
+import {outfit120} from './people120.mjs';
 import {portrait as witnessPortrait} from './npc-director/src/portrait.mjs';
 import {installRide120} from './ride120.mjs';
 import {installBoundary120} from './boundary120.mjs';
@@ -991,7 +992,14 @@ async function start(){
       button(L.t('life.private'),()=>{if(!j.plans.includes(title(t.id))&&j.plans.length<500){j.plans.push(title(t.id));progress(data,j,'plan:study');save();show('diary');}});
     }
     if(data.cast.people[t.id]&&!t.directory){
-      const img=new Image();img.className='cast-face';img.src='pack/'+data.cast.people[t.id].code+'.png';img.alt=title(t.id);body.append(img);
+      const outfit=outfit120(t.id);
+      if(outfit&&npcCast.some(row=>row.id===outfit)){
+        const face=witnessPortrait(outfit);
+        face.style.cssText+=';display:block;width:108px;height:108px;border-radius:50%;margin:0 auto;background-color:#d6e3e0';
+        body.append(face);
+      }else{
+        const img=new Image();img.className='cast-face';img.src='pack/'+data.cast.people[t.id].code+'.png';img.alt=title(t.id);body.append(img);
+      }
     }
     if(!repaint&&near===t.id)progress(data,j,'talk:'+t.id);
     const seat=near===t.id&&nearbySeat(s,t);

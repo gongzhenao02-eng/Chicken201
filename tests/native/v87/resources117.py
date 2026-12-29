@@ -10,12 +10,12 @@ blocks85 cast climate geometry85 iris landmarks lens116 loop83 main
 npc-director/actors npc-director/src/motions npc-director/src/routines npc-director/world-runtime
 occlusion86 passage profile94 public-assets region-codec88 regions86 run116
 stats85 surface view motion save field111 nets111 playbook111 roof111
-ab/appearance arena111 floor111 hallways107 rooms101 atriums102 tablet/shell tablet/registry tablet/icons hall94 residences101 wayfinding102 ab/guide
+ab/appearance annex108 arena111 floor111 hallways107 rooms101 atriums102 tablet/shell tablet/registry tablet/icons hall94 residences101 wayfinding102 ab/guide
 """.split())
 added={'cadence117.mjs','telemetry117.mjs','spatial117.mjs'}
 added.update('''
 boundary120.mjs encounter-room120.mjs encounters120.mjs mystery120.mjs mystery-case120.mjs mystery-art120.mjs
-ride120.mjs ride-model120.mjs mobility120.mjs details120.mjs
+ride120.mjs ride-model120.mjs mobility120.mjs details120.mjs people120.mjs role-items120.mjs
 atlas119.mjs footprint119.mjs campus119.mjs community119.mjs gsc119.mjs ib119.mjs interiors119.mjs lib119.mjs map119.mjs
 ab/art118.mjs court118.mjs interior-art118.mjs salon118.mjs interior-bays118.mjs walk118.mjs room118.mjs roomLight118.mjs
 score118.mjs score118/day.mp3 score118/lake.mp3 score118/laps.mp3
