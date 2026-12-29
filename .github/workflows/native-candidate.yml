@@ -34,12 +34,16 @@ on:
       - 'tests/clear26/**'
       - 'godot/native/**'
       - 'dku-online/src/native/**'
+      - 'dku-online/src/native87/**'
       - 'frontend-preview/**'
       - 'asset-packs/43 character and animation pack/**'
-      - 'dku-online/vendor/OrbitControls.js'
+      - 'dku-online/vendor/*.js'
       - '.github/workflows/native-candidate.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   language-server:
     runs-on: ubuntu-latest
@@ -120,6 +124,46 @@ jobs:
             build/native/release/DKU-Native-26.pck
             build/native/release/DKU-Web-26.zip
             build/native/release/DKU-Godot-26-project.zip
+  # Build from this checkout independently of the Web26 replay artifact.
+  web118:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Build Web118
+        run: |
+          python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0
+          python3 tools/native/build.py --v118
+          test -s build/native/guide-motion105.json
+      - name: Check Web118 resolution, occlusion and room rendering
+        run: |
+          node tests/native/v87/resolution.mjs
+          node tests/native/v87/engine118-guard.mjs
+          node tests/native/v87/engine118-rooms.mjs
+      - name: Render the Web118 campus and library
+        env:
+          TABLET_URL: http://127.0.0.1:8118/native/
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/playtest" playwright@1.56.1
+          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          python3 -m http.server 8118 --bind 127.0.0.1 --directory dku-online &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --retry 6 --retry-connrefused -fsS "${TABLET_URL}pack/iris86.json" >/dev/null
+          export NODE_PATH="$RUNNER_TEMP/playtest/node_modules"
+          VIEWS=south-0 node tests/native/v87/cameras117.cjs build/native/screens/web118
+          node tests/native/v87/rooms118.cjs build/native/screens/web118 '^library-entry$'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: web118-frames
+          path: build/native/screens/web118
   web:
     needs: replay
     # Keep the browser runner aligned with the Playwright checks in pond.yml.
@@ -137,7 +181,7 @@ jobs:
       - name: Run isolated static web smoke test
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/playtest" playwright@1.56.1
-          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/playtest/node_modules/.bin/playwright" install --with-deps --only-shell chromium
           unzip -q build/native/release/DKU-Web-26.zip -d "$RUNNER_TEMP/public"
           python3 -m http.server 8112 --bind 127.0.0.1 --directory "$RUNNER_TEMP/public" &
           pid=$!
