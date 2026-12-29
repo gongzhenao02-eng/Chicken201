@@ -8,7 +8,7 @@ const evidence='build/native/screens';
 fs.mkdirSync(evidence,{recursive:true});
 // Read the native-size Chromium surface directly. A viewport clip can
 // trigger another layout and render on software GL while tracing is active.
-// Keep the full Playwright trace, font readiness and 60 s capture deadline.
+// Keep font readiness, full-resolution PNGs and the 60 s capture deadline.
 async function captureWorld(page,shot){
   const started=Date.now();
   let timer,phase='fonts';
@@ -50,7 +50,8 @@ async function chooseLanguage(page,code){
   try {
     for(const [name,width,height] of [['wide',1440,900],['narrow',360,740]]){
       const ctx=await browser.newContext({viewport:{width,height},hasTouch:name==='narrow',locale:'en-US'});
-      await ctx.tracing.start({screenshots:true,snapshots:true});
+      // Avoid a concurrent screencast during full-size SwiftShader captures.
+      await ctx.tracing.start({screenshots:name!=='wide',snapshots:true});
       const page=await ctx.newPage();
       page.setDefaultTimeout(60000);
       const errors=[],requests=[];
