@@ -8,11 +8,6 @@ const ui112=s=>window.DKU112?.translate(s)??s;
 const originalPages=null;
 const projectsOnly=document.documentElement.hasAttribute('data-projects-only');
 const integrated=!!originalPages&&location.pathname.endsWith('/native/community.html');
-function originalCommunity(){
- const titles={forum:'论坛 · Posts',channels:'频道 · Channels',profile:'个人资料 · Profile',world:'校园世界 · World'};
- const links=Object.entries(titles).map(([id,label])=>`<a data-original="${id}" href="../${esc(originalPages[id])}" target="_blank" rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`).join('');
- show('校园原有功能',`<p class="muted">在新标签页中打开。部分功能需要在线服务。预览中的消息、活动和资料不会同步过去。</p><div class="original-pages">${links}</div>`);
-}
 const campusTargets={gate:'place:south-gate',academic:'place:academic-building',tower:'point:tower',
   innovation:'place:innovation-building',library:'place:library',water:'place:water-pavilion',
   sports:'place:sports-complex',residence:'place:residence-hall'};
@@ -40,7 +35,7 @@ const starter=[
 {id:"light",p:"leah",cat:"Friends",when:"Yesterday",place:"Main Avenue",title:"A quiet morning on campus",body:"Took the long way to class today. Worth it for the light along the main avenue.",img:2,likes:15}];
 const me={id:"me",name:"Alex Lin",user:"@alexlin",icon:"AL",color:"#dce6ff",about:"Student at DKU · campus walks and creative projects."};
 const allPeople=[...people,me], person=id=>allPeople.find(x=>x.id===id)||me;
-const defaults={liked:{},saved:{},join:{},comments:{},following:{},posts:[],msgs:{leah:[["them","Hey! Are you going to the photo walk?"],["them","I’m bringing my little film camera."]],photo:[["them","Welcome! This is our photo walk group chat."]],makers:[["them","The campus map sketches are ready to review."]]},world:"",name:""};
+const defaults={liked:{},saved:{},join:{},comments:{},following:{},posts:[],msgs:{leah:[["them","Hey! Are you going to the photo walk?"],["them","I’m bringing my little film camera."]],photo:[["them","Welcome! This is our photo walk group chat."]]},world:"",name:""};
 function cache(){try{return JSON.parse(localStorage.getItem("dku-social-v3"))||{}}catch{return {}}}
 let initialSocial=cache();
 let state={...defaults,...initialSocial}, screen="home", filter="All", query="", filterExplore="Posts", chatId="leah", editing="", homeY=0, profileTab="Posts", publicProfile="me", timer, trigger;
@@ -54,14 +49,130 @@ const avatarRow=(p, sub=p.about,tag="")=>`<button class="mini" ${act("person",p.
 const defaultPostImportance=1;
 const exampleImportance={map:3,walk:2,motion:2,waterline:2};
 const postImportance=v=>[1,2,3].includes(Number(v))?Number(v):defaultPostImportance;
-const dataset=()=>[...state.posts,...starter,...studentPosts,...posts6].map(p=>({...p,importance:postImportance(p.importance??exampleImportance[p.id])}));
-function persist(){try{localStorage.setItem("dku-social-v3",JSON.stringify(state));return true}catch{info("Changes are available in this tab only.");return false}}
+const dataset=()=>[...state.posts,...starter,...studentPosts,...posts6].map(p=>({
+ ...p,photo:p.photo||postPhotos.get(p.photoKey),importance:postImportance(p.importance??exampleImportance[p.id])
+}));
+function persist(changes){
+ try{
+   localStorage.setItem("dku-social-v3",JSON.stringify(changes?{...state,...changes}:state));
+   if(changes)Object.assign(state,changes);
+   return true;
+ }catch{info("Changes are available in this tab only.");return false}
+}
+// The feed, including attachment references, is part of the shared community state.
+// Keep image bytes out of localStorage. Existing inline v3 photos still render.
+const postPhotos=new Map();
+function photoStore(mode,work,legacy=false){
+ return new Promise((resolve,reject)=>{
+   const open=indexedDB.open(legacy?'dku-social-posts-v1':'dku-social-photos');
+   open.onupgradeneeded=()=>{
+     // No old database on this device. Abort instead of creating one.
+     if(legacy){open.transaction.abort();resolve([]);return}
+     open.result.createObjectStore('photos');
+   };
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{
+     const db=open.result;
+     try{
+       const tx=db.transaction(legacy?'posts':'photos',mode);
+       const requests=work(tx.objectStore(legacy?'posts':'photos'));
+       tx.oncomplete=()=>resolve(requests.map(req=>req.result));
+       tx.onabort=()=>reject(tx.error);
+     }catch(err){reject(err)}
+     finally{db.close()}
+   };
+ });
+}
+function migrateNotes(){
+ if(state.importedNotesV1)return;
+ let old;
+ try{old=JSON.parse(localStorage.getItem('dku-runway-v1'))}catch{return}
+ if(!Array.isArray(old?.notes)||!old.notes.length)return;
+ const existing=new Set(dataset().map(p=>p.id)), liked={...state.liked}, comments={...state.comments}, posts=[...state.posts];
+ for(const note of old.notes){
+   if(typeof note?.text!=='string'||typeof note.id!=='string'||!note.id||existing.has(note.id)||Object.hasOwn(Object.prototype,note.id))continue;
+   const {id,text,by,tag}=note;
+   const created=Number(id.replace(/^my/,''))||Date.now();
+   posts.push({id,title:Array.from(text.split('\n')[0]).slice(0,60).join(''),body:text,author:by,created,
+     when:new Date(created).toLocaleDateString(),cat:tag==='Projects'?'Projects':'Friends',p:'me',likes:0});
+   existing.add(id);
+   if(old.liked?.[id])liked[id]=true;
+   if(Array.isArray(old.replies?.[id]))comments[id]=old.replies[id].map(r=>r?.text).filter(Boolean);
+ }
+ if(!persist({posts,liked,comments,importedNotesV1:true}))throw Error();
+ return true;
+}
+async function migratePosts(){
+ if(state.importedPostsV1||!window.indexedDB)return;
+ if(indexedDB.databases&&!(await indexedDB.databases()).some(db=>db.name==='dku-social-posts-v1'))return;
+ const [old]=await photoStore('readonly',store=>[store.getAll()],true);
+ if(!old?.length)return;
+ let hearts={};
+ try{hearts=JSON.parse(localStorage.getItem('dku-social-hearts-v1'))||{}}catch{}
+ const records=old.filter(p=>typeof p?.id==='string'&&p.id&&typeof p.title==='string').sort((a,b)=>b.created-a.created);
+ const photos=records.filter(p=>p.photo instanceof Blob);
+ if(photos.length)await photoStore('readwrite',store=>photos.map(p=>store.put(p.photo,'v1-'+p.id)));
+ // Another window may have completed the copy while IndexedDB was busy. Commit
+ // the marker alongside the records, so edits and deletions survive reopening.
+ Object.assign(state,cache());
+ if(state.importedPostsV1)return;
+ const existing=new Set(dataset().map(p=>p.id)), liked={...state.liked};
+ const imported=[];
+ for(const {id,title,body,author,owner,circle,created,photo} of records){
+   if(existing.has(id)||Object.hasOwn(Object.prototype,id))continue;
+   if(hearts[id])liked[id]=true;
+   imported.push({id,title,body:body||'',author,owner,circle,created,p:'me',likes:0,
+     cat:circle?'Clubs':'Friends',when:new Date(created).toLocaleDateString(),
+     photoKey:photo instanceof Blob?'v1-'+id:null});
+ }
+ if(!persist({posts:[...state.posts,...imported],liked,importedPostsV1:true}))throw Error();
+ return true;
+}
+async function loadPostPhotos(){
+ const wanted=new Set(state.posts.map(p=>p.photoKey).filter(Boolean));
+ for(const [key,url] of postPhotos)if(!wanted.has(key)){
+   URL.revokeObjectURL(url);postPhotos.delete(key);
+ }
+ const keys=[...wanted].filter(key=>!postPhotos.has(key));
+ if(!keys.length)return;
+ const photos=await photoStore('readonly',store=>keys.map(key=>store.get(key)));
+ photos.forEach((blob,i)=>{
+   if(blob&&!postPhotos.has(keys[i]))postPhotos.set(keys[i],URL.createObjectURL(blob));
+ });
+ return true;
+}
+function refreshPosts(){
+ if(screen==='search')matches();
+ if(screen==='profile')profile();
+ const commenting=modal.querySelector('#commentForm')?.dataset.post;
+ if(commenting&&!dataset().some(p=>p.id===commenting)){modal.close();return}
+ const reader=modal.querySelector('[data-post-id]');
+ if(reader){
+   const id=reader.dataset.postId;
+   if(!dataset().some(p=>p.id===id)){modal.close();return}
+   const typing=document.activeElement?.closest('#commentForm');
+   openExplorePost(id);
+   if(typing)$('#commentForm input')?.focus({preventScroll:true});
+ }
+}
+async function updatePosts(importOld=false){
+ if(tabletApp&&!['search','profile'].includes(screen))return;
+ try{
+   const notes=importOld&&migrateNotes();
+   const migrated=importOld&&await migratePosts();
+   const loaded=await loadPostPhotos();
+   if(notes||migrated||loaded||!importOld)refreshPosts();
+ }catch{
+   refreshPosts();
+   info('Could not load local posts. Check browser storage and try again.');
+ }
+}
 function info(t){toast.textContent=t;toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,2600)}
 function nav(el){el.innerHTML=Object.entries(icons).map(([key,label])=>`<button ${act("nav",key)} ${screen===key?'aria-current="page"':''}>${key==="profile"?ico("profile"):ico(key)}<span>${key==="professors"&&el.id==="bottom"?'Professors':label}</span></button>`).join("");}
 function brand(){return `<img class="dku-appmark" src="data:image/png;base64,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" alt=""><span>${esc(campus.name)}</span>`}
 function shell(){if(tabletApp||projectsOnly)return;nav($("#nav"));nav($("#bottom"));$("#bottom").classList.add("v11");$("#brand").innerHTML=brand();$("#mobileBrand").innerHTML=brand();$("#station").innerHTML=`${ico("pin")}${esc(campus.full)}`;$("#self").innerHTML=`${ava(me)}<span>${esc(profileName(me))}<br><small>Demo account</small></span>`}
 function post(p){const author=person(p.p), liked=!!state.liked[p.id], saved=!!state.saved[p.id], joined=!!state.join[p.id], img=p.photo||(tabletApp&&CAMPUS_IMAGES[p.id==='map'?'g09':coverMap[p.id]?.[0]])||CAMPUS_IMAGES[p.img]||"", c=(state.comments[p.id]||[]).length;
-return `<article class="post" id="post-${esc(p.id)}"><div class="postHead">${avatarRow(author,[p.place,p.when].filter(Boolean).join(" · "))}<span class="tag">${esc(p.cat)}</span></div>${img?`<div class="postStage"><img class="postImg" src="${esc(img)}" alt="${esc(p.photo?'Photo attached to post':p.place+' campus view')}">${p.place?`<span>${esc(p.place)}</span>`:""}</div>`:""}<div class="postBody"><div class="actions"><button aria-label="${liked?"Unlike":"Like"}" aria-pressed="${liked}" ${act("like",p.id,liked?'class="red"':"")}>${ico("heart",liked)}</button><button aria-label="Comments" ${act("comments",p.id)}>${ico("messages")}</button><button aria-label="Share post" ${act("share",p.id)}>${ico("share")}</button><button aria-label="${saved?"Unsave":"Save"}" aria-pressed="${saved}" ${act("save",p.id)}>${ico("save",saved)}</button></div><b class="small">${(p.likes||0)+Number(liked)} likes</b><h2 ${p.p==="me"?"data-user-text":""}>${esc(p.title)}</h2><p class="caption" ${p.p==="me"?"data-user-text":""}>${esc(p.body)}</p><div class="inline">${p.event?`<button class="btn${joined?"":" primary"}" ${act("join",p.id)} aria-pressed="${joined}">${joined?"Going · Undo":"Join event"}</button><span class="muted small">${esc(p.event)} · Demo event</span>`:""}</div><button class="textButton small" ${act("comments",p.id)}>${c?`View ${c} comment${c===1?"":"s"}`:"Add a comment"}</button></div></article>`;}
+return `<article class="post" id="post-${esc(p.id)}"><div class="postHead">${avatarRow(author,[p.author,p.place,p.when].filter(Boolean).join(" · "))}<span class="tag">${esc(p.cat)}</span></div>${img?`<div class="postStage"><img class="postImg" src="${esc(img)}" alt="${esc(p.photo?'Photo attached to post':p.place+' campus view')}">${p.place?`<span>${esc(p.place)}</span>`:""}</div>`:""}<div class="postBody"><div class="actions"><button aria-label="${liked?"Unlike":"Like"}" aria-pressed="${liked}" ${act("like",p.id,liked?'class="red"':"")}>${ico("heart",liked)}</button><button aria-label="Comments" ${act("comments",p.id)}>${ico("messages")}</button><button aria-label="Share post" ${act("share",p.id)}>${ico("share")}</button><button aria-label="${saved?"Unsave":"Save"}" aria-pressed="${saved}" ${act("save",p.id)}>${ico("save",saved)}</button></div><b class="small">${(p.likes||0)+Number(liked)} likes</b><h2 ${p.p==="me"?"data-user-text":""}>${esc(p.title)}</h2><p class="caption" ${p.p==="me"?"data-user-text":""}>${esc(p.body)}</p><div class="inline">${p.event?`<button class="btn${joined?"":" primary"}" ${act("join",p.id)} aria-pressed="${joined}">${joined?"Going · Undo":"Join event"}</button><span class="muted small">${esc(p.event)} · Demo event</span>`:""}</div><button class="textButton small" ${act("comments",p.id)}>${c?`View ${c} comment${c===1?"":"s"}`:"Add a comment"}</button>${postControls(p)}</div></article>`;}
 const coverInfo={walk:["GOLDEN\nHOUR","Photo walk","#f5d79d","#a15438",190,0],map:["MAP\nTHE CAMPUS","Group project","#c8e8dc","#20645c",170],rally:["OPEN\nTABLE","Table tennis","#d1d5f3","#4c4f8f",135],light:["SLOW\nMORNINGS","Campus notes","#cee8f9","#285a79",180,0],motion:["WALK\nCYCLE","Student project","#e4d5fa","#5e4381",155],study:["QUIET\nCORNERS","Campus notes","#f3d7c2","#825239",140],together:["SKETCH\nTOGETHER","Meetup","#dbe7bf","#44663b",172],orientation:["CAMPUS\nTOUR","Campus event","#d8e8ff","#234b8a",145],research:["RESEARCH\nSHOWCASE","Volunteer crew","#e3d8f4","#634880",184],library:["RESEARCH\nWORKSHOP","Library event","#e9ddc2","#72572f",158]};
 function lineArt(kind){
 const m={walk:'<path d="M-16 125 26 76l16 17 28-33 42 54M16 125l35-31 21 12 31-44"/><circle cx="84" cy="47" r="18"/><path d="M12 128h100"/>',map:'<path d="m16 50 29-12 25 11 26-11v65l-26 11-25-11-29 12zM45 38v65m25-54v65M30 77l22-15 19 17 13-17"/><circle cx="84" cy="63" r="4"/>',rally:'<path d="M35 83c-7-10-3-24 7-31 13-8 30-4 35 8 6 14-3 25-18 28l-11 19-12-6 11-14z"/><circle cx="87" cy="48" r="6"/><path d="m66 110 30-4M21 59l6 4m-5 9 7 2"/>',light:'<path d="M9 118h100M46 114l14-65 14 65m-23-24h18M16 105V80h24v24m40 0V71h20v35"/><circle cx="89" cy="45" r="10"/>',motion:'<circle cx="63" cy="42" r="7"/><path d="m59 50-12 20 17 10 10-21 15 6M63 80 51 99l-15 9m28-28 14 16 15 8M33 72l10-7m-18 24 11-7m22-32 10 4"/>',study:'<path d="M18 51c18-7 32-5 45 6 11-11 26-13 44-6v52c-17-6-33-5-44 3-13-8-27-10-45-4zM63 57v49M29 66l20 4m-20 7 20 4m26-11 21-5m-21 15 21-5"/>',together:'<rect x="21" y="43" width="60" height="67" rx="4"/><path d="M30 57h39m-39 12h28m-28 12h19m13 14 7-17 24-27 10 9-25 28z"/>',orientation:'<path d="M20 108h86M28 108V60h67v48M24 60l38-23 38 23M43 68v26m17-26v26m18-26v26M41 108V98h45v10"/>',research:'<path d="M22 104h83M27 94V81h12v13m10 0V66h12v28m10 0V51h12v43m10 0V40h12v54"/><path d="m30 66 26-16 17 4 24-22"/>',library:'<path d="M19 103h88M26 53v46h16V50H27zm19 1v45h17V55zm22-5 14-5 19 49-14 5zM30 61h8m10 8h10"/>',fallback:'<path d="M25 48h72v46H25zM33 84l16-19 13 8 11-16 16 27"/><circle cx="40" cy="59" r="4"/>'};
@@ -114,16 +225,55 @@ function themeStudio(){
 }
 setTheme(activeTheme);
 
+const profileTopics=['Game dev','Study groups','Table tennis','Photography','Design','Music'];
+function migrateProfile(){
+ // Once saved, even an intentionally blank bio or empty selection wins.
+ if(state.bio!==undefined||state.interests!==undefined)return;
+ let old;
+ try{old=JSON.parse(localStorage.getItem('dku-profile-v1'))}catch{return}
+ if(!old||typeof old!=='object')return;
+ const name=state.name||(typeof old.name==='string'?old.name.trim():'');
+ const bio=typeof old.bio==='string'?old.bio:'';
+ const interests=profileTopics.filter(t=>Array.isArray(old.interests)&&old.interests.includes(t));
+ persist({name,bio,interests});
+}
+migrateProfile();
+function profileEditor(){
+ show('Edit profile',`<form class="stack" id="profileForm">
+   <label>Display name<input class="field" name="name" autocomplete="nickname" required maxlength="48" value="${esc(profileName(me))}"></label>
+   <label>About me<textarea class="field" name="bio" maxlength="180" rows="3" placeholder="What are you into?">${esc(state.bio)}</textarea></label>
+   <fieldset><legend>My interests</legend><div class="profile-topics">${profileTopics.map(t=>
+     `<label><input type="checkbox" name="interests" value="${t}" ${state.interests?.includes(t)?'checked':''}> ${t}</label>`).join('')}</div></fieldset>
+   <small role="alert"></small><button class="btn primary">Save profile</button>
+ </form>`);
+}
+// The four old sample plans only contained a weekday, never a calendar date.
+// Preserve those selections without inventing upcoming appointments.
+function savedActivities(){
+ const samples={lib:'Prototype playtest',gym:'Friday Rally Club',water:'Sketch by the water',community:'Calculus sprint'};
+ try{
+   const joined=JSON.parse(localStorage.getItem('dku-runway-v1'))?.joined;
+   const plans=Object.entries(samples).filter(([key])=>Array.isArray(joined)&&joined.includes(key));
+   if(plans.length)return `<details class="profile-themes"><summary>Previous demo plans</summary>
+     <ul>${plans.map(([,title])=>`<li>${title}</li>`).join('')}</ul></details>`;
+ }catch{}
+ return '';
+}
+function profileIntro(p){
+ if(p.id!=='me'||state.bio===undefined)return `<p>${esc(p.about)}</p>`;
+ const tags=profileTopics.filter(t=>state.interests?.includes(t));
+ return (state.bio?`<p data-user-text>${esc(state.bio)}</p>`:'')+
+   (tags.length?`<div class="profile-topics">${tags.map(t=>`<span>${t}</span>`).join('')}</div>`:'');
+}
 let showThemes=false;
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.profile-themes')&&e.target.isConnected)showThemes=e.target.open;},true);
 function profile(){const p=person(publicProfile),own=p.id==="me";const selected=own&&profileTab==="Saved"?dataset().filter(x=>state.saved[x.id]):dataset().filter(x=>x.p===p.id);const empty=own&&tabletApp?`<section class="profile-empty">${ico(profileTab==="Saved"?"save":"create")}<h2>${profileTab==="Saved"?"Save posts for later":"Share your first post"}</h2><p>${profileTab==="Saved"?"Tap the bookmark on a post to keep it here.":"Your campus photos and notes will appear here."}</p><button class="btn primary" ${profileTab==="Saved"?act('nav','search'):act('create-post')}>${profileTab==="Saved"?"Explore posts":"Create post"}</button></section>`:'';
  const stats=tabletApp&&own?`<div class="profile-stats"><span><b>${state.posts.length}</b> Posts</span><span><b>${Object.values(state.following).filter(Boolean).length}</b> Following</span><span><b>${Object.values(state.saved).filter(Boolean).length}</b> Saved</span></div>`:'';
- main.innerHTML=title(own?"Your account":p.type,"Profile",own?"Your campus presence.":"Meet the people behind the posts.")+`<div class="box withPad" style="margin-bottom:14px"><div class="profileHero">${ava(p)}<div><b ${p.id==="me"?"data-user-text":""}>${esc(profileName(p))}</b><br><small class="muted">${esc(p.user)}</small><p style="margin:4px 0">${esc(p.about)}</p>${stats}</div></div><div class="inline">${own?`<button class="btn" ${act("edit-profile")}>Edit profile</button>`:`${tabletApp?'<button class="btn" '+act('nav','profile')+'>My profile</button>':''}<button class="btn primary" ${act("follow",p.id)}>${state.following[p.id]?"Following":"Follow"}</button><button class="btn" ${act("message",p.id)}>${ico("messages")} Message</button>`}</div></div>${own?tabletApp?`<details class="profile-themes" ${showThemes?'open':''}><summary>Appearance <span>${esc(allThemes.find(t=>t[0]===activeTheme)?.[1]||'Classic')}</span></summary>${themeStudio()}</details>`:themeStudio():''}${own?`<div class="filters">${["Posts","Saved"].map(x=>`<button class="chip ${profileTab===x?"active":""}" ${act("profile-tab",x)} aria-pressed="${profileTab===x}">${x}</button>`).join("")}</div>`:""}${selected.map(post).join("")||empty||`<div class="box empty">${profileTab==="Saved"?"No saved posts yet.":"No posts here yet."}</div>`}`;}
+ main.innerHTML=title(own?"Your account":p.type,"Profile",own?"Your campus presence.":"Meet the people behind the posts.")+`<div class="box withPad" style="margin-bottom:14px"><div class="profileHero">${ava(p)}<div><b ${p.id==="me"?"data-user-text":""}>${esc(profileName(p))}</b><br><small class="muted">${esc(p.user)}</small>${profileIntro(p)}${stats}</div></div><div class="inline">${own?`<button class="btn" ${act("edit-profile")}>Edit profile</button>${state.posts.length?'<button class="textButton" '+act('export-posts')+'>Export posts</button>':''}`:`${tabletApp?'<button class="btn" '+act('nav','profile')+'>My profile</button>':''}<button class="btn primary" ${act("follow",p.id)}>${state.following[p.id]?"Following":"Follow"}</button><button class="btn" ${act("message",p.id)}>${ico("messages")} Message</button>`}</div></div>${own?savedActivities():''}${own?tabletApp?`<details class="profile-themes" ${showThemes?'open':''}><summary>Appearance <span>${esc(allThemes.find(t=>t[0]===activeTheme)?.[1]||'Classic')}</span></summary>${themeStudio()}</details>`:themeStudio():''}${own?`<div class="filters">${["Posts","Saved"].map(x=>`<button class="chip ${profileTab===x?"active":""}" ${act("profile-tab",x)} aria-pressed="${profileTab===x}">${x}</button>`).join("")}</div>`:""}${selected.map(post).join("")||empty||`<div class="box empty">${profileTab==="Saved"?"No saved posts yet.":"No posts here yet."}</div>`}`;}
 function render(){renderPage();
  if(integrated&&!tabletApp&&!document.querySelector('.shell>.demo-note')){
    const note=document.createElement('div');note.className='demo-note';
-   note.innerHTML=`<span>社区预览 · 仅本机示例<span class="long-note">　No messages are sent</span></span><span class="bridges"><a href="../hub/index.html">校园服务</a><button type="button" id="originalCommunity">原社区</button><a href="${esc(campusLink())}">返回 3D 校园 ↗</a></span>`;
-   note.querySelector('button').onclick=originalCommunity;
+   note.innerHTML=`<span>社区预览 · 仅本机示例<span class="long-note">　No messages are sent</span></span><span class="bridges"><a href="../hub/index.html">校园服务</a><a href="${esc(campusLink())}">返回 3D 校园 ↗</a></span>`;
    if(projectsOnly||new URLSearchParams(location.search).get('from')==='hub'){
      const link=document.createElement('a');
      link.href='../hub/index.html#forums';link.className='campus-return';
@@ -148,7 +298,137 @@ function go(to,published=false){
  if(to==="create"){composer();return}if(screen==="home"&&to!=="home")homeY=window.scrollY;const was=screen;screen=to;render();if(was!==to){window.scrollTo(0,0);$("h1",main)?.focus({preventScroll:true});if(to==="home")window.scrollTo(0,homeY)}}
 function show(name,body){if(!modal.open)trigger=document.activeElement;modal.innerHTML=`<div class="modalTop"><h2 id="dialogTitle" ${state.posts.some(p=>p.title===name)||state.communityEvents?.some(o=>o.name===name)?"data-user-text":""}>${esc(name)}</h2><button class="close" aria-label="Close dialog" ${act("close")}>${ico("close")}</button></div>${body}`;if(!modal.open)modal.showModal();}
 modal.addEventListener("close",()=>{if(!modal.open)delete modal.dataset.event;if(trigger?.isConnected)trigger.focus();trigger=null});
-function composer(){show("Create a post",`<form id="postForm" class="stack"><label>Title<input name="title" class="field" maxlength="80" placeholder="What’s happening?" required></label><label>Post<textarea class="field" name="body" rows="4" maxlength="650" placeholder="Share a campus update" required></textarea></label><label>Category<select class="field" name="cat"><option>Friends</option><option>Clubs</option><option>Projects</option><option>Events</option></select></label><label>Card size<select class="field" name="importance"><option value="1" selected>Standard (default)</option><option value="2">Emphasized</option><option value="3">Priority</option></select><small class="muted">Changes how tall the post appears in Explore, not its position in the feed.</small></label><label class="fileLabel">Photo (optional, up to 1 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn primary">Publish locally</button><small class="muted">Demo only. Your post stays in this browser.</small></form>`);}
+function postControls(p){
+ if(p.p!=='me')return '';
+ return `<div class="inline"><button class="textButton" ${act('edit-post',p.id)}>Edit post</button>
+ <button class="textButton" ${act('delete-post',p.id)}>Delete post</button></div>`;
+}
+function composer(id=''){
+ const p=state.posts.find(item=>item.id===id&&item.p==='me');
+ if(id&&!p)return;
+ show(p?'Edit post':'Create a post',`<form id="postForm" data-post="${esc(id)}" class="stack">
+  <label>Title<input name="title" class="field" maxlength="100" placeholder="What’s happening?" required value="${esc(p?.title)}"></label>
+  <label>Post<textarea class="field" name="body" rows="4" maxlength="3000" placeholder="Share a campus update" ${p&&!p.body?'':'required'}>${esc(p?.body)}</textarea></label>
+  <label>Category<select class="field" name="cat">${['Friends','Clubs','Projects','Events'].map(v=>`<option value="${v}" ${p?.cat===v?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label>Card size<select class="field" name="importance">${['Standard (default)','Emphasized','Priority'].map((v,i)=>`<option value="${i+1}" ${postImportance(p?.importance)===i+1?'selected':''}>${v}</option>`).join('')}</select>
+  <small class="muted">Changes how tall the post appears in Explore, not its position in the feed.</small></label>
+  <label class="fileLabel">Photo (optional, up to 1 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  ${p?.photo||p?.photoKey?'<label><input type="checkbox" name="remove"> Remove current photo</label>':''}
+  <small role="alert"></small><button class="btn primary">${p?'Save changes':'Publish locally'}</button>
+  <small class="muted">Demo only. Your post stays in this browser.</small>
+ </form>`);
+}
+function discardPhoto(key){
+ if(!key)return;
+ if(postPhotos.has(key)){URL.revokeObjectURL(postPhotos.get(key));postPhotos.delete(key)}
+ photoStore('readwrite',store=>[store.delete(key)]).catch(()=>info('Could not remove the photo from browser storage.'));
+}
+function readPhoto(blob){
+ return new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(reader.result);
+   reader.onerror=reject;
+   reader.readAsDataURL(blob);
+ });
+}
+async function savePost(form,get){
+ const id=form.dataset.post, title=get('title'), body=get('body'), file=form.elements.photo.files[0];
+ const submit=$('button',form), problem=$('[role=alert]',form);
+ if(!title||(!body&&form.elements.body.required)||submit.disabled)return;
+ if(file&&(file.size>1e6||!/^image\/(?:jpeg|png|webp)$/.test(file.type))){
+   problem.textContent='Choose a JPEG, PNG, or WebP under 1 MB.';return;
+ }
+ submit.disabled=true;
+ let photoKey,inline,original,post;
+ try{
+   if(file){
+     if(window.indexedDB){
+       photoKey=crypto.randomUUID?.()||String(Date.now());
+       await photoStore('readwrite',store=>[store.put(file,photoKey)]);
+     }else inline=await readPhoto(file);
+   }
+   Object.assign(state,cache());
+   original=state.posts.find(p=>p.id===id&&p.p==='me');
+   if(!form.isConnected||!modal.open){discardPhoto(photoKey);return}
+   if(id&&!original){discardPhoto(photoKey);modal.close();return}
+   post={...(original||{id:crypto.randomUUID?.()||String(Date.now()),p:'me',created:Date.now(),when:'Now',likes:0}),
+     title,body,cat:get('cat'),importance:postImportance(get('importance'))};
+   if(file||get('remove')){post.photo=inline;post.photoKey=photoKey}
+   const posts=original?state.posts.map(p=>p.id===id?post:p):[post,...state.posts];
+   if(!persist({posts}))throw Error();
+ }catch{
+   discardPhoto(photoKey);
+   problem.textContent='Could not save this post. Check browser storage and try again.';
+   submit.disabled=false;
+   return;
+ }
+ if(photoKey)postPhotos.set(photoKey,URL.createObjectURL(file));
+ if(original?.photoKey!==post.photoKey)discardPhoto(original?.photoKey);
+ modal.close();
+ if(original){refreshPosts();info('Post updated.');return}
+ filterExplore='Posts';fieldTopic='All';query='';
+ if(screen==='profile')profile();
+ go('search',true);window.scrollTo(0,0);info('Published to your local feed.');
+}
+function deletePost(id,confirmed=false){
+ const post=state.posts.find(p=>p.id===id&&p.p==='me');
+ if(!post)return;
+ if(!confirmed){
+   show('Delete post?',`<p data-user-text>${esc(post.title)}</p><p>This removes the post and its comments from this browser.</p>
+     <div class="inline"><button class="btn" ${act('close')}>Cancel</button><button class="btn primary" ${act('confirm-delete-post',id)}>Delete post</button></div>`);
+   return;
+ }
+ const changes={posts:state.posts.filter(p=>p.id!==id)};
+ for(const key of ['liked','saved','comments']){
+   changes[key]={...state[key]};delete changes[key][id];
+ }
+ if(!persist(changes))return;
+ commentDrafts.delete(id);discardPhoto(post.photoKey);
+ modal.close();refreshPosts();info('Post deleted.');
+}
+// Preserve the existing private Journal archive format and upload limits.
+async function archivePhoto(p){
+ let src=p.photo;
+ if(p.photoKey){
+   const [blob]=await photoStore('readonly',store=>[store.get(p.photoKey)]);
+   src=await readPhoto(blob);
+ }
+ const image=new Image();image.src=src;await image.decode();
+ const size=Math.max(image.naturalWidth,image.naturalHeight);
+ // The Journal importer accepts only PNG and JPEG up to 4096 pixels per side.
+ if(size<=4096&&/^data:image\/(png|jpeg);/.test(src))return src.split(',')[1];
+ const scale=Math.min(1,1800/size),canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+ canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(image,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',.85).split(',')[1];
+}
+async function exportPosts(button){
+ button.disabled=true;
+ let batch=[],part=0,bytes=0;
+ const download=()=>{
+   const url=URL.createObjectURL(new Blob([JSON.stringify({format:'dku-orbital-archive-v1',posts:batch})],{type:'application/json'}));
+   const a=document.createElement('a');a.href=url;a.download='dku-posts-'+(++part)+'.json';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);batch=[];bytes=0;
+ };
+ try{
+   for(const p of state.posts){
+     const created=p.created||Number(p.id);
+     // Early community and runway posts used millisecond timestamps as IDs.
+     const id=/^(my)?\d+$/.test(p.id)?'00000000-0000-4000-8000-'+created.toString(16).padStart(12,'0'):p.id;
+     const item={id,created,title:p.title,body:p.body,author:p.author||profileName(me),owner:p.owner,circle:p.circle,favorite:!!state.liked[p.id]};
+     if(p.photoKey||p.photo)item.image=await archivePhoto(p);
+     const size=new Blob([JSON.stringify(item)]).size+1;
+     if(size>4100000)throw Error();
+     if(batch.length===500||bytes+size>4100000)download();
+     batch.push(item);bytes+=size;
+   }
+   if(batch.length)download();
+ }catch{info('Could not export all posts. Check browser storage and try again.')}
+ finally{button.disabled=false}
+}
 function comments(id){const p=dataset().find(x=>x.id===id);if(!p)return;show("Comments",`<p><b ${p.p==="me"?"data-user-text":""}>${esc(p.title)}</b></p><div class="stack">${(state.comments[id]||[]).map(t=>`<div class="row">${ava(me)}<span><b data-user-text>${esc(profileName(me))}</b><br><span data-user-text>${esc(t)}</span></span></div>`).join("")||'<p class="muted">Start the conversation.</p>'}</div><form id="commentForm" class="chatForm" style="margin-top:12px" data-post="${esc(id)}"><input aria-label="Comment" name="text" class="field" maxlength="400" required placeholder="Write a comment…"><button class="btn primary">Post</button></form>`);}
 function services(){show(campus.short+" Services",`<p class="muted">Student services at a glance. This prototype doesn’t show live hours or bookings.</p><input class="field" id="serviceQuery" type="search" aria-label="Search services" placeholder="Find a service"><div id="serviceResults"></div>`);serviceResults("");}
 function serviceResults(q){$("#serviceResults").innerHTML=campus.services.filter(([n,,d])=>search112(n,d).includes(q.toLowerCase())).map(([n,i,d])=>`<button class="row" type="button" ${act("service",n)}>${ico(i)}<span><b>${esc(n)}</b><br><small class="muted">${esc(d)}</small></span></button>`).join("")||'<p class="empty">No matching services.</p>';}
@@ -182,7 +462,7 @@ function postActions(p,full=false){
 }
 function postAuthor(p,full=false){
  const author=person(p.p);
- return `<button class="note-author" ${author.id==="me"?"data-user-text":""} ${act('person',author.id)}>${ava(author)}<span>${esc(profileName(author))}${full?'<small>'+esc([p.place,p.when].filter(Boolean).join(' · '))+'</small>':''}</span></button>`;
+ return `<button class="note-author" ${author.id==="me"?"data-user-text":""} ${act('person',author.id)}>${ava(author)}<span>${esc(p.author||profileName(author))}${full?'<small>'+esc([p.place,p.when].filter(Boolean).join(' · '))+'</small>':''}</span></button>`;
 }
 function openExplorePost(id){
  const p=dataset().find(x=>x.id===id);
@@ -198,7 +478,7 @@ function openExplorePost(id){
   <div class="note-side">
     ${postAuthor(p,true)}
     <div class="note-story">
-     <small>${esc(p.cat)}</small><h2 ${p.p==="me"?"data-user-text":""}>${esc(p.title)}</h2><p ${p.p==="me"?"data-user-text":""}>${esc(p.body)}</p>
+     <small>${esc(p.cat)}</small><h2 ${p.p==="me"?"data-user-text":""}>${esc(p.title)}</h2><p ${p.p==="me"?"data-user-text":""}>${esc(p.body)}</p>${postControls(p)}
      <h3>Comments</h3>
      ${(state.comments[id]||[]).map(t=>`<div class="note-comment" data-user-text>${ava(me)}<div><b>${esc(profileName(me))}</b><p>${esc(t)}</p></div></div>`).join('')||'<p class="muted">Be the first to comment.</p>'}
     </div>
@@ -218,32 +498,82 @@ modal.addEventListener('keydown',e=>{
 });
 function rail(){aside.hidden=true;aside.innerHTML="";$(".layout").classList.add("without-calendar");$(".wrap").classList.toggle("is-inbox",screen==="messages");}
 let dmFilter="All", dmSearch="", mobileChat=false, replyQuote="", eventMode="Personal";
-state.unread={...{photo:true,makers:true,court:false},...state.unread};
+state.unread={photo:true,'project:mapping:general':true,court:false,...state.unread};
 state.pinned=state.pinned||{};
 if(!state.msgs.court)state.msgs.court=[["them","We’re doing a few casual doubles rounds after class."],["them","New players welcome. Reply here if you need a paddle."]];
 if(!initialSocial.msgs){
 state.msgs.leah.push(["me","Yes! I’ll meet you on Main Avenue."],["them","Perfect. I’ll be by the tower about ten minutes early."]);
 state.msgs.photo.push(["me","Do we need a camera, or is a phone okay?"],["them","A phone is perfect. We’ll compare shots at the end!"]);
-state.msgs.makers.push(["them","Could you bring any study-space suggestions to the next session?"]);
 }
 initialSocial=null;
 const miniIcon=(name,art,key,id="",extra="")=>`<button class="dm-icon ${extra}" type="button" aria-label="${esc(name)}" title="${esc(name)}" ${act(key,id)}>${ico(art)}</button>`;
 const inboxLabels=['Direct','Clubs','Projects'];
-const inboxKind=id=>id==='makers'?'Projects':person(id).type==='Club'?'Clubs':'Direct';
+// A project conversation is a link and a live preview of one workspace room.
+// Its messages never get copied back into the Direct / Clubs store.
+const projectKey=(id,room='general')=>'project:'+id+':'+room;
+const oldRooms=new Map([
+ ['campus-map',projectKey('mapping')],['orbit-photo','photo'],['rally','court'],
+ ['showcase',projectKey('rocket')],['orbit-sound',projectKey('sound')]
+]);
+const oldNames=new Map(Object.entries({
+ alex:'Alex Chen',mei:'Mei Chen',sam:'Sam Wang',lin:'Lin Qiao',jamie:'Jamie Wu',
+ general:'Campus commons',announcements:'Announcements',introductions:'Introductions',events:'Clubs & events',
+ 'study-buddies':'Study buddies',playtesting:'Game Studio','find-teammates':'Find teammates','study-lounge':'Study Hall',
+ 'math-help':'Math help',outdoors:'Outdoors','orbit-film':'Film Club','orbit-table':'Table Seven',
+ 'orbit-night':'Night Walkers','orbit-sketch':'Sketch Circle','orbit-coffee':'Coffee Break'
+}));
+function oldContact(id){
+ if(oldNames.has(id))return oldNames.get(id);
+ // The former contact list assigned stable names to friend-01 through friend-95.
+ const i=Number(id.slice(7))-1;
+ if(!/^friend-\d\d$/.test(id)||i<0||i>=95)return '';
+ const first='Avery Yue Mina Rui Hana Ethan Yiran Noah Anika Jun Elena Kai Sora Yifan Lena Jia Nico Rachel Ren'.split(' ');
+ const last='Zhang Liu Park Li Singh Kim Zhao Mori Wen Tan Khan Xu Diaz He Lu Sun Patel Zhou Song'.split(' ');
+ return first[i%19]+' '+last[(i%19*7+Math.floor(i/19)*3)%19];
+}
+function conversationId(id){
+ if(id==='makers')return projectKey('mapping');
+ if(id.startsWith('dm-'))id='quad:'+id;
+ return id.startsWith('quad:')?oldRooms.get(id.slice(5))||id:id;
+}
+function contact(id){
+ if(!id.startsWith('quad:'))return person(id);
+ const key=id.slice(5),dm=key.startsWith('dm-');
+ const name=oldContact(dm?key.slice(3):key)||key;
+ return {id,name,type:dm?'Student':'Club',user:'Saved on device',about:'',color:'#dce9fb',
+   icon:name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()};
+}
 if(!state.msgs.kai)state.msgs.kai=[['them','Can you check the pins for the campus map before our meeting?']];
-function threadKeys(){
- const qs=dmSearch.trim().toLowerCase();
- return Object.keys(state.msgs).filter(id=>{
-  const p=person(id), last=(state.msgs[id].at(-1)||[])[1]||"";
-  return (dmFilter==='All'||dmFilter==='Unread'&&state.unread[id]||inboxKind(id)===dmFilter)&&search112(p.name,p.user,last,inboxKind(id)).includes(qs);
- }).sort((a,b)=>Number(!!state.pinned[b])-Number(!!state.pinned[a])||Number(!!state.unread[b])-Number(!!state.unread[a]));
+function inboxRows(){
+ const rows=Object.keys(state.msgs).map(id=>{
+   const p=contact(id),[who,text,,time]=state.msgs[id].at(-1)||[];
+   return {id,p,who,text,time,kind:p.type==='Club'?'Clubs':'Direct'};
+ });
+ for(const project of projectSamples)for(const room of prRooms(project)){
+   const id=projectKey(project.id,room),saved=prData(project).posts[room]?.at(-1);
+   if(!saved&&room!=='general'&&dmFilter!=='Projects'&&!dmSearch&&!state.unread[id]&&!state.pinned[id])continue;
+   const last=saved||projectExamples(project,room).at(-1);
+   const p={name:project.name,user:project.group,icon:'#',color:'#e2e2fb'};
+   rows.push({id,p,room,text:last?.text,time:saved?.time,who:last?.by==='Alex Lin'?'me':'them',kind:'Projects'});
+ }
+ const q=dmSearch.trim().toLowerCase();
+ return rows.filter(({id,p,kind,room,text})=>
+   (dmFilter==='All'||dmFilter==='Unread'&&state.unread[id]||kind===dmFilter)
+   &&search112(p.name,p.user,text,kind,room&&'#'+room).includes(q)
+ ).sort((a,b)=>Number(!!state.unread[b.id])-Number(!!state.unread[a.id]));
 }
 function dmResults(){
  const target=$('#dmThreads');if(!target)return;
- const ids=threadKeys(), pin=ids.filter(id=>state.pinned[id]), lanes=[['Pinned',pin],...inboxLabels.map(label=>[label,ids.filter(id=>!state.pinned[id]&&inboxKind(id)===label)])];
- target.innerHTML=`<div class="dm-lanes">${lanes.filter(([,arr])=>arr.length).map(([label,arr])=>`<section class="dm-lane" aria-label="${label}"><div class="dm-lane-label"><span>${label==='Direct'?'Direct messages':label}</span><small>${arr.length}</small></div>${arr.map(id=>{
- const p=person(id),[who,last,,when]=state.msgs[id].at(-1)||[];
- return `<button class="dm-row" ${act('thread',id)} aria-current="${id===chatId}" ${state.unread[id]?`aria-label="${esc(p.name)}, unread"`:''}>${ava(p)}<span class="dm-preview"><b>${esc(p.name)}</b><small>${who==='me'?'You: ':''}${when?'<span data-user-text>'+esc(last)+'</span>':esc(last||'Start a conversation')}</small></span><span class="dm-meta">${state.pinned[id]?'Pinned':esc(when||'Today')}</span>${state.unread[id]?'<span class="dm-unread" aria-label="Unread"></span>':''}</button>`;
+ const rows=inboxRows(),grouped=dmFilter==='Projects';
+ const lanes=grouped
+   ?projectSamples.map(p=>[p.name,rows.filter(row=>row.p.name===p.name)])
+   :['Pinned',...inboxLabels].map(label=>[label,rows.filter(row=>(state.pinned[row.id]?'Pinned':row.kind)===label)]);
+ target.innerHTML=`<div class="dm-lanes">${lanes.filter(([,arr])=>arr.length).map(([label,arr])=>`<section class="dm-lane" aria-label="${label}"><div class="dm-lane-label"><span>${label==='Direct'?'Direct messages':label}</span><small>${arr.length}</small></div>${arr.map(({id,p,room,who,text,time})=>{
+ const name=p.name+(room?' #'+room:'');
+ const preview=(who==='me'?'You: ':'')+(text||'');
+ return `<button class="dm-row" ${act('thread',id)} aria-current="${id===chatId}" aria-label="${esc(name)}${state.unread[id]?', unread':''}">
+  ${ava(p)}<span class="dm-preview"><b>${grouped?'# '+esc(room):esc(p.name)}</b><small>${room&&!grouped?'<strong>#'+esc(room)+'</strong>'+(preview?' · ':''):''}${time?'<span data-user-text>'+esc(preview)+'</span>':esc(text||(grouped?'Open in Projects':room?'':'Start a conversation'))}</small></span>
+  <span class="dm-meta">${room?'↗':state.pinned[id]?'Pinned':esc(time||'Today')}</span>${state.unread[id]?'<span class="dm-unread" aria-label="Unread"></span>':''}</button>`;
  }).join('')}</section>`).join('')||'<p class="empty">No matching conversations.</p>'}</div>`;
 }
 
@@ -252,16 +582,52 @@ document.addEventListener('input',e=>{
  if(e.target.matches('#chatForm input'))dmDrafts.set(chatId,e.target.value);
 });
 function messages(){
-const p=person(chatId), list=state.msgs[chatId]||[];
-main.innerHTML=`<div class="dm ${mobileChat?"conversation-open":""}"><section class="dm-list" aria-label="Inbox"><div class="dm-list-head"><div class="dm-between"><h1 tabindex="-1">Messages</h1>${miniIcon("New message","create","new-chat")}</div><label class="dm-search">${ico("search")}<input id="dmSearch" type="search" aria-label="Search messages" placeholder="Search messages" value="${esc(dmSearch)}"></label><div class="dm-tagbar">${["All","Unread",...inboxLabels].map(k=>`<button ${act("dm-filter",k)} aria-pressed="${dmFilter===k}">${k}</button>`).join("")}</div></div><div id="dmThreads" class="dm-scroller"></div></section>
-<section class="dm-panel" aria-label="Conversation with ${esc(p.name)}"><header class="dm-head dm-between"><div class="dm-head-info">${miniIcon("Back to inbox","back","dm-back","","dm-back")}${ava(p)}<span><b>${esc(p.name)}</b><small>${p.type==="Club"?"Group chat":"Direct message"} · ${esc(p.user)}</small></span></div>${miniIcon("Conversation details","support","dm-details")}</header><div class="dm-body" role="log" aria-label="Conversation history"><div class="dm-contact">${ava(p)}<br><b>${esc(p.name)}</b><p>${esc(p.about)}</p><button class="btn" ${act("person",p.id)}>View profile</button></div><div class="dm-date">Today · ${p.type==="Club"?"Campus group":"Direct message"}</div>${list.map(([who,t,quoted,timestamp],i)=>`<div class="dm-line ${who==="me"?"mine":""}">${who==="me"?"":ava(p)}<div class="dm-bubble" ${who==="me"&&timestamp?"data-user-text":""}>${quoted?`<span class="dm-reply-quote">${esc(quoted)}</span>`:""}${esc(t)}</div>${miniIcon("Reply to message "+(i+1),"reply","dm-reply",i,"dm-reply")}<time class="dm-meta">${esc(timestamp||["16:20","16:21","16:24","16:25"][i%4])}</time></div>`).join("")||'<p class="dm-blank">Send your first message.</p>'}</div><div class="dm-composer">${replyQuote?`<div class="dm-quote-bar"><span><b>Replying to:</b> ${esc(replyQuote)}</span>${miniIcon("Cancel reply","close","cancel-reply")}</div>`:""}<form class="dm-compose" id="chatForm"><input name="text" maxlength="500" required aria-label="Message" placeholder="Message…"><button class="dm-send" type="submit">Send</button></form><p>Local demo · Messages stay on this device.</p></div></section></div>`;
-dmResults();$('#chatForm input').value=dmDrafts.get(chatId)||'';const body=$(".dm-body");body.scrollTop=body.scrollHeight;
+const p=contact(chatId), list=state.msgs[chatId]||[];
+main.innerHTML=`<div class="dm ${mobileChat?"conversation-open":""} ${dmFilter==='Projects'?'dm-projects':''}"><section class="dm-list" aria-label="Inbox"><div class="dm-list-head"><div class="dm-between"><h1 tabindex="-1">Messages</h1><button class="dm-live" hidden ${act('live-channels')}>Live channels ↗</button>${miniIcon("New message","create","new-chat")}</div><label class="dm-search">${ico("search")}<input id="dmSearch" type="search" aria-label="Search messages" placeholder="Search messages" value="${esc(dmSearch)}"></label><div class="dm-tagbar">${["All","Unread",...inboxLabels].map(k=>`<button ${act("dm-filter",k)} aria-pressed="${dmFilter===k}">${k}</button>`).join("")}</div></div><div id="dmThreads" class="dm-scroller"></div></section>
+<section class="dm-panel" aria-label="Conversation with ${esc(p.name)}"><header class="dm-head dm-between"><div class="dm-head-info">${miniIcon("Back to inbox","back","dm-back","","dm-back")}${ava(p)}<span><b>${esc(p.name)}</b><small>${p.type==="Club"?"Group chat":"Direct message"} · ${esc(p.user)}</small></span></div>${miniIcon("Conversation details","support","dm-details")}</header><div class="dm-body" role="log" aria-label="Conversation history"><div class="dm-contact">${ava(p)}<br><b>${esc(p.name)}</b><p>${esc(p.about)}</p>${p.id.startsWith('quad:')?'':'<button class="btn" '+act('person',p.id)+'>View profile</button>'}</div><div class="dm-date">${p.type==="Club"?"Campus group":"Direct message"}</div>${list.map(([who,t,quoted,timestamp],i)=>`<div class="dm-line ${who==="me"?"mine":""}">${who==="me"?"":ava(p)}<div class="dm-bubble" ${timestamp?"data-user-text":""}>${quoted?`<span class="dm-reply-quote">${esc(quoted)}</span>`:""}${esc(t)}</div>${miniIcon("Reply to message "+(i+1),"reply","dm-reply",i,"dm-reply")}<time class="dm-meta">${esc(timestamp||["16:20","16:21","16:24","16:25"][i%4])}</time></div>`).join("")||'<p class="dm-blank">Send your first message.</p>'}</div><div class="dm-composer">${replyQuote?`<div class="dm-quote-bar"><span><b>Replying to:</b> ${esc(replyQuote)}</span>${miniIcon("Cancel reply","close","cancel-reply")}</div>`:""}<form class="dm-compose" id="chatForm"><input name="text" maxlength="500" required aria-label="Message" placeholder="Message…"><button class="dm-send" type="submit">Send</button></form><p>Local demo · Messages stay on this device.</p></div></section></div>`;
+syncLiveChannels();dmResults();$('#chatForm input').value=dmDrafts.get(chatId)||'';const body=$(".dm-body");body.scrollTop=body.scrollHeight;
 }
-function useThread(id){
- if(tabletApp&&screen!=='messages'){chatId=id;go('messages');return}
- chatId=id;mobileChat=true;replyQuote="";state.unread[id]=false;if(!state.msgs[id])state.msgs[id]=[];persist();go("messages");if(matchMedia("(max-width:650px)").matches)$("#chatForm input")?.focus({preventScroll:true});}
-function chatPeople(){show("New message",`<p class="muted">Choose a person or a campus group.</p><div class="stack">${people.map(p=>`<button class="row" ${act("start-chat",p.id)}>${ava(p)}<span><b>${esc(p.name)}</b><br><small class="muted">${esc(p.type)}</small></span></button>`).join("")}</div>`);}
-function chatInfo(){const p=person(chatId);show("Conversation details",`<div class="inline">${ava(p)}<div><b>${esc(p.name)}</b><br><small class="muted">${p.type==="Club"?"Group chat":"Direct message"}</small></div></div><button class="btn dm-details-pin" ${act("dm-pin")}>${state.pinned[chatId]?"Unpin chat":"Pin to inbox"}</button>`);}
+function syncLiveChannels(){
+ const link=$('.dm-live');
+ if(link)link.hidden=!tabletApp||window.frameElement?.dataset.live!=='true';
+}
+function viewProject(project,room,task){
+ const p=projectSamples.find(p=>p.id===project);
+ if(!p)return;
+ if(modal.open&&modal.querySelector('form')){info('Finish your project draft first.');return}
+ projectViews.set(currentProject,projectView);
+ currentProject=project;
+ projectView=task?'tasks':'room:'+(prRooms(p).includes(room)?room:'general');
+ if(screen==='projects')projectPage();else go('projects');
+ if(task){
+   const box=[...main.querySelectorAll('[data-pr-task]')].find(t=>t.dataset.prTask===task);
+   box?.scrollIntoView({block:'center'});box?.focus({preventScroll:true});
+ }
+}
+function useThread(raw){
+ if(typeof raw!=='string')return;
+ const id=conversationId(raw);
+ if(id.startsWith('project:')){
+   const [,project,room]=id.split(':');
+   if(!projectSamples.some(p=>p.id===project&&prRooms(p).includes(room)))return;
+   if(tabletApp)visit('projects',{project,room});
+   else viewProject(project,room);
+   return;
+ }
+ if(!people.some(p=>p.id===id)&&!Object.hasOwn(state.msgs,id)&&
+   !(id.startsWith('quad:')&&oldContact(id.slice(id.startsWith('quad:dm-')?8:5))))return;
+ if(tabletApp&&screen!=='messages'){visit('messages',{chatId:id});return}
+ if(dmFilter==='Projects'){dmFilter='All';dmSearch=''}
+ chatId=id;mobileChat=true;replyQuote='';
+ state.unread[id]=false;state.msgs[id]??=[];persist();
+ go('messages');
+ if(matchMedia('(max-width:650px)').matches)$('#chatForm input')?.focus({preventScroll:true});
+}
+function chatPeople(){
+ const recipients=[...people.filter(p=>p.id!=='makers'),...Object.keys(state.msgs).filter(id=>id.startsWith('quad:')).map(contact)];
+ show('New message',`<p class="muted">Choose a person or a campus group.</p><div class="stack">${recipients.map(p=>`<button class="row" ${act('start-chat',p.id)}>${ava(p)}<span><b>${esc(p.name)}</b><br><small class="muted">${esc(p.type)}</small></span></button>`).join('')}</div>`);
+}
+function chatInfo(){const p=contact(chatId);show("Conversation details",`<div class="inline">${ava(p)}<div><b>${esc(p.name)}</b><br><small class="muted">${p.type==="Club"?"Group chat":"Direct message"}</small></div></div><button class="btn dm-details-pin" ${act("dm-pin")}>${state.pinned[chatId]?"Unpin chat":"Pin to inbox"}</button>`);}
 
 const coverMap={
  walk:["g08",.86],map:["atlas",1.25],rally:["g15",1.12],light:["g07",1.18],motion:["g04",1.30],study:["library",.86],together:["g17",1.08],
@@ -313,12 +679,12 @@ for(const o of opportunities){
 }
 state.communityEvents=Array.isArray(state.communityEvents)?state.communityEvents:[];
 opportunities.unshift(...state.communityEvents);
-if(!state.initialAgenda8){
+const needsAgendaSetup=!state.initialAgenda8;
+if(needsAgendaSetup){
  state.initialAgenda8=true;
  if(!opportunities.some(o=>state.join[o.id])) {state.join.walk=true;state.join.orientation=true;}
  state.agenda['sample-1']={id:'sample-1',date:shifted(demoBase,-1),start:900,end:960,name:'Study group',place:'Library',savedAt:0};
  state.agenda['sample-2']={id:'sample-2',date:shifted(demoBase,1),start:660,end:720,name:'Project check-in',place:'Innovation Building',savedAt:0};
- persist();
 }
 const entries=()=>[...opportunities.filter(o=>state.join[o.id]).map(o=>({...o,enrolled:true,savedAt:state.scheduleAdded[o.id]||0})),...Object.values(state.agenda)];
 const conflicts=(candidate,items=[...entries(),...(schedule?.rooms()||[]),...(schedule?.records()||[])])=>items.filter(o=>o.id!==candidate.id&&o.date===candidate.date&&o.start<candidate.end&&candidate.start<o.end);
@@ -635,7 +1001,58 @@ state.projectDone=state.projectDone||{};
 state.workspaces=state.workspaces||{};
 const projectNow=()=>projectSamples.find(p=>p.id===currentProject)||projectSamples[0];
 const prData=(p=projectNow())=>state.workspaces[p.id]??={assign:{},tasks:[],rooms:[],posts:{},files:[]};
-const prRooms=p=>[...(['general','planning',p.id==='mapping'?'field-notes':'photo-review']),...prData(p).rooms];
+// Retire the old on-device conversation store without touching live Journal
+// sessions. The import marker and histories are saved together, never in a
+// second write. We keep the old keys as a backup if storage is unavailable.
+function importConversations(){
+ if(state.conversationsImported)return;
+ const read=key=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}};
+ const quad=read('quad-channels-v1'),runway=read('dku-runway-v1');
+ const threads=new Map();
+ function add(raw,entry){
+   const id=conversationId(raw);
+   if(!threads.has(id))threads.set(id,[]);
+   threads.get(id).push(entry);
+ }
+ const eventNames=new Map([['lib','Prototype playtest'],['gym','Friday Rally Club'],['water','Sketch by the water'],['community','Calculus sprint']]);
+ for(const [key,log] of Object.entries(runway.messages||{})){
+   const event=eventNames.get(key);
+   if(!Array.isArray(log)||!event&&!oldContact(key))continue;
+   for(const text of log)if(typeof text==='string')add(event?'quad:events':'dm-'+key,['me',event?event+' · '+text:text,'','Earlier']);
+ }
+ for(const [room,log] of Object.entries(quad.log||{})){
+   if(!/^[a-z0-9-]+$/.test(room)||!Array.isArray(log))continue;
+   const replies=new Map(log.filter(m=>m?.id&&typeof m.body==='string').map(m=>[m.id,m.body]));
+   for(const m of log)if(typeof m?.body==='string'){
+     add('quad:'+room,[m.student==='me'?'me':'them',m.body,replies.get(m.reply)||'',m.time||'Earlier']);
+   }
+   if(room.startsWith('dm-')&&quad.unreadDM?.[room.slice(3)]>0&&log.length)state.unread['quad:'+room]=true;
+ }
+ // 'makers' was a second copy of the Mapping project discussion.
+ if(Array.isArray(state.msgs.makers))for(const m of state.msgs.makers){
+   if(Array.isArray(m)&&typeof m[1]==='string')add('makers',m);
+ }
+ delete state.msgs.makers;
+ for(const flags of [state.pinned,state.unread])if(Object.hasOwn(flags,'makers')){
+   flags[projectKey('mapping')]=!!flags.makers;
+   delete flags.makers;
+ }
+ for(const [id,log] of threads){
+   if(id.startsWith('project:')){
+     const project=id.split(':')[1],w=prData({id:project});
+     const posts=log.map(([who,text,quote,time])=>({by:who==='me'?'Alex Lin':project==='mapping'?'DKU Makers':'Member',text,quote,time:time||'Earlier'}));
+     w.posts.general=[...posts,...(w.posts.general||[])];
+   }else state.msgs[id]=[...log,...(state.msgs[id]||[])];
+ }
+ state.conversationsImported=true;
+ return true;
+}
+if(importConversations()||needsAgendaSetup)persist();
+// Old projects only need a workspace if this browser has their history.
+for(const [id,name] of [['rocket','Rocket Builder'],['sound','Sound Archive']]){
+ if(state.workspaces[id])projectSamples.push({id,name,group:'Saved on device',intro:'',members:['Alex Lin'],tasks:[],imported:true});
+}
+const prRooms=p=>['general','planning',...(p.imported?[]:[p.id==='mapping'?'field-notes':'photo-review']),...prData(p).rooms];
 const prTasks=p=>[...p.tasks.map(([id,title,owner,days])=>({id,title,owner,due:shifted(demoBase,days)})),...prData(p).tasks].map(t=>({...t,owner:prData(p).assign[t.id]??t.owner,done:!!state.projectDone[p.id+'-'+t.id]}));
 const prOwner=n=>n==='Alex Lin'?profileName(me):n;
 const prPerson=n=>n==='Alex Lin'?me:allPeople.find(x=>x.name===n)||{name:n,icon:n.split(' ').map(v=>v[0]).slice(0,2).join(''),color:'#dbe9f6'};
@@ -648,24 +1065,39 @@ function prFilesDb(mode,op){
  req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction('files',mode),result=op(tx.objectStore('files'));tx.oncomplete=()=>{db.close();ok(result.result)};tx.onabort=()=>{db.close();fail(tx.error||Error('File operation failed.'))}}catch(e){db.close();fail(e)}}
  })
 }
+function projectExamples(p,room){
+ if(p.imported)return [];
+ if(room==='planning')return [{by:p.members[1],time:'9:25 AM',text:'Use this room for deadlines and decisions. The task list is in the sidebar.'}];
+ if(room!=='general')return [];
+ const map=p.id==='mapping';
+ return [
+   {by:p.members[1],time:'9:15 AM',text:map?'I’ve marked the first few quiet study spots. Can someone double-check the library pins?':'Let’s group the photos by building so we can find them later.'},
+   {by:'Alex Lin',time:'9:24 AM',text:map?'I’ll check the library after class and add notes to the task.':'I’ll start the captions today. Drop any building names in photo-review.'},
+   {by:p.members.at(-1),time:'9:31 AM',text:map?'Great. I’ll walk the accessible route and post any detours in #field-notes.':'Sounds good. I’ll sort the first batch after lunch.'}
+ ];
+}
 function prPanel(p){
  const w=prData(p),tasks=prTasks(p), done=tasks.filter(t=>t.done).length;
  if(projectView==='tasks')return `<div class="prk-summary"><b>${done} of ${tasks.length} done</b><progress aria-label="Team task completion" max="${Math.max(1,tasks.length)}" value="${done}"></progress><span class="prk-muted">Team progress</span></div><div role="group" aria-label="Project tasks">${tasks.map(t=>`<div class="prk-task"><input type="checkbox" aria-label="Complete ${esc(t.title)}" data-pr-task="${esc(t.id)}" ${t.done?'checked':''}><div><b ${w.tasks.some(x=>x.id===t.id)?"data-user-text":""}>${esc(t.title)}</b><br><small>${t.done?'Done':'Open'}</small></div><select aria-label="Assign ${esc(t.title)} to" data-pr-owner="${esc(t.id)}">${prOptions(p,t.owner)}</select><time class="prk-muted">${prDate(t.due)}</time></div>`).join('')}</div>`;
  if(projectView==='members')return `<p class="prk-muted">${p.members.length} members in ${esc(p.group)}. Assignment counts update when you divide the work.</p><div class="prk-people">${p.members.map((n,i)=>{const own=tasks.filter(t=>t.owner===n),done=own.filter(t=>t.done).length;return `<div class="prk-member">${ava(prPerson(n))}<div><b>${esc(prOwner(n))}${i===0?' · You':''}</b><small>${i===0?'Project lead':'Member'} · ${done} of ${own.length} assigned tasks done</small></div></div>`}).join('')}</div>`;
  if(projectView==='files')return `<p class="prk-muted">Attach and download actual files in this browser. They aren’t shared with other members in this prototype.</p><div class="prk-files">${w.files.map(f=>`<div class="prk-file">${ico('book')}<div><b>${esc(f.name)}</b><small class="prk-muted">${(f.size/1024).toFixed(1)} KB · saved on this device</small></div><button type="button" class="btn" ${act('pr-download',f.id)}>Download</button></div>`).join('')||'<div class="prk-empty prk-muted">No files attached yet. Use Attach files to add one.</div>'}</div>`;
- const room=projectView.slice(5), first=room==='general'?[{by:p.members[1],time:'9:15 AM',text:p.id==='mapping'?'I’ve marked the first few quiet study spots. Can someone double-check the library pins?':'Let’s group the photos by building so we can find them later.'},{by:'Alex Lin',time:'9:24 AM',text:p.id==='mapping'?'I’ll check the library after class and add notes to the task.':'I’ll start the captions today. Drop any building names in photo-review.'},{by:p.members.at(-1),time:'9:31 AM',text:p.id==='mapping'?'Great. I’ll walk the accessible route and post any detours in #field-notes.':'Sounds good. I’ll sort the first batch after lunch.'}]:room==='planning'?[{by:p.members[1],time:'9:25 AM',text:'Use this room for deadlines and decisions. The task list is in the sidebar.'}]:[];
+ const room=projectView.slice(5), first=projectExamples(p,room);
  const posts=[...first,...(w.posts[room]||[])];
- return `<p class="prk-muted">Text room · ${esc(p.name)} · local demo</p><div class="prk-chat" aria-live="polite">${posts.map(m=>`<div class="prk-chat-line" data-member="${p.members.indexOf(m.by)}">${ava(prPerson(m.by))}<div><b>${esc(prOwner(m.by))}</b> <time>${esc(m.time)}</time><p ${first.includes(m)?"":"data-user-text"}>${esc(m.text)}</p></div></div>`).join('')||'<p class="prk-empty prk-muted">No messages yet. Start the conversation.</p>'}</div><form id="prChat" class="prk-compose"><input class="field" name="message" aria-label="Message" maxlength="1000" required placeholder="Message #${esc(room)}"><button type="submit" class="btn primary">Send</button></form>`;
+ return `<p class="prk-muted">Text room · ${esc(p.name)} · local demo</p><div class="prk-chat" aria-live="polite">${posts.map(m=>`<div class="prk-chat-line" data-member="${p.members.indexOf(m.by)}">${ava(prPerson(m.by))}<div><b>${esc(prOwner(m.by))}</b> <time>${esc(m.time)}</time><p ${first.includes(m)?"":"data-user-text"}>${m.quote?'<span class="dm-reply-quote">'+esc(m.quote)+'</span>':''}${esc(m.text)}</p></div></div>`).join('')||'<p class="prk-empty prk-muted">No messages yet. Start the conversation.</p>'}</div><form id="prChat" class="prk-compose"><input class="field" name="message" aria-label="Message" maxlength="1000" required placeholder="Message #${esc(room)}"><button type="submit" class="btn primary">Send</button></form>`;
 }
 const projectDrafts=new Map(),projectViews=new Map();
 function projectPage(){
  const p=projectNow(), sections={tasks:['Tasks','Divide the work and check off assignments.'],members:['Members','See who’s doing what.'],files:['Files','Keep project documents together.']};
+ if(projectView.startsWith('room:')){
+   const key=projectKey(p.id,projectView.slice(5));
+   if(state.unread[key]){state.unread[key]=false;persist();}
+ }
  const title=sections[projectView]?.[0]||'# '+projectView.slice(5), subtitle=sections[projectView]?.[1]||'Room conversation';
  const tab=(id,label,type)=>`<button type="button" ${act('pr-view',id)} ${projectView===id?'aria-current="page"':''}>${type==='hash'?'<span class="prk-hash" aria-hidden="true">#</span>':ico(type)}<span>${esc(label)}</span></button>`;
  const action=projectView==='tasks'?`<button type="button" class="btn primary" ${act('pr-new-task')}>+ Add task</button>`:projectView==='files'?`<button type="button" class="btn primary" ${act('pr-files')}>Attach files</button><input hidden id="prUpload" type="file" multiple>`:'';
  if(tabletApp){
   const chat=projectView.startsWith('room:');
-  const draftKey=p.id+'/'+projectView;
+  const pinned=chat&&state.pinned[projectKey(p.id,projectView.slice(5))];
   const tasks=prTasks(p),done=tasks.filter(t=>t.done).length;
   const spaces=projectSamples.map((r,i)=>`<button ${act('pr-space',r.id)} aria-label="${esc(r.name)}" title="${esc(r.name)}" aria-pressed="${r.id===p.id}" style="--project-image:url(${new URL(CAMPUS_IMAGES[i?'g01':'g09'],document.baseURI).href})">${esc(r.name.split(' ').map(w=>w[0]).join(''))}</button>`).join('');
   const roster=p.members.map((n,i)=>`<div class="project-person">${ava(prPerson(n))}<span>${esc(prOwner(n))}<small>${i?'Member':'Project lead'}</small></span></div>`).join('');
@@ -674,31 +1106,32 @@ function projectPage(){
    <aside class="prk-side" aria-label="Project navigation">
     <div class="project-name"><strong>${esc(p.name)}</strong><small>${esc(p.group)}</small></div>
     <nav aria-label="Project sections">
-     <div class="prk-group"><h2>Workspace</h2>${tab('tasks','Tasks','projects')}${tab('files','Files','book')}${tab('members','Members','profile')}</div>
+     <div class="prk-group"><h2>Workspace</h2>${tab('tasks','Tasks','projects')}${tab('files','Files','book')}${tab('members','Members','profile')}<button type="button" ${act('pr-inbox')}>${ico('messages')}<span>Messages</span></button></div>
      <div class="prk-group"><div class="prk-room-head"><h2>Text channels</h2><button ${act('pr-new-room')} aria-label="Add chat room" title="Create channel">+</button></div>${prRooms(p).map(n=>tab('room:'+n,n,'hash')).join('')}</div>
     </nav>
     <div class="project-self">${ava(me)}<span>${esc(profileName(me))}<small>Saved on device</small></span></div>
    </aside>
    <section class="prk-content">
-    <header class="prk-top"><h1 tabindex="-1">${esc(title)}</h1>${action||(chat?`<button class="btn" ${act('pr-new-task')}>+ Add task</button>`:'')}</header>
+    <header class="prk-top"><h1 tabindex="-1">${esc(title)}</h1>${chat?`<button class="prk-pin" ${act('pr-pin')} aria-pressed="${!!pinned}" aria-label="${pinned?'Unpin chat':'Pin to inbox'}" title="${pinned?'Unpin chat':'Pin to inbox'}">${ico('save',pinned)}</button>`:''}${action||(chat?`<button class="btn" ${act('pr-new-task')}>+ Add task</button>`:'')}</header>
     <div class="prk-inner">${chat?`<div class="project-about" style="--channel-art:url(${new URL(CAMPUS_IMAGES[p.id==='mapping'?'g09':'g01'],document.baseURI).href})"><h2>${esc(p.name)}</h2><p>${esc(p.intro)}</p></div>`:''}${prPanel(p)}</div>
    </section>
    <aside class="project-roster"><h2>Members · ${p.members.length}</h2>${roster}
     <button ${act('pr-view','tasks')}><strong>Tasks · ${done}/${tasks.length}</strong><progress max="${tasks.length||1}" value="${done}"></progress></button>
     <div class="roster-tasks">${tasks.filter(t=>!t.done).slice(0,3).map(t=>`<button ${act('pr-view','tasks')}><span>${esc(t.title)}</span><small>${esc(prOwner(t.owner))}</small></button>`).join('')}</div>
    </aside></div>`;
-  const message=$('#prChat input');
-  if(message){
-   message.value=projectDrafts.get(draftKey)||'';
-   message.oninput=()=>projectDrafts.set(draftKey,message.value);
-   const list=$('.prk-chat');list.scrollTop=list.scrollHeight;
-  }
-  return;
- }
+ }else{
  main.innerHTML=`<div class="prk"><aside class="prk-side" aria-label="Project workspace"><h2>Your projects</h2><select id="prProject" aria-label="Switch project">${projectSamples.map(r=>`<option value="${esc(r.id)}" ${r.id===p.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
  <nav aria-label="Project sections"><div class="prk-group"><h2>Workspace</h2>${tab('tasks','Tasks','projects')}${tab('members','Members','profile')}${tab('files','Files','book')}</div>
  <div class="prk-group"><div class="prk-room-head"><h2>Chat rooms</h2><button type="button" ${act('pr-new-room')} aria-label="Add chat room">+</button></div>${prRooms(p).map(n=>tab('room:'+n,n,'hash')).join('')}</div></nav><p class="prk-side-note">Saved in this browser</p></aside>
  <section class="prk-content"><header class="prk-top"><div><div class="prk-kicker">${esc(p.name)}</div><h1 tabindex="-1">${esc(title)}</h1><p class="prk-subtitle">${esc(subtitle)}</p></div>${action}</header><div class="prk-inner">${prPanel(p)}</div></section></div>`;
+ }
+ const message=$('#prChat input');
+ if(message){
+   const draftKey=p.id+'/'+projectView;
+   message.value=projectDrafts.get(draftKey)||'';
+   message.oninput=()=>projectDrafts.set(draftKey,message.value);
+   const list=$('.prk-chat');list.scrollTop=list.scrollHeight;
+ }
 }
 function prHandle(action,id){
  const p=projectNow();
@@ -745,7 +1178,7 @@ document.addEventListener('submit',e=>{
   w.tasks.push({id:crypto.randomUUID(),title,owner:get('owner'),due});projectView='tasks';persist();modal.close();projectPage();
  }else if(form.id==='prNewRoom'){
   const n=get('room').toLowerCase().replace(/\s+/g,'-');
-  if(!/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(n)||prRooms(p).includes(n)){$('#prRoomError').textContent='Choose a valid, new room name.';return}
+  if(!/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(n)||Object.hasOwn(Object.prototype,n)||prRooms(p).includes(n)){$('#prRoomError').textContent='Choose a valid, new room name.';return}
   w.rooms.push(n);persist();projectView='room:'+n;modal.close();projectPage();$('#prChat input')?.focus();
  }else if(projectView.startsWith('room:')&&get('message')){
   projectDrafts.delete(p.id+'/'+projectView);
@@ -903,14 +1336,25 @@ function sizeFieldCards(root){
 const fieldTopics=['All','Friends','Clubs','Projects','Events','Saved'];
 function explore(){
  if(tabletApp){
-  const controls=['Posts','Students','Clubs'].map(v=>`<button ${act('explore-filter',v)} aria-pressed="${filterExplore===v}">${v}</button>`).join('');
+  const options=(items,value)=>items.map(v=>
+    `<option value="${v}" ${v===value?'selected':''}>${v==='All'?'All topics':v}</option>`).join('');
   main.innerHTML=`<section class="field-explore" aria-label="Explore">
-   <div class="photo-tools"><div class="photo-tabs" role="group" aria-label="Search in">${controls}</div>
+   <div class="photo-tools">
+    <div class="photo-scope">
+     <select id="exploreScope" aria-label="Search in">${options(['Posts','Students','Clubs'],filterExplore)}</select>
+     ${filterExplore==='Posts'?`<select id="exploreTopic" aria-label="Post categories">${options(fieldTopics,fieldTopic)}</select>`:''}
+    </div>
     <div class="photo-actions">
      ${filterExplore==='Posts'?`<button class="view-style" ${act('photo-layout')} aria-label="${photoGrid?'Show detailed cards':'Show photo grid'}" title="${photoGrid?'Detailed cards':'Photo grid'}"><svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="${photoGrid?'M1 1h8v11H1zM11 1h8v6h-8zM1 14h8v5H1zM11 9h8v10h-8z':'M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z'}"/></svg></button>`:''}
      ${contextualCreate('Create post','create-post')}
     </div>
    </div><div id="results"></div></section>`;
+  $('#exploreScope').onchange=e=>{
+    filterExplore=e.target.value;
+    explore();
+    $('#exploreScope').focus({preventScroll:true});
+  };
+  if($('#exploreTopic'))$('#exploreTopic').onchange=e=>{fieldTopic=e.target.value;matches()};
   searchBar();matches();return;
  }
  main.innerHTML=`<section class="field-explore" aria-label="Explore DKU Online"><header class="field-masthead"><div class="field-intro"><h1 tabindex="-1">Explore</h1><p>Posts from DKU students and clubs.</p>${contextualCreate('Create post','create-post')}</div><figure class="field-feature-image"><img src="${CAMPUS_IMAGES.g01}" alt="Rendered view of the DKU Water Pavilion at dusk"><figcaption><strong>Water Pavilion</strong></figcaption></figure></header>
@@ -928,8 +1372,8 @@ function fieldCover(p,detail){
 function fieldTile(p,detail=false){
  const author=person(p.p),liked=!!state.liked[p.id],saved=!!state.saved[p.id],n=(state.comments[p.id]||[]).length;
  return `<article class="field-card ${detail?'field-detail':''}" data-post-id="${esc(p.id)}" data-importance="${p.importance}">${fieldCover(p,detail)}
- <div class="field-card-copy" ${p.p==="me"?"data-user-text":""}>${detail?'':`<button class="field-post-title" ${p.p==="me"?"data-user-text":""} ${act('explore-post',p.id)}>${esc(p.title)}</button>`}<p>${esc(p.body)}</p></div>
- <div class="field-card-end"><span class="field-author" title="${esc(profileName(author))}">${ava(author)}<span ${author.id==="me"?"data-user-text":""}>${esc(profileName(author))}</span></span>
+ <div class="field-card-copy" ${p.p==="me"?"data-user-text":""}>${detail?'':`<button class="field-post-title" ${p.p==="me"?"data-user-text":""} ${act('explore-post',p.id)}>${esc(p.title)}</button>`}<p>${esc(p.body)}</p></div>${detail?postControls(p):""}
+ <div class="field-card-end"><span class="field-author" title="${esc(p.author||profileName(author))}">${ava(author)}<span ${author.id==="me"?"data-user-text":""}>${esc(p.author||profileName(author))}</span></span>
  <div class="field-reactions"><button ${act('field-like',p.id)} aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'}">${ico('heart',liked)}<span>${(p.likes||0)+Number(liked)}</span></button><button ${act('comments',p.id)} aria-label="Comments">${ico('messages')}<span>${n}</span></button><button ${act('field-save',p.id)} aria-pressed="${saved}" aria-label="${saved?'Unsave':'Save'}">${ico('save',saved)}</button>${detail?`<button ${act('share',p.id)} aria-label="Share post">${ico('share')}</button>`:''}</div></div></article>`;
 }
 function photoTile(p){
@@ -944,10 +1388,10 @@ function matches(){
  if(!target)return;
  if(filterExplore==='Posts'){
   const all=Array.from(new Map(dataset().map(p=>[p.id,p])).values());
-  const ps=all.filter(p=>(fieldTopic==='All'||(fieldTopic==='Saved'?state.saved[p.id]:p.cat===fieldTopic))&&has(p.title,p.body,p.cat,p.place,profileName(person(p.p))));
+  const ps=all.filter(p=>(fieldTopic==='All'||(fieldTopic==='Saved'?state.saved[p.id]:p.cat===fieldTopic))&&has(p.title,p.body,p.cat,p.place,p.author,profileName(person(p.p))));
   if(tabletApp){
    fieldObserver?.disconnect();
-   target.innerHTML=`<div class="photo-filters" role="group" aria-label="Post categories">${fieldTopics.map(v=>`<button ${act('field-topic',v)} aria-pressed="${fieldTopic===v}">${v}</button>`).join('')}<small aria-live="polite">${ps.length} ${ps.length===1?'post':'posts'}</small></div>
+   target.innerHTML=`<small class="photo-count" aria-live="polite">${ps.length} ${ps.length===1?'post':'posts'}</small>
     ${ps.length?photoGrid?`<div class="photo-grid">${ps.map(photoTile).join('')}</div>`:`<div class="field-grid" aria-label="Campus posts">${ps.map(p=>`<div class="field-cell mcell">${fieldTile(p)}</div>`).join('')}</div>`:'<p class="empty">No posts match this view.</p>'}`;
    if(!photoGrid)sizeFieldCards(target);
    return;
@@ -1005,7 +1449,8 @@ function events(){
     <div class="event-actions"><button class="calendar-link" ${act('open-calendar')}>${ico('events')} Calendar</button>${contextualCreate('Create event','create-event')}</div>
    </header>
    <section class="event-browse"><div class="event-intro"><h2>${eventMode==='Reserved'?'My reservations':eventMode==='Personal'?'Student events':'University events'}</h2>
-   <span>Local listings · Kunshan time</span></div><div id="eventFeed" class="rn-stream"></div></section>`;
+   <span>Local listings · Kunshan time</span>
+   <button class="calendar-link" data-action="live-events" ${window.frameElement?.dataset.live==='true'?'':'hidden'}>Live campus events ↗</button></div><div id="eventFeed" class="rn-stream"></div></section>`;
   eventFeed();return;
  }
  main.innerHTML=`<header class="planner-banner dku-events-banner"><div><h1 tabindex="-1">Events</h1><p>Find a campus event and add it to your timetable.</p></div>${contextualCreate("Create event","create-event")}</header><div class="event-layout"><section class="event-browse">${denseTabs(["Personal","Official"],eventMode,"event-mode")}<p class="dense-under">${eventMode==="Personal"?"Student-led events and group projects":"Campus-organized events and group projects"} · Demo listings</p><div id="eventFeed" class="rn-stream"></div></section><aside class="agenda v9" aria-label="Campus calendar">${agendaBody()}</aside></div>`;eventFeed();agendaMount();}
@@ -1026,6 +1471,10 @@ case "faculty-ai":facultyAI(id);break;
 case "faculty-review":reviewForm(id);break;
 case "faculty-page":profPage=Math.max(1,profPage+Number(id));paintFaculty();$('#profFind').focus({preventScroll:true});break;
 case "create-post":composer();break;
+case "edit-post":composer(id);break;
+case "delete-post":deletePost(id);break;
+case "confirm-delete-post":deletePost(id,true);break;
+case "export-posts":await exportPosts(b);break;
 case "create-event":eventComposer();break;
 case "nav":if(id==="messages"&&screen!=="messages")mobileChat=false;if(id==="profile"){publicProfile="me";profileTab="Posts"}go(id);break;
 case "person":if(modal.open&&screen==='profile')modal.close();publicProfile=id;profileTab="Posts";go("profile");break;
@@ -1034,7 +1483,13 @@ case "story-profile":modal.close();publicProfile=id;profileTab="Posts";go("profi
 case "filter":filter=id;home();[...main.querySelectorAll('[data-action="filter"]')].find(x=>x.dataset.id===id)?.focus();break;
 case "photo-layout":photoGrid=!photoGrid;try{localStorage.setItem('dku.explore.view',photoGrid?'photos':'cards')}catch{}explore();$('.view-style')?.focus({preventScroll:true});break;
 case "explore-filter":filterExplore=id;explore();[...main.querySelectorAll('[data-action="explore-filter"]')].find(x=>x.dataset.id===id)?.focus();break;
-case "like":case "save":case "join":{const key=k==="like"?"liked":k;state[key][id]=!state[key][id];persist();const curr=b.closest(".post"),p=dataset().find(x=>x.id===id);if(curr&&p){curr.outerHTML=post(p);document.getElementById("post-"+id)?.querySelector(`[data-action="${k}"]`)?.focus({preventScroll:true});}if(k==="like"){if(screen==="home")feed();else if(screen==="search")matches();}break;}
+case "like":case "save":case "join":{
+ const key={like:'liked',save:'saved',join:'join'}[k];
+ state[key][id]=!state[key][id];persist();
+ if(screen==='profile'){profile();document.getElementById('post-'+id)?.querySelector('[data-action="'+k+'"]')?.focus({preventScroll:true})}
+ else if(screen==='search')matches();
+ break;
+}
 case "jump":filter="All";go("home");document.getElementById("post-"+id)?.scrollIntoView({block:"center"});break;
 case "comments":
  if(tabletApp&&screen==='search'){
@@ -1059,6 +1514,7 @@ case "agenda-remove":delete state.agenda[id];persist();modal.close();render();in
 case "agenda-day":agendaJump(shifted(agendaDate,Number(id)));break;
 case "agenda-date":agendaJump(id);break;
 case "agenda-today":if(screen==='calendar')schedule.jump(dayKey());else agendaJump(today);break;
+case "live-events":visit('hub',{path:'activities'});break;
 case "open-calendar":if(modal.open)modal.close();visit('calendar',{date:id||agendaDate});break;
 case "show-building":modal.close();visit('home',{building:id});break;
 case "open-event":modal.close();visit('events',{event:id});break;
@@ -1067,6 +1523,15 @@ case "map-place":mapPlace(!placing);break;
 case "map-building":mapSelect(id);break;
 case "map-dismiss":closeMapActivity(true);break;
 case "map-reset":mapReset();break;
+case 'pr-pin':{
+ if(!projectView.startsWith('room:'))return;
+ const id=projectKey(currentProject,projectView.slice(5));
+ state.pinned[id]=!state.pinned[id];persist();projectPage();
+ $('.prk-pin')?.focus({preventScroll:true});
+ break;
+}
+case 'pr-inbox':visit('messages',{filter:'Projects'});break;
+case 'live-channels':if(tabletApp&&window.frameElement?.dataset.live==='true')visit('journal',{path:'channels'});break;
 case "dm-filter":dmFilter=id;messages();[...main.querySelectorAll('[data-action="dm-filter"]')].find(x=>x.dataset.id===id)?.focus({preventScroll:true});break;
 case "new-chat":chatPeople();break;
 case "start-chat":{
@@ -1088,7 +1553,7 @@ case "thread":useThread(id);break;
 case "follow":state.following[id]=!state.following[id];persist();profile();break;
 case "theme-switch":if(setTheme(id)){showThemes=true;profile();[...main.querySelectorAll('[data-action="theme-switch"]')].find(b=>b.dataset.id===id)?.focus({preventScroll:true});}break;
 case "profile-tab":profileTab=id;profile();break;
-case "edit-profile":show("Edit profile",`<form class="stack" id="profileForm"><label>Display name<input class="field" name="name" required maxlength="48" value="${esc(profileName(me))}"></label><button class="btn primary">Save profile</button></form>`);break;
+case "edit-profile":profileEditor();break;
 case "services":services();break;
 case "service":{const d=campus.services.find(x=>x[0]===id);if(d)show(d[0],`<p>${esc(d[2])}</p><p class="muted">No live ${esc(d[0].toLowerCase())} data is connected in this prototype.</p><button class="btn" ${act("services")}>All services</button>`);break;}
 case "world":world();break;
@@ -1105,8 +1570,14 @@ case "commentForm":if(!get("text"))return;(state.comments[f.dataset.post]??=[]).
    $('#commentForm input').focus();break;
  }
  comments(f.dataset.post);if(screen==="search")matches();else if(screen==="profile")profile();$("#commentForm input")?.focus();break;
-case "postForm":{const t=get("title"),body=get("body"),file=d.get("photo");if(!t||!body)return;let photo="";if(file?.size){if(file.size>1e6||!/^image\/(?:jpeg|png|webp)$/.test(file.type)){info("Choose a JPEG, PNG, or WebP under 1 MB.");return}photo=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(file)}).catch(()=>null);if(photo===null){info("This image couldn’t be opened.");return}}state.posts.unshift({id:String(Date.now()),p:"me",title:t,body,cat:get("cat"),importance:postImportance(get("importance")),when:"Now",photo,likes:0});const saved=persist();modal.close();filterExplore="Posts";fieldTopic="All";query="";if(screen==="profile")profile();go("search",true);window.scrollTo(0,0);info(saved?"Published to your local feed.":"Published in this tab only.");break;}
-case "profileForm":if(!get("name"))return;state.name=get("name");persist();modal.close();render();info("Profile saved on this device.");break;
+case "postForm":await savePost(f,get);break;
+case "profileForm":{
+ const name=get('name');if(!name)return;
+ if(!persist({name,bio:get('bio'),interests:d.getAll('interests')})){
+   $('[role=alert]',f).textContent='Could not save your profile. Check browser storage and try again.';return;
+ }
+ modal.close();render();info('Profile saved on this device.');break;
+}
 case "worldForm":if(get("url")&&!safeUrl(get("url"))){info("Use an HTTP or HTTPS campus URL.");return}state.world=safeUrl(get("url"));persist();world();break;
 }});
 // Scoped entry for the packaged launcher. Standalone previews keep their own navigation.
@@ -1124,7 +1595,8 @@ if(tabletApp){
  try{photoGrid=localStorage.getItem('dku.explore.view')!=='cards'}catch{}
  if(screen==='projects')projectView='room:general';
  document.documentElement.dataset.tablet=screen;
-
+}
+// Standalone Explore and the tablet share one feed, including across open windows.
  const samples=opportunities.slice(state.communityEvents.length);
  let dirty=false,stale=false;
  window.addEventListener('storage',e=>{
@@ -1148,28 +1620,45 @@ if(tabletApp){
    const next=cache();
    const relevant={
      home:['communityEvents','join'],search:['name','posts','liked','saved','comments','following'],
-     profile:['name','posts','liked','saved','following','join','comments'],messages:['name','unread','msgs','pinned'],
+     profile:['name','bio','interests','posts','liked','saved','following','join','comments'],messages:['name','unread','msgs','pinned','workspaces'],
      calendar:['join','agenda','communityEvents','scheduleAdded','workspaces','projectDone','name'],
-     events:['join','agenda','communityEvents','scheduleAdded'],projects:['workspaces','projectDone','name']
+     events:['join','agenda','communityEvents','scheduleAdded'],projects:['workspaces','projectDone','name','pinned']
    };
    dirty ||= relevant[screen]?.some(key=>JSON.stringify(state[key])!==JSON.stringify(next[key]));
    Object.assign(state,next);
    opportunities.splice(0,opportunities.length,...state.communityEvents,...samples);
+   if(dirty&&['search','profile'].includes(screen)){dirty=false;updatePosts()}
+   else if(!tabletApp&&!['search','profile'].includes(screen))updatePosts();
+   if(!resuming&&dirty&&['messages','projects'].includes(screen)){
+     const selector=['#chatForm input','#prChat input','#dmSearch'].find(s=>document.activeElement?.matches(s));
+     const caret=document.activeElement?.selectionStart;
+     dirty=false;
+     render();
+     if(selector){
+       const field=$(selector);
+       field?.focus({preventScroll:true});
+       field?.setSelectionRange(caret,caret);
+     }
+   }
    if(screen==='calendar'&&!window.frameElement?.inert&&!resuming)schedule.render();
  }
+if(tabletApp){
  window.addEventListener('tablet-pause',()=>{schedule?.clear()});
  window.addEventListener('tablet-resume',()=>{
    if(stale)syncSocial(true);
+   const liveEvents=$('[data-action="live-events"]');
+   if(liveEvents)liveEvents.hidden=window.frameElement?.dataset.live!=='true';
    if(schedule)schedule.refresh(window.frameElement?.dataset.live==='true');
    if(dirty){
      dirty=false;
      const y=scrollY;
      if(screen==='home')campusHome();
-     else if(screen==='messages')dmResults();
+     else if(screen==='messages')messages();
      else render();
      if(modal.open&&modal.dataset.event&&['home','events','calendar'].includes(screen))eventDetails(modal.dataset.event);
      scrollTo(0,y);
    }
+   if(screen==='messages')syncLiveChannels();
    if(screen==='home')mapRender?.();
    queueCards();
  });
@@ -1200,12 +1689,11 @@ if(tabletApp){
    }
    if(screen==='home'&&ctx.building){if(modal.open)modal.close();mapSelect(ctx.building)}
    if(screen==='events'&&ctx.event&&opportunitiesFor(ctx.event))eventDetails(ctx.event);
-   if(screen==='projects'&&projectSamples.some(p=>p.id===ctx.project)){
-     currentProject=ctx.project;projectView='tasks';projectPage();
-     const box=[...main.querySelectorAll('[data-pr-task]')].find(t=>t.dataset.prTask===ctx.task);
-     box?.scrollIntoView({block:'center'});box?.focus({preventScroll:true});
+   if(screen==='projects'&&ctx.project)viewProject(ctx.project,ctx.room,ctx.task);
+   if(screen==='messages'){
+     if(ctx.filter==='Projects'){dmFilter='Projects';dmSearch='';mobileChat=false;messages()}
+     else if(ctx.chatId)useThread(ctx.chatId);
    }
-   if(screen==='messages'&&allPeople.some(p=>p.id===ctx.chatId))useThread(ctx.chatId);
    if(screen==='profile'&&allPeople.some(p=>p.id===ctx.publicProfile)){
      if(modal.open)modal.close();
      publicProfile=ctx.publicProfile;profileTab='Posts';profile();
@@ -1218,4 +1706,5 @@ if(tabletApp){
  });
 }
 $("#services").innerHTML=ico("services")+`<span><span class="desktopText">${esc(campus.short)} </span>Services</span>`;$("#world").innerHTML=ico("world")+`<span><span class="desktopText">Enter ${esc(campus.short)} </span>World</span>`;$("#searchMark").innerHTML=ico("search");render();
+updatePosts(true);
 })();
