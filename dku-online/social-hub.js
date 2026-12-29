@@ -20,7 +20,7 @@
     app='messages';
     if(room&&/^[a-z0-9-]{1,64}$/.test(room))next.searchParams.set('chatId','quad:'+room);
   }else if(path==='projects')app='projects';
-  if(location.protocol==='file:') {
+  if(location.protocol==='file:'||document.currentScript.dataset.legacyNative==='true') {
     next.pathname=next.pathname.replace(/index\.html$/,'community.html');
     if(app==='explore')app='search';
   }

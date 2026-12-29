@@ -218,13 +218,13 @@ async function chooseLanguage(page,code){
       assert.equal(await page.locator('#heading').textContent(),'图书馆东门');
       await page.evaluate(()=>localStorage.removeItem('wj.lang'));
       await page.goto(base+'social.html?campus=1&lang=en');
-      await page.waitForURL('**/native/index.html?app=explore&lang=en');
-      const explore=page.frameLocator('.os-content iframe:not([inert])');
-      await explore.locator('[data-action=create-post]').tap();
-      const draft=explore.locator('#postForm [name=body]');
+      // Web26 ships the standalone community rather than the tablet shell.
+      await page.waitForURL('**/native/community.html?app=search&lang=en');
+      await page.locator('[data-action=create-post]').tap();
+      const draft=page.locator('#postForm [name=body]');
       await draft.fill('Keep this 草稿');
       await draft.dispatchEvent('compositionstart');
-      await page.evaluate(()=>CampusLocale.choose('zh'));
+      await page.evaluate(()=>DKU112.choose('zh',{reload:false}));
       await draft.dispatchEvent('compositionend');
       await page.waitForFunction(()=>document.documentElement.lang==='zh-CN');
       assert.equal(await draft.inputValue(),'Keep this 草稿');

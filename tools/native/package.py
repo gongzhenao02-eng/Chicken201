@@ -31,6 +31,13 @@ for path in resources:
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
 requested=next((v for v in (*range(118,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
+if requested is None:
+    # Web26 has the standalone community but not the Web118 tablet shell.
+    # Keep its bookmark router on the packaged community entry.
+    key=Path('social-hub.js')
+    router=r/'social-hub.js'
+    router.write_text("document.currentScript.dataset.legacyNative='true';\n"+webpaths[key].read_text(encoding='utf-8'),encoding='utf-8')
+    webpaths[key]=router
 if requested and requested >= 118:
     # IPAD-01/02/03. Keep the small bookmark pages and social-hub.js
     # router. Pre-tablet shells are still inputs to older desktop builds.
