@@ -13,7 +13,7 @@ async function chooseLanguage(page,code){
   assert.equal(await page.locator('html').getAttribute('lang'),code==='zh'?'zh-CN':code);
 }
 (async()=>{
-  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+  const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   try {
     for(const [name,width,height] of [['wide',1440,900],['narrow',360,740]]){
       const ctx=await browser.newContext({viewport:{width,height},hasTouch:name==='narrow',locale:'en-US'});
@@ -59,7 +59,9 @@ async function chooseLanguage(page,code){
         const revisions=(await caches.keys()).filter(k=>k.startsWith('dku-native:'+scope+':'));
         if(!navigator.serviceWorker.controller||revisions.length!==1)return false;
         const cache=await caches.open(revisions[0]);
-        return (await cache.keys()).some(k=>k.url===scope+'pack/iris.bin');
+        const stored=new Set((await cache.keys()).map(k=>k.url));
+        return ['pack/iris.bin','pack/people05.bin','../assets/dku-campus-geometry.glb']
+          .every(p=>stored.has(new URL(p,scope).href));
       }));
       await page.waitForFunction(()=>{
         const c=document.querySelector('#world');

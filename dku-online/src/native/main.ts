@@ -1503,6 +1503,12 @@ async function start(){
   show(id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'boot'));requestAnimationFrame(frame);
   if(wantAB&&s.ab&&abUI)abUI.waitingRoom(dialog);
   if(lite){loading=false;paused=true;album.open();refreshEvents();return;}
+  // Start the verified install after the index and walk masks, before
+  // requesting the original world's monolithic GLBs. prepareOffline closes
+  // transient staging synchronously. Large response tees on the render
+  // thread can otherwise hold up registration for minutes on software GL.
+  // Loading the scene never waits on the installer or its network requests.
+  const offline=prepareOffline().catch(()=>false);
   try{camera=await (await import('./view.mjs')).view(canvas,s,j,steering.orbit,npcDirector,npcCast,arrival.stage);}
   catch(err){
     console.error(err);
@@ -1517,6 +1523,6 @@ async function start(){
   loading=false;refreshEvents();
   if(!wantAB||!s.ab||s.ab.ready)abUI?.readyRoom();
   if(wantAB&&camera&&s.ab&&abUI){wantAB=false;enterAB();}
-  prepareOffline().then(ok=>{ready=ok;}).catch(()=>{});
+  offline.then(ok=>{ready=ok;});
 }
 start().catch(e=>{console.error(e);head.textContent=L.t('ui.state.packError');arrival.fail('pack');});

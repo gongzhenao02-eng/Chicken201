@@ -1,3 +1,4 @@
+import {art} from './public-assets.mjs';
 import {classify,sectorIndex} from './visibility82.mjs';
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
@@ -160,11 +161,7 @@ export function eastWingBounds(geometry,pose){
 }
 
 export async function court(world,data,outdoor){
-  // The original world loads one large library. A response.clone() tee
-  // into staging can stall Cache.put and block the offline installer.
-  // Give the loader one stream. The installer still fetches and verifies
-  // this entry against the manifest before adding it to the offline cache.
-  const response=await fetch('pack/iris.bin');
+  const response=await art('pack/iris.bin');
   if(!response.ok)throw Error('iris.bin');
   const lib=(await new GLTFLoader().parseAsync(await response.arrayBuffer(),'')).scene;
   const season={value:new T.Color(0xffffff)},breeze={value:new T.Vector2()};
