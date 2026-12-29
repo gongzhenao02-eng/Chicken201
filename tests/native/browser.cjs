@@ -9,20 +9,16 @@ fs.mkdirSync(evidence,{recursive:true});
 // Read the native-size Chromium surface directly. A viewport clip can
 // trigger another layout and render on software GL while tracing is active.
 // Keep font readiness, full-resolution PNGs and the 60 s capture deadline.
-async function captureWorld(page,shot){
+async function captureWorld(page,session,shot){
   const started=Date.now();
   let timer,phase='fonts';
   const capture=async()=>{
     await page.evaluate(async()=>{await document.fonts.ready;});
     phase='compositor';
-    const session=await page.context().newCDPSession(page);
-    let image;
-    try{
-      const result=await session.send('Page.captureScreenshot',{
-        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      });
-      image=Buffer.from(result.data,'base64');
-    }finally{await session.detach();}
+    const result=await session.send('Page.captureScreenshot',{
+      format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+    });
+    const image=Buffer.from(result.data,'base64');
     phase='PNG verification';
     const {width,height}=page.viewportSize();
     assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a',shot);
@@ -60,6 +56,8 @@ async function chooseLanguage(page,code){
       page.on('request',req=>requests.push(new URL(req.url()).pathname));
       await page.goto(base+'native/');
       await page.locator('.wj-gate[open]').waitFor();
+      // Attach once before the 3D scene starts, outside the timed captures.
+      const session=await ctx.newCDPSession(page);
       assert.equal(await page.evaluate(()=>document.activeElement.dataset.lang),'en');
       await page.screenshot({path:evidence+'/'+name+'-gate.png'});
       if(name==='narrow'){
@@ -104,7 +102,7 @@ async function chooseLanguage(page,code){
           c.width<=Math.ceil(innerWidth*ratio*1.22)&&Math.abs(c.height/c.width-innerHeight/innerWidth)<.015;
       });
       assert(!await page.getByText(/三维场景无法载入/).count());
-      const initial=await captureWorld(page,name+'-zh');
+      const initial=await captureWorld(page,session,name+'-zh');
       await page.locator('#travel-deck[data-view=chase] #jump').waitFor();
       await page.evaluate(()=>{
         window.testAction={};
@@ -124,7 +122,7 @@ async function chooseLanguage(page,code){
       await page.mouse.up();
       await page.waitForFunction(v=>document.querySelector('#compass span').style.transform!==v,before,{timeout:30000});
       console.log(name,'drag received');
-      const turned=await captureWorld(page,name+'-orbit');
+      const turned=await captureWorld(page,session,name+'-orbit');
       assert(!turned.equals(initial),name+' drag must change the captured viewport');
       if(name==='narrow'){
         await page.locator('#jump').tap();
@@ -143,7 +141,7 @@ async function chooseLanguage(page,code){
       console.log(name,'jump and dash received');
       await page.locator('#travel-deck[data-view=overview] #jump').waitFor();
       console.log(name,'overview active');
-      if(name==='narrow')await captureWorld(page,'narrow-overview');
+      if(name==='narrow')await captureWorld(page,session,'narrow-overview');
       await page.locator('#world').focus();
       await page.keyboard.press('KeyT');
       await page.keyboard.press('Home');
@@ -170,7 +168,8 @@ async function chooseLanguage(page,code){
       await chooseLanguage(page,'en');
       await page.keyboard.press('Escape');
       await page.keyboard.press('KeyN');
-      await captureWorld(page,name+'-en');
+      await captureWorld(page,session,name+'-en');
+      await session.detach();
       if(name==='narrow'){
         const dock=page.locator('#fieldbook:lang(en) div');
         await dock.waitFor();

@@ -141,7 +141,11 @@ jobs:
           python3 -m pip install Pillow==13.0.0 numpy==2.3.5 scipy==1.17.0
           python3 tools/native/build.py --v118
           test -s build/native/guide-motion105.json
-      - run: node tests/native/v87/engine118-guard.mjs && node tests/native/v87/engine118-rooms.mjs
+      - name: Check Web118 resolution, occlusion and room rendering
+        run: |
+          node tests/native/v87/resolution.mjs
+          node tests/native/v87/engine118-guard.mjs
+          node tests/native/v87/engine118-rooms.mjs
       - name: Render the Web118 campus and library
         env:
           TABLET_URL: http://127.0.0.1:8118/native/
