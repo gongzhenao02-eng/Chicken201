@@ -5,9 +5,22 @@ const base=new URL(process.argv[2]||'http://127.0.0.1:8200');
 assert(['127.0.0.1','localhost','[::1]'].includes(base.hostname));
 const origin=new URL('/native/',base);
 (async()=>{
+ // Optional third argument is an unpacked Web release. A page-only
+ // offline switch can leave the worker connected to its local server.
+ // Own the launcher in this mode and stop it before any offline fetch.
+ const root=process.argv[3];
+ let child;
+ const {once}=require('node:events');
  const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,
   args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage','--mute-audio']});
  try{
+  if(root){
+    assert.equal(base.hostname,'127.0.0.1');
+    assert(Number(base.port)>=1024);
+    child=require('node:child_process').fork(require('node:path').resolve(root,'Start-DKU.cjs'),[],{
+      silent:true,windowsHide:true,env:{...process.env,DKU_PORT:base.port}});
+    await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('Launcher failed')})]);
+  }
   const ctx=await browser.newContext({locale:'en-US'}),page=await ctx.newPage();
   const errors=[];
   page.setDefaultTimeout(125000);
@@ -37,6 +50,14 @@ const origin=new URL('/native/',base);
   assert.equal(count,Object.keys(resources).length);
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   console.log('PASS complete install',count,'resources, excluded API');
+  if(child){
+    const closed=once(child,'exit');
+    child.kill();
+    await closed;
+    child=null;
+    await assert.rejects(fetch(origin), e=>e.cause?.code==='ECONNREFUSED');
+    console.log('PASS local host stopped before offline verification');
+  }
   await ctx.setOffline(true);
   const files=['score118/day.mp3','score118/pages.mp3','score118/lake.mp3','score118/laps.mp3','score118/stars.mp3','pack/carefree.wav','pack/dream-culture.wav'];
   for(const rel of files){
@@ -64,5 +85,5 @@ const origin=new URL('/native/',base);
   await page.waitForFunction(()=>window.CampusLocale?.contentLocale?.()==='en'&&document.querySelector('dialog[open] article')?.innerText.length>20);
   assert.deepEqual(errors,[]);
   console.log('PASS cold offline navigation and application module graph.');
- }finally{await browser.close();}
+ }finally{if(child)child.kill();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

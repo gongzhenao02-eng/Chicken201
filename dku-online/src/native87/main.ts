@@ -1580,6 +1580,10 @@ async function start(){
     const direct=fieldPages.has(k)||lite||classic&&!tablet.openNow;
     if(direct){
       if(tablet.openNow)tablet.hide();
+      // A previous tablet tab can leave this dialog open non-modally.
+      // Reparenting it alone leaves it below the world and Escape cannot
+      // dismiss it. Keep a live modal intact on story repaints.
+      if(dialog.open&&(dialog.parentNode!==document.body||!dialog.matches(':modal')))dialog.close();
       if(dialog.parentNode!==document.body)document.body.append(dialog);
       dialog.inert=false;dialog.style.visibility='';
       classicLayout(k);
