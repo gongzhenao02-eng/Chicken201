@@ -58,7 +58,17 @@ for name,checksum in manifest.items():
         assert hashlib.file_digest(f,'sha256').hexdigest()==checksum, name
 print('Verified',len(manifest),'offline resources')
 PY
-python3 -B tests/native/v87/resources117.py
+# resources117.py remains the archival check for the original V117 package.
+# Verify the integrated Web118 world, guide clips, staged code and offline set.
+python3 -B tests/native/v87/resources1228.py
+python3 -B tests/native/aerial_1227.py
+python3 -B tests/native/planting_edges.py
+node tests/native/v87/door-recess.mjs
+node tests/native/v87/pond-network.mjs
+for check in bindings depth field-codec floor_index guide_motion kinematics stream surface_fallback; do
+  node "tests/native/integration1228/$check.mjs" dku-online
+done
+node tests/native/integration1228/material.cjs dku-online --verify
 for check in heartbeat117 spatial-guard117 spatial117 flora-shaders117; do
   node "tests/native/v87/$check.mjs"
 done

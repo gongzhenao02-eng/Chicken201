@@ -1,0 +1,15 @@
+# The NPC pack, AB peer revision, shader sources and Web manifest use
+# byte-level hashes. Keep their source line endings on Windows clones.
+asset-packs/**/*.json text eol=lf
+dku-online/src/**/*.mjs text eol=lf
+dku-online/src/**/*.ts text eol=lf
+dku-online/src/**/*.js text eol=lf
+dku-online/src/**/*.css text eol=lf
+dku-online/design/language.js text eol=lf
+shared/campus/*.glsl text eol=lf
+tools/native/**/*.sh text eol=lf
+tools/native/**/*.js text eol=lf
+tools/native/**/*.mjs text eol=lf
+tools/native/**/*.cjs text eol=lf
+tests/native/**/*.mjs text eol=lf
+tests/native/**/*.cjs text eol=lf

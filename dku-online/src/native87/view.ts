@@ -1,6 +1,10 @@
-import {pressure113,softwareRasterizer,parkTransforms113} from './pacing113.mjs';
-import {fieldHouse} from './arena111.mjs';
-import {build119} from './interiors119.mjs';
+import {pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
+import {guideMotion} from './guideMotion105.mjs';
+import {prepareBuffers} from './stream105.mjs';
+import {prepareCrowns,warmShared,stageMap,reflectBindings,skinLayout105} from './warm105.mjs';
+import {fieldHouse,fieldProgram} from './arena111.mjs';
+import {build119,planProgram119} from './interiors119.mjs';
+import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {publicInterior,publicBoom} from './hallways107.mjs';
 import {drawRoom118} from './room118.mjs';
 import {rooms101} from './rooms101.mjs';
@@ -21,7 +25,7 @@ import {campusBatches,exteriorBoxes121} from './blocks85.mjs';
 import {nearbyPeople120} from './people120.mjs';
 import {npcActors} from './npc-director/actors.mjs';
 import {districts} from './distance36.mjs';
-import {installLoop} from './loop83.mjs';
+import {installLoop,primeLoop} from './loop83.mjs';
 import {art,mapTexture} from './public-assets.mjs';
 import {address} from './passage.mjs';
 import {elements} from './elements.mjs';
@@ -33,11 +37,11 @@ import {environment,crispRatio93} from './climate.mjs';
 import {thresholds} from './doors.mjs';
 import {company} from './cast.mjs';
 import * as T from 'three';
-import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/meshopt_decoder.module.js';
 import {shoreline} from './shore.mjs';
 import {install,survey,primeLandmarks} from './landmarks.mjs';
 import type {Motion} from './motion.mjs';
+import {terrainEye} from './orbit.mjs';
 import type {Journal} from './save.mjs';
 // IMG_5015. Four segmented granite lips with a bevel over the riser
 // and a shadow reveal below. Keep the abrasive strip and lamps exposed.
@@ -84,7 +88,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const perf94=profiler94(s);
   perf94?.attach(r);
   const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
-  const software=softwareRasterizer(gl),pressure=pressure113(software);
+  const windows=/Windows/i.test(navigator.userAgent);
+  const {software,paceTablet,regularCrowns,settleExterior}=adapterHints(gl,windows),pressure=pressure113(software);
   // Pick a stable shader family before the first compile. A transient
   // slow frame must not flip thousands of meshes to a new GPU program.
   const cpuAuto=()=>software&&s.prefs.quality==='dynamic'&&!wantsDetail();
@@ -94,8 +99,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
   const world=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
   const outdoor=elements(T);
-  const exhibition=s.gallery?hall94(world,s,j):null;
-  const residences=s.dorm?rooms101(world,s,j):null;
+  const exhibition=s.gallery?hall94(world,s,j,windows&&!safe&&!software?r:null):null;
+  const residences=s.dorm?rooms101(world,s,j,windows&&!safe&&!software?r:null):null;
   const night93=createStarry93(s.data);
   Object.assign(outdoor.fields,night93.fields);
   world.add(night93.lamps);
@@ -122,6 +127,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let cam=ortho,pull=0,distance=5.35;
   const frustum=new T.Frustum(),matrix=new T.Matrix4();
   const trail=new T.InstancedMesh(new T.OctahedronGeometry(.155,0),new T.MeshBasicMaterial({toneMapped:false}),2400);
+  // Use the per-instance colour branch before the first route is requested.
+  trail.setColorAt(0,new T.Color());
   trail.frustumCulled=false;trail.count=0;world.add(trail);
   const routePalette=[0xffc65c,0x8fe0c4,0xffe7a3].map(c=>new T.Color(c));
   let drawn=null;
@@ -156,9 +163,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   prepared.catch(()=>{}); // rethrown by court, including early request failures
   // Submit the shared entry programs while geometry is in flight.
   // On synchronous drivers use the single ordinary compilation pass.
-  const releasePrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome):null;
-  const releaseMarks=releasePrime?primeLandmarks(r,chase,world,skySource93):null;
+  const splitEntry=windows&&!safe&&!software&&!matchMedia('(pointer: coarse)').matches&&!params.has('noPalette');
+  const arrivalPrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome,splitEntry?s.data.finishes:null):null;
+  const releaseMarks=arrivalPrime?primeLandmarks(r,chase,world,skySource93):null;
+  const offscreen47=new T.WebGLRenderTarget(16,10,{depthBuffer:true});
+  const releaseLoop=arrivalPrime&&windows&&!software&&!safe?
+    primeLoop(r,chase,world,outdoor.fields,edgeSampling?offscreen47:null):null;
   await MeshoptDecoder.ready;
+  MeshoptDecoder.useWorkers(2);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let asset;
   try{
@@ -183,7 +195,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     if(!s.ab||signal.aborted)return;
     const ab=s.ab;
     return abLoad??=import('./ab/appearance.mjs').then(x=>
-      x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93,signal)
+      x.mount(world,loader,s,r,chase,ab,safe?null:offscreen47,night93.fields,skySource93,signal,
+        ()=>ab.active()||!!document.querySelector('#tablet.raised,dialog[open]'))
     ).then(m=>{
       if(signal.aborted||s.ab!==ab){m?.dispose();abLoad=null;return;}
       return indoor=m;
@@ -208,14 +221,19 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     light.layers.enable(lakeLayer);light.layers.enable(readingLayer);light.layers.enable(visitorLayer);light.layers.enable(canalLayer);light.layers.enable(galleryLayer);light.layers.enable(plazaLayer);light.layers.enable(fountainLayer);
   }
   const ringGeometry=installLoop(world,loader,s.data,outdoor.fields,cover84,lakeLayer,readingLayer,plazaLayer,visitorLayer,canalLayer,galleryLayer);
-  const surveyPack=survey(loader).catch(e=>{console.warn('Retaining original landmarks',e);return null;});
-  const upgrade=shoreline(T,loader,world,model,s.data,outdoor.fields,skySource93).catch(e=>{
+  // These packs and the campus map share layout119. Each decoder owns
+  // its ArrayBuffer. Authored and compressed AB files keep the GLTF loader.
+  const staticPacks={parseAsync:(bytes:ArrayBuffer)=>parseCampus119(loader,bytes)};
+  const surveyPack=survey(staticPacks).catch(e=>{console.warn('Retaining original landmarks',e);return null;});
+  const upgrade=shoreline(T,staticPacks,world,model,s.data,outdoor.fields,skySource93).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
-  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),surfaces(world,asset,s.data,r,outdoor.fields,compact)]);
+  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),surfaces(world,asset,s.data,r,outdoor.fields,compact,arrivalPrime?.palette,settleExterior)]);
   const selectPeople=npcDirector?nearbyPeople120(s,cast,T):null;
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,
-    decorate:(rec,scene,root)=>roleItems120(rec,scene,root,contact)}):null;
+    decorate:(rec,scene,root)=>roleItems120(rec,scene,root,contact),
+    guideMotion,prepareGeometry:software?null:skinLayout105,
+    stageTexture:safe||software?null:(map,next,valid)=>stageMap(r,map,next,()=>valid()&&!gl.isContextLost())}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
   cover84.value=finishes.relief57.value;
@@ -238,7 +256,6 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   for(const node of obsolete)node.removeFromParent();
   const sheet47=flowers.courtBatches.fwMirror;
   const layer47=2,profile47=s.data.court47;
-  const offscreen47=new T.WebGLRenderTarget(16,10,{depthBuffer:true});
   const mirror47=new T.PerspectiveCamera();
   mirror47.layers.set(layer47);
   const deleted47=new Set(profile47.retire);
@@ -406,7 +423,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     fields47.rain47.value=daylight.sky[1];
     fields47.night47.value=daylight.night;
     fields47.time47.value=clock;
-    const layer=waterLayer(cam);
+    const selected=waterLayer(cam);
+    // Arrival and compact surfaces only read lake, plaza and fountain.
+    // The courtyard and loop sample their own layers. While the exterior
+    // family is still pending, the library and two glazing passes cannot
+    // contribute. Do not change priority to another pond. Reset history so
+    // the first enhanced draw always includes a current reflection.
+    const delayed=selected===readingLayer||selected===visitorLayer||selected===galleryLayer;
+    const layer=delayed&&!finishes.enhanced?0:selected;
     if(lastLayer!==layer){then47=-1;lastLayer=layer;}
     fields47.live47.value=layer===layer47;
     if(layer===0||layer===layer47)unsetMirror();
@@ -466,7 +490,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
   }
   const cull=architecture(model,s.data.detailBands);
-  const adjustDistricts=await districts(loader,asset,s.data,finishes.block()).catch(e=>{
+  const adjustDistricts=await districts(staticPacks,asset,s.data,finishes.block()).catch(e=>{
     console.warn('Retaining original district meshes',e);return ()=>{};
   });
   if(shore.pool)shore.pool.material=finishes.basin();
@@ -548,6 +572,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const garden=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({toneMapped:false}));
   garden.layers.set(1);garden.visible=false;world.add(garden);
   let imageRatio=0,disposed=false;
+  let buffers=null;
+  const bufferHints=windows&&!safe&&!software&&!matchMedia('(pointer: coarse)').matches&&
+    !(navigator as any).connection?.saveData&&((navigator as any).deviceMemory??0)>=8;
+  if(bufferHints)regions.complete.then(ok=>{
+    if(ok&&!disposed&&!gl.isContextLost())
+      buffers=prepareBuffers(world,model,drawLoop.root,shore.finish41,flowers.courtBatches,s.data);
+  });
   let painting=null,artRequested=false;
   const preparePortrait=()=>mapTexture(new T.TextureLoader(),'pack/magnolia.png').then(texture=>{
     painting=texture;
@@ -586,14 +617,26 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Direct links can draw the room before the outdoor materials link. A
   // visitor can also choose AB while the normal home screen is still loading.
   const initialAB=s.ab;
+  let leafPrograms=null,leafTimer=0;
+  let queueLeaves=splitEntry&&regularCrowns&&!initialAB?.active();
+  const releaseShared=!safe&&!software&&!initialAB?.active()?
+    warmShared(r,chase,world,residences,guides,s.field111?fieldProgram:null,exhibition,s.atlas119?planProgram119:null):null;
   const parallel=initialAB&&r.extensions.has('KHR_parallel_shader_compile');
   // A render target uses a different output space from the canvas.
   // Submit its variants alongside the main scene. Using a temporary
   // material prevents a pending link from becoming the current program
   // of an object already visible on a direct room entry.
   const mirrorProxies=new T.Group();
-  let mirrorReady=!releasePrime||!edgeSampling;
+  let mirrorReady=!arrivalPrime||!edgeSampling;
   function prepareMirror(){
+    // The court camera sees no campus lights. All seven secondary
+    // layers do, which gives the same unlit sky a different Three key.
+    // Link that key before the first canal reflection at the gate.
+    const sky=dome.material;
+    mirrorProxies.add(new T.Mesh(dome.geometry,new T.ShaderMaterial({
+      side:sky.side,depthWrite:false,toneMapped:false,
+      vertexShader:sky.vertexShader,fragmentShader:sky.fragmentShader
+    })));
     const stone=world.getObjectByName('CampusLoop84')?.getObjectByProperty('isMesh',true);
     const road=stone?.parent?.children.find(o=>o.isMesh&&!o.material.transparent&&!o.material.map);
     if(road){
@@ -601,18 +644,41 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       material.onBeforeCompile=road.material.onBeforeCompile;
       mirrorProxies.add(new T.Mesh(road.geometry,material));
     }
-    for(const name of ['horizon0','ridge0','ridgebare3','farbare3']){
+    // Evergreen leaf cards, bare crowns and pavilion glass are separate
+    // program keys. Pick the exact per-instance layouts, including trees
+    // only visible in the reflection. The proxies own no live uniforms.
+    const layout=new Set();
+    for(const name of ['horizon0','ridge0','ridgebare3','farbare3','ridgebare','farbare',
+                       'ridgebareOak','farbareOak','skyblossom','farblossom']){
       const tree=flowers.courtBatches[name];
       if(!tree?.geometry.attributes.position||!tree.material.isShaderMaterial)continue;
       const {defines,side,vertexColors,toneMapped,vertexShader,fragmentShader}=tree.material;
+      const id=[defines.DKU_LEAF_CARDS,side,vertexColors,toneMapped,tree.geometry.attributes.color?.itemSize].join('/');
+      if(layout.has(id))continue;
+      layout.add(id);
       const material=new T.ShaderMaterial({defines,side,vertexColors,toneMapped,vertexShader,fragmentShader});
       mirrorProxies.add(new T.InstancedMesh(tree.geometry,material,1));
     }
+    const seen=new Set();
+    world.getObjectByName('Waterfront')?.traverse(o=>{
+      if(!o.isMesh||!o.layers.isEnabled(lakeLayer)&&!o.layers.isEnabled(visitorLayer))return;
+      const src=o.material;
+      if(src.isRawShaderMaterial||seen.has(src))return;
+      seen.add(src);
+      const {defines,side,vertexColors,toneMapped,vertexShader,fragmentShader,transparent,forceSinglePass}=src;
+      const material=src.isShaderMaterial?
+        new T.ShaderMaterial({defines,side,vertexColors,toneMapped,vertexShader,fragmentShader,transparent,forceSinglePass}):
+        src.clone();
+      material.onBeforeCompile=src.onBeforeCompile;
+      mirrorProxies.add(new T.Mesh(o.geometry,material));
+    });
     const previous=r.getRenderTarget();
     mirror47.layers.set(canalLayer);
     try{
       r.setRenderTarget(offscreen47);
-      r.compileAsync(mirrorProxies,mirror47,world).catch(e=>console.warn('Deferred reflection',e))
+      r.compileAsync(mirrorProxies,mirror47,world).then(()=>{
+        if(windows&&!disposed&&!gl.isContextLost())reflectBindings(r,mirrorProxies);
+      }).catch(e=>console.warn('Deferred reflection',e))
         .finally(()=>{mirrorReady=true;});
     }finally{
       r.setRenderTarget(previous);
@@ -629,21 +695,32 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }finally{r.setRenderTarget(previousTarget);}
   skyReady.catch(()=>{});
   if(!mirrorReady)prepareMirror();
+  if(!safe&&!software&&parallel&&!initialAB.active()){
+    const preview=cast.previewPrograms();
+    r.compileAsync(preview,chase,world).then(()=>{
+      if(!disposed&&!gl.isContextLost())reflectBindings(r,preview);
+    }).catch(error=>console.warn('Actor preparation skipped',error));
+  }
   stage(2);
   let detailTimer=0,requestedDetail=false,detailIdle=0,lastTurn=0;
   let initialTimer=0,requestedExterior=false;
   let warmTimer=0,queuedCampus=!!parallel&&initialAB.active();
-  if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]);
+  if(!parallel)await Promise.all([r.compileAsync(world,chase),finishes.primeMaps(windows&&!safe&&!software?drawLoop.lettering:null)]);
   else{
     initialAB.warming=true;
     if(!queuedCampus){
       const visit=new Promise<void>(resolve=>{initialAB.beginVisit=resolve;});
-      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).finally(()=>{initialAB.warming=false;});
+      const campus=Promise.all([r.compileAsync(world,chase),finishes.primeMaps(windows&&!safe&&!software?drawLoop.lettering:null)]).then(()=>{
+        // Query reflected uniforms only after KHR completion. This moves the
+        // unavoidable driver readbacks out of the player's first rapid turn.
+        if(!disposed&&!safe&&windows&&!initialAB.active()&&!gl.isContextLost())
+          reflectBindings(r,world);
+      }).finally(()=>{initialAB.warming=false;});
       try{await Promise.race([campus,visit]);}
       finally{initialAB.beginVisit=null;}
     }
   }
-  releasePrime?.();releaseMarks?.();
+  arrivalPrime?.release();releaseMarks?.();releaseLoop?.();
   await skyReady;
   // On Direct3D the first use can still block after a successful link.
   // Draw only the sky into the initial 16 x 10 target, never onto the canvas.
@@ -713,9 +790,9 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let frozen=false,prior='',wasInAB=false;
   if(s.ab?.active())await loadAB();
   stage(3);
-  const projectTag=new T.Vector3();
+  const projectTag=new T.Vector3(),eyeLevel=terrainEye();
   const dialogueTarget=new T.Vector3(),dialogueOffset=new T.Vector3();
-  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y){
+  function draw(dt:number,moving:boolean,sitting=false,displayX=s.x,displayY=s.y,displayHeight=s.travel.height,displayVelocity=s.travel.vertical,ridePose=null){
     // A modal without an active conversation freezes its backdrop. Keep
     // the network/UI loop alive and invalidate the surface on resize.
     const pause=dt===0&&(document.querySelector('dialog[aria-labelledby=heading]')?.open||document.body.classList.contains('using-tablet'))&&!streaming&&!s.focus&&!s.peers?.size;
@@ -749,10 +826,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const growth=lookSize?.height??1,legs=(lookSize?.legs??1)-1;
     const portraitFit=growth*(1+legs*.48);
     const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
-    follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:t.height+(first?1.60:1.343)):cast.ground(x,z)+height+(s.closeup?0:t.height*.33),z);
+    const floor=cast.ground(x,z);
+    const eyeGround=eyeLevel(floor,x,z,dt,!eye||!third||!dynamic||sitting||inAB||inHall||
+      s.scene!=='campus'||scene!==s.scene||swapped||s.loopJump||streaming);
+    follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:displayHeight+(first?1.60:1.343)):floor+height+(s.closeup?0:displayHeight*.33),z);
     if(riding&&dynamic&&!wide){
       const lead=third?.11:.16;
-      follow.x+=t.vx*lead;follow.z+=t.vz*lead;
+      const velocity=ridePose??t;
+      follow.x+=velocity.vx*lead;follow.z+=velocity.vz*lead;
     }
     if(swapped||inAB&&s.ab.snap||s.loopJump){focus.copy(follow);offset.setScalar(0);s.loopJump=false;}
     if(planChange||scene!==s.scene||wasInAB!==inAB||s.scene==='sports-complex'&&currentLayout!==(s.field111?.layout||s.data.scenes[s.scene].boxes)){
@@ -779,6 +860,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     night93.lamps.visible=stars&&model.visible&&!inAB;
     const relight=night93.fields.starry93.value!==Number(stars);
     night93.fields.starry93.value=Number(stars);
+    leafPrograms?.update(stars);
     night93.fields.starClock93.value=weather.air.clock;
     if(relight)then47=-1;
     if(safe){weather.scale=.68;weather.boost=false;}
@@ -898,7 +980,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }else if(third){
       if(eye){
         // Match the AB lens and keep the player's own mesh behind the near plane.
-        aim.set(x,cast.ground(x,z)+t.height+(sitting?1.12:1.62),z);
+        aim.set(x,eyeGround+displayHeight+(sitting?1.12:1.62),z);
         reach=.001;nearEye=true;
         chase.near=.038;chase.aspect=w/h;
         chase.fov=T.MathUtils.clamp(72-Math.log2(j.zoom)*13,39,98);
@@ -942,7 +1024,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         // Sweep the boom across the same stand grid as the player. Contract
         // immediately, then ease out after a corner to avoid camera pumping.
         chase.near=.09;chase.far=1500;
-        const boom=orbit.boom(s,wanted,angle);
+        const boom=orbit.boom(s,wanted,angle,displayX,displayY);
         const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
         distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
         reach=distance;
@@ -994,7 +1076,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       const limit=airborne?424:sight||s.prefs.quality==='high'?217:s.prefs.quality==='mobile'?105:s.prefs.quality==='low'?86:ease?100:134;
       adjustDistricts(cam.position,third&&model.visible?limit:0,frustum);
       if(model.visible)drawBlocks(frustum);
-      flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam));
+      flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam),
+        eye&&third&&model.visible&&!sight&&!s.closeup&&!inAB&&s.scene==='campus'?Math.tan(chase.fov*Math.PI/360):0);
       if(!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause,yaw,speed)){
         perf94?.waiting(flowers.active86);
         loadingArea(true);frozen=false;return false;
@@ -1003,16 +1086,15 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }
     perf94?.mark('visibilityMs');
     loadingArea(false);
-    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum);
+    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum,displayHeight,displayVelocity,ridePose);
     if(s.ab?.snap)s.ab.snap=false;
     perf94?.mark('castMs');
     const hosts=room?residences?.residents:s.gallery?.active()?exhibition?.residents:shell107?.userData.residents;
     guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show,
       locals:!s.closeup&&!sight?selectPeople(x,z,frustum,hosts):null,quiet:j.quiet});
     perf94?.mark('npcMs');
-    const floor=cast.ground(x,z);
     if(cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
-    finishes.update(x,floor+(s.closeup?0:t.height),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
+    finishes.update(x,floor+(s.closeup?0:displayHeight),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
     const land=dynamic&&t.land?Math.sin(Math.PI*t.land/t.config.landTicks):0;
@@ -1029,7 +1111,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         if(push&&i<14){
           const trail=push*(.08+.084*i),norm=Math.max(.01,speed);
           m.makeRotationY(Math.atan2(t.vx,t.vz)).scale(streak.set(.22,.22,2.3*push+.24));
-          m.setPosition(x+Math.sin(i*2.4)*.5-t.vx/norm*trail,floor+t.height+.3+((i*7)%13)*.08,z+Math.cos(i*2.4)*.5-t.vz/norm*trail);
+          m.setPosition(x+Math.sin(i*2.4)*.5-t.vx/norm*trail,floor+displayHeight+.3+((i*7)%13)*.08,z+Math.cos(i*2.4)*.5-t.vz/norm*trail);
         }else m.makeScale(sz,sz,sz).setPosition(x+Math.sin(u*.73)*rad,floor+.45+(i*1.73%3.8)+.25*Math.sin(u*1.7),z+Math.cos(u*.59)*rad);
         motes.setMatrixAt(i,m);
       }
@@ -1055,12 +1137,26 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       trimLandmarks(frustum);
       trimBoxes(furniture,frustum);
     }
-    if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
-    perf94?.pass('main');
     try{
+      if(!pause&&model.visible&&third&&!portraitSession&&!inAB)indoor?.prepare(cam);
+      if(model.visible&&third&&!portraitSession&&!inAB)occlude.apply(cam,frustum);
+      if(finishes.coverage)finishes.coverage.visible=model.visible&&third&&!portraitSession&&!inAB&&
+        !software&&canvas.width*canvas.height>=1400000&&s.prefs.quality!=='mobile';
+      if(finishes.coverage?.visible&&!streaming)finishes.coverage.userData.sample(dt);
+      if(buffers&&time>1.5&&dt>0&&dt<.045&&model.visible&&third&&!inAB&&!s.closeup&&!streaming&&
+         !document.hidden&&quality!=='mobile'&&quality!=='low'&&!buffers.begin()){
+        buffers.dispose();buffers=null;
+      }
+      perf94?.pass('main');
+      if(model.visible&&third&&!portraitSession&&!inAB)trimSurvey.suspendEmpty();
       if(model.visible&&third&&!portraitSession&&!inAB)spatial117.draw(cam,frustum,submitMain);
       else submitMain();
-    }finally{occlude.restore();perf94?.pass(null);}
+    }finally{
+      trimSurvey.restoreEmpty();
+      buffers?.end();
+      if(finishes.coverage)finishes.coverage.visible=false;
+      indoor?.finish();occlude.restore();perf94?.pass(null);
+    }
     perf94?.submitted(displayX,displayY,yaw);
     if(!pumpPending){
       pumpPending=true;
@@ -1110,12 +1206,20 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         else detailWhenSettled();
       },900);
     }
+    if(queueLeaves&&!streaming&&!pause&&!inAB&&model.visible){
+      queueLeaves=false;
+      leafTimer=setTimeout(()=>{
+        if(disposed)return;
+        if(document.hidden||streaming||!model.visible){queueLeaves=true;return;}
+        leafPrograms=prepareCrowns(r,chase,world,flowers.courtBatches,offscreen47);
+      },980);
+    }
     if(queuedCampus){
       queuedCampus=false;
       warmTimer=setTimeout(()=>{
         if(disposed)return;
         if(accessory&&!accessory.parent)world.add(accessory);
-        Promise.all([r.compileAsync(world,chase),finishes.primeMaps()]).catch(err=>console.warn('Campus shader preparation deferred',err))
+        Promise.all([r.compileAsync(world,chase),finishes.primeMaps(windows&&!safe&&!software?drawLoop.lettering:null)]).catch(err=>console.warn('Campus shader preparation deferred',err))
           .finally(()=>{initialAB.warming=false;});
         accessory?.removeFromParent();
       },720);
@@ -1161,14 +1265,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     buildingLifetime.abort();indoor=abLoad=null;
     spatial117.dispose();s.meter85?.disconnect?.();
     perf94?.detach();
-    regions.dispose();clearTimeout(notice);message.remove();
+    buffers?.dispose();regions.dispose();clearTimeout(notice);message.remove();
     disposed=true;clearTimeout(initialTimer);clearTimeout(warmTimer);clearTimeout(detailTimer);if(detailIdle)window.cancelIdleCallback?.(detailIdle);if(!garden.material.map)painting?.dispose();
     for(const o of mirrorProxies.children){
       o.material.dispose();
       if(o.isInstancedMesh)o.dispose();
     }
     mirrorProxies.clear();
-    flowers.disposeMasks92();
+    clearTimeout(leafTimer);leafPrograms?.dispose();flowers.disposeMasks92();
     residences?.dispose();exhibition?.dispose();night93.dispose();offscreen47.dispose();sites?.dispose();
     sunlight.dispose();cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
@@ -1179,7 +1283,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       }
     });
 
-    guides?.dispose();r.dispose();
+    releaseShared?.();guides?.dispose();r.dispose();
   }
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();
@@ -1206,5 +1310,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);submitMain();}
   }
-  return {draw,zoom,regions,apple,safe,software,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,zoom,regions,apple,safe,software,paceTablet,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

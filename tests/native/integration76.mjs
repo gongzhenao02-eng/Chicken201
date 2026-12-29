@@ -105,24 +105,37 @@ function gltf(path){
 for(const path of ['../assets/dku-campus-geometry.glb','../../build/native/app/campus.bin']){
   const asset=gltf(path),nodes=asset.nodes,roots=asset.scenes[asset.scene??0].nodes;
   const empty=nodes.filter(n=>n.mesh===undefined&&!n.children?.length);
-  assert.equal(nodes.filter(n=>n.mesh!==undefined).length,2850);
-  assert.equal(empty.length,54);
+  assert.equal(nodes.filter(n=>n.mesh!==undefined).length,2846);
+  assert.equal(empty.length,58);
+  // The surveyed IB plant enclosure replaces these four original roof
+  // pieces. Their IDs must stay vacant so the distant groups keep their IDs.
+  assert.deepEqual(empty.filter(n=>n.extras['Campus group']==='03 Innovation Building')
+    .map(n=>nodes.indexOf(n)),[161,162,163,164]);
   const retired=Object.groupBy(empty,n=>n.extras['Campus group']);
   assert.deepEqual(Object.fromEntries(Object.entries(retired).map(([key,a])=>[key,a.length])),
     {'12 Sports Complex':29,'13 Community Center':17,'Southwest basketball court':5,
-     '08 Visitor Center':2,'15B Undergraduate Residence':1});
+     '08 Visitor Center':2,'15B Undergraduate Residence':1,'03 Innovation Building':4});
   assert.equal(roots.length,data.lod36.count);
   assert.equal(roots.includes(593),false);
   assert.equal(roots[593],594);
   assert.equal(data.lod36.groups.length,28);
-  const assigned=new Set();
+  const assigned=new Set(),replaced=[];
+  const ibRoof=['IB | Roof service | blade assembly | louver blades',
+    'IB | Roof service | blade assembly | louver mullions',
+    'IB | Roof service | pale edge','FD2 | 03 | Folded rooftop laps'];
   for(const [,group,ids] of data.lod36.groups){
     for(const id of ids){
-      assert(roots.includes(id)&&!assigned.has(id)&&nodes[id].mesh!==undefined,group+' '+id);
+      assert(roots.includes(id)&&!assigned.has(id),group+' '+id);
+      if(nodes[id].mesh===undefined){
+        assert.equal(group,'03 Innovation Building');
+        assert.equal(nodes[id].name,ibRoof[id-161]);
+        replaced.push(id);
+      }
       assert.equal(nodes[id].extras['Campus group'],group);
       assigned.add(id);
     }
   }
+  assert.deepEqual(replaced,[161,162,163,164]);
   assert.equal(assigned.size,688);
 }
-console.log('PASS Web and Godot geometry, 54 retired meshes, sparse node IDs, 688 unique parts in 28 distant groups');
+console.log('PASS Web and Godot geometry, 58 retired meshes, sparse node IDs, 688 unique root IDs in 28 distant groups');

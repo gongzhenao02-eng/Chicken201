@@ -4,12 +4,23 @@ import {weatherAndStride} from './surface.mjs';
 import {terrain} from './site.mjs';
 
 // A static local frame for each anchor keeps granite speckle stable on the move.
-// All colour calculations use the same display-referred space as the campus.
-const vary=`
-varying vec3 localPos,worldPos,face,tint;
-varying vec2 role;
+// The fragment returns display-referred colour in both the campus and the
+// planar mirror. Declare the same GLSL3 interface explicitly so a target
+// switch cannot link a second, otherwise identical landmark program.
+const vary=(io:'in'|'out')=>`
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform mat4 viewMatrix;
+${io} vec3 localPos,worldPos,face,tint;
+${io} vec2 role;
 `;
-const vertexShader=vary+`
+const vertexShader=vary('out')+`
+uniform mat4 modelMatrix,projectionMatrix;
+uniform mat3 normalMatrix;
+in vec3 position,normal;
+in vec4 color;
+in vec2 uv;
 uniform vec4 era28;
 // Offsets from the ring. The hoist stays attached at both ends.
 // Propagate waves away from each pole, with a short diagonal crease
@@ -64,7 +75,11 @@ void main(){
   if(uv.x==35.&&pos.y<.1)gl_Position.z-=4.8e-7*gl_Position.w;
 }
 `;
-const landmarkShader=(skySource='')=>skySource+vary+`
+const landmarkShader=(skySource='')=>vary('in')+`
+uniform vec3 cameraPosition;
+uniform bool isOrthographic;
+layout(location=0) out vec4 landmarkColor;
+`+skySource+`
 uniform vec4 sun28,cloud28,era28,walk28,eye28,cap28,rim28,campus_eye26,campus_light26;
 uniform vec4 reliefBounds;
 ${skySource?'uniform sampler2D pools93;':''}
@@ -92,7 +107,7 @@ void main(){
     }
   }
   `:''}
-  gl_FragColor=vec4(c,1.);
+  landmarkColor=vec4(c,1.);
 }`;
 
 // The small sign is geometry on the upper riser. Rasterise once, using local
@@ -202,7 +217,10 @@ function incline(model,grade,material){
         // Preserve authored positions, indices and mesh compression. Both
         // submeshes use the same input layout as the new stone and metal.
         const g=o.geometry,count=g.attributes.position.count;
-        const role=new Uint8Array(count*2),kind=29+layer++;
+        // Match the Float32 role channel of the other entrance meshes.
+        // Raw U8 (29/30, 1) made ANGLE compile another vertex layout
+        // synchronously on the first raised letter. Values stay exact.
+        const role=new Float32Array(count*2),kind=29+layer++;
         for(let i=0;i<count;i++){role[i*2]=kind;role[i*2+1]=1;}
         g.setAttribute('uv',new T.BufferAttribute(role,2));
         g.setAttribute('color',new T.BufferAttribute(new Uint8Array(4*count).fill(255),4,true));
@@ -215,8 +233,8 @@ function incline(model,grade,material){
 }
 
 function markMaterial(uniforms,steel,skySource=''){
-  return new T.ShaderMaterial({
-    name:steel?'Gate steel':'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
+  return new T.RawShaderMaterial({
+    glslVersion:T.GLSL3,name:steel?'Gate steel':'Landmarks',vertexColors:true,side:T.DoubleSide,toneMapped:false,
     defines:{DKU_GATE_STEEL:steel?1:0},uniforms,vertexShader,fragmentShader:landmarkShader(skySource)
   });
 }
@@ -280,6 +298,32 @@ export function install(pack,world,model,s,j,shore,flowers,finishes,outdoor,rend
   const uniforms={...outdoor,coast:{value:coast},reliefBounds:{value:new T.Vector4(left,top,cells/w,cells/h)},
       silk:{value:silk},engraving:{value:engraving},relief57:finishes.relief57,campus_eye26:finishes.eye,campus_light26:finishes.light};
   const material=markMaterial(uniforms,false,skySource),steel=markMaterial({...uniforms},true,skySource);
+  if(finishes.coverage?.userData.pinLandmarks){
+    // Use identical vertex positions, including lane paint and moving cloth.
+    // landmark58 only cuts metal near the line of sight. On a perspective
+    // camera it rejects at 0.025 / 1.05 metres. Withhold coverage from
+    // the entire, slightly wider cylinder, regardless of the surface role.
+    const depth=new T.RawShaderMaterial({
+      name:'Landmark coverage',glslVersion:T.GLSL3,side:T.DoubleSide,
+      colorWrite:false,toneMapped:false,vertexShader,
+      uniforms:{campus_eye26:uniforms.campus_eye26,era28:uniforms.era28},
+      fragmentShader:`precision highp float;
+        uniform vec3 cameraPosition;
+        uniform vec4 campus_eye26;
+        in vec3 worldPos;
+        layout(location=0) out vec4 c;
+        void main(){
+          if(campus_eye26.w>0.){
+            vec3 look=normalize(cameraPosition-campus_eye26.xyz);
+            vec3 rel=worldPos-campus_eye26.xyz;
+            float ahead=dot(rel,look);
+            if(ahead>0.&&length(rel-ahead*look)<1.10)discard;
+          }
+          c=vec4(0.);
+        }`
+    });
+    finishes.coverage.userData.pinLandmarks(material,depth);
+  }
   const pickables=[],zone=[];
   const sources=new Set();
   scene.traverse(o=>{

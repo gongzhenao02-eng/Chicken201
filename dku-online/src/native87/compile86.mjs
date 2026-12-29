@@ -47,5 +47,8 @@ export function entryShader(source,sports,firstFrame=false,layer=null,settled=!f
   // Set iteration also visits functions reached by earlier calls. Preserve
   // source order and every overload when a name is referenced.
   for(const key of required)for(const fn of groups.get(key))mark(fn);
-  return pieces.filter(([name])=>!name||required.has(name)).map(p=>p[1]).join('').replace(/\n\s*\n/g,'\n');
+  const pruned=pieces.filter(([name])=>!name||required.has(name)).map(p=>p[1]).join('').replace(/\n\s*\n/g,'\n');
+  // Keep the entry shader inside the existing source budget. Preserve
+  // line numbers, directives and every operator, including spaced signs.
+  return firstFrame&&!settled?pruned.replace(/^[ \t]+/gm,''):pruned;
 }

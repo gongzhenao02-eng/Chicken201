@@ -60,6 +60,7 @@ export function onFloor(a,x,z){return !!plans[a]?.clear(x,z);}
 export function canCross(plan,x,z,u,v){
   return plan.clear(u,v)&&Math.abs(plan.level(x,z)-plan.level(u,v))<.305;
 }
+const interactionRadius=id=>id==='exit'?1.94:id==='talk'||id==='guest'?2.65:2.95;
 export function targetAt(a,x,z,yaw,pick=''){
   const plan=plans[a];if(!plan)return null;
   let best=null,score=-Infinity;
@@ -67,7 +68,7 @@ export function targetAt(a,x,z,yaw,pick=''){
   for(const [id,[u,v]] of plan.faces){
     if(pick&&id!==pick)continue;
     const dx=u-x,dz=v-z,d=Math.hypot(dx,dz);
-    if(d>(id==='exit'?1.94:id==='talk'||id==='guest'?2.65:2.95))continue;
+    if(d>interactionRadius(id))continue;
     if(Math.abs(plan.level(x,z)-plan.level(u,v))>.85)continue;
     const facing=(dz*cy-dx*sy)/Math.max(.001,d);
     if(!pick&&d>1.18&&facing<-.2)continue;
@@ -128,12 +129,17 @@ export function findPath(a,start,point){
   let best=-1,score=Infinity;
   const reach=point==='exit'?1:point==='talk'||point==='guest'?1.66:1.88;
   const tx=u+reach*Math.sin(r),tz=v-reach*Math.cos(r);
+  // Keep the same BFS order and wall ray. Only cells inside the requested
+  // target's enclosing square can pass its circular interaction distance.
+  const radius=interactionRadius(point),steps=[1,-1,w,-w];
   for(let j=0,end=1;j<end;j++){
-    const n=queue[j],[px,pz]=pos(n),dd=(tx-px)**2+(tz-pz)**2;
-    if(dd<score&&targetAt(a,px,pz,Math.atan2(px-u,v-pz))===point){
+    const n=queue[j],px=x+(n%w)*step,pz=z+Math.floor(n/w)*step;
+    const dd=(tx-px)**2+(tz-pz)**2;
+    if(dd<score&&Math.abs(px-u)<=radius&&Math.abs(pz-v)<=radius&&
+       targetAt(a,px,pz,Math.atan2(px-u,v-pz))===point){
       best=n;score=dd;if(dd<.04)break;
     }
-    for(const delta of [1,-1,w,-w]){
+    for(const delta of steps){
       const k=n+delta;
       if(!nodes[k]||prev[k]!==-1||Math.abs(height[k]-height[n])>.3)continue;
       prev[k]=n;queue[end++]=k;

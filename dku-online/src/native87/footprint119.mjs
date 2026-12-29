@@ -35,9 +35,33 @@ export function prepare(building,level,k){
  const mask=new Uint8Array(Math.ceil(w*h/8));
  const walk=i=>!!(mask[i>>3]&(1<<(i&7)));
  const test=(x,y)=>Number.isFinite(x+y)&&x>=0&&y>=0&&x<=w-1&&y<=h-1&&walk(Math.round(y)*w+Math.round(x));
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const p=y*w+x;
-  if(inPlan(f,x/k,y/k))mask[p>>3]|=1<<(p&7);
+ // Fill the union of footprints, then clear every opening. Compare
+ // grid centres in metres, as in inPlan, so an inclusive edge is not
+ // rounded differently by multiplying its endpoints by the scale.
+ function paint(rectangles,erase){
+  for(const [a,b,c,d] of rectangles){
+   let first=0,last=w-1;
+   while(first<w&&first/k<a)first++;
+   while(last>=first&&last/k>c)last--;
+   for(let y=0;y<h;y++){
+    if(y/k<b||y/k>d)continue;
+    const end=y*w+last;
+    for(let p=y*w+first;p<=end;p++){
+     const bit=1<<(p&7);
+     if(erase)mask[p>>3]&=~bit;
+     else mask[p>>3]|=bit;
+    }
+   }
+  }
+ }
+ if(f.dome){
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const p=y*w+x;
+   if(inPlan(f,x/k,y/k))mask[p>>3]|=1<<(p&7);
+  }
+ }else{
+  paint(f.outline,false);
+  if(f.voids)paint(f.voids,true);
  }
  const rects=[];
  function block(x,y,width,depth,deg=0,pad=.32){

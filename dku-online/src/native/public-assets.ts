@@ -22,11 +22,16 @@ export async function art(path:string,signal?:AbortSignal){
   }
   return response;
 }
-export async function mapTexture(loader,path){
+export async function mapTexture(loader,path,decode=null){
   if(!web)return loader.loadAsync(path);
   const response=await art(path);
   if(!response.ok)throw Error(path);
-  const url=URL.createObjectURL(await response.blob());
+  const blob=await response.blob();
+  if(decode){
+    const texture=await decode(blob).catch(()=>null);
+    if(texture)return texture;
+  }
+  const url=URL.createObjectURL(blob);
   try{return await loader.loadAsync(url);}
   finally{URL.revokeObjectURL(url);}
 }

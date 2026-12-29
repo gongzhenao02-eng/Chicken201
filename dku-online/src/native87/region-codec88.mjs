@@ -295,12 +295,30 @@ export async function decodeRegion88(wire,meta,runs,times=null,cooperative=false
   return directory?{buffer,indices,directory}:{buffer,indices};
 }
 
+// The outdoor lighting manifest hashes compressed bytes. Verify that
+// distinct contract before sharing the region inflater and its yield points.
+export async function decodeField105(wire,meta,cooperative=false,signal){
+  checkActive(signal);
+  const {file,wireBytes,sha256,bytes}=meta;
+  if(wire.byteLength!==wireBytes)throw Error('Incomplete outdoor field '+file);
+  if(globalThis.crypto?.subtle){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',wire));
+    const hash=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+    if(hash!==sha256)throw Error('Outdoor field revision mismatch '+file);
+  }
+  checkActive(signal);
+  const dest=new Uint8Array(bytes);
+  await inflate(new Uint8Array(wire),dest,file,cooperative?{deadline:performance.now()+1.25,signal}:null);
+  checkActive(signal);
+  return {buffer:dest.buffer,indices:[]};
+}
+
 // No nested workers, network fetches or separate caches. The owner transfers
 // each page once in each direction and shuts down this worker on completion.
 if(typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope){
-  globalThis.onmessage=async({data:{id,wire,meta,runs}})=>{
+  globalThis.onmessage=async({data:{id,wire,meta,runs,field}})=>{
     try{
-      const times={},result=await decodeRegion88(wire,meta,runs,times);
+      const times={},result=field?await decodeField105(wire,meta):await decodeRegion88(wire,meta,runs,times);
       const transfer=[result.buffer];
       if(result.directory)transfer.push(result.directory.records.buffer,result.directory.bounds.buffer);
       for(const [,ix,boxes,tree] of result.indices){
