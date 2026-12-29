@@ -1,6 +1,42 @@
 const abRevision='c9b832b1f8c1da4b256f0183';
 import {feature,presence,readPresence} from './student-presence.mjs';
 const L=k=>window.CampusLocale.t('pond.'+k);
+// Filled from the actual Web pack and Pond resources by register.cjs.
+// Decode only after a successful handshake, never on the solo loading path.
+const invitationDelta='';
+const roomPositions=[];
+function bindRoom(s,detailed){
+ if(!detailed){
+   const bytes=atob(invitationDelta);
+   const grid=new Uint8Array(s.terrain?.original??s.grids.campus);
+   for(let i=0;i<bytes.length;i+=4){
+     const offset=bytes.charCodeAt(i)*65536+bytes.charCodeAt(i+1)*256+bytes.charCodeAt(i+2);
+     grid[offset]^=bytes.charCodeAt(i+3);
+   }
+   s.roomGrid=grid;
+ }
+ const doors={...s.doors};
+ for(const [id,tx,ty,x,y] of roomPositions){
+   const door=doors[id];
+   // The server uses the Web AB thresholds only during v2 events.
+   if(detailed&&door.scene==='academic-building')continue;
+   doors[id]={...door,trigger:{x:tx,y:ty},outside:{x,y}};
+ }
+ s.roomDoors=doors;
+}
+// A valid v1 position can be occupied by a fixture on the solo campus.
+// Keep valid exits in place. Resolve only positions the solo mask rejects.
+function leaveInvitation(s){
+ s.terrain?.relocate(s);
+ if(s.scene!=='campus'||s.clear(s.x,s.y))return;
+ const cx=Math.round(s.x),cy=Math.round(s.y);
+ let best=Infinity,x=s.data.spawn.x,y=s.data.spawn.y;
+ for(let i=cx-16;i<=cx+16;i++)for(let j=cy-16;j<=cy+16;j++){
+   const d=(i-s.x)**2+(j-s.y)**2;
+   if(d<best&&s.clear(i,j)){best=d;x=i;y=j;}
+ }
+ Object.assign(s,{x,y,last:'',lock:'',portal:false,returnVia:null});
+}
 export function pond(s,j,ctx){
  let socket,session='',room='',sequence=0,pending=[],elapsed=0,invite='',wave=false,point='',last=0,round=0;
  const peers=new Map();
@@ -13,7 +49,8 @@ export function pond(s,j,ctx){
  s.peers=peers;
  const panel=()=>ctx.show('pond',true);
  function leave(notify=false){
-   if(session&&s.terrain&&!meeting)s.terrain.relocate(s);
+   s.roomGrid=undefined;s.roomDoors=undefined;
+   if(session&&!meeting)leaveInvitation(s);
    s.meetIntent=null;
    const restore=solo;solo=null;meeting=0;
    finish?.(false);finish=null;
@@ -46,6 +83,7 @@ export function pond(s,j,ctx){
      session=m.epoch;ctx.stop();
      if(meeting){rememberSolo();s.returnVia=null;s.ab.field.eventOn=true;}
      else resumeAB=s.ab?.suspend();
+     bindRoom(s,!!meeting);
      ctx.toast(L('live'));
    }
    if(m.epoch!==session)return;
@@ -79,6 +117,8 @@ export function pond(s,j,ctx){
      const response=await fetch('/api/pond/ticket',{method:'POST',headers:{'X-CSRF-TOKEN':me.csrf,'Content-Type':'application/json'},body:JSON.stringify(eventId?{protocolVersion:2,worldRevision:s.data.contentRevision,abRevision,eventId}:{protocolVersion:1,worldRevision:s.data.contentRevision,channel,invite})});
      if(!response.ok)throw Error();
      const ticket=await response.json();if(token!==round)return;
+     if(ticket.worldRevision!==s.data.contentRevision||ticket.protocolVersion!==(eventId?2:1)||
+       !ticket.roomId||!ticket.ticket)throw Error('Incompatible Pond ticket');
      room=ticket.roomId;ctx.toast(L('wait'));
      const u=new URL('/api/pond/ws',location.href);u.protocol=u.protocol==='https:'?'wss:':'ws:';
      const ws=socket=new WebSocket(u);

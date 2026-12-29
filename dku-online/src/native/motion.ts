@@ -17,6 +17,10 @@ export class Motion {
   ab?:ReturnType<typeof import('./ab/building.mjs').installAB>;
   dorm?:ReturnType<typeof import('../native87/residences101.mjs').installResidences>;
   inCampus120?:(x:number,y:number)=>boolean;
+  // The invitation server uses the original campus grid. Meeting rooms use
+  // the Web pack's base grid, while solo exploration uses the terrain overlay.
+  roomGrid?:Uint8Array;
+  roomDoors?:Record<string,Door>;
   pendingSites=false;
   fair=true;
   // Toggling stalls must not strand a player inside a counter. Network
@@ -84,7 +88,7 @@ export class Motion {
         }
       }
     }
-    const grid=network&&scene==='campus'&&this.terrain?this.terrain.original:this.grids[scene];
+    const grid=network&&scene==='campus'?(this.roomGrid??this.terrain?.original??this.grids.campus):this.grids[scene];
     return !!(grid[i>>3]&(1<<(i&7)));
   }
   // Only the two photo-aligned side passages share an existing interior
@@ -223,6 +227,7 @@ export class Motion {
     }
     // Guided walks also suppress portals but use the local landmark paths.
     const outside=this.scene==='campus',online=network&&!assist;
+    const portals=online&&this.roomDoors?this.roomDoors:this.doors;
     substep:for(let i=0;i<n;i++){
       // A player may already be between the trigger and door leaf after a
       // lateral approach. Accept a deliberate inward step just like Q.
@@ -260,7 +265,7 @@ export class Motion {
         if(!p||(this.x-p.x)**2+(this.y-p.y)**2>=c.release*c.release)this.lock='';
       }
       for(const id of online?this.data.scenes[this.scene].doors:this.nearbyDoors()){
-        const door=this.doors[id], p=outside?door.trigger:door.inside;
+        const door=portals[id], p=outside?door.trigger:door.inside;
         const u=this.x-p.x,v=this.y-p.y;
         if(online&&id===this.lock){
           if(u*u+v*v>=c.release*c.release)this.lock='';

@@ -252,7 +252,7 @@ async function start(){
     npcDirector?.saveLife();
     autosave.cancel();
     if(recovered.blocked||meet?.disableSave())return false;
-    if(link.active()&&s.scene==='campus'&&!boundary.inside(s.x,s.y))return false;
+    if(link.active()&&s.scene==='campus'&&(!boundary.inside(s.x,s.y)||!s.clear(s.x,s.y)))return false;
     try{
       arena.stamp(j);atlas?.stamp(j);persist(s,j,account.storage());
       writeFailed=false;return true;

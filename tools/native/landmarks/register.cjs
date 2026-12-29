@@ -4,6 +4,33 @@ const native=path.resolve(__dirname,'../../../dku-online/native');
 require('./bake107.cjs')(native);
 const read=p=>fs.readFileSync(path.join(native,p),'utf8');
 const save=(p,v)=>fs.writeFileSync(path.join(native,p),v);
+// Preserve the v1 wire format and the v2 event grid. Only changed bytes
+// and relocated portals are needed by the Web invitation predictor.
+function registerPond(){
+  const geometry=path.resolve(native,'../../server/src/main/resources/geometry');
+  const web=fs.readFileSync(path.join(native,'pack/campus.stand'));
+  const server=fs.readFileSync(path.join(geometry,'campus.stand'));
+  const world=JSON.parse(fs.readFileSync(path.join(geometry,'pond.json')));
+  const pack=JSON.parse(read('pack/campus.json'));
+  if(web.length!==server.length||web.length>0x1000000||world.contentRevision!==pack.contentRevision)
+    throw Error('Unexpected Pond world or mask length');
+  const bytes=[],positions=[];
+  for(let i=0;i<web.length;i++)if(web[i]!==server[i])bytes.push(i>>16,i>>8&255,i&255,web[i]^server[i]);
+  for(const base of world.doors){
+    const d=pack.doors.find(t=>t.id===base.id&&t.active);
+    if(!d||d.scene!==base.scene||d.width!==base.width||d.dx!==base.dx||d.dy!==base.dy||
+        d.inside.x!==base.inside.x||d.inside.y!==base.inside.y)throw Error('Unexpected Pond door '+base.id);
+    const {trigger:t,outside:p}=base;
+    if(t.x!==d.trigger.x||t.y!==d.trigger.y||p.x!==d.outside.x||p.y!==d.outside.y)
+      positions.push([d.id,t.x,t.y,p.x,p.y]);
+  }
+  const source=read('pond.mjs'),mask="const invitationDelta='';",doors='const roomPositions=[];';
+  if(!source.includes(mask)||!source.includes(doors))throw Error('Missing Pond prediction placeholders');
+  save('pond.mjs',source.replace(mask,"const invitationDelta='"+Buffer.from(bytes).toString('base64')+"';")
+    .replace(doors,'const roomPositions='+JSON.stringify(positions)+';'));
+}
+registerPond();
+
 // A journal may be restored before the model is ready. Generate a compact
 // list of *only* the walkable cells that were blocked in the shipping grid.
 function openings(){
