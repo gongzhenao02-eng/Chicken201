@@ -57,6 +57,13 @@ for path in resources:
     if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
+if requested and requested >= 118:
+    # IPAD-01/02/03. Keep the small bookmark pages and social-hub.js
+    # router. Pre-tablet shells are still inputs to older desktop builds.
+    for name in ( 'campus-space.css campus-space.js space-directory.js space-bodies.css '
+                  'channels.js channels.css workspace.css ocean.css reef.css current.css tides.css sky.css '
+                  'social-hub.css social-posts.js social-live.css social-live.js lobby.js lobby.css' ).split():
+        webpaths.pop(Path(name), None)
 if requested and requested>=91:
     from services92 import FILES, catalog
     catalog()

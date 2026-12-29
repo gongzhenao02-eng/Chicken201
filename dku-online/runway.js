@@ -1,40 +1,12 @@
 
 "use strict";
-const $=q=>document.querySelector(q), esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=q=>document.querySelector(q);
 const spots={
  lib:{n:"Library",cn:"图书馆",i:"01",pos:[-125,83,-109],door:[-108,-49],desc:"Layered glass and a cantilevered reading volume. Start here if you want to build something together.",event:"Prototype playtest",time:"Saturday · 3:00 pm · Library Game Studio",detail:"Bring something unfinished or volunteer to play a classmate’s build.",person:"alex"},
  gym:{n:"Sports Complex",cn:"综合体育馆",i:"02",pos:[142,69,77],door:[65,75],desc:"A broad sports hall with folded stone volumes and tall strips of glass.",event:"Friday Rally Club",time:"Friday · 6:30 pm · 4F Table Tennis Courts",detail:"A casual table-tennis meetup. Beginners welcome.",person:"sam"},
  water:{n:"Water Pavilion",cn:"湖心亭",i:"03",pos:[-143,38,114],door:[-63,118],desc:"A low pavilion along the water. Follow the raised platform and find a quiet spot.",event:"Sketch by the water",time:"Sunday · 4:00 pm · Pavilion deck",detail:"Grab a notebook and join a short drawing session by the pool.",person:"lin"},
  community:{n:"Community Center",cn:"社区中心",i:"04",pos:[121,78,-102],door:[96,-32],desc:"A deep opening frames a glazed atrium facing the campus paths.",event:"Calculus sprint",time:"Thursday · 7:00 pm · Community Center",detail:"A 45-minute focus session followed by a coffee break.",person:"mei"}
 };
-const people={
- alex:{n:"Alex",a:"AL",interest:"Game dev · Co-op games",bio:"Looking for playtesters and other people making games.",g:"Hey! What are you working on?"},
- sam:{n:"Sam",a:"SW",interest:"Table tennis · Casual sports",bio:"Always looking for a doubles partner.",g:"Hi! Up for some table tennis?"},
- lin:{n:"Lin",a:"LQ",interest:"Illustration · Photography",bio:"Often sketching outside between classes.",g:"Want to draw by the pavilion together?"},
- mei:{n:"Mei",a:"MC",interest:"Calculus · Study groups",bio:"Quiet study sprints, then good coffee.",g:"What topic are you working on right now?"}
-};
-const matches=["alex","sam"], initial={selected:"lib",joined:[],liked:{},notes:[],messages:{},dusk:false};
-let app={...initial};try{Object.assign(app,JSON.parse(localStorage.getItem("dku-runway-v1")||"{}"))}catch{}
-if(!spots[app.selected])app.selected="lib";
-let matched=false,thread=null,dialogMode="",toastTimer,route=null;
-const persist=()=>{try{localStorage.setItem("dku-runway-v1",JSON.stringify(app))}catch{}};
-const toast=s=>{let n=$("#toast");n.textContent=s;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,2400)};
-function open(mode,id){
- dialogMode=mode;
- if(mode==="chat")thread=id;
- renderDialog();
- if(!$("#dialog").open)$("#dialog").showModal();
-}
-function renderDialog(){
- const t=$("#dialog-title"),b=$("#dialog-body");
- if(dialogMode==="chat"){const s=spots[thread],p=people[thread];t.textContent=s?s.event:p.n+" · Demo chat";
- const intro=s?"Welcome! This is a sample group. The meetup location is "+s.n+".":p.g;
- b.innerHTML='<p class="tiny muted">Local demo · No messages are sent</p><div class="messages" aria-label="Conversation"><div class="msg">'+intro+'</div>'+ (app.messages[thread]||[]).map(m=>'<div class="msg mine">'+esc(m)+'</div>').join("")+'</div><form class="chatbox" id="send"><input id="message" maxlength="280" placeholder="Write a message" aria-label="Write a message" required><button class="primary">Send</button></form>'; const m=$("#dialog .messages");m.scrollTop=m.scrollHeight;
- }else if(dialogMode==="plans"){t.textContent="My plans";b.innerHTML=app.joined.length?app.joined.map(id=>'<div class="post"><div><strong>'+spots[id].event+'</strong><p>'+spots[id].time+'</p><button data-chat="'+id+'">Group chat ↗</button> <button data-leave="'+id+'">Leave</button></div></div>').join(""):'<p class="muted">Nothing joined yet. Pick a building and join a demo plan.</p>';
- }else if(dialogMode==="inbox"){t.textContent="Chats";let ids=[...new Set([...app.joined,...Object.keys(app.messages)])];b.innerHTML=ids.length?ids.map(id=>'<div class="post"><div><strong>'+(spots[id]?.event||people[id]?.n)+'</strong><p>'+esc(app.messages[id]?.at(-1)||"Demo group conversation")+'</p></div><button data-chat="'+id+'">Open ↗</button></div>').join(""):'<p class="muted">Join an activity or say hi to someone to start a demo chat.</p>';
- }else{t.textContent="Campus noticeboard";b.innerHTML='<form id="publish"><label for="post-text">What’s happening?</label><textarea id="post-text" rows="4" maxlength="280" required placeholder="Anyone up for a study break?"></textarea><div class="actions"><button class="primary">Post locally</button></div></form>'}
-}
-
 const chapters=[
  {id:"",short:"South Gate Tower",title:"DKU <em>Online</em>",k:"South Gate Tower · 南门",desc:"",z:0},
  {id:"lib",short:"Library",title:"Library<br><em>after hours.</em>",k:"01 / Library · 图书馆",desc:"Walk toward the glass reading rooms and find someone to build with.",z:280},
@@ -55,19 +27,11 @@ function renderOverlay(){
  document.body.classList.toggle("arrival-active",active===0);
  $stage.querySelector(".view").classList.toggle("arrival",active===0);
  $("#shade").classList.toggle("right",side);$("#copy").classList.toggle("right",side);$("#watermark").hidden=active!==0;
- $("#copy").innerHTML='<p class="tiny kicker">'+p.k+'</p>'+(active===0?'<h1>'+p.title+'</h1>':'<h2>'+p.title+'</h2>')+(desc?'<p class="desc">'+desc+'</p>':'')+(s?'<p class="stop-meta">Demo plan / '+s.event+'<br>'+s.time+'</p>':'')+'<div class="go">'+(s?(app.joined.includes(p.id)?'<button class="primary" data-chat="'+p.id+'">Open group chat ↗</button>':'<button class="primary" data-join="'+p.id+'">Join demo plan ↗</button>')+'<button class="secondary" data-step="1">'+(active===4?'Campus board ↓':'Next landmark ↓')+'</button>':'<a class="primary enter-campus" href="./world.html">Enter DKU World</a><button class="secondary" data-step="1">Preview campus stops</button>')+'</div>';
+ $("#copy").innerHTML='<p class="tiny kicker">'+p.k+'</p>'+(active===0?'<h1>'+p.title+'</h1>':'<h2>'+p.title+'</h2>')+(desc?'<p class="desc">'+desc+'</p>':'')+(s?'<p class="stop-meta">Demo plan / '+s.event+'<br>'+s.time+'</p>':'')+'<div class="go">'+(s?'<button class="primary" data-events>Events ↗</button>'+'<button class="secondary" data-step="1">'+(active===4?'Campus board ↓':'Next landmark ↓')+'</button>':'<a class="primary enter-campus" href="./native/">Enter DKU World</a><button class="secondary" data-step="1">Preview campus stops</button>')+'</div>';
  $("#position").textContent=p.short+" · Stop "+(active+1)+" of "+chapters.length;
  $("#rail").innerHTML='<span class="count tiny">Campus stops</span>'+chapters.map((q,i)=>'<button data-go="'+i+'" aria-label="Stop '+i+': '+q.short+'" aria-current="'+(i===active)+'">'+String(i).padStart(2,"0")+'</button>').join("");
  arrival(p.id);
  const previous=$('[data-step="-1"]');if(previous)previous.disabled=active===0;
-}
-function updateSocial(){
- $("#plans-button").textContent="My plans"+(app.joined.length?" · "+app.joined.length:"");
- $("[data-matching]").setAttribute("aria-pressed",String(matched));
- const ids=matched?matches:Object.keys(people);
- $("#people").innerHTML=ids.map(id=>{const p=people[id];return '<div class="person"><span class="ava">'+p.a+'</span><div><strong>'+p.n+'</strong> <span class="tiny muted">'+p.interest+'</span><p>'+p.bio+'</p></div><button data-chat="'+id+'">Say hi</button></div>'}).join("");
- const posts=[...app.notes,{id:"pt",by:"Game Studio",text:"Playtest swap this weekend. Rough prototypes welcome.",stop:1},{id:"tt",by:"Friday Rally Club",text:"Looking for casual doubles. Find us in the Sports Complex.",stop:2}];
- $("#feed").innerHTML=posts.map(p=>'<div class="post"><span class="ava">'+(p.by==="You"?"YO":"DK")+'</span><div><strong>'+esc(p.by)+'</strong><p>'+esc(p.text)+'</p><button data-like="'+p.id+'" aria-pressed="'+!!app.liked[p.id]+'">'+(app.liked[p.id]?"♥ Liked":"♡ Like")+'</button> '+(p.stop?'<button data-go="'+p.stop+'">See place ↑</button>':'')+'</div></div>').join("");
 }
 const views=[isMobile?'avenue-mobile':'avenue-desktop','stop-library','stop-sports','stop-water','stop-community'];
 const images=new Map();
@@ -119,7 +83,7 @@ canvas.addEventListener("pointerleave",()=>{pointerX=0;boosted=false;schedule()}
 canvas.addEventListener("pointerdown",e=>{if((e.pointerType==="mouse"&&e.button!==0)||reduced.matches)return;const r=canvas.getBoundingClientRect(),y=e.clientY-r.top;if(y<H*.51)return;fx.push({x:e.clientX-r.left,y,start:performance.now()});fx=fx.slice(-5);schedule()});
 for(const k of ["pointerup","pointercancel"])window.addEventListener(k,()=>{if(boosted){boosted=false;schedule()}},{passive:true});
 window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",resize);
-const campusRoutes={left:'./social.html',right:'./forum/',up:'./world.html',down:'./profile.html'};
+const campusRoutes={left:'./native/?app=explore',right:'./native/?app=market',up:'./native/?app=map',down:'./native/?app=profile'};
 const atArrival=()=>active===0&&window.scrollY<12&&!$("#dialog").open;
 const navigate=d=>location.assign(campusRoutes[d]);
 window.addEventListener("keydown",e=>{
@@ -132,17 +96,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.go!==undefined)go(+d.go);
  else if(d.step){const n=(transit??active)+Number(d.step);if(n>4)board();else go(n)}
  else if("board" in d)board();
- else if(d.join){if(!app.joined.includes(d.join))app.joined.push(d.join);persist();updateSocial();renderOverlay();$("#copy [data-chat]")?.focus({preventScroll:true});toast("Joined "+spots[d.join].event+" in the demo")}
- else if(d.leave){app.joined=app.joined.filter(id=>id!==d.leave);persist();updateSocial();renderOverlay();if($("#dialog").open)renderDialog();toast("Left the demo plan")}
- else if(d.chat)open("chat",d.chat);
- else if(d.open)open(d.open);
- else if("close" in d)$("#dialog").close();
- else if("matching" in d){matched=!matched;updateSocial()}
- else if(d.like){app.liked[d.like]=!app.liked[d.like];persist();updateSocial();document.querySelector('[data-like="'+d.like+'"]')?.focus({preventScroll:true})}
-});
-document.addEventListener("submit",e=>{
- if(e.target.id==="send"){e.preventDefault();const v=$("#message").value.trim();if(!v)return;(app.messages[thread]??=[]).push(v);persist();renderDialog();$("#message").focus()}
- if(e.target.id==="publish"){e.preventDefault();const v=$("#post-text").value.trim();if(!v)return;app.notes.unshift({id:"my"+Date.now(),by:"You",text:v});persist();$("#dialog").close();updateSocial();toast("Posted locally")}
+ else if('events' in d)location.assign('./native/?app=events');
+ else if(d.open==='plans')location.assign('./native/?app=calendar');
+ else if(d.open==='inbox')location.assign('./native/?app=messages');
 });
 
 // Trackpads report content scrolling: swiping fingers left produces positive deltaX.
@@ -159,4 +115,4 @@ window.DKUGestures.bind($stage.querySelector('.view'), {
  onSwipe:navigate
 });
 
-updateSocial();resize();draw(performance.now());
+resize();draw(performance.now());

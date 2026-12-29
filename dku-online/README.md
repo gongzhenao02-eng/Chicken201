@@ -1,16 +1,15 @@
-# DKU Online · Gesture Prototype
+# DKU Online · Web118
 
 ## Run locally
-Open the dku-online directory in the downloaded repository. On Windows, double-click **Open DKU Online.cmd** (requires Node.js installed), or run **node server.mjs** from the extracted **app/** folder and open http://127.0.0.1:4173/. On macOS/Linux use the same Node command. No package install, CDN, account, or API key is needed.
+
+Build from the repository root as described in [the project README](../README.md). Run `node dku-online/server.mjs` and open the loopback address it prints. The main entry is DKU OS at `/native/`. Use `/index.html?view=desktop` for the South Gate gesture entry.
 
 ## Routes
-- **Desktop browser entry `/`** and **Mobile entry `/mobile.html`**: the daylight view of the modeled South Gate Tower with four entry directions. Swipe or drag **left for Social, right for Camp Market, up for DKU World, or down for Profile & tools**. The Social link at the right edge opens Space. The four arrow keys open the corresponding destinations. Scroll the desktop scene or use chapter buttons on either layout to preview the campus landmarks. On a narrow touchscreen, opening `/` selects the mobile layout automatically. Use `/?view=desktop` to force the wide-browser version.
-- The **Social** page at `/social.html` has a connected, curved tab bar that changes from indigo in Space to ocean blue in Posts. Space opens the orbital chat directory. Posts opens the two-column campus feed with a central + for composing. A right swipe on open sky or the Campus home link returns to South Gate.
-- **Profile & tools `/profile.html`**: edit a local display name, bio, and interests; manage joined activities; and find shortcuts to World, Forum, and Social.
-- **DKU World `/world.html`**: a 2D overhead map and an optional on-demand WebGL orbit preview. Swipe down on the 2D map or use the Profile link. To avoid intercepting 3D orbit gestures, the canvas does not trigger navigation. The entry uses pre-rendered views of this same campus model, so opening the app does not require WebGL or the GLB. The teammate can replace `world.html` at the same URL, or mount their world into `#world-mount`. The current preview is not a finished world.
-- **Camp Market `/forum/`**: uses the submitted DKU Campus Market HTML as the forum view, with its original labels, form, and structure. The upload did not include its linked CSS, JavaScript, or hero image, so those are supplied here. Demo listings are labeled. Search, category and availability filters, listing detail, and local create/edit/sold/delete are included. This prototype does not sync across browsers or publish student data.
 
-The local preview binds to the loopback address.
+- [The Web118 change guide](../docs/Web118-tablet-merge.md) maps each earlier app to its current destination and identifies the files needed for a merge.
+- `/native/?app=explore`, `/native/?app=messages`, `/native/?app=projects` and `/native/?app=profile` open the same screens as the launcher. Old Social, Profile and Rooms bookmarks are translated automatically.
+- `/hub/index.html` is the lightweight standalone service desk. Inside the tablet, each section uses the app toolbar.
+- `/world.html` retains the standalone overhead and model preview for older tools. `/forum/` is the Camp Market.
 
 ## Asset provenance and checks
 Three.js and the GLB loader are pinned to r180 and vendored under MIT; see `vendor/THREE-LICENSE.txt`. The entry scenes do not need the GLB to load. The model and map in Campus World are at `assets/dku-campus.glb` and `assets/campus-map.jpg`.
@@ -33,17 +32,3 @@ The South Gate forecourt, campus streets, and Academic Avenue granite walks use 
 
 ## South Gate fabrication details
 The tower shell and height are unchanged. A new pass adds machined arch trim, flush fasteners and individually laid granite plinth blocks. The South Gate reflecting pool, raised stainless world map and campus marker were modeled using DKU’s Phase 2 photographs and admissions photo as visual reference. The exact pool dimensions, sign, and fabrication hardware are approximations, not a survey. Made with Natural Earth, public-domain 1:110m geographic data: https://www.naturalearthdata.com/about/terms-of-use/.
-
-## Social
-
-Swipe left from South Gate to enter Space. Project stars travel slowly across the upper sky. Club and private-circle planets stay still when their joined chats fit on the visible arc. A crowded orbit rotates slowly and has previous and next buttons. Drag that orbit to follow your finger, flick for a short glide, or touch it again to take control. On very small screens, an orbit with no room for even one planet offers a chat picker. The fixed Friends water planet opens the bubble view.
-
-Tap a planet or project star to bring it to the center and fly into its chat. Back reverses the flight. The sun at the lower right opens DKU Official, where you can find official channels, clubs, circle invitations, and projects. Joining a group adds its planet, and joining a project adds its star. With reduced motion enabled, the sky stays still until you move an orbit, and destinations open immediately.
-
-Switch to Posts to browse campus photos and notes from individuals and circles. The centre + opens the composer. Select an author, add a title, story, and optional image, then publish. Posts and photos are saved to IndexedDB on this browser. Membership, likes, and chat history also stay on this device. The six feed photographs are cropped from the repository's campus images.
-
-The original room and Friends interface lives at `/rooms.html`. Existing Social links from Profile still open the activity room, inbox, and People ocean.
-
-People is one underwater field of 100 fictional friends. Tap the magnifier and type to filter. Close or Escape restores the field. Tap a portrait to open its profile, choose **Message** to enter a DM, then use **← People** to return. Close friends float near the surface and have customizable shell styles. The newest unread sender rises above the other bubbles. Earlier senders keep their badges until their DMs are opened.
-
-To try incoming messages, open `/social.html?tab=people&demo=1` and click **Simulate DM** twice. In the full ocean the first two senders are Alex and Lin. The normal route has no simulation control. Reduced-motion mode retains sizes and unread badges with motion disabled.

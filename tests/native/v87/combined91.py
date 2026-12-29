@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as tmp:
                   '/hub/', '/native/resolution.mjs', '/native/npc-director/src/routines.mjs', '/native/npc-director/src/chat.mjs', '/native/gallery94.mjs', '/native/?ab=visit', '/native/main.mjs', '/native/ab/academic.glb', '/native/lab/',
                   '/native/lab/index.html', '/native/lab/workbench.mjs',
                   '/native/npc-director/editor.html', '/native/community.html', '/native/sw.js',
-                  '/DKU-Resources-91.html', '/world.js', '/lobby.js', '/forum/', '/forum/market.js',
+                  '/DKU-Resources-91.html', '/world.js', '/social-hub.js', '/forum/', '/forum/market.js',
                   '/walk.html?target=place:library', *('/'+page for page in pack['links'].values())]
         for route in routes:
             with client.open(origin+route, timeout=15) as response:

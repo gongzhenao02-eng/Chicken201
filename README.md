@@ -1,5 +1,7 @@
 # DKU Online · Web118 · 迎新 / Orientation
 
+[平板应用合并说明 / Tablet changes, route ownership and merge checks](docs/Web118-tablet-merge.md) · Map → Wayfinding → Campus tours · 校园地图 → 路线图 → 校园探索
+
 开场点击 **迎新**，或在单人校园按 **L**。平板里的「发现 → 迎新夜谈」也能进入。七章故事贯穿 12 个公共地点和 A 至 H 栋宿舍。双窗和湖面谜题支持单人复演，也可以用同一浏览器中的两个同源页面互动。通关后可以重访全部 20 处现场。
 
 Choose **Orientation** on the title screen, press **L** in solo exploration, or open **Explore → Night forum**. Follow twenty witnesses across campus. Each encounter supports a solo playthrough. [双语玩法 / Game guide](tools/native/release87/PLAY118.md)
@@ -19,9 +21,9 @@ Choose **Orientation** on the title screen, press **L** in solo exploration, or 
 
 ## DKU Online · 水庭回声 / Courtyard Echoes · V117.7
 
-按 **B** 开启或暂停音乐。按 **Shift + B** 打开播放器，在「室内漫游」下直接选站。也可以打开 DKU OS 桌面的「音乐」、进入「校园地图 → 校园探索」或使用「设置 → 通用」。跟随场景时，音乐会随地点、夜色和星空切换。手动选曲后会保持所选曲目。选择「专辑循环」可连续听完五首曲子。选择「原版自动切换」可以听回 V117 的两首曲子。
+按 **B** 开启或暂停音乐。按 **Shift + B** 打开播放器，在「室内漫游」下直接选站。也可以打开 DKU OS 桌面的「音乐」、进入「校园地图 → 路线图 → 校园探索」或使用「设置 → 通用」。跟随场景时，音乐会随地点、夜色和星空切换。手动选曲后会保持所选曲目。选择「专辑循环」可连续听完五首曲子。选择「原版自动切换」可以听回 V117 的两首曲子。
 
-Press **B** to play or pause. **Shift + B** opens the player. Choose a stop in **Indoor walks**, or open **Music** from the home screen. Other entries include **Campus Map → Campus tours** or **Settings → General**. Follow scene responds to place, night and the starry theme. Pick an individual track to keep it playing, use Loop album for all five new recordings, or choose Original pair for the two V117 tracks.
+Press **B** to play or pause. **Shift + B** opens the player. Choose a stop in **Indoor walks**, or open **Music** from the home screen. Other entries include **Campus Map → Wayfinding → Campus tours** or **Settings → General**. Follow scene responds to place, night and the starry theme. Pick an individual track to keep it playing, use Loop album for all five new recordings, or choose Original pair for the two V117 tracks.
 
 - 学术楼和宿舍按 **M** 查看楼层和目标。F 栋画廊从红门通往西翼。尽头的展厅在开启星月夜后会变化。按 **Q** 互动，改过按键时请使用你设置的键。综合体育馆的隐藏区域仍要在游戏中发现。
 - Press **M** inside the Academic Building and residences. The red doors in Hall F lead to the west wing. Return to the final gallery with the starry theme on. Use **Q** or your own interaction key. The hidden sports area remains part of the story.
@@ -32,9 +34,9 @@ Press **B** to play or pause. **Shift + B** opens the player. Choose a stop in *
 
 **[V117 双语使用指南 / Bilingual guide](tools/native/release87/PLAY117.md)**
 
-开局选择语言后，打开「校园地图 → 校园探索」进入宿舍、画廊或体育馆。收起平板可继续漫游。需要快速查询活动、教室或社团时，直接打开「今日校园」可跳过三维加载。用 `?menu=classic` 可进入原侧栏。
+开局选择语言后，打开「校园地图 → 路线图 → 校园探索」进入宿舍、画廊或体育馆。收起平板可继续漫游。需要快速查询活动、教室或社团时，直接打开「今日校园」可跳过三维加载。用 `?menu=classic` 可进入原侧栏。
 
-Choose a language and open **Campus Map → Campus tours** to find residence halls, the gallery and the Sports Complex. Put the tablet away to walk. Open **Campus Today** for events, study plans or clubs without loading the 3D world. Use `?menu=classic` to open the previous sidebar.
+Choose a language and open **Campus Map → Wayfinding → Campus tours** to find residence halls, the gallery and the Sports Complex. Put the tablet away to walk. Open **Campus Today** for events, study plans or clubs without loading the 3D world. Use `?menu=classic` to open the previous sidebar.
 
 [团队合并与回归验证 / Merge and verification](docs/integration117.md)
 

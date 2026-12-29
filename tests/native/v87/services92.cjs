@@ -52,16 +52,20 @@ async function suite(browser) {
   await p.click('[data-forum]');
   await p.waitForSelector('a[data-board=activities]');
   await p.click('[data-tab="全部"]');
-  const match={quad:'general',activities:'events',study:'study-lounge',studio:'playtesting',rally:'rally',map:'campus-map'};
+  const topics={questions:'ASK',study:'STUDY',studio:'TEAM',items:'ITEMS',activities:'LIFE'};
   const ids=await p.locator('a[data-board]').evaluateAll(as=>as.map(a=>a.dataset.board));
-  assert.equal(ids.length,10);
-  assert(ids.includes('projects')&&ids.includes('space'));
+  assert.deepEqual(ids,[...Object.keys(topics),'projects','market','posts']);
   for(const id of ids){
+    if(topics[id]){
+      await p.click('a[data-board="'+id+'"]');
+      await p.waitForSelector('[data-topic="'+topics[id]+'"][aria-pressed=true]');
+      await p.click('.ex-hero a[href="#forums"]');
+      await p.waitForSelector('a[data-board=projects]');
+      continue;
+    }
     const [dest]=await Promise.all([ctx.waitForEvent('page'),p.click('a[data-board="'+id+'"]')]);
     await dest.waitForLoadState();
-    await dest.waitForTimeout(160);
-    if(match[id])assert.equal(await dest.getAttribute('.channel-link[aria-current=true]','data-room'),match[id]);
-    else if(id==='projects'){
+    if(id==='projects'){
       assert.equal(new URL(dest.url()).searchParams.get('app'),'projects');
       await dest.waitForSelector('#prProject');
       await dest.locator('[data-action=pr-view][data-id=files]').click();
@@ -70,7 +74,7 @@ async function suite(browser) {
       await dest.waitForSelector('.prk-member');
     }
     else if(id==='market')await dest.locator('#listing-form').waitFor({state:'attached'});
-    else await dest.locator('[data-tab="'+id+'"][aria-current=page]').first().waitFor({state:'attached'});
+    else await dest.waitForSelector('.field-explore');
     assert.equal(await dest.locator('.campus-return,.campus-back,.home-link').first().evaluate(el=>el.href),home+'#forums');
     if(id==='projects'){
       await dest.locator('.campus-return').click();
@@ -84,7 +88,7 @@ async function suite(browser) {
   await p.click('[data-tab=收藏]');
   assert.equal(await p.locator('[data-board]').count(),1);
   await p.click('[data-tab=最近访问]');
-  assert.equal(await p.locator('[data-board]').count(),10);
+  assert.equal(await p.locator('[data-board]').count(),ids.length);
   await p.click('.f-add');
   await p.fill('.f-dialog input[name=title]','Example');
   await p.fill('.f-dialog input[name=url]','http://example.com/');
@@ -104,7 +108,7 @@ async function suite(browser) {
   }
   assert.deepEqual(errors,[]);
   await ctx.close();
-  console.log('PASS booking, export, local publication, cross-page search, clubs, 10 boards including Projects, saved links, 35 layout checks');
+  console.log('PASS booking, export, local publication, cross-page search, clubs, topic boards, Projects, Explore, saved links, 35 layout checks');
 }
 
 (async()=>{

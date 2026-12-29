@@ -99,6 +99,9 @@ export function TabletShell(){
             <button class="os-button os-back" aria-label="Home" title="Home (Esc)">
               <svg width="19" viewBox="0 0 20 20" fill="currentColor"><rect x="1" y="1" width="8" height="8" rx="2"/><rect x="11" y="1" width="8" height="8" rx="2"/><rect x="1" y="11" width="8" height="8" rx="2"/><rect x="11" y="11" width="8" height="8" rx="2"/></svg>
             </button>
+            <button class="os-button os-previous" aria-label="Back" title="Back" hidden>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 6 9l6 6"/></svg>
+            </button>
             <button class="os-button os-title" aria-label="Switch application" aria-expanded="false"></button>
             <div class="os-tabs"></div>
             <span class="os-mode"></span>

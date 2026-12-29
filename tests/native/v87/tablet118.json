@@ -1,0 +1,14 @@
+{
+  "community.html": "8bf6acc5a10a2b26c4a038c744db91ad06a99e86364f492f92522ac587574448",
+  "community/app.js": "041a6fc14e8d9d413c6dcecbb7968dc408570a6487df2efd3d36b5d9b3465e24",
+  "community/schedule.js": "d2825f47ce2112c16b03cbaad1fc4ee89b072a96dbe026990c053ada77d7518f",
+  "design/arrival.js": "143c55e7a6a222c967d8801690ae9fd40e06723ca739696a4bf0db7192e7e48a",
+  "design/community112.js": "e03592831c80a54dc78519bab350fb738dbcd44d3638951d0585222ddff01436",
+  "design/language.js": "7f266eca9900adfa359556c6bef9ce944ae1034b57c90dd6178d55db9bdf8f00",
+  "tablet/apps.css": "b25ced7fbc82e447f4dbe4a34fbf9e710bba327db192f8af0382be147313d2b1",
+  "tablet/os.mjs": "00f8c073b858a562bb83a5fc9f73187b906fe286b5d5b93e0bd8991915094696",
+  "tablet/preferences.mjs": "5bc731a763e52894e52e901f33921ababc7e21eccf27730aa062a85379c14b13",
+  "tablet/registry.mjs": "df535a9107f168508be30e9771058c039f145105790be36de610a9be4baf6896",
+  "tablet/shell.mjs": "a6a078db1cf28bec7dc404177a27797e63d0e5eca50246537a6f12bf271f831d",
+  "tablet/tablet.css": "81c3ad1ea963b4f404c9ad6447abcd65e624292fcb29da7e3f4db1b8cf276789"
+}

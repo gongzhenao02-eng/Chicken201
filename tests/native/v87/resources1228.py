@@ -76,7 +76,7 @@ def reference(root, stage):
     require(updated.keys() <= stock.keys(), 'A model update must not remove archive resources')
     expected = {**stock, **updated}
     lock = proof['A' if stage == 'A' else 'B']
-    if stage == 'courts':
+    if stage in ('courts', 'unified'):
         # The original A–D model remains independently reproducible. Pin
         # only reviewed differences for the combined residence/lawn pass.
         survey = read(HERE/'courts118.json')
@@ -88,6 +88,15 @@ def reference(root, stage):
                 'Unexpected resource set in survey reference')
         expected.update(delta)
         lock = {**lock, **survey, 'decoded': {**lock['decoded'], **decoded}}
+    if stage == 'unified':
+        # Web118 tablet f226454 over the verified courts/lawn world. Keep
+        # previous stages reproducible and do not bless a generated manifest.
+        tablet = read(HERE/'tablet118.json')
+        require(canonical(tablet) == '23ef69e348efe3869c6af382c183f694962b0025e607dfeeaa8636e56b265473',
+                'Review the tablet reference before changing it')
+        require(tablet.keys() <= expected.keys(), 'Unexpected tablet resource')
+        expected.update(tablet)
+        lock = {**lock, 'tablet': tablet}
     return old, stock, expected, lock
 
 
@@ -113,18 +122,29 @@ def verify_install(root, web, manifest, expected):
     require(total == manifest['bytes'], 'Total installed bytes')
 
 
-def verify_story(web, files, old, optimized):
+def verify_story(web, files, old, optimized, tablet):
+    if tablet:
+        for name, checksum in tablet.items():
+            require(digest((web/name).read_bytes().replace(b'\r\n', b'\n')) == checksum,
+                    'Unexpected tablet change ' + name)
     key = 'design/language.js'
     body = (web/key).read_bytes().replace(b'\r\n', b'\n')
     hook = (b"    if(mode==='native'&&/^https?:$/.test(location.protocol)){\n"
             b"      import(new URL('welcome121-entry.mjs',location.href).href)"
             b".then(m=>m.mountEntry121(gate,block,edition)).catch(()=>{});\n    }\n")
-    require(body.count(hook) == 1 and digest(body.replace(hook, b'')) == old[key], 'Language gate changed')
+    require(body.count(hook) == 1, 'Missing Orientation language entry')
+    if tablet:
+        require(b"const appLink=mode==='native'&&entryParams.has('app');" in body and
+                b'const gate112=!appLink&&' in body, 'Tablet deep-link gate changed')
+    else:
+        require(digest(body.replace(hook, b'')) == old[key], 'Language gate changed')
     key = 'tablet/os.mjs'
     body = (web/key).read_bytes().replace(b'\r\n', b'\n')
     hook = b'    world.cancelVisit?.();\n'
     require(body.count(hook) == 2, 'Keep both pending AB visit cancellation hooks')
-    if optimized:
+    if tablet:
+        require(digest(body) == tablet[key], 'Unexpected tablet OS change')
+    elif optimized:
         require(digest(body) == '529be0eaa1948f61cc75691450c4c542beadfa2e934b9b32c10e72a1bc0bb944',
                 'Unexpected changes beyond the reviewed 53b451c tablet OS')
     else:
@@ -419,12 +439,12 @@ def verify_generated(web, files, expected, stock, old, lock, world, pages, cover
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, default=HERE.parents[2])
-    parser.add_argument('--stage', choices=('A', 'B', 'C', 'D', 'courts'), default='C')
+    parser.add_argument('--stage', choices=('A', 'B', 'C', 'D', 'courts', 'unified'), default='C')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
     root = args.root.resolve()
     web = root/'dku-online/native'
-    optimized = args.stage in ('C','D','courts')
+    optimized = args.stage in ('C','D','courts','unified')
     old, stock, expected, lock = reference(root, args.stage)
     manifest = read(root/'build/native/static.json')
     files = manifest['files']
@@ -437,7 +457,7 @@ def main():
     actual = {k for k in files if not PART.fullmatch(k)}
     needed = {k for k in permitted if not PART.fullmatch(k)}
     require(actual == needed, 'Missing or unexpected resources ' + str(sorted(actual ^ needed)))
-    verify_story(web, files, old, optimized)
+    verify_story(web, files, old, optimized, lock.get('tablet'))
     world, pages = verify_world(root, web, files, lock)
     covered = verify_modules(root, web, files, optimized, lock)
     alternate = verify_generated(web, files, expected, stock, old, lock, world, pages, covered)

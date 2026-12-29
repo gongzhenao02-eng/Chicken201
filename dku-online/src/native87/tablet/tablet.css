@@ -289,3 +289,13 @@ body:has(#npcDialogueHud:not([hidden]),dialog:modal) #os-wake {display:none}
  #tablet .os-window:not(.split-settings) .os-tabs button {min-height:34px}
  #tablet .os-window .os-toolbar .os-mode:not(:empty){display:none}
 }
+
+/* Only linked views need a back action. Home remains available at all times. */
+#tablet .os-previous {color:#1765ce;min-width:34px;height:34px;border-radius:10px}
+#tablet .os-previous:hover {background:#edf4ff}
+#tablet [data-app=projects] .os-previous {color:#b2c2ff}
+#tablet .os-toolbar .os-tabs button {min-height:36px}
+@container (max-width:620px) {
+  #tablet .os-window:not(.split-settings) .os-tabs:not(:empty) {display:flex;flex:1 0 100%;order:4}
+  #tablet .os-window:not(.split-settings) .os-tabs button {flex:1 0 auto;min-height:38px}
+}

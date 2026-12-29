@@ -58,8 +58,8 @@ const base=process.argv[2],root=base+'/hub/index.html?lang=';
    await p.waitForFunction(r=>Hub.route115===r&&document.querySelector('#page').innerText.trim().length>45&&!document.querySelector('[data-retry]'),route);
    await p.waitForTimeout(100);
    if(route==='forums'){
-     assert.equal(await p.locator('[data-board][href="#commons"]').count(),9);
-     const projects=p.locator('[data-board=projects][href="#commons?topic=TEAM"]');
+     assert.equal(await p.locator('[data-board][href^="#commons?topic="]').count(),5);
+     const projects=p.locator('[data-board][href="#commons?topic=TEAM"]');
      await projects.click();
      await p.waitForSelector('[data-topic=TEAM][aria-pressed=true]');
      await p.locator('.ex-samples a').first().click();
