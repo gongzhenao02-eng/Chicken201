@@ -74,6 +74,67 @@ function ibNosing(material){
   mesh.name='IB north · granite stair edges';
   return mesh;
 }
+// Filter the resolved canvas in display space. The scene mixes native Three
+// materials with shaders that already output sRGB, so never tone-map it twice.
+function createScreenAA(r:T.WebGLRenderer){
+  const gl=r.getContext(),camera=new T.Camera();
+  const frame={value:null as T.FramebufferTexture|null};
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+  const material=new T.ShaderMaterial({
+    uniforms:{frame},depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending,
+    vertexShader:`void main(){gl_Position=vec4(position,1.);}`,
+    fragmentShader:`
+      uniform sampler2D frame;
+      const vec3 weights=vec3(.299,.587,.114);
+      float luma(vec2 p){return dot(textureLod(frame,p,0.).rgb,weights);}
+      void main(){
+        vec2 px=1./vec2(textureSize(frame,0)),uv=gl_FragCoord.xy*px;
+        vec3 center=texelFetch(frame,ivec2(gl_FragCoord.xy),0).rgb;
+        gl_FragColor=vec4(center,1.);
+        // Bilinear corner samples estimate the edge tangent.
+        vec2 h=px*.5;
+        float nw=luma(uv+vec2(-h.x,h.y)),ne=luma(uv+h);
+        float sw=luma(uv-h),se=luma(uv+vec2(h.x,-h.y));
+        vec2 dir=vec2(nw+ne-sw-se,nw+sw-ne-se);
+        float strength=max(abs(dir.x),abs(dir.y));
+        float threshold=max(.06,.2*max(max(nw,ne),max(sw,se)));
+        if(strength<threshold){
+          // Opposing gradients cancel at the centre of a thin diagonal.
+          // Filter the centre too so the line doesn't thicken.
+          float diagonal=nw+se-ne-sw;
+          if(abs(diagonal)<threshold)return;
+          dir=vec2(1.,sign(diagonal*(nw+ne+sw+se-4.*dot(center,weights))));
+          strength=1.;
+        }
+        vec2 offset=h*dir/strength;
+        vec3 along=.5*(textureLod(frame,uv-offset,0.).rgb+textureLod(frame,uv+offset,0.).rgb);
+        gl_FragColor.rgb=mix(center,along,.7);
+      }`
+  });
+  const triangle=new T.Mesh(geometry,material);
+  triangle.frustumCulled=false;
+  return {
+    draw(){
+      const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+      if(!w||!h||r.getRenderTarget()||Math.max(w,h)>r.capabilities.maxTextureSize)return;
+      if(frame.value?.image.width!==w||frame.value.image.height!==h){
+        frame.value?.dispose();
+        frame.value=new T.FramebufferTexture(w,h);
+        frame.value.minFilter=frame.value.magFilter=T.LinearFilter;
+      }
+      // Three r180 copies into unit 0, which may already have this texture bound.
+      r.state.activeTexture(gl.TEXTURE0);
+      r.copyFramebufferToTexture(frame.value);
+      const clear=r.autoClear,reset=r.info.autoReset;
+      try{
+        r.autoClear=r.info.autoReset=false;
+        r.render(triangle,camera);
+      }finally{r.autoClear=clear;r.info.autoReset=reset;}
+    },
+    dispose(){frame.value?.dispose();geometry.dispose();material.dispose();}
+  };
+}
 export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npcDirector=null,npcCast=[],stage:(step:number)=>void=()=>{}){
   const params=new URLSearchParams(location.search);
   const safe=params.get('safe')==='1';
@@ -94,6 +155,15 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // slow frame must not flip thousands of meshes to a new GPU program.
   const cpuAuto=()=>software&&s.prefs.quality==='dynamic'&&!wantsDetail();
   const compact=()=>safe||cpuAuto()||s.prefs.quality==='mobile'||s.prefs.quality==='low';
+  // Native MSAA is fixed at context creation. Cover upgrades from low/mobile
+  // without rebuilding the canvas. fxaa=0/1 allows same-preset comparisons.
+  const fxaa=params.get('fxaa'),msaa=gl.getContextAttributes()?.antialias;
+  let aa:ReturnType<typeof createScreenAA>|null=null;
+  function presentAA(){
+    if(!compact()&&!software&&fxaa!=='0'&&(fxaa==='1'||!msaa||s.prefs.quality==='high')){
+      (aa??=createScreenAA(r)).draw();
+    }else if(aa){aa.dispose();aa=null;}
+  }
   const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
   r.outputColorSpace=T.SRGBColorSpace;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
@@ -1162,6 +1232,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       indoor?.finish();occlude.restore();perf94?.pass(null);
     }
     perf94?.submitted(displayX,displayY,yaw);
+    presentAA();
     if(!pumpPending){
       pumpPending=true;
       // First display has priority over prefetch and offline assembly.
@@ -1287,7 +1358,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       }
     });
 
-    releaseShared?.();guides?.dispose();r.dispose();
+    aa?.dispose();releaseShared?.();guides?.dispose();r.dispose();
   }
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();
@@ -1306,13 +1377,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const photo=document.createElement('canvas');
     try{
       r.setDrawingBufferSize(w,h,dpi);
-      submitMain();
+      submitMain();presentAA();
       photo.width=canvas.width;photo.height=canvas.height;
       const ctx=photo.getContext('2d',{alpha:false});
       if(!ctx||!photo.width||r.getContext().isContextLost())return canvas;
       ctx.drawImage(canvas,0,0);return photo;
     }catch{return canvas;}
-    finally{r.setDrawingBufferSize(w,h,old);submitMain();}
+    finally{r.setDrawingBufferSize(w,h,old);submitMain();presentAA();}
   }
   return {draw,zoom,regions,apple,safe,software,paceTablet,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }
