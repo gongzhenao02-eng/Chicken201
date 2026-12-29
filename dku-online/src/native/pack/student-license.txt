@@ -1,0 +1,35 @@
+DKU Online • student models and animation
+
+Third-party source material by @Quaternius
+CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Universal Animation Library [Standard]
+https://quaternius.com/packs/universalanimationlibrary.html
+License.txt in Universal-Animation-Library-Standard.zip
+SHA256 cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724
+Adapted in-place locomotion, jump, interaction, dance and seated poses.
+Resampled, retargeted, adjusted stride, foot contacts, upper body and timing.
+
+Universal Animation Library 2 [Standard]
+https://quaternius.com/packs/universalanimationlibrary2.html
+License.txt in Universal-Animation-Library-2-Standard.zip
+SHA256 4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68
+Retargeted gestures, phone, eating, picking up and throwing. Hand placement,
+finger curl, trajectory and timing adapted to the campus models and props.
+
+Universal Base Characters [Standard]
+https://quaternius.com/packs/universalbasecharacters.html
+License_Standard.txt in Universal-Base-Characters-Standard.zip
+SHA256 fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40
+Used the female hand mesh, weights and joint references. Trimmed, resized
+and adapted the wrists, joint names and finger rig to the local avatar.
+
+CC0 permits copying, adaptation, commercial use, embedding in a game,
+web delivery and source redistribution of those contributions. Attribution
+is voluntary. No endorsement is implied. See the linked dedication for terms.
+
+The license above applies only to those three sources. The original DKU Online
+characters, code, art, identity, logos and other project material retain their
+existing rights. No separate license for the entire combined avatar, game
+or project is granted by this notice.

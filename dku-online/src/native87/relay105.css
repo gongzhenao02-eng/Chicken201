@@ -1,0 +1,50 @@
+/* The casebook and the compact ticket in the room map share the film strip. */
+body button.relay-cover,#r101 button.relay-cover,#platform94 button.relay-cover,#beyond94 button.relay-cover{
+  display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;
+  white-space:normal;text-align:left;padding:16px 18px;margin:13px 0;
+  border:1px solid #336166;border-radius:13px;box-shadow:none;
+  background:linear-gradient(112deg,#123239,#1d4549);color:#fff7de;cursor:pointer;
+  font:500 14px/1.48 system-ui;letter-spacing:normal;overflow-wrap:anywhere
+}
+body button.relay-cover>span{display:grid;gap:4px;flex:1}
+body button.relay-cover>span>strong,#r101 button.relay-cover strong{font:650 19px/1.45 Georgia,"Songti SC",serif;color:#fff7de}
+body button.relay-cover>span>small,#platform94 button.relay-cover small{font:650 12px/1.35 system-ui;letter-spacing:.09em;color:#f0c780}
+body button.relay-cover>span>span{color:#c8dede;font:450 13px/1.55 system-ui}
+body button.relay-cover>b{color:#f7c484;font:500 36px/1.5 Georgia,serif;border-left:1px dashed #ffc98288;padding-left:15px}
+body button.relay-cover:is(:hover,:focus-visible){outline:3px solid #d6a152;outline-offset:2px}
+#relay105{box-sizing:border-box;display:block;border:1px solid #d9c89e;border-radius:14px;padding:clamp(15px,3vw,26px);width:100%;color:#17363b;background:#fbf5e7;overflow-wrap:anywhere;font:15px/1.76 system-ui}
+#relay105 .relay-strip{display:flex;justify-content:space-between;gap:10px;font:600 12px/1.5 system-ui;letter-spacing:.1em;color:#815225}
+#relay105 h2{color:#16343a;font:650 clamp(21px,3.1vw,30px)/1.45 Georgia,"Songti SC",serif;margin:12px 0}
+#relay105 h3{font-size:15px;color:#245157;margin:20px 0 10px}
+#relay105 .relay-track{display:grid;grid-template-columns:repeat(8,1fr);padding:10px 0;border-block:1px dashed #c1b498;gap:4px;margin:15px 0 18px}
+#relay105 .relay-track span{border-radius:5px;text-align:center;font:600 14px/2.25 ui-monospace,monospace;background:#ede5d5;color:#6a6558}
+#relay105 .relay-track .punched{background:#184a4b;color:#e4f4df}
+#relay105 .relay-track .current{background:#ffc568;color:#443120;box-shadow:inset 0 0 0 1px #c99852}
+#relay105 p{font-size:15px;line-height:1.85;margin:15px 0;color:#23434a}
+#relay105 .relay-goal,#relay105 .relay-tag,#relay105 .relay-error{padding:12px 15px;border-radius:9px;color:#164545;background:#e2ecdf;font-size:14px}
+#relay105 .relay-tag{background:#f5e6c6;color:#744521}
+#relay105 .relay-error{background:#fcdfce;color:#8a381b}
+#relay105 .relay-line{font:500 17px/1.85 Georgia,"Songti SC",serif;color:#183537}
+#relay105 button{display:block;text-align:left;line-height:1.6;min-height:45px;width:100%;border-radius:10px;white-space:normal;margin:9px 0;padding:11px 15px;color:#ffffef;background:#14474b;border:1px solid #14474b;font:600 14px/1.55 system-ui;box-shadow:none}
+#relay105 button.quiet,#relay105 button.clue{color:#184447;background:transparent;border-color:#c7baa2}
+#relay105 button.clue{background:#fffaf0;border-style:dashed}
+#relay105 button:disabled{opacity:.49;text-decoration:line-through;cursor:default}
+#relay105 button:is(:hover,:focus-visible):not(:disabled){outline:2px solid #a36725;outline-offset:2px}
+#relay105 .relay-prop{font-size:14px;padding:13px;background:#ece5d5;border-radius:11px;margin:10px 0;color:#204249}
+#relay105 .relay-prop small{display:block;color:#3a5456;font-size:13px;line-height:1.5;margin-bottom:8px}
+#relay105 .relay-prop button{margin:9px 0 0;min-height:38px;padding:6px 10px;text-align:center}
+#relay105 .knocks,#relay105 .seat-row,#relay105 .splice{display:flex;gap:3px;margin:10px 0 4px}
+#relay105 .relay-prop i{flex:1;display:block;font:600 13px/2.5 ui-monospace,monospace;color:#ecf6ef;text-align:center;background:#23494e;border-radius:4px;box-shadow:none}
+#relay105 .knocks i:nth-child(3){flex:2}
+#relay105 .knocks .lit,#relay105 .seat-row .empty{background:#ffcb78;color:#59310f}
+#relay105 .knocks .rim,#relay105 .splice .window{background:#397e7c}
+#relay105 .seat-row i:last-child{margin-left:9%}
+#relay105 .envelope{padding:16px;text-align:center;font:600 17px/1.65 Georgia,serif;border:1px solid #beaa80;background:linear-gradient(145deg,transparent 49%,#dbc6a6 50%,transparent 51%) top left/50% 30px no-repeat,#fff8e4}
+#relay105 .timecode{padding:14px;border-radius:6px;font:600 15px/1.6 monospace;color:#f4db9d;white-space:pre-wrap}
+#relay105 input[type=range]{display:block;width:100%;padding:0;margin:6px 0 0;min-height:32px;accent-color:#225c63}
+#relay105 .glass{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(117deg,#143849,#48848b);height:86px;border-radius:6px}
+#relay105 .glass:after,#relay105 .glass:before{content:"";position:absolute;border-radius:50%;width:53px;height:62px;top:8px;left:calc(50% - 53px);background:#aad0ca;box-shadow:0 74px 0 19px #a9c8b9;opacity:.8}
+#relay105 .glass:after{left:calc(50% + 8px);box-shadow:inset -8px 5px #193245,0 74px 0 19px #d5b177}
+#relay105 .glass.shade:before,#relay105 .glass.shade:after{opacity:0}
+#relay105 .cup{position:absolute;left:calc(50% - 19px);bottom:14px;border-radius:3px 3px 9px 9px;border-top:5px solid #3675bc;width:38px;height:31px;background:#fcf5de;z-index:-1}
+#relay105 .cup:after{content:"";position:absolute;right:-14px;top:3px;width:16px;height:12px;border-radius:50%;border:4px solid #fcf5de}

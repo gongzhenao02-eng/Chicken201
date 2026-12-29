@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "npcId": "mei-library-guide",
+  "conversations": [
+    {
+      "id": "map-tip",
+      "title": {
+        "en": "Get a campus map tip",
+        "zh": "问问校园地图"
+      },
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "say": {
+            "en": "If you’re not sure where you are, pick a building you recognize on the campus map first.",
+            "zh": "如果不确定自己在哪，可以先在校园地图上找一栋你认得的楼。"
+          },
+          "gesture": "guide",
+          "choices": [
+            {
+              "label": {
+                "en": "Got it.",
+                "zh": "明白了。"
+              },
+              "next": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

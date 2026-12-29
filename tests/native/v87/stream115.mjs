@@ -1,0 +1,23 @@
+// Real region library, geometry and digest checks. Only transport comes from disk.
+import assert from 'node:assert/strict';
+import {fixture} from './verifyregions.mjs';
+const {prepared,finish}=await fixture();
+const stream=prepared.stream, diag=()=>stream.diagnostics();
+const events=new EventTarget();
+globalThis.document=Object.assign(events,{hidden:true});
+const visible=prepared.children.find(o=>o.geometry.userData.waiting86);
+const left=diag().remaining;
+stream.start();
+await new Promise(r=>setTimeout(r,65));
+assert.equal(diag().workers,0);
+assert.equal(diag().remaining,left);
+assert.equal(stream.visible([visible],{x:0,z:0}),false);
+for(let n=0;n<400&&diag().workers;n++)await new Promise(r=>setTimeout(r,15));
+assert.equal(diag().remaining,left-1);
+assert.equal(visible.geometry.userData.waiting86,0);
+document.hidden=false;
+events.dispatchEvent(new Event('visibilitychange'));
+await finish();
+assert.equal(diag().remaining,0);
+stream.dispose();
+console.log('PASS hidden tab postponed',left,'offscreen regions, urgent requests still worked, restored all once on return.');

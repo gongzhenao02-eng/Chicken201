@@ -1,0 +1,119 @@
+{
+  "version": 2,
+  "npc": {
+    "id": "mei-library-guide",
+    "place": "place:academic-building",
+    "cast": "cozy-knitwear",
+    "name": {
+      "en": "Mei",
+      "zh": "小梅"
+    },
+    "role": {
+      "en": "Student guide",
+      "zh": "学生向导"
+    },
+    "movement": {
+      "mode": "stay",
+      "home": [
+        0,
+        0,
+        0
+      ]
+    },
+    "conversations": [
+      {
+        "id": "library",
+        "title": {
+          "en": "Ask about the library",
+          "zh": "问问图书馆"
+        },
+        "start": "hello",
+        "nodes": [
+          {
+            "id": "hello",
+            "say": {
+              "en": "Hey! Looking for the library, or just somewhere quiet to work?",
+              "zh": "嗨！你想找图书馆，还是想找个安静的地方学习？"
+            },
+            "gesture": "greet",
+            "choices": [
+              {
+                "label": {
+                  "en": "Where’s the library?",
+                  "zh": "图书馆在哪？"
+                },
+                "next": "library"
+              },
+              {
+                "label": {
+                  "en": "I need a quiet spot.",
+                  "zh": "我想找个安静的地方。"
+                },
+                "next": "quiet"
+              },
+              {
+                "label": {
+                  "en": "Maybe later.",
+                  "zh": "晚点再聊。"
+                },
+                "next": null
+              }
+            ],
+            "hint": {
+              "en": "Need a hand?",
+              "zh": "需要帮忙吗？"
+            }
+          },
+          {
+            "id": "library",
+            "say": {
+              "en": "Open the campus map and pick Library. That’ll give you the right building to head for.",
+              "zh": "打开校园地图，选一下「图书馆」，就能看到该往哪栋楼走了。"
+            },
+            "gesture": "guide",
+            "choices": [
+              {
+                "label": {
+                  "en": "What about quiet study?",
+                  "zh": "那安静的自习区呢？"
+                },
+                "next": "quiet"
+              },
+              {
+                "label": {
+                  "en": "Thanks!",
+                  "zh": "谢谢！"
+                },
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "quiet",
+            "say": {
+              "en": "I’d start at the library and check the signs for quiet study areas.",
+              "zh": "我会先去图书馆，看一下安静自习区的指示牌。"
+            },
+            "gesture": "reminder",
+            "choices": [
+              {
+                "label": {
+                  "en": "Back to directions",
+                  "zh": "返回指路"
+                },
+                "next": "library"
+              },
+              {
+                "label": {
+                  "en": "Got it.",
+                  "zh": "明白了。"
+                },
+                "next": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

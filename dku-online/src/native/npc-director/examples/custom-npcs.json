@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "npcs": [
+    {
+      "id": "example-guest-welcome",
+      "place": "place:academic-building",
+      "cast": "cozy-knitwear",
+      "name": {"en":"Alex","zh":"小安"},
+      "role": {"en":"Welcome volunteer (example)","zh":"迎新志愿者（示例）"},
+      "lines": [
+        {"id":"welcome","choice":{"en":"Say hello","zh":"打个招呼"},"hint":{"en":"Welcome!","zh":"欢迎！"},"reply":{"en":"Hey, welcome! If you’re meeting your group, check the meeting point in your welcome message.","zh":"你好，欢迎！如果你要和小组会合，可以先看迎新消息里写的集合地点。"},"gesture":"greet"},
+        {"id":"orientation","choice":{"en":"Any tips?","zh":"有什么建议？"},"hint":{},"reply":{"en":"Keep the room number handy. The signs inside will help you find the right floor.","zh":"记下房间号，进楼后可以跟着指示牌找楼层。"},"gesture":"info"}
+      ]
+    },
+    {
+      "id": "example-club-host",
+      "place": "place:academic-building",
+      "cast": "varsity-jacket",
+      "name": {"en":"Sam","zh":"小杉"},
+      "role": {"en":"Club host (example)","zh":"社团接待（示例）"},
+      "lines": [
+        {"id":"clubs","choice":{"en":"Ask about clubs","zh":"了解社团"},"hint":{"en":"Explore campus clubs","zh":"探索校园社团"},"reply":{"en":"Curious about a club? Check its latest post for the meeting date and what to bring.","zh":"对社团感兴趣吗？看看社团最新发布的帖子，确认时间和需要带什么。"},"gesture":"info"}
+      ]
+    }
+  ]
+}

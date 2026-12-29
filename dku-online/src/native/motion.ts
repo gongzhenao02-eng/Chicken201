@@ -1,0 +1,279 @@
+import {Travel} from './travel.mjs';
+type Point={x:number,y:number};
+type Door={id:string,active:boolean,dx:number,dy:number,trigger:Point,width:number,inside:Point,outside:Point,scene:string};
+type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
+type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[],temporary?:number[][]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
+const emptyDoors:string[]=[];
+export class Motion {
+  slidingAtDoor=false;
+  private returnVia:SideExit|null=null;
+  // Store identifiers, never Door objects. The AB overlay can swap its two
+  // entries at runtime and Pond restores the original single-storey ones.
+  private approachCells=new Map<number,string[]>();
+  private static cell(x:number,y:number){return Math.floor(x/20)+65536*Math.floor(y/20);}
+  private nearbyDoors(){
+    return this.scene==='campus'?(this.approachCells.get(Motion.cell(this.x,this.y))??emptyDoors):this.data.scenes[this.scene]?.doors??emptyDoors;
+  }
+  ab?:ReturnType<typeof import('./ab/building.mjs').installAB>;
+  dorm?:ReturnType<typeof import('../native87/residences101.mjs').installResidences>;
+  pendingSites=false;
+  fair=true;
+  // Toggling stalls must not strand a player inside a counter. Network
+  // play always uses the authoritative footprint and event arrangement.
+  canOpenFair(){
+    if(this.scene!=='campus')return true;
+    const i=Math.round(this.y)*this.data.scenes.campus.w+Math.round(this.x);
+    return !!(this.grids.campus[i>>3]&(1<<(i&7)));
+  }
+  terrain?:ReturnType<typeof import('./site.mjs').terrain>;
+  sight=null;
+  starry93=false;
+  travel:Travel;
+  private nearby=new Map<string,any[]>();
+  private views:Data['moments'][string][];
+  data:Data; grids:Record<string,Uint8Array>; doors:Record<string,Door>;
+  stroll=false;running=false;closeup=false;focus='';demo='';gesture='';
+  portraitYaw=0;portraitZoom=1;portraitBackdrop=true;
+  scene='campus'; x:number; y:number; lock=''; last=''; portal=false; facing=[0,1];
+  constructor(data:Data,grids:Record<string,Uint8Array>){
+    this.travel=new Travel(data);
+    this.data=data;this.grids=grids;this.x=data.spawn.x;this.y=data.spawn.y;
+    this.doors=Object.fromEntries(data.doors.map(d=>[d.id,d]));
+    for(const id of data.scenes.campus.doors){
+      const d=this.doors[id];
+      if(!d?.active)continue;
+      const {x,y}=d.trigger,reach=Math.max(6,d.width*.5+1);
+      for(let c=Math.floor((x-reach)/20);c<=Math.floor((x+reach)/20);c++)
+        for(let r=Math.floor((y-reach)/20);r<=Math.floor((y+reach)/20);r++){
+          const key=c+65536*r;
+          if(!this.approachCells.has(key))this.approachCells.set(key,[]);
+          this.approachCells.get(key)!.push(id);
+        }
+    }
+    this.views=Object.values(data.moments||{});
+    for(const t of Object.values(data.targets)){
+      if(!t.scene||!['NPC','CAT','POINT','SEAT','CLUB','FACILITY'].includes(t.kind))continue;
+      if(!this.nearby.has(t.scene))this.nearby.set(t.scene,[]);
+      this.nearby.get(t.scene)!.push(t);
+    }
+  }
+  world(x:number,y:number,scene=this.scene){
+    if(scene==='academic-building'&&this.ab)return this.ab.world(x,y);
+    const [u,v,e,s]=this.data.anchor,k=this.data.meterScale;
+    return scene==='campus'?[(x-u)/k+e,(y-v)/k+s]:[x/k,y/k];
+  }
+  clear(x:number,y:number,scene=this.scene,network=false){
+    if(this.dorm?.isRoom(scene))return !network&&this.dorm.valid(x,y,scene);
+    if(this.gallery&&scene===this.gallery.scene)return this.gallery.valid(x,y);
+    if(scene==='academic-building'&&this.ab)return !!this.ab.atGame(x,y,this.ab.active()?this.travel.floor:0);
+    const m=this.data.scenes[scene];
+    if(!m||!Number.isFinite(x+y)||x<0||y<0||x>m.w-1||y>m.h-1)return false;
+    if(scene==='campus'&&(x>this.data.bounds[0]||y>this.data.bounds[1]))return false;
+    const i=Math.round(y)*m.w+Math.round(x);
+    // Online prediction must use the same grid as the authoritative server.
+    if(!this.fair&&!network&&scene==='campus'){
+      const [east,south]=this.world(x,y);
+      if(east>-34&&east<7&&south>-53&&south<-17){
+        // Round each corner just as in campus55.obstacles. Never clear a
+        // corridor through the rest of the scene for a hidden fixture.
+        for(const [a,b,w,h] of this.data.commons55?.temporary??[]){
+          const u=Math.max(0,Math.abs(east-a)-w),v=Math.max(0,Math.abs(south-b)-h);
+          if(u*u+v*v<.83*.83)return true;
+        }
+      }
+    }
+    const grid=network&&scene==='campus'&&this.terrain?this.terrain.original:this.grids[scene];
+    return !!(grid[i>>3]&(1<<(i&7)));
+  }
+  // Only the two photo-aligned side passages share an existing interior
+  // threshold. Preserve the return route without trusting saved coordinates.
+  restoreSideDoor(j){
+    this.returnVia=null;
+    if(this.scene==='campus'||this.doors[this.last]?.scene!==this.scene)return;
+    if(j.progress.includes('sideDoor103/'+this.last))
+      this.returnVia=this.data.commons55?.passages?.find(p=>p.id===this.last)??null;
+  }
+  sideDoorSave(j){
+    const id=this.returnVia?.id;
+    const record=id&&this.scene===this.doors[id]?.scene&&this.last===id?'sideDoor103/'+id:'';
+    if(!record&&!j.progress.some(k=>k.startsWith('sideDoor103/')))return j;
+    const progress=j.progress.filter(k=>!k.startsWith('sideDoor103/'));
+    if(record&&progress.length<500)progress.push(record);
+    return {...j,progress};
+  }
+  // Q/tap rechecks both the actual jamb and the walk mask. The narrow
+  // crossings use their own aperture, not the width of the room they share.
+  doorHint(){
+    const inward=this.scene==='campus';
+    if(this.closeup||this.dorm?.active()||this.gallery?.active()||
+       this.travel.vertical||this.travel.dash||this.travel.height>this.travel.floor+.04)return null;
+    const ab=!!this.ab?.active();
+    if(ab&&(this.ab.warming||this.ab.here()?.k!==0))return null;
+    let found:{id:string,side:boolean,inward:boolean,yaw:number}|null=null;
+    let best=Infinity;
+    const check=(d:Door,pass?:SideExit)=>{
+      const p=inward?(pass??d.trigger):d.inside;
+      const u=this.x-p.x,v=this.y-p.y;
+      // Solo public halls have a short recess behind the crossing plane.
+      // Q remains usable up to the door leaf if a player walked round a jamb.
+      const recess=!inward&&!ab,reach=recess?7:5;
+      if(Math.abs(u)>reach||Math.abs(v)>reach)return;
+      const dx=inward&&pass?pass.nx:d.dx,dy=inward&&pass?pass.nz:d.dy;
+      const depth=(inward?1:-1)*(u*dx+v*dy),side=Math.abs(v*dx-u*dy);
+      const half=ab?1.27*this.data.meterScale:pass&&inward?pass.half:d.width/2;
+      if(depth<(inward?-this.data.motion.plane:recess?-7:-4.4)||depth>4.4||side>half)return;
+      // The two teacher-housing approaches overlap (24 and 31). At their
+      // mapped landing, honour the selected door rather than an adjacent wall.
+      const landing=pass?.point??d.outside;
+      const distance=inward?Math.min(u*u+v*v,(landing.x-this.x)**2+(landing.y-this.y)**2):u*u+v*v;
+      if(distance>=best)return;
+      // The displayed landing must be reachable without crossing a wall.
+      for(let i=0;i<=8;i++)if(!this.clear(p.x+u*i/8,p.y+v*i/8))return;
+      const dest=inward?d.inside:pass?.point??d.outside;
+      if(!this.clear(dest.x,dest.y,inward?d.scene:'campus'))return;
+      best=distance;found={id:d.id,side:!!pass,inward,yaw:Math.atan2(inward?dx:-dx,inward?dy:-dy)};
+    };
+    if(inward)for(const p of this.data.commons55?.passages??[]){
+      const d=this.doors[p.id];if(d?.active)check(d,p);
+    }
+    for(const key of this.nearbyDoors()){
+      const d=this.doors[key];if(!d?.active)continue;
+      check(d,!inward&&this.returnVia?.id===key?this.returnVia:undefined);
+    }
+    return found;
+  }
+  useDoor(alternate=false){
+    const hint=this.doorHint();if(!hint)return '';
+    const passage=hint.side?this.data.commons55?.passages?.find(p=>p.id===hint.id):undefined;
+    return this.crossSolo(this.doors[hint.id],passage,alternate);
+  }
+  private crossSolo(d:Door,pass?:SideExit,alternate=false){
+    const inward=this.scene==='campus';
+    const dest=inward?d.inside:pass?.point??d.outside,to=inward?d.scene:'campus';
+    if(!d.active||!this.clear(dest.x,dest.y,to))return '';
+    if(inward){
+      if(d.id===this.gallery?.door)return this.gallery.enter();
+      const letter=this.dorm?.target(d.id,alternate);
+      this.dorm?.guide('');
+      if(letter){const entered=this.dorm.enter(letter,d.id);if(entered)return entered;}
+    }else if(this.ab?.active())this.ab.pendingExit=null;
+    this.returnVia=inward?pass??null:null;
+    this.travel.reset();
+    this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=this.last=d.id;
+    this.portal=false;
+    this.facing=inward?[-d.dx,-d.dy]:[pass?.nx??d.dx,pass?.nz??d.dy];
+    return d.id;
+  }
+  nearest(){
+    if(this.ab?.active()&&this.travel.floor>1)return '';
+    let best='',distance=Infinity;
+    for(const t of this.nearby.get(this.scene)??[]){
+      if(!this.fair&&t.kind==="CLUB")continue;
+      if(t.silent&&!t.live)continue;
+      const dx=(t.live?.x??t.x)-this.x,dy=(t.live?.y??t.y)-this.y;
+      const r=dx*dx+dy*dy,limit=this.ab?.active()?this.data.meterScale*2.36:t.kind==='CAT'?this.data.motion.cat:this.data.motion.reach;
+      if(t.kind==='CAT' && r<=limit*limit && ![.2,.4,.6,.8].every(f=>this.clear(this.x+dx*f,this.y+dy*f)))continue;
+      if(r<distance&&r<=limit*limit){
+        best=t.id;distance=r;
+      }
+    }
+    for(const m of this.views){
+      if(m.scene!==this.scene)continue;
+      const dx=m.x-this.x,dy=m.y-this.y,r=dx*dx+dy*dy;
+      if(r<distance&&r<=m.radius*m.radius){best=m.id;distance=r;}
+    }
+    if(this.scene==='campus'&&this.fair){
+      let reach=(1.95*this.data.meterScale)**2;
+      for(const stall of this.data.commons55?.clubs??[]){
+        const r=(stall.x-this.x)**2+(stall.y-this.y)**2;
+        if(r<reach){best=stall.id;reach=r;}
+      }
+    }
+    return best;
+  }
+  step(ax:number,ay:number,run=false,rate=0,network=false,assist=false){
+    this.slidingAtDoor=false;
+    const c=this.data.motion, length=Math.hypot(ax,ay);
+    if(!length)return '';
+    this.facing=[ax/length,ay/length];
+    this.running=run;
+    const speed=(rate||(this.stroll?this.data.meterScale*this.data.cast.gaits[run?"run":"walk"]:(run?c.run:c.walk)))/c.hz, n=Math.ceil(speed/c.substep);
+    const dx=ax*speed/Math.max(1,length)/n,dy=ay*speed/Math.max(1,length)/n;
+    if(this.dorm?.active())return this.dorm.advance(dx*n,dy*n);
+    if(this.gallery?.active())return this.gallery.advance(dx*n,dy*n);
+    if(this.ab?.active()){
+      const event=this.ab.advance(dx*n,dy*n,assist);
+      if(event&&this.doors[event])this.facing=[this.doors[event].dx,this.doors[event].dy];
+      return event;
+    }
+    // Guided walks also suppress portals but use the local landmark paths.
+    const outside=this.scene==='campus',online=network&&!assist;
+    substep:for(let i=0;i<n;i++){
+      // Two additional local entrances reuse the existing interior and
+      // exit at the same jamb. Authoritative multiplayer retains its portals.
+      if(outside&&!network&&!assist)for(const p of this.data.commons55?.passages??[]){
+        const u=this.x-p.x,v=this.y-p.y,depth=u*p.nx+v*p.nz;
+        const change=dx*p.nx+dy*p.nz;
+        if(depth<0||depth+change>=0)continue;
+        const f=-depth/change;
+        if(Math.abs((v+dy*f)*p.nx-(u+dx*f)*p.nz)>p.half||!this.clear(this.x+dx*f,this.y+dy*f))continue;
+        const result=this.crossSolo(this.doors[p.id],p);
+        if(result)return result;
+      }
+      // The authoritative replay protocol keeps its exact old lock rules.
+      // In solo play a crossing requires negative normal motion. Remaining
+      // stationary and continuing into the room cannot bounce the player.
+      if(this.lock&&!online){
+        const prev=this.doors[this.lock],p=outside?prev?.trigger:prev?.inside;
+        if(!p||(this.x-p.x)**2+(this.y-p.y)**2>=c.release*c.release)this.lock='';
+      }
+      for(const id of online?this.data.scenes[this.scene].doors:this.nearbyDoors()){
+        const door=this.doors[id], p=outside?door.trigger:door.inside;
+        const u=this.x-p.x,v=this.y-p.y;
+        if(online&&id===this.lock){
+          if(u*u+v*v>=c.release*c.release)this.lock='';
+          else continue;
+        }
+        if(Math.abs(u)>5||Math.abs(v)>5)continue;
+        const side=outside?1:-1;
+        const a=(u*door.dx+v*door.dy)*side,b=(dx*door.dx+dy*door.dy)*side;
+        if(a<=-c.plane||b>=0)continue;
+        if(outside&&!network&&!assist&&a<=4.4){
+          // A few photographed apertures are narrower than the six-unit
+          // logical plane. Slide along a clear jamb toward its centre, only
+          // when a forward move is obstructed. Never cut a hole in the mask.
+          const offset=u*door.dy-v*door.dx,span=Math.abs(offset);
+          if(span>.01&&span<=door.width*.5&&Math.abs(dx*door.dy-dy*door.dx)<-b*.5&&
+              !this.clear(this.x+dx,this.y+dy)){
+            const slide=Math.sign(offset)*Math.min(span,Math.hypot(dx,dy));
+            const x=this.x-door.dy*slide,y=this.y+door.dx*slide;
+            if(this.clear(x,y)&&(!rate||this.travel.canStep(x,y,this.scene))){
+              this.x=x;this.y=y;this.slidingAtDoor=true;continue substep;
+            }
+          }
+        }
+        if(a+b> -c.plane)continue;
+        const f=(-c.plane-a)/b;
+        const cx=u+dx*f,cy=v+dy*f;
+        if(Math.abs(cx*door.dy-cy*door.dx)>door.width/2||!this.clear(p.x+cx,p.y+cy,this.scene,online))continue;
+        const dest=outside?door.inside:(!network&&this.returnVia?.id===id?this.returnVia.point:door.outside),to=outside?door.scene:'campus';
+        if(!this.clear(dest.x,dest.y,to,online))continue;
+        if(assist)return '';
+        if(!network)return this.crossSolo(door,!outside&&this.returnVia?.id===id?this.returnVia:undefined);
+        this.returnVia=null;this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=id;this.last=id;
+        return id;
+      }
+      if(this.clear(this.x+dx,this.y,this.scene,online)&&(!rate||this.travel.canStep(this.x+dx,this.y,this.scene)))this.x+=dx;
+      if(this.clear(this.x,this.y+dy,this.scene,online)&&(!rate||this.travel.canStep(this.x,this.y+dy,this.scene)))this.y+=dy;
+      if(outside&&!network){
+        const p=this.data.targets['point:south-gate-space'],[a,b,extra]=this.data.portal;
+        const margin=c.radius+(this.portal?extra:0);
+        const inside=((this.x-p.x)/(a+margin))**2+((this.y-p.y)/(b+margin))**2<=1;
+        const trigger=inside&&!this.portal;
+        this.portal=inside;
+        if(trigger)return p.id;
+      }
+    }
+    return '';
+  }
+}

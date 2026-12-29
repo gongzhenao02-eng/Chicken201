@@ -1,0 +1,194 @@
+DKU Online  ·  校园漫步 117  /  Campus Walk
+V112  Enter the Sports Complex in solo play. Find Ivy Park and Miles Shaw on Level 1 and Nora Wells on Level 4.
+正常开局选择简体中文或 English。游戏内通过语言菜单随时切换。
+Choose English or 简体中文 at launch. Use the language menu to switch as you play.
+V112  单人模式进入综合体育馆，一层找 Ivy Park 和 Miles Shaw，四层羽毛球场找 Nora Wells。详见 PLAY112.md。
+V112  Select English and open Explore residence halls. M opens the floor plan. Press Q to interact. See PLAY112.md.
+V112  在 A 栋银杏邮局找老邵，按 Q 开始《放映前的十一秒》。A/C/E/G 走南正门，B/D/F/H 走北正门。
+A–E、G、H 新增人物和彩蛋。进楼后按 M 前往星形标记，按 Q 交谈。G 栋按 M 可直接玩 24 点或《借光》。
+独立网页体验  /  Local Web edition
+单独查资源可直接打开 DKU-Resources-91.html，目录和收藏不需要连接校园游戏服务器。
+V105  打开 DKU OS 查看地图、日历和活动，收起平板后继续校园漫步。详见 PLAY105.md。
+V104  在「今日 → 校园 NPC」查看 26 位导览员的行程、推进校园时间或导入角色 JSON。点击寻人按钮可步行到当前位置或所在楼的入口。
+V92  在通用设置中选择渲染分辨率，按 Shift + P 查看实际尺寸和帧率。
+V91  右侧竖排导航，点击「资源」或按 R 进入目录。推荐使用新版浏览器。首次远距离跳转时会等待目标区域就绪。
+V87  室外实拍对照版
+按 M 打开地图，查看室外篮球场、足球场、创新楼、湖心亭和昆杜广场。
+建议切换到秋季和日光，观察球场两侧的红叶与常绿树、中轴草坪的三片草纹和树池。
+南门外的亲水平台为航拍远景。外侧树林、水岸线、场线间距与桌椅尺寸按画面估计。
+V87  Outdoor study. For the closest match, use autumn daylight and look for the two courts, the striped pitch and the main lawn.
+
+V86  分区加载与性能版。运行 node Start-DKU.cjs 后打开终端显示的地址。
+     手机新用户默认启用「手机省电」，可在设置中手动切换。Shift + P 查看帧耗时。
+     进入校园后仍会加载远处模型，首次远距离移动可能需要等待。显示离线包已校验后再断网。
+     详细对照和复测命令见 performance86/README.md。
+V85  性能版。运行 node Start-DKU.cjs 后，在浏览器打开终端显示的地址。
+     游玩时按 Shift + P 显示或关闭性能统计。建议常用动态画质。
+     本机启动器已启用条件请求。安装离线包前请保留页面并等待校验完成。
+     详细测试与复现说明见 performance85/README.md。
+     Press Shift + P in game to toggle the live frame statistics.
+V84  环路景观与步道。按 M 进入校园地图，沿西溪木栏步道、北侧宿舍外卖柜、体育馆东侧和南门查看变化。
+     外围天际线、路边植栽和新增休息点为场景设计。启动方法保持不变。
+     Press M to explore the updated campus loop. The outer skyline is scenic.
+V83  校园环路。按 M 进入校园地图，选择顺时针或逆时针走一圈，也可展开直达列表。
+     运行 node Start-DKU.cjs 后进入 /native/ 。本地体验不会上传进度。
+     Press M for the loop walk and gate, pick-up and shuttle stops.
+V82  沿看台、书院、水庭和校园环路散步。九个区域新增 200 处近景细节。
+     Explore 200 new details around the stands, residences, courts and loop.
+     The campus now indexes scenery in advance to reduce work during turns.
+
+V81  从东看台往体育馆喷泉走，点击水面看两列水柱。再去湖心亭看三拱与折檐。
+     沿校园环路走一圈，北侧宿舍和西溪桥边各有一段可近看的铺地。
+     Walk from the east stands to the sports plaza. Tap the water jets.
+     Follow the loop past the residence halls, the pavilion and the creek.
+
+V80  从北环停车区到西门，再沿西溪木桥去天文台。会议中心水岸可切换到冬季查看浅滩。
+     看台和网球场适合近看。旧版的存档会避开新停放的车辆。
+     Start at the north parking court, walk past the west gate and take the
+     timber bridge to the observatory. Visit the pond in winter for the shoal.
+
+V79  从图书馆东门顺着菱形石路走到行政楼。沿北环路看书院绿坡短阶和棚前步道。
+     湖心亭北桥外多了一带水草。体育馆喷泉会在夜间低喷，白天可点击水面。
+     Follow the stone walk from the Library to Administration. Look for reeds
+     along the pavilion bridge, then visit the Sports Complex fountain at night.
+
+V78  从创新楼北门外抬头看中庭的屋顶和两层走廊，沿学术楼东池边看弧形檐下的透光板。
+     社区中心连桥南侧可见相对的三角拼石。梁距、板缝和室内进深按照片估算。
+     Look up through the Innovation Building atrium, follow the east pool
+     at AB and approach the Community Center bridge from the south.
+
+V77  会议中心北面的主水岸广场已腾空，沿岸向西走到两排白色廊架之间，可见长形浅池。
+     沿创新楼南侧向西，绕过天文台南面的树林再沿河向北，可走完约 2.22 公里的模型环路。
+     旧版水庭、路树或灯杆占用位置的访客存档会移至附近空地，保留进度、收藏和日程。
+     The west water court sits between the arcades. Follow the drive west of
+     the Innovation Building around the observatory to complete the loop.
+
+V76  整合体验 · 在解压目录运行 node Start-DKU.cjs，打开终端显示的地址。
+     进入 AB 可巡视三层。按 U 换装、Y 预览动作、F7 打开人物工具。
+     从首页或校园社区进入「社区预览」，选择建筑可回到 3D 地点卡。
+     社区预览使用本机独立样例数据，活动、消息和评价不提交到学校或正式服务。
+     漫游手记沿用原存档。升级时沿用同一浏览器和端口，把新包解压到新目录。
+     在入口地址后添加 ?cast=classic 可切回原版角色，?safe=1 可使用兼容模式。
+     Launch with node Start-DKU.cjs. Open Community preview from the home menu
+     or Community. Map cards link back into the 3D campus. Preview events,
+     profiles and messages use local sample data. Keep your existing port
+     and browser to retain your walking journal.
+
+Windows 快速启动  ·  安装 Node.js 后完整解压，双击「启动DKU校园.cmd」。再次双击可打开已运行的同版校园。
+Windows quick start  ·  With Node.js installed, extract the entire folder and double-click 启动DKU校园.cmd.
+兼容模式  ·  在解压目录运行 node Open-Campus.cjs --safe，或在游戏地址末尾加 ?safe=1。
+For compatibility mode, run node Open-Campus.cjs --safe or append ?safe=1 to the game URL.
+AB   在首页点「进入 AB」，也可以从学术楼东、西门入楼。按 M 打开三层地图。
+     按 V 切换视角，J 暂停或继续巡视，WASD 自由走动。联机沿用原房间。
+     Choose Enter AB for the three-floor solo tour. M opens the map, V changes
+     camera and J pauses or resumes the tour. Walk with WASD.
+
+V75  实景复核 · 从南门走向社区中心，沿镜池看东翼四格高窗和东侧石肋。
+     穿过连桥看折线金属构件，横过草坪看行政楼西门和高低石框。
+     天文台正面看三段弧缝，走到侧面看扇片和铰座。进深与铰件按照片估算。
+     See the entrance and east return of the Community Center, then look under
+     its link. Check the stepped west facade of Administration from the lawn
+     and circle the observatory to inspect the joints and spindle.
+
+V74  走动与转向 · 在南门移动并转动视角，到学术楼水庭观察倒影，按 M 查看地图。
+     继续使用原来的画质设置。自动画质会在持续掉帧时调整分辨率。
+     Walk and turn at the South Gate, check the water court reflections, then press M for the map.
+     Your graphics preset is preserved. Adaptive responds to sustained slow frames.
+
+V72  玻璃与采光 · 建议先到创新楼北侧，沿桥靠近中庭，再看图书馆北面、体育馆入口和湖心亭。
+     走动观察窗框后的采光层、斜视倒影和夜间灯光。按 M 打开地图。
+     Glazing and daylight · Visit the Innovation Building from the north bridge, then
+     the Library, Sports Complex and Water Pavilion. Press M for the map.
+
+V58  南门新增石刻校名墙、塔下通道和旗台，天文台新增穹顶与台基。
+     按 O 进入取景，用方向键切到 06、07 或 08。按 M 查看步行路线。
+     Walk beneath the tower or around the carved name wall. Visit the observatory dome.
+     Press O and use the arrow keys for views 06–08. M opens the walking map.
+     塔下新通道在单机开放。联机沿用服务器的原有通行范围。
+     The tower crossing is available offline. Online walks use the existing server map.
+
+V57  学生公寓的桂花与银杏、社区中心取餐巷的花境和学术楼前的草地适合步行近看。
+     画质选「高清」可见林下花草。远景和节能模式会隐藏小型地被。保留主分支的 26 个室外 NPC。
+     Walk past the residence gardens, the pickup lane and the club lawn on High to see
+     the new planting. Small ground cover is culled on Eco and in distant views.
+
+V55  从学术楼门前的绿地找 CLUB FAIR 门架。两排各七个社团，走近展台可查看社团。
+     到社区中心连廊下找 CCTW 小门，沿玻璃楼转角可见两排取餐柜。
+     会议中心北侧有几何浅池，学生公寓院内新增门厅、车棚和自行车维修区。
+     Find the CLUB FAIR arch on the Academic Building lawn. Walk up to each of the fourteen clubs.
+     Look for the side door under the Community Center passage, the shallow water court north of
+     the Conference Center and the sheltered entrance in the residence courtyard.
+
+V50  从学术楼西台阶往南走，沿两段窄水池到侧门。会议中心西门有菱格景墙，北侧是廊架和种植带。
+     也可以去创新楼水廊、田径场替补席或天文台阶前，观察近景和玻璃反射。
+     Follow the two narrow pools south of the west stair at the Academic Building.
+     Visit the west court and north walk at the Conference Center, then the field and observatory.
+V49  西门沿会议中心前场进入。湖心亭西侧的桥通往会议中心东门，过桥后沿岸向南转。
+     AB 西门朝向湖畔广场，沿四级石阶上行。校园环路沿北侧宿舍、体育场和南门延伸。
+     From the west arrival court, walk toward the Conference Center lobby.
+     Cross the bridge from the pavilion and turn south along the bank for the east entrance.
+     Visit the Academic Building's west stair or follow the ring road past the stadium.
+V45  按 O 进入取景，按 M 查看地图。17 西溪木桥，18 柳岸栈道，19 水亭露台，20 水廊栏杆。
+     取景时按 B 播放 40 秒水岸路线。空格暂停。
+     Within the gallery press B for the 40-second water tour. Space pauses playback.
+     Press O then M for the atlas. Select 17–20 for the creek, boardwalk, terrace and gallery.
+V44  按 O，选择湖心亭。按 V 从正面看四跨弧顶，用 L 依次切换日光、夕照和月夜。
+     二十景各有两个机位。切换机位会保留季节和光线。西南球场南北两端都能进入。
+     Press O to open the gallery. V changes the angle, L changes the light.
+     Both views at each stop share the same season, light and walking destination.
+V43  北路、宿舍庭院、看台和湖岸步道仍可沿原路线到达。
+     Follow the north road to the residence courts, the stands and the lakeside paths.
+     远近景自动切换，高清档保留原建筑。首次进场后继续校验离线资源。
+     Distant models switch automatically. High quality keeps the full architecture.
+     Wait for the offline check before closing the tab on the first visit.
+
+O  打开水岸二十景。M 看取景点和步行路线，T 切换鸟瞰，空格自动导览，P 保存纯景。
+   点「步行去这里」回到玩家位置，跟随指引前往目标。Esc 返回，自由漫游保持原位置。
+   Explore the views. M opens the atlas, T changes height, Space starts the tour and P saves a PNG.
+   Choose Walk here to follow the route on foot. Esc returns to your original position.
+   观景时，按 A 看全校，R 环绕，C 换季，H 净屏。点「高清」单独渲染大图。
+   In a view, A shows campus, R orbits, C changes season, H hides controls. HD renders a larger still.
+   点建筑可查详情。要自动沿路前进，选「辅助步行」。按方向键可接管。室外双击可行走地面也能出发。
+   Tap a building for details. Use Auto walk or double-click a walkable surface. Move to take control.
+   只看图集可直接打开 http://127.0.0.1:4173/native/?album=1 试试左右拖动对比四季。
+   Add ?album=1 to the local address for a lightweight gallery with a seasonal comparison.
+I  打开三条漫游路线。跟随路线，到达后按 Q 收录校园来信。
+   Choose a walk. Follow the trail and press Q at a view to collect a letter.
+Z  前往田径场西侧起跑线，选「开始单圈计时」，向任意方向跑一圈。
+   Follow directions to the west straight. Start a lap and run either way.
+R  可以查找北看台高排、天文台坡阶、蓝伞桌椅、创新楼水阶等 52 个新增步行点。
+   Search for Observatory rise, Blue parasol tables or Innovation water steps.
+   查找楼栋。试试 AB1087 或 IB1046，进楼后核对楼层图。
+   Find buildings by room code. Check the floor plan once inside.
+
+1. 完整解压。在终端输入 node 和一个空格，再把 Start-DKU.cjs 拖进窗口按回车。
+   Extract the entire folder. Run node Start-DKU.cjs in that folder.
+2. 打开 http://127.0.0.1:4173/native/ 选择语言，点游客进入。
+   Choose your language, then enter as a guest. Leave the terminal open.
+3. WASD 或方向键移动，Shift 跑步，F 切换滑板，F7 看角色动作，F8 切换镜头，滚轮缩放。
+   Move with WASD or arrows. Shift runs, F toggles the board, F7 opens the studio, F8 changes lens.
+   按住鼠标左键或单指拖动校园画面转向，上下拖动调整俯仰。点罗盘或按 Home 恢复朝北。
+   触屏摇杆轻推慢走，推到外圈奔跑，另一只手可同时转向。双指在场景内捏合缩放。
+   Drag the scene to turn and tilt. Tap the compass or press Home to reset north.
+   Use the stick to walk, push to the edge to run, and steer with your other hand. Pinch to zoom.
+   空格跳跃，C 冲刺，T 切换跟随和俯视。朝北时，出生点左前方是台阶和矮栏。
+   Space jumps, C dashes, T swaps follow and overhead views. Try the raised steps northwest of spawn.
+   U 换装，Y 打开心情和动作轮盘，P 保存邮戳明信片。双人合拍使用本地搭档。穿搭按本机身份和角色保存。
+   U opens the wardrobe, Y opens the expression wheel, P saves a postcard. Pair poses use a local partner.
+   F7 可切换插画背景或校园实景。选择动作后左右拖动查看造型，滚轮拉近，移动即可退出。
+   F7 offers a painted backdrop or campus scenery. Pick a pose, drag to turn and scroll to zoom in. Move to exit.
+4. Q 互动，M 地图，H 隐藏界面，N 切换时段。推荐保留动态画质。关闭本地服务按 Ctrl+C。
+   Q interacts, M opens the map, H hides the HUD, N changes light. Ctrl+C stops the host.
+
+需要 Node.js。无需 npm 安装依赖或 Java。首次加载请等离线文件校验完成。
+静态包用于单人探索。账号、联机、社区写入和在线公告请用完整服务版。
+Node.js only. This edition serves local assets for solo exploration. Accounts, live services and
+multiplayer require the separate server edition. Locations and directions are for in-game use.
+
+若 4173 被占用，可先设置 DKU_PORT 为 1024–65535 之间的空闲端口；启动器会打印实际地址。
+If 4173 is occupied, set DKU_PORT to a free port from 1024 to 65535; the launcher prints the URL.
+
+在「时光与声音」调整天气、季节和画质。走动时建议选「自动调节画质」，持续掉帧时可改选「轻量绘制」。
+按 O 找到实拍机位，按 H 隐藏界面。取景时点「高清」保存大图，无须一直开着高清绘制。
+Open Light and sound for weather, seasons and graphics. Use Adaptive quality while walking.
+For a larger still, press O, select a viewpoint and choose HD. H toggles the controls.

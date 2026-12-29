@@ -1,0 +1,4465 @@
+{
+  "version": 2,
+  "npcs": [
+    {
+      "id": "guide-academic-building",
+      "place": "place:academic-building",
+      "scene": "campus",
+      "cast": "cardigan-and-tote",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -112.98882932840542,
+          0,
+          18.94354999999996
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Academic Building?",
+                "zh": "你好！想了解学术楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Looking for a class or a talk? Check your room number first, then use the signs inside to find the floor.",
+                "zh": "来上课还是听讲座？先确认房间号，进楼后再按指示牌找楼层。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Academic Building on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出学术楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-administration-building",
+      "place": "place:administration-building",
+      "scene": "campus",
+      "cast": "sweater-and-wide-leg-pants",
+      "name": {
+        "en": "Yun",
+        "zh": "小云"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          230.7880854050891,
+          0,
+          89.01198300416222
+        ],
+        "waypoints": [
+          [
+            232.31248663373276,
+            0,
+            89.64341066756464
+          ],
+          [
+            230.15665774168673,
+            0,
+            90.53638423280582
+          ],
+          [
+            229.26368417644545,
+            0,
+            88.3805553407598
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Administration Building?",
+                "zh": "你好！想了解行政楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "If you’re visiting a campus office, check which office handles your question before making the trip.",
+                "zh": "如果要办事，出发前先确认该找哪个部门，免得白跑一趟。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Administration Building on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出行政楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-community-center-e",
+      "place": "place:community-center-e",
+      "scene": "campus",
+      "cast": "gpt-6-2-astra",
+      "name": {
+        "en": "Qiao",
+        "zh": "小乔"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          180.89107577465253,
+          0,
+          -4.759908795917227
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Community Center E?",
+                "zh": "你好！想了解社区中心东楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This is the east Community Center. If you’re meeting someone, double-check that their message says East, not West.",
+                "zh": "这里是社区中心东楼。约了人的话，看一眼消息写的是东楼还是西楼。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Community Center E on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出社区中心东楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-community-center-w",
+      "place": "place:community-center-w",
+      "scene": "campus",
+      "cast": "varsity-jacket",
+      "name": {
+        "en": "Jun",
+        "zh": "小俊"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          78.46866666666666,
+          0,
+          -9.801170671594605
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Community Center W?",
+                "zh": "你好！想了解社区中心西楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "You’re at the west Community Center. If your directions just say “CC,” ask which side before you head in.",
+                "zh": "这里是社区中心西楼。如果对方只说了“CC”，最好先问清楚是哪一边。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Community Center W on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出社区中心西楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-conference-center",
+      "place": "place:conference-center",
+      "scene": "campus",
+      "cast": "denim-jacket",
+      "name": {
+        "en": "Sam",
+        "zh": "小山"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -275.6683163374956,
+          0,
+          -3.838738124322589
+        ],
+        "waypoints": [
+          [
+            -274.14391510885196,
+            0,
+            -3.2073104609201835
+          ],
+          [
+            -276.299744000898,
+            0,
+            -2.3143368956789914
+          ],
+          [
+            -277.19271756613915,
+            0,
+            -4.470165787725023
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Conference Center?",
+                "zh": "你好！想了解会议中心附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Here for a conference? Your program is the best place to check the session room and where registration is set up.",
+                "zh": "来开会吗？先看会议日程，确认分会场和签到地点。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Conference Center on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出会议中心，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-duke-kunshan-observatory",
+      "place": "place:duke-kunshan-observatory",
+      "scene": "campus",
+      "cast": "rain-shell-and-backpack",
+      "name": {
+        "en": "Ren",
+        "zh": "小任"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -234.5865783030556,
+          0,
+          178.28935440216569
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Duke Kunshan Observatory?",
+                "zh": "你好！想了解昆杜天文台附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Here for stargazing? Check the organizer’s announcement before heading over; an event may depend on the weather.",
+                "zh": "来看星星吗？出发前先看主办方的通知，观测活动可能受天气影响。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Duke Kunshan Observatory on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出昆杜天文台，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-duke-kunshan-square",
+      "place": "place:duke-kunshan-square",
+      "scene": "campus",
+      "cast": "oversized-tee-and-cargos",
+      "name": {
+        "en": "Ning",
+        "zh": "小宁"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          166.111,
+          0,
+          144.00561675908878
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Duke Kunshan Square?",
+                "zh": "你好！想了解昆杜广场附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This is an outdoor meeting point. If you’re meeting a group, agree on a specific landmark so you don’t miss each other.",
+                "zh": "这里是室外集合点。要和同伴碰面的话，可以先约好一个具体地标。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Duke Kunshan Square on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出昆杜广场，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-employee-center-courtyard",
+      "place": "place:employee-center-courtyard",
+      "scene": "campus",
+      "cast": "vintage-denim",
+      "name": {
+        "en": "Tao",
+        "zh": "小陶"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          312.2573247931427,
+          0,
+          87.74409120408278
+        ],
+        "waypoints": [
+          [
+            313.7817260217863,
+            0,
+            88.3755188674852
+          ],
+          [
+            311.62589712974034,
+            0,
+            89.26849243272639
+          ],
+          [
+            310.73292356449906,
+            0,
+            87.11266354068036
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Employee Center Courtyard?",
+                "zh": "你好！想了解教职工中心庭院附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Looking for an office? Match its full name to the campus directory rather than using the courtyard as a room address.",
+                "zh": "要找办公室的话，先在校园目录里核对部门全名，不要只按庭院名称找。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Employee Center Courtyard on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出教职工中心庭院，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-faculty-residence-quad",
+      "place": "place:faculty-residence-quad",
+      "scene": "campus",
+      "cast": "layered-techwear",
+      "name": {
+        "en": "Xiao",
+        "zh": "小晓"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -342.4974581243226,
+          0,
+          -86.56401699583779
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Faculty Residence Quad?",
+                "zh": "你好！想了解教师公寓庭院附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This marker is for the faculty residence area. If you’re visiting someone, ask them where to meet.",
+                "zh": "这里标的是教职工住宅区。如果你来访，最好请对方确认见面地点。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Faculty Residence Quad on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出教师公寓庭院，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-food-pickup-locker",
+      "place": "place:food-pickup-locker",
+      "scene": "campus",
+      "cast": "cozy-knitwear",
+      "name": {
+        "en": "Luo",
+        "zh": "小罗"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          131.90510043128776,
+          0,
+          -224.36560936550453
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Food Pickup Locker?",
+                "zh": "你好！想了解外卖柜附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Picking up food? Keep your order message handy so you can confirm it’s the right pickup point.",
+                "zh": "来取餐吗？把订单通知准备好，先确认取餐点没走错。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Food Pickup Locker on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出外卖柜，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-graduate-student-center",
+      "place": "place:graduate-student-center",
+      "scene": "campus",
+      "cast": "cozy-knitwear",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -3.1232158130498817,
+          0,
+          -59.857575977430486
+        ],
+        "waypoints": [
+          [
+            -1.5988145844062842,
+            0,
+            -59.22614831402808
+          ],
+          [
+            -3.7546434764523156,
+            0,
+            -58.33317474878689
+          ],
+          [
+            -4.647617041693479,
+            0,
+            -60.48900364083292
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Graduate Student Center?",
+                "zh": "你好！想了解研究生中心附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This is the Graduate Student Center. If you have a meeting here, confirm the room with the person who invited you.",
+                "zh": "这里是研究生中心。来开会的话，可以先和邀请你的人确认房间。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Graduate Student Center on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出研究生中心，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-innovation-building",
+      "place": "place:innovation-building",
+      "scene": "campus",
+      "cast": "hoodie-and-jeans",
+      "name": {
+        "en": "Rui",
+        "zh": "小睿"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -147.9358463242432,
+          0,
+          155.14409120408277
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Innovation Building?",
+                "zh": "你好！想了解创新楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Here to make something? Check the Innovation Hub’s appointment page before assuming a workspace or tool is available.",
+                "zh": "来做项目吗？最好先看创新中心的预约页面，确认工位或设备能不能用。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Innovation Building on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出创新楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-library",
+      "place": "place:library",
+      "scene": "campus",
+      "cast": "cardigan-and-tote",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          124.42880623667469,
+          0,
+          48.98474728277347
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Library?",
+                "zh": "你好！想了解图书馆附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Not sure where to start? The library’s floor plans are a good way to find the area you need before you go upstairs.",
+                "zh": "不知道该去哪一层？可以先看图书馆的楼层平面图，找到需要的区域。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Library on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出图书馆，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-north-gate",
+      "place": "place:north-gate",
+      "scene": "campus",
+      "cast": "sweater-and-wide-leg-pants",
+      "name": {
+        "en": "Yun",
+        "zh": "小云"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          368.7151743685263,
+          0,
+          -259.28911521887505
+        ],
+        "waypoints": [
+          [
+            370.23957559716996,
+            0,
+            -258.65768755547265
+          ],
+          [
+            368.083746705124,
+            0,
+            -257.76471399023137
+          ],
+          [
+            367.19077313988265,
+            0,
+            -259.92054288227746
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around North Gate?",
+                "zh": "你好！想了解北门附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This is North Gate. If you’ve arranged a pickup, share the full gate name so the other person doesn’t head to South or West Gate.",
+                "zh": "这里是北门。来接你的人记得说清楚是北门，别让对方跑到南门或西门。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark North Gate on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出北门，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-outdoor-basketball-court",
+      "place": "place:outdoor-basketball-court",
+      "scene": "campus",
+      "cast": "gpt-6-2-astra",
+      "name": {
+        "en": "Qiao",
+        "zh": "小乔"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          -276.0445043131596,
+          0,
+          126.07502772642675
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Outdoor Basketball Court?",
+                "zh": "你好！想了解室外篮球场附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Looking for an outdoor game? You’re at the basketball court marker, not the indoor Sports Complex.",
+                "zh": "想打室外球？这里是室外篮球场的标记，不是体育馆。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Outdoor Basketball Court on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出室外篮球场，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-residence-hall",
+      "place": "place:residence-hall",
+      "scene": "campus",
+      "cast": "varsity-jacket",
+      "name": {
+        "en": "Jun",
+        "zh": "小俊"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -216.2681875,
+          0,
+          -150.8988293284054
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Residence Hall?",
+                "zh": "你好！想了解宿舍楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Heading back to your room? Check your hall and room assignment first; this map pin doesn’t identify individual rooms.",
+                "zh": "要回宿舍吗？先确认分配的宿舍楼和房间号。地图标记不会显示个人房间。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Residence Hall on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出宿舍楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-service-building",
+      "place": "place:service-building",
+      "scene": "campus",
+      "cast": "denim-jacket",
+      "name": {
+        "en": "Sam",
+        "zh": "小山"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -95.92396597504944,
+          0,
+          -164.20967427683323
+        ],
+        "waypoints": [
+          [
+            -94.39956474640587,
+            0,
+            -163.57824661343082
+          ],
+          [
+            -96.55539363845185,
+            0,
+            -162.68527304818966
+          ],
+          [
+            -97.44836720369307,
+            0,
+            -164.84110194023563
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Service Building?",
+                "zh": "你好！想了解服务楼附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This is the Service Building. If someone sent you here for a specific service, confirm which office to visit.",
+                "zh": "这里是服务楼。如果有人让你来办事，记得确认要去哪个办公室。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Service Building on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出服务楼，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-soccer-field",
+      "place": "place:soccer-field",
+      "scene": "campus",
+      "cast": "rain-shell-and-backpack",
+      "name": {
+        "en": "Ren",
+        "zh": "小任"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          315.8610794824938,
+          0,
+          -141.76434195943656
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Soccer Field?",
+                "zh": "你好！想了解足球场附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Going to a match? Ask your group which sideline or corner to meet at; the map pin only gets you to the field.",
+                "zh": "来看比赛吗？先和同伴约好在哪一侧或哪个角落见面，地图只会带你到球场。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Soccer Field on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出足球场，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-south-gate",
+      "place": "place:south-gate",
+      "scene": "campus",
+      "cast": "cozy-knitwear",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "role": {
+        "en": "Welcome guide",
+        "zh": "迎新向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          166.111,
+          0,
+          239.55728558229012
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! First time here? I can help you find your way.",
+                "zh": "你好！第一次来吗？我可以帮你认认路。"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "You’re looking at South Gate. Use the full gate name when sharing directions for a pickup.",
+                "zh": "这里是南门。发接送地点时，记得写清楚是南门。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark South Gate on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出南门，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re new here, pick a nearby stop from the map. You can turn on a walking route without moving your character automatically.",
+                "zh": "刚来校园的话，可以在地图上选一个附近的地点。标记路线不会自动移动角色。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-sports-complex",
+      "place": "place:sports-complex",
+      "scene": "campus",
+      "cast": "vintage-denim",
+      "name": {
+        "en": "Tao",
+        "zh": "小陶"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          341.82036434724307,
+          0,
+          -5.0340169958377885
+        ],
+        "waypoints": [
+          [
+            343.3447655758867,
+            0,
+            -4.402589332435355
+          ],
+          [
+            341.18893668384067,
+            0,
+            -3.509615767194191
+          ],
+          [
+            340.2959631185994,
+            0,
+            -5.665444659240194
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Sports Complex?",
+                "zh": "你好！想了解体育中心附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Coming to play? Check the athletics hours page for your facility rather than assuming every area keeps the same hours.",
+                "zh": "来运动吗？先在体育部门的开放时间页面确认你要去的场地，各区域时间不一定一样。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Sports Complex on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出体育中心，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-tennis-courts",
+      "place": "place:tennis-courts",
+      "scene": "campus",
+      "cast": "layered-techwear",
+      "name": {
+        "en": "Xiao",
+        "zh": "小晓"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "wander",
+        "home": [
+          257.4766321626946,
+          0,
+          -207.88996919297827
+        ],
+        "waypoints": [],
+        "radius": 1.6,
+        "speed": 0.85,
+        "pause": 1.4,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Tennis Courts?",
+                "zh": "你好！想了解网球场附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Playing today? Confirm the court number and any booking details with your group first.",
+                "zh": "今天来打网球？先和同伴确认球场编号以及预约信息。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Tennis Courts on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出网球场，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-undergraduate-student-residence-courtyard",
+      "place": "place:undergraduate-student-residence-courtyard",
+      "scene": "campus",
+      "cast": "cozy-knitwear",
+      "name": {
+        "en": "Luo",
+        "zh": "小罗"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          86.64706521739129,
+          0,
+          -220.64082932840537
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Undergraduate Student Residence Courtyard?",
+                "zh": "你好！想了解本科生宿舍庭院附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This pin takes you to the undergraduate residence courtyard, not a particular hall or room. Check your invitation for the exact meeting spot.",
+                "zh": "这个标记是本科生宿舍庭院，不是某一栋楼或房间。具体见面地点以邀请消息为准。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Undergraduate Student Residence Courtyard on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出本科生宿舍庭院，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-visitor-center",
+      "place": "place:visitor-center",
+      "scene": "campus",
+      "cast": "cozy-knitwear",
+      "name": {
+        "en": "Mei",
+        "zh": "小梅"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          216.3002146649212,
+          0,
+          142.26207997268807
+        ],
+        "waypoints": [
+          [
+            217.8246158935649,
+            0,
+            142.8935076360905
+          ],
+          [
+            215.66878700151887,
+            0,
+            143.7864812013317
+          ],
+          [
+            214.7758134362776,
+            0,
+            141.63065230928567
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Visitor Center?",
+                "zh": "你好！想了解访客中心附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "First time on campus? The admissions visit page is a better starting point for current tour arrangements.",
+                "zh": "第一次来校园吗？可以先看招生办公室的访校页面，了解最新的参观安排。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Visitor Center on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出访客中心，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-water-pavilion",
+      "place": "place:water-pavilion",
+      "scene": "campus",
+      "cast": "hoodie-and-jeans",
+      "name": {
+        "en": "Rui",
+        "zh": "小睿"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -194.9407381243226,
+          0,
+          -27.44598300416223
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around Water Pavilion?",
+                "zh": "你好！想了解湖心亭附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "You’re looking for the Water Pavilion. Use its campus marker to find it, then follow the signs once you’re nearby.",
+                "zh": "在找水景亭吗？可以先看校园地图的位置，到附近再跟着指示牌走。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark Water Pavilion on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出湖心亭，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-west-gate",
+      "place": "place:west-gate",
+      "scene": "campus",
+      "cast": "cardigan-and-tote",
+      "name": {
+        "en": "Lin",
+        "zh": "小林"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "stay",
+        "home": [
+          -372.79392791947316,
+          0,
+          3.950621080041998
+        ],
+        "waypoints": [],
+        "radius": 3,
+        "speed": 1.15,
+        "pause": 1,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around West Gate?",
+                "zh": "你好！想了解西门附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "This is West Gate. When you give someone directions, name this gate explicitly rather than just saying “the entrance.”",
+                "zh": "这里是西门。给别人指路时最好直接说“西门”，别只说“学校入口”。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark West Gate on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出西门，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "guide-whu-duke-research-institute",
+      "place": "place:whu-duke-research-institute",
+      "scene": "campus",
+      "cast": "sweater-and-wide-leg-pants",
+      "name": {
+        "en": "Yun",
+        "zh": "小云"
+      },
+      "role": {
+        "en": "Campus guide",
+        "zh": "校园向导"
+      },
+      "movement": {
+        "mode": "roam",
+        "home": [
+          -10.078846324243187,
+          0,
+          157.8420912040828
+        ],
+        "waypoints": [
+          [
+            -8.55444509559959,
+            0,
+            158.4735188674852
+          ],
+          [
+            -10.710273987645593,
+            0,
+            159.3664924327264
+          ],
+          [
+            -11.603247552886785,
+            0,
+            157.21066354068037
+          ]
+        ],
+        "radius": 3,
+        "speed": 0.95,
+        "pause": 1.2,
+        "loop": true
+      },
+      "conversations": [
+        {
+          "id": "campus-help",
+          "title": {
+            "en": "Ask about this stop",
+            "zh": "聊聊这个地点"
+          },
+          "start": "hello",
+          "nodes": [
+            {
+              "id": "hello",
+              "say": {
+                "en": "Hey! Looking for something around WHU-DUKE Research Institute?",
+                "zh": "你好！想了解武大杜克研究院附近吗？"
+              },
+              "hint": {
+                "en": "Need a hand?",
+                "zh": "需要帮忙吗？"
+              },
+              "gesture": "greet",
+              "choices": [
+                {
+                  "label": {
+                    "en": "What’s here?",
+                    "zh": "这里有什么？"
+                  },
+                  "next": "about"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                },
+                {
+                  "label": {
+                    "en": "Any tips?",
+                    "zh": "有小提示吗？"
+                  },
+                  "next": "tip"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "about",
+              "say": {
+                "en": "Coming to see someone at the institute? Confirm their meeting room or office; the campus marker only identifies the building.",
+                "zh": "来研究院找人吗？先确认会议室或办公室。校园地图只能标出这栋楼。"
+              },
+              "hint": {
+                "en": "Good to know",
+                "zh": "这里有个小提示"
+              },
+              "gesture": "info",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Show me the way",
+                    "zh": "怎么走？"
+                  },
+                  "next": "route"
+                }
+              ]
+            },
+            {
+              "id": "route",
+              "say": {
+                "en": "I can mark WHU-DUKE Research Institute on your map. Follow the route from where you are.",
+                "zh": "可以在地图上标出武大杜克研究院，从你现在的位置跟着路线走就行。"
+              },
+              "hint": {
+                "en": "Open your map",
+                "zh": "看看地图"
+              },
+              "gesture": "guide",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            },
+            {
+              "id": "tip",
+              "say": {
+                "en": "If you’re meeting someone, share a specific meeting spot. The building marker won’t tell them which room you’re in.",
+                "zh": "和别人见面时，最好发一个具体集合点。楼栋标记不会显示你在哪个房间。"
+              },
+              "hint": {
+                "en": "Quick tip",
+                "zh": "小提醒"
+              },
+              "gesture": "reminder",
+              "choices": [
+                {
+                  "label": {
+                    "en": "Back to the first question",
+                    "zh": "返回"
+                  },
+                  "next": "hello"
+                },
+                {
+                  "label": {
+                    "en": "Thanks, see you!",
+                    "zh": "谢谢，回头见！"
+                  },
+                  "next": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lines": []
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+body>button[data-locale112]{position:fixed;z-index:310;inset:auto max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) auto;display:inline-flex;align-items:center;justify-content:center;min-width:70px;width:auto;height:auto;min-height:42px;font:650 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-align:center;cursor:pointer;border-radius:22px;background:#123f49;color:#fff;border:1px solid #ffffff75;padding:10px 15px;box-shadow:0 3px 12px #08282f29}
+body>button[data-locale112]:focus-visible{outline:3px solid #e6ab52;outline-offset:3px}
+.header-actions button[data-locale112]{display:inline-flex!important;align-items:center;justify-content:center;min-width:60px;padding:0 7px;font-size:13px}
+@media(max-width:760px){body>button[data-locale112]{right:10px;bottom:calc(76px + env(safe-area-inset-bottom));min-height:38px;min-width:60px;padding:8px 11px}}
