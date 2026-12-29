@@ -89,7 +89,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   perf94?.attach(r);
   const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
   const windows=/Windows/i.test(navigator.userAgent);
-  const {software,paceTablet,regularCrowns,settleExterior}=adapterHints(gl,windows),pressure=pressure113(software);
+  const {software,paceTablet,regularCrowns,warmExterior,settleExterior}=adapterHints(gl,windows),pressure=pressure113(software);
   // Pick a stable shader family before the first compile. A transient
   // slow frame must not flip thousands of meshes to a new GPU program.
   const cpuAuto=()=>software&&s.prefs.quality==='dynamic'&&!wantsDetail();
@@ -164,7 +164,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Submit the shared entry programs while geometry is in flight.
   // On synchronous drivers use the single ordinary compilation pass.
   const splitEntry=windows&&!safe&&!software&&!matchMedia('(pointer: coarse)').matches&&!params.has('noPalette');
-  const arrivalPrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome,splitEntry?s.data.finishes:null):null;
+  const warmLinks=warmExterior&&navigator.hardwareConcurrency>8;
+  const arrivalPrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome,splitEntry?s.data.finishes:null,warmLinks):null;
   const releaseMarks=arrivalPrime?primeLandmarks(r,chase,world,skySource93):null;
   const offscreen47=new T.WebGLRenderTarget(16,10,{depthBuffer:true});
   const releaseLoop=arrivalPrime&&windows&&!software&&!safe?
@@ -228,7 +229,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const upgrade=shoreline(T,staticPacks,world,model,s.data,outdoor.fields,skySource93).catch(e=>{
     console.warn('Retaining original exterior',e);return ()=>{};
   });
-  const [cast,flowers,finishes]=await Promise.all([company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),surfaces(world,asset,s.data,r,outdoor.fields,compact,arrivalPrime?.palette,settleExterior)]);
+  const [cast,flowers,finishes]=await Promise.all([
+    company(world,s,j),court(world,s.data,outdoor.fields,prepared,leavesReady),
+    surfaces(world,asset,s.data,r,outdoor.fields,compact,arrivalPrime?.palette,settleExterior,arrivalPrime?.exterior)
+  ]);
   const selectPeople=npcDirector?nearbyPeople120(s,cast,T):null;
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,
     decorate:(rec,scene,root)=>roleItems120(rec,scene,root,contact),
