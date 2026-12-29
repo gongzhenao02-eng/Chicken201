@@ -40,7 +40,10 @@ for(const [key,scene] of Object.entries(data.scenes)){
 assert.equal(Object.keys(rooms112).length,53);
 assert(rooms>0&&doors>0);
 assert.equal(read('native/design/words.js'),read('design/words.js'));
-for(const site of ['hub/index.html','rooms.html','profile.html','forum/index.html','social.html','native/community.html','native/lab/index.html','native/npc-director/editor.html']){
+for(const site of ['hub/index.html','forum/index.html','native/community.html','native/lab/index.html','native/npc-director/editor.html']){
  assert.match(read(site),/bridge112\.js/,site);
+}
+for(const site of ['social.html','rooms.html','campus-space.html','profile.html']){
+ assert.match(read(site),/social-hub\.js" data-app="(explore|messages|profile)"/,site);
 }
 console.log('PASS bilingual catalog',count,'pairs,',clubs,'clubs searchable by both titles,',rooms,'room labels and',doors,'active exits');

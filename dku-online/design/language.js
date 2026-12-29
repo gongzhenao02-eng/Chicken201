@@ -441,7 +441,10 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
   root.dataset.localeHost=mode;
   const publicPage=mode==='public'||(mode==='server'&&!!intent(location.hash));
   // Preserve direct links to tours and multiplayer invitations.
-  const gate112=(mode==='native'||mode==='server'||mode==='home')&&!publicPage&&!abVisit&&!entryParams.has('meet')&&!directed112;
+  // A tablet bookmark already specifies the destination. Use the saved
+  // language when available and keep the first-visit language choice.
+  const appLink=mode==='native'&&entryParams.has('app');
+  const gate112=!appLink&&(mode==='native'||mode==='server'||mode==='home')&&!publicPage&&!abVisit&&!entryParams.has('meet')&&!directed112;
   let done,composing=false,pending=null,started=false;
   const ready=new Promise(resolve=>done=resolve);
   const subscriptions=new Set();

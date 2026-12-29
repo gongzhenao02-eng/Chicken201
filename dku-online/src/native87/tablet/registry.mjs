@@ -2,38 +2,40 @@
 const screen = (name, screen) => ({name, screen});
 const panel = (name, panel) => ({name, panel});
 const documentTab = (name, url) => ({name, url});
+const hub = (name,section) => documentTab(name,'../hub/index.html#'+section);
+// IPAD-04/05: Only peers appear in the toolbar and Settings. A tool belongs
+// to its parent tab and can have its own saved form, map viewport or scroll.
+const withTools = (tab,...tools) => ({...tab,tools});
 export const AppRegistry = [
   {id:'map', name:'Campus Map', dock:1, tabs:[
-    screen('Campus','home'), panel('Directions','map'),panel('Campus tours','boot'), documentTab('Atlas','../world.html'),documentTab('Wayfinding','../hub/index.html#atlas'),documentTab('Trails','../hub/index.html#trails')]},
+    screen('Campus','home'),
+    withTools(hub('Wayfinding','atlas'),panel('Directions','map'),panel('Campus tours','boot'),hub('Trails','trails'))]},
   {id:'explore', name:'Explore', receive:'New post', dock:2, tabs:[
-    screen('Explore','search'), documentTab('Forums','../hub/index.html#forums'),documentTab('Posts','../social.html?tab=posts'),documentTab('Campus exchange','../hub/index.html#commons'),panel('Night forum','welcome121')]},
-  {id:'messages', name:'Messages', receive:'Message', dock:3, tabs:[
-    screen('Inbox','messages'), documentTab('Channels','../rooms.html'),documentTab('Campus inbox','../hub/index.html#inbox')]},
-  {id:'calendar', name:'Calendar', receive:'New plan', dock:4, tabs:[screen('Calendar','calendar'),documentTab('My schedule','../hub/index.html#events')]},
+    screen('Feed','search'),withTools(hub('Boards','forums'),hub('Campus exchange','commons')),panel('Night forum','welcome121')]},
+  {id:'messages', name:'Messages', receive:'Message', dock:3, tabs:[screen('Inbox','messages')]},
+  {id:'calendar', name:'Calendar', receive:'New plan', dock:4, tabs:[
+    withTools(screen('Calendar','calendar'),hub('Plan details','events'))]},
   {id:'events', name:'Events', receive:'New event', tabs:[
-    screen('Discover','events'), panel('Campus events','events'),documentTab('Meet up','../hub/index.html#meetup')]},
+    withTools(screen('Discover','events'),panel('Campus events','events')),hub('Meet up','meetup')]},
   {id:'projects', name:'Projects', receive:'New task', tabs:[screen('Projects','projects')]},
   {id:'professors', name:'Professors', tabs:[screen('Leaderboard','professors')]},
-  {id:'services', name:'Services', tabs:[panel('Directory','resources'),documentTab('Hub','../hub/index.html#home'),documentTab('Rooms','../hub/index.html#rooms'),panel('Study','study'),panel('Group study','group'),documentTab('Student resources','../hub/index.html#resources')]},
+  {id:'services', name:'Services', tabs:[
+    withTools(hub('Resources','resources'),panel('Directory','resources')),
+    withTools(hub('Rooms','rooms'),panel('Study','study'),panel('Group study','group'))]},
   {id:'market', name:'Market', tabs:[documentTab('Market','../forum/index.html')]},
-  {id:'clubs', name:'Clubs', tabs:[
-    documentTab('Clubs','../hub/index.html#clubs'),panel('Community','community'),panel('Groups','clubs'),panel('Multiplayer','pond')
-  ]},
+  {id:'clubs', name:'Clubs', tabs:[withTools(hub('Clubs','clubs'),panel('Club fair','clubs'))]},
   {id:'journal', name:'Journal', tabs:[
-    panel('Journal','journal'),panel('Today','today'),documentTab('Notices','../hub/index.html#notices'),panel('Letters','news'),panel('Tasks','tasks'),panel('Walks','moments'),
-    {name:'Live campus',url:'../index.html?app=journal#today',live:true}
-  ]},
+    withTools(panel('Journal','journal'),panel('Today','today'),panel('Letters','news'),panel('Tasks','tasks'),panel('Walks','moments'),panel('Multiplayer','pond')),
+    withTools(hub('Notices','notices'),hub('Updates','inbox')),
+    {name:'Live campus',url:'../index.html?app=journal#today',live:true}]},
   {id:'guides', name:'Guides', tabs:[panel('Campus NPCs','npc-settings')]},
-  {id:'profile', name:'Profile', tabs:[
-    screen('Profile','profile'),panel('Account','mine'),panel('Character','choose'),documentTab('Activities','../profile.html')
-  ]},
+  {id:'profile', name:'Profile', tabs:[screen('Profile','profile'),panel('Account','mine'),panel('Character','choose')]},
   {id:'studio', name:'Studio', dock:5, tabs:[panel('Studio','studio')]},
   {id:'music', name:'Music', tabs:[panel('Courtyard Echoes','soundtrack')]},
   {id:'settings', name:'Settings', preferences:true, dock:6, dockOnly:true, tabs:[
     {...panel('General','settings'),icon:'settings',keywords:'设置 分辨率 语言 音乐 镜头 动作 显示 角色 资料 resolution language music camera motion display avatar profile'},
     {...panel('Environment','climate'),icon:'map',keywords:'光影 季节 声音 天气 画质 lighting season audio sound weather graphics'},
-    {...panel('Help','help'),icon:'guides',keywords:'操作 键盘 指南 controls keyboard instructions'},
-    {...panel('Overview','boot'),icon:'journal',keywords:'校园 开始 campus start'}
+    {...panel('Help','help'),icon:'guides',keywords:'操作 键盘 指南 controls keyboard instructions'}
   ]}
 ];
 
@@ -50,17 +52,17 @@ export const settings = {
 // No observers on the world panel, typed text or embedded documents.
 const labels={
  'Campus Map':'校园地图',Campus:'校园',Directions:'导航',Atlas:'全景图',Wayfinding:'路线图',Trails:'路线册',
- Explore:'发现','Night forum':'迎新夜谈',Forums:'论坛导航',Posts:'帖子','Campus exchange':'校园互助',Messages:'消息',Inbox:'收件箱',
- Channels:'频道','Campus inbox':'校园收件箱',Calendar:'日历','My schedule':'我的日程',Events:'活动',Discover:'活动广场',
+ Explore:'发现','Night forum':'迎新夜谈',Feed:'动态',Boards:'讨论区','Campus exchange':'校园互助',Messages:'消息',Inbox:'收件箱',
+ Updates:'提醒',Calendar:'日历','Plan details':'计划详情',Events:'活动',Discover:'活动广场',
  'Campus events':'校园活动','Meet up':'碰个面',Projects:'项目',Professors:'教师',Leaderboard:'教师名录',
- Services:'校园服务',Directory:'目录',Hub:'今日校园',Rooms:'教室预约',Study:'学习','Group study':'小组自习',
- 'Student resources':'办事指南',Market:'校园集市',Clubs:'社团',Community:'社区',Groups:'小组',Multiplayer:'多人漫游',
+ Services:'校园服务',Directory:'目录',Resources:'办事指南',Rooms:'教室预约',Study:'学习','Group study':'小组自习',
+ 'Club fair':'社团展台',Market:'校园集市',Clubs:'社团',Community:'社区',Groups:'小组',Multiplayer:'多人漫游',
  Journal:'校园日志',Today:'今日',Notices:'公告',Letters:'来信',Tasks:'任务',Walks:'漫步','Live campus':'在线校园',
  Guides:'向导','Campus NPCs':'校园向导',Profile:'个人资料',Account:'账号',Character:'角色',Activities:'个人活动',
  Music:'音乐','Courtyard Echoes':'水庭回声',Studio:'摄影室',Settings:'设置',General:'通用',Environment:'环境',Help:'帮助',Overview:'概览',
  'New post':'发帖',Message:'发消息','New plan':'新建计划','New event':'创建活动','New task':'新建任务',
  Applications:'应用',Dock:'程序坞','Network online':'已联网',Offline:'离线','Kunshan time':'昆山时间',
- 'Put away tablet (Esc)':'收起平板（Esc）','Open tablet (Esc)':'打开平板（Esc）',Home:'主屏幕','Home (Esc)':'主屏幕（Esc）',
+ 'Put away tablet (Esc)':'收起平板（Esc）','Open tablet (Esc)':'打开平板（Esc）',Back:'返回',Home:'主屏幕','Home (Esc)':'主屏幕（Esc）',
  'Switch application':'切换应用','Switch app':'切换应用','Share with another app':'分享到其他应用',
  'Campus tours':'校园探索','Settings sidebar':'设置侧栏','Search settings and apps':'搜索设置和应用',Apps:'应用','No matches':'没有匹配项',
  'App settings':'应用设置','Text to share':'分享内容','Copy text':'复制文字',
