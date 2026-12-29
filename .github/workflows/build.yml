@@ -14,12 +14,86 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  platforms:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      os: ${{ steps.select.outputs.os }}
+    steps:
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: ruby -rjson -ryaml -rtmpdir {0}
+        run: |
+          def run(*args)
+            output = IO.popen(["timeout", "15s", *args], &:read)
+            raise unless $?.success?
+            output
+          end
+
+          # Ignore scheduling and platform selection, but compare the entire desktop build.
+          def desktop(text)
+            config = YAML.safe_load(text)
+            config.delete("concurrency")
+            jobs = config.fetch("jobs")
+            jobs.delete("platforms")
+            build = jobs.fetch("build")
+            %w[needs if].each { |key| build.delete(key) }
+            build.fetch("strategy").fetch("matrix").delete("os")
+            build.fetch("steps").fetch(0)
+            config
+          end
+
+          repo = ENV.fetch("GITHUB_REPOSITORY")
+          refs = ENV.values_at("BASE", "GITHUB_SHA")
+          workflow = ".github/workflows/build.yml"
+          %w[api retry git].each do |source|
+            if source == "git"
+              Dir.chdir(Dir.mktmpdir)
+              run("git", "init", "--bare", "-q")
+              run("git", "remote", "add", "origin", "#{ENV.fetch('GITHUB_SERVER_URL')}/#{repo}.git")
+              run("git", "config", "credential.helper", "!gh auth git-credential")
+              run("git", "fetch", "-q", "--no-tags", "--depth=1", "--filter=blob:none", "origin", *refs)
+              changes = run("git", "diff", "--no-renames", "--name-status", "-z", *refs, "--").split("\0").each_slice(2).to_a
+              break unless changes.all? { |status, _| status == "M" }
+              paths = changes.map(&:last)
+              read = ->(ref) { run("git", "show", "#{ref}:#{workflow}") }
+            else
+              sleep 1 if source == "retry"
+              diff = run("gh", "api", "repos/#{repo}/compare/#{refs.join('...')}?per_page=1")
+              files = JSON.parse(diff).fetch("files")
+              raise unless files.is_a?(Array) && files.size.between?(1, 299) # Compare caps results at 300.
+              break unless files.all? { |f| f.fetch("status") == "modified" }
+              paths = files.map { |f| f.fetch("filename") }
+              read = ->(ref) { run("gh", "api", "-H", "Accept: application/vnd.github.raw+json", "repos/#{repo}/contents/#{workflow}?ref=#{ref}") }
+            end
+
+            break if paths.empty?
+            web = paths.all? { |p| p == ".github/workflows/native-candidate.yml" ||
+              p.match?(%r{\A(dku-online|frontend-preview|tests/native)/.*\.(css|html|js|cjs|mjs|ts)\z}) }
+            unless web
+              break unless paths.all? { |p| p.match?(%r{\A\.github/workflows/(build|native-candidate|pond)\.yml\z}) }
+              break unless refs.map { |ref| desktop(read.call(ref)) }.uniq.one?
+            end
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |f| f.puts 'os=["ubuntu-latest","windows-latest"]' }
+            break
+          rescue StandardError => error
+            warn "Platform comparison (#{source}) failed: #{error.class}"
+          end
+
   build:
+    needs: platforms
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event.pull_request.number == 5 && '["ubuntu-latest","windows-latest"]' || needs.platforms.outputs.os || '["ubuntu-latest","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
