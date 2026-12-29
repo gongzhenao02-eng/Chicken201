@@ -598,6 +598,9 @@ Pet the cat|Acariciar al gato|Caresser le chat|ملاطفة القطة|Погл�
     };
     gate.append(block);document.body.prepend(gate);
     gate.showModal();(edition==='zh'?options[0]:edition==='en'?options[1]:more).focus({preventScroll:true});
+    if(mode==='native'&&/^https?:$/.test(location.protocol)){
+      import(new URL('welcome121-entry.mjs',location.href).href).then(m=>m.mountEntry121(gate,block,edition)).catch(()=>{});
+    }
   }
   function picker(initial,launch,fromGate=false){
     if(document.querySelector('dialog.wj-gate[open]'))return;

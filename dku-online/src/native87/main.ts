@@ -7,6 +7,7 @@ import {installRide120} from './ride120.mjs';
 import {installBoundary120} from './boundary120.mjs';
 import {mobility120} from './mobility120.mjs';
 import {encounters120} from './encounters120.mjs';
+import {welcome121} from './welcome121.mjs';
 import {mystery120} from './mystery120.mjs';
 import {installAtlas119} from './atlas119.mjs';
 import {installField} from './field111.mjs';
@@ -263,6 +264,7 @@ async function start(){
   }
   function stop(resume=false){
     cancelAB();
+    if(page==='welcome121')welcome.dispose();
     if(page==='field111')arena.dispose();
     if(page==='secrets109')dorm.secrets?.dispose();
     tablet?.hide();
@@ -924,7 +926,7 @@ async function start(){
     for(const key of ['sky','scene','diary','studio','settings'])tools.append(button(tr(key),()=>action(key)));
   }
   function taskBoard(){
-    relay.banner(body);
+    relay.banner(body);welcome.offer();
     const total=data.tasks.reduce((n,q)=>n+q.steps.length,0),complete=data.tasks.reduce((n,q)=>n+taskDone(q),0);
     const overview=card('mission-overview',j.lang==='zh'?'探索进度':'Journey progress',(j.lang==='zh'?'完成 ':L.text('Completed')+' ')+complete+' / '+total);
     const meter=document.createElement('i');meter.style.setProperty('--progress',100*complete/total+'%');overview.append(meter);
@@ -1243,7 +1245,7 @@ async function start(){
       const residence=button(say('宿舍探索  ·  A 至 H 栋','Explore residence halls  ·  A to H'),()=>show('dorm101'));
       residence.className='ab-boot';residence.dataset.semantic='dorm101';
       if(atlas&&!link.active())button(say('公共建筑  ·  楼层图与漫游','Public buildings · Floor plans'),()=>atlas.open()).dataset.semantic='plans119';
-      if(atlas)mystery.offer();
+      if(atlas){mystery.offer();welcome.offer();}
       const fieldLink=button(say('综合体育馆  ·  四层探索','Sports Complex  ·  Four floors'),arena.enter);
       fieldLink.className='ab-boot';fieldLink.dataset.semantic='field111';
     }
@@ -1484,7 +1486,7 @@ async function start(){
     body.scrollTop=0;
   }
   // Long-form pages share a single edition for the title, body and controls.
-  const fieldPages=new Set(['plans119','field111','secrets109','mystery120','rides120','encounters120']);
+  const fieldPages=new Set(['plans119','field111','secrets109','mystery120','welcome121','rides120','encounters120']);
   const bilingualPages=new Set([
     ...fieldPages,
     'map','resources','study','clubs','saved','moments','track','pond',
@@ -1498,6 +1500,7 @@ async function start(){
     if(steeringReady&&atlas?.active()&&k==='pond')return toast(say('请先回到校园再联机','Return outside before joining a room'));
     if(steeringReady&&arena.active()&&k==='map')k='field111';
     if(steeringReady&&arena.active()&&k==='pond')return toast(say('请先回到校园再联机','Return outside before joining a room'));
+    if(page==='welcome121')welcome.dispose();
     if(page==='field111'&&k!=='field111')arena.dispose();
     if(steeringReady&&dorm.active()&&k==='map')k='dorm101';
     if(steeringReady&&hall.active()&&k==='map'){if(dialog.open)stop();hall.handle('map');return;}
@@ -1513,7 +1516,7 @@ async function start(){
     const moment=data.moments?.[k];
     const mail=k==='news'||k.startsWith('guide.');
     hosts();dialog.classList.toggle('wc-native',mail);dialog.dataset.page=k;
-    if(k==='mystery120'||k==='rides120'||k==='encounters120'){
+    if(k==='welcome121'||k==='mystery120'||k==='rides120'||k==='encounters120'){
       dialog.style.setProperty('--bar','0px');
     }else dialog.style.removeProperty('--bar');
     const fallback=!!(target||moment||mail||bilingualPages.has(k));
@@ -1549,6 +1552,7 @@ async function start(){
     pageTitle.lang=body.lang;
     pageTitle.dir=body.dir;
     if(k==='plans119')pageTitle.textContent=say('室内楼层图','Indoor floor plans');
+    else if(k==='welcome121')pageTitle.textContent=welcome.title();
     else if(k==='mystery120')pageTitle.textContent=mystery.title();
     else if(k==='rides120')pageTitle.textContent=mobility.title();
     else if(k==='encounters120')pageTitle.textContent=say('同伴互动','Meet players');
@@ -1583,13 +1587,14 @@ async function start(){
       case 'climate':preferences();break;
       case 'pond':encounters.launcher();link.menu();break;
       case 'encounters120':encounters.menu();break;
+      case 'welcome121':welcome.render();break;
       case 'mystery120':mystery.render();break;
       case 'rides120':mobility.render();break;
       case 'boot':campusHome();break;
       case 'help':
         for(const [keys,label] of [
           ['WASD / ↑ ↓ ← →',L.text('Move')],['Shift',L.text('Run')],[s.prefs.bind,tr('interact')],
-          ['J',mystery.title()],['K',say('同伴互动','Meet players')],['Shift + F',mobility.title()],
+          ['L',welcome.title()],['J',mystery.title()],['K',say('同伴互动','Meet players')],['Shift + F',mobility.title()],
           ['Tab',labelFor('map')],['N',L.text('Change lighting')],['F8 / T',L.text('Switch camera view')],
           ['Shift + P',say('性能统计','Performance stats')],['F2',L.text('Take a photo')],['␣',say('跳跃','Jump')],['C',say('冲刺','Dash')],['O',tr('lookouts')]
         ])line(keys+' · '+label);
@@ -1611,7 +1616,7 @@ async function start(){
           const dormLink=button(say('宿舍探索  ·  A 至 H 栋','Explore residence halls  ·  A to H'),()=>show('dorm101'));
           dormLink.className='ab-boot';dormLink.dataset.semantic='dorm101';
           if(atlas&&!link.active())button(say('公共建筑  ·  楼层图与漫游','Public buildings · Floor plans'),()=>atlas.open()).dataset.semantic='plans119';
-          if(atlas)mystery.offer();
+          if(atlas){mystery.offer();welcome.offer();}
           const fieldLink=button(say('综合体育馆  ·  四层探索','Sports Complex  ·  Four floors'),arena.enter);
           fieldLink.className='ab-boot';fieldLink.dataset.semantic='field111';
         }
@@ -1637,7 +1642,7 @@ async function start(){
       case 'journal':{
         relay.banner(body);
         story.offer();
-        if(atlas)mystery.offer();
+        if(atlas){mystery.offer();welcome.offer();}
         encounters.launcher();
         mobility.launcher();
         const history=group(say('我的记录','My records'));
@@ -1862,6 +1867,7 @@ async function start(){
     if(wantAB&&e.key==='Escape'&&!e.isComposing){
       e.preventDefault();if(!e.repeat)cancelAB();return;
     }
+    if(dialog.open&&page==='welcome121')return;
     if(dialog.open&&page==='field111'){if(arena.key(e))e.preventDefault();return;}
     if(dialog.open&&page==='secrets109'){if(dorm.secrets.key(e))e.preventDefault();return;}
     if(tablet.openNow){
@@ -1917,6 +1923,7 @@ async function start(){
     if(e.code==='Home'&&!s.closeup){e.preventDefault();if(!e.repeat)steering.reset();return;}
     if(e.code==='KeyF'&&!e.repeat){e.preventDefault();if(e.shiftKey)show('rides120');else mobility.toggle();return;}
     if(e.code==='KeyK'&&!e.repeat){e.preventDefault();show('encounters120');return;}
+    if(e.code==='KeyL'&&!e.repeat){e.preventDefault();welcome.open();return;}
     if(e.code==='KeyJ'&&!e.repeat&&atlas){e.preventDefault();show('mystery120');return;}
     if(e.code==='KeyV'&&!e.repeat){encounters.wave();return;}
     if(atlas&&e.code==='KeyM'&&e.shiftKey&&!link.active()){
@@ -1951,6 +1958,15 @@ async function start(){
     visible:()=>!hidden&&!paused&&!loading&&!dialog.open&&!tablet?.openNow&&!s.closeup&&!studio.active()&&!npcUi?.isOpen()});
   const mystery=mystery120({s,j,say,show,body,save,toast,atlas,portrait:witnessPortrait,
     allowed:()=>!!camera&&!lite&&!paused&&!link.active()&&!lap.active&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB&&!s.inMeeting?.()});
+  const welcome=welcome121({s,j,say,show,body,save,toast,atlas,dorm,arena,hall,canvas,stop,
+    allowed:()=>!!camera&&!loading&&!lite&&!paused&&!link.active()&&!lap.active&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB&&!s.inMeeting?.(),
+    land(x,y,yaw){
+      clear();s.travel.reset();steering.reset();sitting=false;
+      Object.assign(s,{scene:'campus',x,y,loopJump:true,lock:'',last:'',portal:false,seatTarget:null,returnVia:null,gesture:'',demo:'',sight:null,closeup:false,path:[],facing:[-Math.sin(yaw),-Math.cos(yaw)]});
+      fromScene='';near='';npcNear=null;tag='';j.view=4;j.marker='';
+      Object.assign(steering.orbit,{yaw,goal:yaw,tilt:.06,pitch:.06});
+      camera?.center();stop();
+    }});
   const story=platform94({s,j,relay,button,line,say,save,toast,body,show,stop,walk,walkDorm:a=>dorm.route(a)});
   atlas?.bind({j,say,title,show,clear,stop,save,pilot,steering,changeLanguage,toast,
     allowed:()=>!paused&&!link.active()&&!lap.active&&!studio.active()&&!scenes.active()&&!s.closeup&&!wantAB&&!s.inMeeting?.(),
@@ -2030,6 +2046,7 @@ async function start(){
     const visibleWorld=!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!s.closeup&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen();
     atlas?.frame(visibleWorld,link.active());
     mystery.frame(visibleWorld);
+    welcome.frame(visibleWorld&&!hall.modal);
     arena.frame(visibleWorld);
     s.eyeCamera=s.eyeLevel&&!studio.active()&&!s.closeup&&s.scene==='campus'&&j.view===4;
     dorm.frame(!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
@@ -2163,6 +2180,7 @@ async function start(){
       if(measure)meter.startDraw();
       try{camera.draw(freeze?0:elapsed,moving,sitting,s.x+(fromX-s.x)*blend,s.y+(fromY-s.y)*blend);}
       finally{if(measure)meter.finishDraw(!camera.streaming);}
+      if(welcome.projector.running())welcome.projector.draw(visibleWorld&&!camera.streaming,now);
       if(camera.streaming&&shownDoor)showDoor(null);
       if(measure)meter.sample(now,camera.stats85,true);
       if(arrival.open&&!camera.streaming){arrival.ready();prev=performance.now();acc=0;}
@@ -2219,7 +2237,8 @@ async function start(){
     tour(){openPanel('map');enterAB();}
   });
   const initial=id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'');
-  if(initial||wantAB||lite||classic)show(initial||'boot');
+  if(!initial&&!wantAB&&!lite&&!new URL(location.href).searchParams.has('meet')&&(window.openWelcome121||new URL(location.href).searchParams.get('story')==='welcome'))show('welcome121');
+  else if(initial||wantAB||lite||classic)show(initial||'boot');
   else tablet.home();
   requestAnimationFrame(frame);
   if(new URL(location.href).searchParams.has('meet')&&!lite)stop();

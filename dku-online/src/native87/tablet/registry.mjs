@@ -6,7 +6,7 @@ export const AppRegistry = [
   {id:'map', name:'Campus Map', dock:1, tabs:[
     screen('Campus','home'), panel('Directions','map'),panel('Campus tours','boot'), documentTab('Atlas','../world.html'),documentTab('Wayfinding','../hub/index.html#atlas'),documentTab('Trails','../hub/index.html#trails')]},
   {id:'explore', name:'Explore', receive:'New post', dock:2, tabs:[
-    screen('Explore','search'), documentTab('Forums','../hub/index.html#forums'),documentTab('Posts','../social.html?tab=posts'),documentTab('Campus exchange','../hub/index.html#commons')]},
+    screen('Explore','search'), documentTab('Forums','../hub/index.html#forums'),documentTab('Posts','../social.html?tab=posts'),documentTab('Campus exchange','../hub/index.html#commons'),panel('Night forum','welcome121')]},
   {id:'messages', name:'Messages', receive:'Message', dock:3, tabs:[
     screen('Inbox','messages'), documentTab('Channels','../rooms.html'),documentTab('Campus inbox','../hub/index.html#inbox')]},
   {id:'calendar', name:'Calendar', receive:'New plan', dock:4, tabs:[screen('Calendar','calendar'),documentTab('My schedule','../hub/index.html#events')]},
@@ -50,7 +50,7 @@ export const settings = {
 // No observers on the world panel, typed text or embedded documents.
 const labels={
  'Campus Map':'校园地图',Campus:'校园',Directions:'导航',Atlas:'全景图',Wayfinding:'路线图',Trails:'路线册',
- Explore:'发现',Forums:'论坛导航',Posts:'帖子','Campus exchange':'校园互助',Messages:'消息',Inbox:'收件箱',
+ Explore:'发现','Night forum':'迎新夜谈',Forums:'论坛导航',Posts:'帖子','Campus exchange':'校园互助',Messages:'消息',Inbox:'收件箱',
  Channels:'频道','Campus inbox':'校园收件箱',Calendar:'日历','My schedule':'我的日程',Events:'活动',Discover:'活动广场',
  'Campus events':'校园活动','Meet up':'碰个面',Projects:'项目',Professors:'教师',Leaderboard:'教师名录',
  Services:'校园服务',Directory:'目录',Hub:'今日校园',Rooms:'教室预约',Study:'学习','Group study':'小组自习',

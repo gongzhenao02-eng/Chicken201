@@ -30,7 +30,7 @@ for path in resources:
     if key.as_posix()=='assets/dku-campus.glb':continue
     if (len(key.parts)==1 or key.parts[0] in ('assets','design','forum','vendor')) and path.suffix.lower() in ('.js','.html','.css','.jpg','.png','.svg','.webp','.glb','.json','.txt','.woff2') and path.name not in ('walk.html','walk.js'):
         webpaths[key]=path
-requested=next((v for v in (*range(117,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
+requested=next((v for v in (*range(118,104,-1),104,93,92,91,90,89,88,87) if f'--v{v}' in sys.argv),None)
 if requested and requested>=91:
     from services92 import FILES, catalog
     catalog()
@@ -67,6 +67,8 @@ if requested:
     version=max(91,requested)
     play=f'PLAY{version}.md'
     webpaths[Path(play)]=notes/play
+    if version==118:
+        webpaths[Path('PLAY117.md')]=notes/'PLAY117.md'
     if version>=104:
         webpaths[Path('npc_server.py')]=Path('tools/native/npc_server.py')
     for guide_dir in ('performance85','performance86'):
@@ -85,7 +87,9 @@ if requested:
         entries.update({p.relative_to(app):p for p in (app/'pack').rglob('*') if p.is_file() and p.suffix in ('.bytes','.scn','.json','.res','.txt','.stand')})
         for guide in ('PLAY91.md','EXTERIOR87.md','PERFORMANCE86.md'):
             entries[Path(guide)]=notes/guide
-        archive(f'DKU-Godot-V{version}.zip' if version>=104 else 'DKU-Godot-91-project.zip',entries)
+        # Orientation is a Web-only release. Keep the Godot package on its original version.
+        native_version=117 if version==118 else version
+        archive(f'DKU-Godot-V{native_version}.zip' if version>=104 else 'DKU-Godot-91-project.zip',entries)
     print(f'Web V{version} packages in',release)
     raise SystemExit(0)
 archive('DKU-Web-26.zip',webpaths)
