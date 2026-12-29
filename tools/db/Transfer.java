@@ -216,12 +216,15 @@ public class Transfer {
                 st.execute("insert into campus_event(creator_id,title,starts_at,place,gate,organizer,participation) values(83,'test',TIMESTAMP WITH TIME ZONE '2026-12-15 12:00:00+08:00','A','A','A','A')");
                 st.execute("insert into enrolment values(1,83,'IN',102,1)");
                 if(fmt==Format.V12){
-                    st.execute("update campus_event set meet_stop='AB',meet_resource='desk',meet_until=starts_at");
+                    st.execute("insert into channel(id,name,owner_id,public_read) values(1,'club',83,true)");
+                    st.execute("insert into member(channel_id,account_id) values(1,83)");
+                    st.execute("update campus_event set meet_stop='desk',meet_resource='resource:wls-writing',meet_until=starts_at,"+
+                        "place_id='place:academic-building',gate_id='door:academic-building-west-fo8vj0',channel_id=1,"+
+                        "mode_name='LIMITED',capacity=12,ends_at=TIMESTAMP WITH TIME ZONE '2026-12-15 13:00:00+08:00'");
                     st.execute("insert into meet_ready values(1,83,1)");
                     st.execute("insert into meet_message(id,event_id,author_id,body) values(95,1,83,'test')");
-                    st.execute("insert into meet_bookmark values(83,'desk')");
+                    st.execute("insert into meet_bookmark values(83,'resource:wls-writing')");
                     st.execute("insert into student_focus values(83,2,'{}')");
-                    st.execute("insert into channel(id,name,owner_id,public_read) values(1,'club',83,true)");
                     st.execute("insert into shelf(id,channel_id,name) values(1,1,'test')");
                     st.execute("insert into room(id,shelf_id,name,kind,public_read,owner_only) values(1,1,'group','TOPIC',true,false)");
                     st.execute("insert into entry(room_id,author_id,client_id,body,kind,topic_tag,resolved) values(1,83,random_uuid(),'sample','POST','ASK',true)");
@@ -239,6 +242,11 @@ public class Transfer {
         // Restore the exact archive schema. A later application start may
         // advance V9 normally. Never reinterpret a partial V12 as an old dump.
         Format fmt=Format.of(doc);
+        // Flyway must not update a previous test database before we reject it.
+        if(pg)try(var c=DriverManager.getConnection(url,user,pass)){
+            require(count(c,"select count(*) from pg_catalog.pg_class t join pg_catalog.pg_namespace n on t.relnamespace=n.oid "+
+                "where n.nspname=current_schema()")==0,"fresh PostgreSQL schema required");
+        }
         migrate(url,user,pass,fmt);
         long start=System.nanoTime();
         try(var c=DriverManager.getConnection(url,user,pass)){
