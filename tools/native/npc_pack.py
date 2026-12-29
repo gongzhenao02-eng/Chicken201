@@ -8,17 +8,33 @@ PACK = Path('asset-packs/43 character and animation pack')
 ORIGINAL = Path('dku-online/src/native/npc-director/assets')
 
 
-def stage(destination):
+def stage(destination, *, standalone=False):
     hashes = {}
     for line in (PACK/'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines():
         digest, filename = line.split('  ',1)
         hashes[filename] = digest
 
     def checked(name):
-        path = PACK/name
+        if Path(name).is_absolute() or '..' in Path(name).parts:
+            raise ValueError('Invalid pack path: '+name)
+        if name.startswith('models/'):
+            path = ORIGINAL/name
+        elif name.startswith('animations/'):
+            path = ORIGINAL/Path(name).name
+        else:
+            path = PACK/name
         if sha256(path.read_bytes()).hexdigest() != hashes[name]:
             raise ValueError('Unexpected NPC character pack file: '+name)
         return path
+
+    if standalone:
+        destination.mkdir(parents=True, exist_ok=False)
+        for name in hashes:
+            src = checked(name)
+            (destination/name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, destination/name)
+        shutil.copyfile(PACK/'SHA256SUMS.txt', destination/'SHA256SUMS.txt')
+        return
 
     rigs = json.loads(checked('cast.json').read_bytes())
     if len(rigs)!=43 or len({c['id'] for c in rigs})!=43:
@@ -33,7 +49,7 @@ def stage(destination):
         shutil.copyfile(checked('animations/'+name),destination/name)
 
     # Preserve the old roster order and the optional, unrigged mascots
-    # so existing editor files still resolve. Every human comes from the pack.
+    # so existing editor files still resolve. The pack manifest defines the human roster.
     by_id = {row['id']:row for row in rigs}
     roster = json.loads((ORIGINAL/'cast.json').read_bytes())
     if {row['id'] for row in roster if row['skinned']} != set(by_id):
@@ -47,3 +63,10 @@ def stage(destination):
             shutil.copyfile(ORIGINAL/row['file'],destination/row['file'])
     (destination/'cast.json').write_bytes(json.dumps([by_id.get(row['id'],row) for row in roster],
                                                     ensure_ascii=False,indent=2).encode('utf-8'))
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description='Export the NPC pack from the repository root.')
+    parser.add_argument('destination', type=Path)
+    stage(parser.parse_args().destination, standalone=True)

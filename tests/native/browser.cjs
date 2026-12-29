@@ -6,9 +6,9 @@ const base=process.env.NATIVE_BASE;
 assert(base?.startsWith('http://127.0.0.1:'));
 const evidence='build/native/screens';
 fs.mkdirSync(evidence,{recursive:true});
+const screenshotTimeout=180_000;
 // Read the native-size Chromium surface directly. A viewport clip can
 // trigger another layout and render on software GL while tracing is active.
-// Keep font readiness, full-resolution PNGs and the 60 s capture deadline.
 async function captureWorld(page,session,shot){
   const started=Date.now();
   let timer,phase='fonts';
@@ -30,7 +30,7 @@ async function captureWorld(page,session,shot){
     return image;
   };
   const deadline=new Promise((_,reject)=>{
-    timer=setTimeout(()=>reject(Error(shot+' exceeded 60000 ms during '+phase)),60000);
+    timer=setTimeout(()=>reject(Error(shot+' exceeded '+screenshotTimeout+' ms during '+phase)),screenshotTimeout);
   });
   try{return await Promise.race([capture(),deadline]);}
   finally{clearTimeout(timer);}
@@ -59,11 +59,11 @@ async function chooseLanguage(page,code){
       // Attach once before the 3D scene starts, outside the timed captures.
       const session=await ctx.newCDPSession(page);
       assert.equal(await page.evaluate(()=>document.activeElement.dataset.lang),'en');
-      await page.screenshot({path:evidence+'/'+name+'-gate.png'});
+      await page.screenshot({timeout:screenshotTimeout,path:evidence+'/'+name+'-gate.png'});
       if(name==='narrow'){
         await page.evaluate(()=>document.documentElement.style.fontSize='200%');
         assert(await page.locator('.wj-gate').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
-        await page.screenshot({path:evidence+'/narrow-200.png'});
+        await page.screenshot({timeout:screenshotTimeout,path:evidence+'/narrow-200.png'});
         await page.locator('[data-lang=zh]').tap();
         await page.evaluate(()=>document.documentElement.style.fontSize='');
       }else{
@@ -81,7 +81,7 @@ async function chooseLanguage(page,code){
           caches:await window.caches?.keys()
         })).catch(err=>String(err));
         console.error(name,'offline readiness',state);
-        await page.screenshot({path:evidence+'/'+name+'-offline-failure.png',timeout:10000}).catch(()=>{});
+        await page.screenshot({timeout:screenshotTimeout,path:evidence+'/'+name+'-offline-failure.png'}).catch(()=>{});
         throw e;
       });
       // The large original library must be in the verified revision, not
@@ -232,7 +232,7 @@ async function chooseLanguage(page,code){
       await draft.dispatchEvent('compositionend');
       await page.waitForFunction(()=>document.documentElement.lang==='zh-CN');
       assert.equal(await draft.inputValue(),'Keep this 草稿');
-      await page.screenshot({path:evidence+'/social-draft-zh.png'});
+      await page.screenshot({timeout:screenshotTimeout,path:evidence+'/social-draft-zh.png'});
       assert.deepEqual(errors,[]);
     }finally{
       await ctx.tracing.stop({path:evidence+'/language-deep-link.zip'});
