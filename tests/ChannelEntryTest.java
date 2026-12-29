@@ -22,8 +22,8 @@ public class ChannelEntryTest {
         try {
             var page = get(portal);
             check(portal.getPath().equals("/social.html") && page.statusCode() == 200
-                    && page.body().contains("id=\"starfield\"") && page.body().contains("id=\"post-editor\"")
-                    && page.body().contains("问组织者"), "South Gate opens Space and Posts with online shortcuts");
+                    && page.body().contains("data-app=\"explore\"")
+                    && page.body().contains("href=\"./native/index.html?app=explore\""), "South Gate opens Explore");
             URI planet = portal.resolve("/campus/go/" + CampusTargets.SPACE);
             var empty = get(planet);
             check(empty.statusCode() == 404 && empty.body().contains("返回南门"), "Unbound entry and return");
@@ -39,8 +39,8 @@ public class ChannelEntryTest {
                     "Planet and club share one permalink");
             Files.writeString(config, links + "place.library=//outside.example/\n");
             check(get(portal.resolve("/campus/go/place:library")).statusCode() == 503, "Invalid mapping rejected");
-            check(get(portal.resolve("/campus-space.html")).body().contains("social.html?campus=1"),
-                    "Earlier links return to the star map");
+            check(get(portal.resolve("/campus-space.html")).body().contains("data-app=\"explore\""),
+                    "Earlier links open Explore");
             System.out.println("PASS: packaged portal, empty state, same topic from two entrances, rejected invalid mapping, legacy URL");
         } finally {
             stopPortal();

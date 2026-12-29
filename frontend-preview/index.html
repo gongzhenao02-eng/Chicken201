@@ -710,6 +710,17 @@ html:root:not([data-skin]) :is(.prk-top,.dm-list-head) h1{font-family:var(--way-
  html:root:not([data-skin]) .campus-worldview .map-floating-title h1{font-size:17px}
 }
 
+.profileHero,.profileHero>div{min-width:0;overflow-wrap:anywhere}
+.profileHero p{margin:4px 0;white-space:pre-line}
+.profile-topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.profile-topics span{padding:4px 9px;color:var(--skin-muted,var(--muted));background:var(--skin-soft,#edf3fa);border-radius:20px;font-size:13px}
+#profileForm fieldset{border:0;margin:0;padding:0;min-width:0}
+#profileForm .profile-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+#profileForm .profile-topics label{display:flex;align-items:center;gap:6px;padding:8px;border-radius:10px;background:var(--skin-soft,#edf3fa);cursor:pointer}
+#profileForm .profile-topics input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+#profileForm .profile-topics label:has(:checked){box-shadow:inset 0 0 0 1px var(--blue)}
+:is(#profileForm,#postForm) [role=alert]:empty{display:none}
+:is(#profileForm,#postForm) [role=alert]{color:var(--skin-ink,#b52843)}
 html.local-community body .shell:has(.campus-worldview),html.local-community .is-inbox .shell{
  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);min-width:0
 }

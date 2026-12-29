@@ -3,27 +3,23 @@
   const {en,t} = window.Hub;
   const H=window.Hub;
   const {esc,icon,toast}=H;
+  // Keep portable file links on the self-contained community page. HTTP links
+  // enter the same apps as the launcher, including when opened in a new tab.
+  const app=id=>location.protocol==='file:'
+    ?'../native/community.html?app='+(id==='explore'?'search':id)+'&from=hub'
+    :'../native/?app='+id+'&from=hub';
   const items=t=>[
-    ['posts',t('校园广场','Campus feed'),t('综合','General'),t('在校园动态中看帖、回复，分享今天遇到的人和事。','Read and reply to posts, or share a moment from your day on campus.'),t('动态 交流 发帖 回复 校园广场 Posts','campus feed updates posts replies'),'social.html?tab=posts','chat','09'],
-    ['activities',t('社团与活动','Clubs & events'),t('社团','Clubs'),t('浏览社团活动话题，交流招新和线下见面的安排。','Explore club events, recruitment calls and plans to meet in person.'),t('招新 兴趣 活动 Clubs & events','recruitment interests clubs events'),'rooms.html?tab=events','users','13'],
-    ['market',t('校园集市','Campus market'),t('生活','Campus life'),t('闲置教材、电子产品和生活用品，按分类浏览或发布转让。','Browse textbooks, electronics and everyday items by category, or list your own.'),t('二手 交易 书籍 闲置 生活 Market','secondhand marketplace books shopping'),'forum/index.html','store','19'],
-    ['study',t('学习互助','Study partners'),t('学习','Study'),t('在学习大厅找自习搭子，一起讨论课业和复习计划。','Meet a study partner in Study Hall to discuss assignments and review plans.'),t('自习 组队 作业 学业 互助 Study Hall','teamwork homework academic help Study Hall'),'rooms.html?server=study&room=study-lounge','book','10'],
-    ['projects',t('项目合作','Projects'),t('社团','Clubs'),t('参与项目讨论，查看成员、任务和文件。','Join project discussions, meet teammates and see tasks and files.'),t('项目 社团 任务 文件 Projects','projects teams tasks files'),'native/community.html?app=projects','users','12'],
-    ['space',t('兴趣星球','Interest space'),t('社团','Clubs'),t('在社团与项目之间漫游，进入感兴趣的讨论空间。','Explore clubs and projects, then join a conversation that interests you.'),t('项目 社团 Space 星球','projects clubs community space'),'social.html?tab=space','planet','06'],
-    ['rally',t('运动搭子','Sports partners'),t('生活','Campus life'),t('走进 Rally Club 乒乓球频道，聊聊球技，找人约球。','Visit the Rally Club table tennis channel to swap tips or find a match.'),t('社团 体育 运动 乒乓 Rally Club','clubs sports table tennis ping pong Rally Club'),'rooms.html?server=sports&room=rally','ball','15'],
-    ['studio',t('游戏工作室','Game Studio'),t('学习','Study'),t('分享正在做的游戏原型，为同学的试玩作品提供反馈。','Share a game prototype or try a classmate’s work and offer feedback.'),t('创作 社团 游戏 开发 Game Studio playtesting','creative clubs games development Game Studio playtesting'),'rooms.html?server=studio&room=playtesting','pad','05'],
-    ['map',t('校园地图计划','Campus Atlas'),t('综合','General'),t('查看校园地图项目的讨论，交流地标、路线和校园细节。','Discuss campus landmarks, routes and details for the mapping project.'),t('路线 项目 校园地图 Campus Atlas map','routes projects Campus Atlas map'),'rooms.html?server=campus&room=campus-map','map-pin','07'],
-    ['quad',t('校园聊天室','The Quad'),t('综合','General'),t('进入 The Quad 公共频道，也能从侧栏切换到其他话题。','Enter the public Quad channel or choose another topic in the sidebar.'),t('聊天 消息 频道 综合 The Quad','chat messages channels general The Quad'),'rooms.html?server=campus&room=general','chat','18']
+    ['questions',t('校园问答','Questions'),t('综合','General'),t('分享校园经验，或请同学指点迷津。','Ask for advice or help a classmate find an answer.'),t('提问 经验 路线 地图','answers directions map'),'#commons?topic=ASK','chat','09'],
+    ['study',t('学习互助','Study partners'),t('学习','Study'),t('找人一起自习、互读作业或复习考试。','Find a study partner, swap papers for feedback or review for an exam.'),t('自习 组队 作业 学业 互助','teamwork homework academic help'),'#commons?topic=STUDY','book','10'],
+    ['studio',t('项目组队','Project teams'),t('社团','Clubs'),t('招募项目成员，邀请同学试用原型并提供反馈。','Recruit teammates or invite classmates to try a prototype and share feedback.'),t('创作 社团 游戏 工作室 开发 招新','creative clubs games studio playtesting recruitment'),'#commons?topic=TEAM','users','05'],
+    ['items',t('失物招领','Lost and found'),t('生活','Campus life'),t('查看遗失物品线索，或记录拾到物品的交接位置。','Look for a missing item or share where you left a found item.'),t('丢失 寻物 拾到 物品','missing property items'),'#commons?topic=ITEMS','search','07'],
+    ['activities',t('校园生活','Campus life'),t('活动','Activities'),t('交流社团活动、体育约伴和日常生活小贴士。','Discuss club activities, find a sports partner or share everyday tips.'),t('社团 体育 运动 乒乓 活动','clubs sports table tennis activities events'),'#commons?topic=LIFE','school','13'],
+    ['projects',t('项目合作','Projects'),t('社团','Clubs'),t('进入已有团队的讨论室，安排任务、共享文件。','Open your project room to discuss tasks and share files.'),t('项目 社团 任务 文件','projects teams tasks files'),app('projects'),'file','12'],
+    ...(!H.tablet?[
+      ['market',t('校园集市','Campus market'),t('生活','Campus life'),t('浏览或发布闲置书籍、电子产品和生活用品。','Browse or list secondhand books, electronics and household items.'),t('二手 交易 书籍 闲置 生活','secondhand marketplace books shopping'),'../forum/index.html?from=hub','bookmark','19'],
+      ...(!H.light114?[['posts',t('校园广场','Explore'),t('综合','General'),t('看看同学发布的照片和动态，分享今天的校园见闻。','Browse photos and posts, or share a moment from your day on campus.'),t('动态 交流 发帖 回复','campus feed updates posts replies'),app('explore'),'chat','18']]:[])
+    ]:[])
   ];
-  const icons={
-    store:'M3 10 5 3h14l2 7a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm2 3v8h14v-8M9 21v-5h6v5',
-    planet:'M20 12A8 8 0 1 1 4 12a8 8 0 0 1 16 0Zm-16 1C-5 23 14 16 21 9q4-4-3-3',
-    ball:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM4 9q5-2 6-6m4 18q1-5 6-6M6 19 19 6',
-    pad:'M7 5h10q3 0 4 5l1 6q0 6-5 1l-2-2H9l-2 2q-5 5-5-1l1-6q1-5 4-5Zm0 3v5m-2-2.5h4m7 1h.1m2-2h.1'
-  };
-  function glyph(key){
-    return icons[key]?`<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[key]}"/></svg>`:icon(key,21);
-  }
   // Keep shared links and saved search terms meaningful in either language.
   const otherLanguage=items((zh,english)=>en?zh:english);
   const boards=H.data.forums=items(t).map(([id,name,category,desc,tags,path,key,pic],index)=>({
@@ -57,18 +53,18 @@
     let custom=read(prefix+'custom').filter(c=>typeof c?.name==='string'&&external(c.url)&&/^out-\d+$/.test(c.id)).map(({name,url,id})=>({name,url,id})).slice(0,40);
     let tab=t('全部','All');
     const all=()=>[
-      ...(H.me?[{id:'live',name:t('在线频道','Live channels'),category:t('综合','General'),desc:t('使用校园账号进入在线频道，查看社团和同学发来的真实消息。','Sign in with your campus account to read messages from clubs and classmates.'),tags:t('实时 社团 讨论 频道','live clubs discussions channels'),key:'send',pic:'04',path:'/#channels',live:true}]:[]),
-      ...boards,...custom.map(c=>({...c,category:t('站外','External'),tags:t('外部 论坛','external forums'),desc:external(c.url).hostname,key:'external',pic:'03'}))
+      ...(H.me&&!H.tablet?[{id:'live',name:t('在线频道','Live channels'),category:t('综合','General'),desc:t('使用校园账号进入在线频道，查看社团和同学发来的真实消息。','Sign in with your campus account to read messages from clubs and classmates.'),tags:t('实时 社团 讨论 频道','live clubs discussions channels'),key:'send',pic:'04',path:'/#channels',live:true}]:[]),
+      ...boards.filter(b=>!H.offlineDesk116()||b.path.startsWith('#')),...custom.map(c=>({...c,category:t('站外','External'),tags:t('外部 论坛','external forums'),desc:external(c.url).hostname,key:'external',pic:'03'}))
     ];
     root.innerHTML=`<div class="f-page">
-      <header class="f-banner">${art}<div><h1>${t('论坛导航','Forums')}</h1><p>${t('找个话题加入讨论，或把常去的论坛放在一起。','Join a discussion or keep your favorite forums together.')}</p>
+      <header class="f-banner">${art}<div><h1>${H.labels.forums}</h1><p>${t('找个话题加入讨论，或把常去的论坛放在一起。','Join a discussion or keep your favorite forums together.')}</p>
       <button type="button" class="f-add">${icon('plus',17)}${t(' 添加站外论坛',' Add external forum')}</button></div></header>
       <a class="ex-portal" href="#commons">${icon("chat",21)}<strong>${H.labels.commons}</strong><span>${t("提问、组队、失物招领","Questions, teams and lost property")}</span>${icon("arrowRight",18)}</a>
       <div class="f-tools">
-        <div class="f-tabs" aria-label="${t('论坛分类','Forum categories')}">${[t('全部','All'),t('综合','General'),t('社团','Clubs'),t('学习','Study'),t('生活','Campus life'),t('站外','External'),t('收藏','Saved'),t('最近访问','Recent')].map(t=>`<button type="button" data-tab="${t}">${t}</button>`).join('')}</div>
+        <div class="f-tabs" aria-label="${t('论坛分类','Forum categories')}">${[t('全部','All'),t('收藏','Saved'),t('最近访问','Recent'),t('站外','External')].map(t=>`<button type="button" data-tab="${t}">${t}</button>`).join('')}</div>
         <label class="f-search">${icon('search',18)}<input type="search" placeholder="${t('搜索论坛或话题','Search forums or topics')}" aria-label="${t('搜索论坛或话题','Search forums or topics')}" maxlength="80"></label>
       </div>
-      <p class="f-note">${icon('mark',15)} ${H.me?t('“在线频道”连接校园账号。','Live channels use your campus account.'):t('当前为本机模式。','You are in local mode.')}${t(' 标有“本机”的论坛包含示例内容，发帖和回复仅保存在此浏览器。',' Forums marked “Local” include sample content. Posts and replies stay in this browser.')}</p>
+      <p class="f-note">${icon('mark',15)} ${H.me?t('校园互助使用校园账号，请在发布前确认可见范围。','Check who can read your post before sharing it on the campus exchange.'):t('离线可编辑和复制互助草稿。发布与回复需要连接校园服务器。','You can draft and copy questions offline. Connect to the campus server to publish or reply.')}</p>
       <div class="f-grid"></div>
       <dialog class="f-dialog" aria-label="${t('添加站外论坛','Add external forum')}"><form>
         <div class="h-row"><h2>${t('添加站外论坛','Add external forum')}</h2><button type="button" data-close aria-label="${t('取消','Cancel')}">${icon('x')}</button></div>
@@ -88,16 +84,18 @@
         [b.name,b.category,b.desc,b.tags,b.alias].join(' ').toLowerCase().includes(q));
       if(tab===t('最近访问','Recent'))rows.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
       grid.innerHTML=rows.map(b=>{
-        const draft=!b.url&&H.offlineDesk116();
-        const team=draft&&b.id==='projects';
-        const url=team?'#commons?topic=TEAM':draft?'#commons':b.url||(b.live?b.path:'../'+b.path+(b.path.includes('?')?'&':'?')+'from=hub');
+        const url=b.url||b.path;
+        const topic=url.startsWith('#commons');
+        const popup=b.url||(!H.tablet&&!topic);
+        const action=b.url?t('前往站外论坛','Visit forum'):topic&&!H.me?t('起草求助','Draft a post'):t('打开','Open');
+        const scope=b.url?'HTTPS':b.live||topic&&H.me?t('在线','Live'):topic?t('草稿','Draft'):t('本机','Local');
         return `<article class="f-item">
-          <div class="f-cover"><img src="${H.asset(b.pic)}" alt=""><span>${glyph(b.key)}</span>
+          <div class="f-cover"><img src="${H.asset(b.pic)}" alt=""><span>${icon(b.key,21)}</span>
             <button type="button" data-save="${b.id}" aria-label="${t('收藏','Save ')}${esc(b.name)}" aria-pressed="${saved.has(b.id)}">${icon('bookmark',18)}</button></div>
           <div class="f-body">
-            <div class="h-row"><h2>${esc(b.name)}</h2><small>${b.url?t('站外','External'):b.live?t('在线','Live'):t('本机','Local')} · ${b.url?'HTTPS':b.category}</small></div>
-            <p>${team?t('起草组队说明，填写项目目标、技能需求和时间安排。','Prepare a team request with project goals, roles and availability.'):esc(b.desc)}</p>
-            <div class="h-row"><a data-board="${b.id}" href="${esc(url)}" target="${draft?'_self':'_blank'}"  rel="noopener noreferrer">${b.url?t('前往站外论坛','Visit forum'):team?t('项目组队模板','Project team template'):draft?t('写互助草稿','Draft a post'):t('进入论坛','Open forum')} ${icon('external',16)}</a>
+            <div class="h-row"><h2>${esc(b.name)}</h2><small>${scope}</small></div>
+            <p>${esc(b.desc)}</p>
+            <div class="h-row"><a data-board="${b.id}" href="${esc(url)}" target="${popup?'_blank':'_self'}" rel="noopener noreferrer">${action} ${icon(popup?'external':'arrowRight',16)}</a>
             ${b.url?`<button type="button" data-remove="${b.id}">${t('移除入口','Remove link')}</button>`:''}</div>
           </div></article>`;
       }).join('')||`<div class="f-empty"><h2>${q?t('没有匹配的论坛','No matching forums'):tab===t('收藏','Saved')?t('还没有收藏','No saved forums yet'):tab===t('最近访问','Recent')?t('还没有访问记录','No recent visits'):t('还没有站外论坛','No external forums yet')}</h2><button type="button" data-reset>${t('查看全部论坛','Show all forums')}</button></div>`;

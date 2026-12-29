@@ -135,7 +135,7 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
       ${bar('+ Add a plan','agenda-add')}</div>`;
     const sidebar=`<aside class="cal-side"><h2>Calendars</h2>${Object.entries(sources).filter(([s])=>s!=='journal'||live||journal.length).map(([s,label])=>
       `<button class="cal-source ${s}" ${act('cal-source',s)} aria-pressed="${!excluded.has(s)}"><i>${excluded.has(s)?'':'✓'}</i>${label}</button>`).join('')}
-      <div class="cal-links">${bar('Browse events ↗','nav','events')}${live?bar('Journal agenda ↗','cal-journal',date):''}</div>
+      <div class="cal-links">${bar('Browse events ↗','nav','events')}${bar('Find a time ↗','cal-meetup')}${live?bar('Journal agenda ↗','cal-journal',date):''}</div>
       <h3>${dayLabel(date)}</h3>${chosen.map(o=>card(o)).join('')||'<p>No plans for this day.</p>'}
       <p>${notice||'Kunshan · China Standard Time'}</p></aside>`;
     main.querySelector('.calendar-app').innerHTML=`${sidebar}<section class="cal-content">
@@ -167,6 +167,7 @@ window.createCampusSchedule = function({main, esc, act, dayKey, shifted, namedDa
         const last=shifted(monthStart(shifted(start,32)),-1);
         return jump(shifted(start,Math.min(number(d),number(last))-1));
       }
+      case 'cal-meetup':return visit('hub',{path:'meetup'});
       case 'cal-journal':return visit('journal',{date:id,guest:owner===''});
       case 'cal-item':{
         const o=items.find(item=>item.id===id);if(!o)return;

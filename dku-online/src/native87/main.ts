@@ -446,11 +446,9 @@ async function start(){
   }
   function openLink(id:string){
     save();
-    const journal=feed&&({channels:'channels',profile:'profile',world:'map'})[id];
-    if(journal)return tablet.journal(journal);
-    const destinations={forum:['explore',0],channels:['messages',1],profile:['profile',3],world:['map',2]};
-    const destination=destinations[id];
-    if(destination)tablet.open(...destination);
+    // App IDs survive tab reordering. Live records stay in the authenticated Journal.
+    const destination={forum:'explore',channels:'messages',profile:'profile',world:'map'}[id];
+    if(destination)tablet.open(destination);
     else window.open('../'+data.links[id],'_blank','noopener,noreferrer');
   }
   // Only index the temporary graph if a route is requested during loading.
@@ -998,7 +996,7 @@ async function start(){
   function communityBoard(){
     const hero=card('community-card',feed?(j.lang==='zh'?'在线社区':'Online community'):(j.lang==='zh'?'离线社区':'Offline community'),feed?(j.lang==='zh'?'正在同步活动、社团和同行信息':'Events, club desks and co-presence are syncing'):(j.lang==='zh'?'查看社团资料、保存问题或浏览本地帖子':'Browse clubs, save questions and open local posts'));
     cardButton(hero,say('校园服务','Campus services'),()=>openServices(),true);
-    cardButton(hero,say('论坛导航','Forum directory'),()=>openServices('forums'));
+    cardButton(hero,say('讨论区','Boards'),()=>openServices('forums'));
     cardButton(hero,say('校园公告','Notices'),()=>openServices('notices'));
     const preview=cardButton(hero,say('社区预览 · 本机示例','Community preview · local demo'),previewCommunity);
     preview.dataset.semantic='preview';
@@ -1302,7 +1300,7 @@ async function start(){
     }
     const explore=group(say('探索校园','Explore campus'));
     if(!lite){explore.append(mobility.launcher(),encounters.launcher());}
-    item(explore,'services92',say('活动日历 · 办事指南 · 收件箱','Events · Resources · Inbox'),()=>openServices('home'),say('今日校园','Campus today'));
+    item(explore,'services92',say('办事指南 · 教室预约','Resources · Room booking'),()=>openServices(),say('校园服务','Campus services'));
     const meeting=item(explore,'moments',say('对照日程 · 查找共同空档 · 教室计划','Compare schedules · Plan a room'),()=>openServices('meetup'),say('碰个面','Find a time'));
     meeting.dataset.semantic='meetup114';
     item(explore,'map',say('查找建筑与教室','Buildings and classrooms'));
@@ -1660,7 +1658,9 @@ async function start(){
         line(L.text('In a view, A shows campus, R orbits and C changes season. Tap a building for details or double-click walkable ground to start walking.'));
         break;
       case 'today':dashboard();break;
-      case 'daily':case 'events':activities();break;
+      case 'daily':case 'events':
+        if(feed)button(say('活动报名与详情','Event details and registration'),()=>tablet.journal('events'));
+        activities();break;
       case 'group':line(L.t(data.groupStudy.length?'talk.confirm':'talk.offline'));for(const id of data.groupStudy)button(title(id),()=>show(id));button(title('resource:room-booking'),()=>show('resource:room-booking'));break;
       case 'track':lapPage();break;
       case 'plans119':atlas?.show(body);break;
@@ -1702,11 +1702,13 @@ async function start(){
         encounters.launcher();
         mobility.launcher();
         const history=group(say('我的记录','My records'));
+        history.append(button(say('今日校园','Today on campus'),()=>show('today')));
+        history.append(button(say('来信','Letters'),()=>show('news')));
         history.append(button(say('日历','Calendar'),()=>tablet.open('calendar')));
         if(feed)history.append(button(L.t('life.clock'),()=>tablet.journal('agenda')));
         for(const key of ['saved','diary','passport'])history.append(button(tr(key),()=>action(key)));
         const routes=group(say('校园探索','Explore campus'));
-        for(const key of ['moments','tasks','choose'])item(routes,key);
+        for(const key of ['moments','tasks','pond'])item(routes,key);
         break;
       }
       case 'moments':walks();break;
@@ -1716,6 +1718,7 @@ async function start(){
         list(t=>['RESOURCE','PLACE'].includes(t.kind));break;
       case 'study':
         button(say('教室预约与计划','Book a room'),()=>openServices('rooms'));
+        button(say('小组自习','Group study'),()=>show('group'));
         list(t=>t.id.startsWith('study:'));break;
       case 'clubs':
         button(say('社团名录与收藏','Explore clubs'),()=>openServices('clubs'));
@@ -2295,6 +2298,7 @@ async function start(){
   const initial=id||(location.hash==='#mine'?'mine':location.hash==='#notices'?'news':'');
   if(!initial&&!wantAB&&!lite&&!new URL(location.href).searchParams.has('meet')&&(window.openWelcome121||new URL(location.href).searchParams.get('story')==='welcome'))show('welcome121');
   else if(initial||wantAB||lite||classic)show(initial||'boot');
+  else if(new URLSearchParams(location.search).has('app'))tablet.deepLink(new URLSearchParams(location.search));
   else tablet.home();
   requestAnimationFrame(frame);
   if(new URL(location.href).searchParams.has('meet')&&!lite)stop();

@@ -47,7 +47,7 @@
       t('从一个路口开始，用纸和笔做一个能让别人试玩的规则。','Turn a campus intersection into a game you can test with pen and paper.'),[
       ['club:computer-science',t('只写一条规则','Write one rule'),t('逛逛计算机社。设想一个只能左转的校园角色，给它一个目的地。','Visit the computing club. Give a character who can only turn left a destination.')],
       ['resource:game-studio',t('画出第一个关卡','Sketch a first level'),t('了解游戏工作室。在纸上画出三条路，标出起点和一个走不通的出口。','Look up the Game Studio. Draw three paths, a starting point and a dead end.')],
-      ['board:studio',t('让别人走一次','Watch a player try it'),t('去游戏工作室讨论区看看。请一位同学试玩，只记下他们第一次停顿的位置。','Visit the playtesting board. Ask someone to try your sketch and note their first hesitation.')]
+      ['board:studio',t('让别人走一次','Watch a player try it'),t('到项目组队板块邀请同学试玩，只记下他们第一次停顿的位置。','Invite a classmate on the Project teams board to try your sketch and note their first hesitation.')]
     ],t('只改一个转弯，能让新玩家更快看懂规则吗？','Can changing one turn make the rule easier to discover?')),
     trip('voices','people','16',20,'一场没有舞台的演出','A stage without a curtain',
       t('从两种校园表演中各借一个动作，为朋友策划三分钟开场。','Borrow a gesture from each of two art forms for a three-minute opener.'),[

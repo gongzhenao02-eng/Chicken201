@@ -3,6 +3,8 @@
   'use strict';
   const en = window.DKU112?.lang === 'en';
   const t = (zh, english) => en ? english : zh;
+  const tablet=!!window.frameElement?.closest('.os-content');
+  if(tablet)document.documentElement.dataset.tablet='original';
   // Only localize authored catalog and interface strings. Preserve posts, custom
   // URLs, drafts, account names and search inputs in the original language.
   document.documentElement.lang = en ? 'en' : 'zh-CN';
@@ -20,6 +22,10 @@
   const $ = sel => document.querySelector(sel);
   $('.h-query input').placeholder=t('搜教室、社团、路线或学校资源','Search rooms, clubs, trails or resources');
   const labels = {home:t('今日','Today'),events:t('活动','Events'),resources:t('办事','Resources'),rooms:t('教室预约','Rooms'),notices:t('校园公告','Notices'),forums:t('论坛导航','Forums'),clubs:t('社团广场','Clubs'),trails:t('路线册','Trails'),inbox:t('收件箱','Inbox'),meetup:t('碰个面','Meet up'),atlas:t('校园路线图','Campus map'),commons:t('校园互助','Campus exchange')};
+  if(tablet){
+    labels.forums=t('讨论区','Boards');
+    labels.inbox=t('校园动态','Campus updates');
+  }
   const paths = {
     search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
     arrowLeft:'M20 12H4m7-7-7 7 7 7', arrowRight:'M4 12h16m-7-7 7 7-7 7',
@@ -57,8 +63,14 @@
     if(page==='game')return '../native/index.html'+(target?'?target='+encodeURIComponent(target):'');
     return '#'+page+(target?'?'+new URLSearchParams(target):'');
   }
+  function handoff(url){
+    if(!tablet||!url?.startsWith('#')||url.slice(1).split('?')[0]===H.route115)return false;
+    parent.postMessage({type:'dku:navigate',screen:'hub',context:{path:url.slice(1)}},location.origin);
+    return true;
+  }
   function go(page,params) {
     const url=link(page,params);
+    if(handoff(url))return;
     if(location.hash===url) render();
     else location.hash=url;
   }
@@ -107,7 +119,7 @@
   // A captive or disconnected network may still report navigator.onLine.
   // A failed session check on an installed desk must keep internal links local.
   const offlineDesk116=()=>!!window.DKUImages||(hasLocalPack()&&(!H.me||!navigator.onLine));
-  const H=window.Hub={light114,offlineDesk116,en,t,icon,esc,asset,toast,api,link,go,pages:{},initialize:{catalog:localizeResources},data:directory,me:null,labels};
+  const H=window.Hub={tablet,light114,offlineDesk116,en,t,icon,esc,asset,toast,api,link,go,pages:{},initialize:{catalog:localizeResources},data:directory,me:null,labels};
   // Only these names can trigger a load. Classic scripts also work in a
   // double-clicked, fully offline file:// copy, without a local HTTP server.
   const desk=['rooms','events114','notices','clubs-data115','clubs','today114'];
@@ -218,12 +230,28 @@
   }
   let startup=prepare(first);
   startup.catch(()=>{}); // render presents a retry if still on this route.
+  function tabletTools(section){
+    const shortcuts={
+      atlas:[['directions','cube',t('三维漫游','Walk in 3D')],['trails','map-pin',labels.trails],['tours','grid',t('校园探索','Campus tours')]],
+      trails:[['atlas','arrowLeft',labels.atlas]],
+      resources:[['directory','map-pin',t('附近服务','Nearby services')]],
+      rooms:[['study','book',t('自习空间','Study spaces')]],
+      clubs:[['fair','users',t('社团展位','Club booths')]],
+      notices:[['inbox','bell',labels.inbox]],
+      inbox:[['notices','arrowLeft',labels.notices]]
+    };
+    document.querySelectorAll('.h-actions .h-tool').forEach(el=>el.remove());
+    for(const [key,glyph,name] of shortcuts[section]||[]){
+      $('#find').insertAdjacentHTML('beforebegin',`<a class="h-tool" href="#${key}">${icon(glyph,17)}${name}</a>`);
+    }
+  }
   async function render(){
     cleanupRoute();
     H.leaveDesk114?.();
     H.leaveHome?.();H.leaveHome=null;
     const current=route(),hash=location.hash;
     const active=()=>root.isConnected&&location.hash===hash;
+    if(tablet&&H.route115!==current)tabletTools(current);
     H.route115=current;
     const root=document.createElement('div');
     $('#page').replaceChildren(root);
@@ -292,6 +320,10 @@
       const word=clean(input.value);
       if(word===last)return;
       last=word;
+      if(tablet&&!word){
+        list.innerHTML='<p>'+t('输入关键词，查找教室、社团、路线或办事指南。','Type a room number, club, trail or service to search across campus.')+'</p>';
+        return;
+      }
       matches=index.map(([,rows])=>{
         if(!word)return rows;
         const hits=rows.filter(row=>row.key.includes(word));
@@ -366,7 +398,19 @@
     window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open();}});
   }
   document.addEventListener('DOMContentLoaded',async()=>{
-    $('.h-nav').innerHTML=Object.entries(labels).filter(([key])=>key!=='atlas'&&key!=='commons').map(([key,name])=>`<a href="#${key}">${name}</a>`).join('');
+    if(tablet){
+      // DKU OS owns app switching. Keep search, sign-in and only the actions
+      // specific to this document. Its anchor handler opens the owning app.
+      for(const el of document.querySelectorAll('.h-brand,.h-nav,.h-campus,.h-foot'))el.hidden=true;
+      // The document may become interactive before all images load and
+      // before the shell installs its capture listener.
+      document.addEventListener('click',event=>{
+        if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+        if(handoff(event.target.closest('a')?.getAttribute('href')))event.preventDefault();
+      });
+    }else{
+      $('.h-nav').innerHTML=Object.entries(labels).filter(([key])=>key!=='atlas'&&key!=='commons').map(([key,name])=>`<a href="#${key}">${name}</a>`).join('');
+    }
     $('#find').innerHTML=icon('search')+t('<span>搜索</span><kbd>','<span>Search</span><kbd>')+(navigator.platform.includes('Mac')?'⌘':'Ctrl')+' K</kbd>';
     const campusButton=()=>{
       const map=light114||(!navigator.onLine&&hasLocalPack());

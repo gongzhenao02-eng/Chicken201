@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    p.on('pageerror',e=>{console.log(e.stack);errs.push(e.message)});
    p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
    p.on('dialog',d=>d.accept());
-   const base='file://'+path.resolve(process.argv[2]||'portable/hub','index.html');
+   const base=require('node:url').pathToFileURL(path.resolve(process.argv[2]||'portable/hub','index.html')).href;
    const check=async id=>{
     const han=await p.evaluate(()=>[document.body.innerText,...Array.from(document.querySelectorAll('[placeholder],[aria-label]')).filter(e=>!e.closest('[data-locale112]')).map(e=>[e.placeholder,e.getAttribute('aria-label')].join('/'))].join('\n').split('\n').filter(x=>/\p{Script=Han}/u.test(x)));
     if(lang==='en')assert.deepEqual(han.filter(x=>!['中文','简体中文'].includes(x.trim())),[],id+' '+han.join(' '));
@@ -38,7 +38,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.match(plan,lang==='en'?/Study plan/:/学习计划/);
    await p.locator('.rm-save').click();await check('conflict');await p.locator('[data-remove="0"]').click();
    for(const id of ['study','team','open','all']){await p.locator('[data-filter='+id+']').click();await p.locator('[data-room]').first().click();await check('room '+id)}
-   await go('forums');await layouts('forum');assert.equal(await p.locator('[data-board]').count(),10);assert.equal(await p.locator('[data-board=projects]').count(),1);
+   await go('forums');await p.waitForSelector('[data-board=projects]');await layouts('forum');
+   assert.equal(await p.locator('[data-board]').count(),8);
+   assert.equal(await p.locator('[data-board=space],[data-board=quad],a[href*="social.html"],a[href*="rooms.html"]').count(),0);
    await p.locator('.f-add').click();await check('add forum');await p.locator('[name=title]').fill('Test');await p.locator('[name=url]').fill('https://example.org/');await p.locator('form [type=submit]').click();await check('saved forum');await p.locator('.f-item [data-remove]').click();
    await go('notices');await layouts('notices');
    await action('template0');await check('compose');await layouts('draft');
@@ -49,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(ids.length,46);assert.equal(await p.evaluate(()=>Hub.data.resources.filter(e=>Hub.en?/\p{Script=Han}/u.test(e.title):false).length),0);
    await p.locator('.cl-grid [data-save]').first().click();await check('bookmark');
    for(const id of ids){await go('clubs?id='+id);await p.locator('.cl-back').waitFor();await check(id);if(id==='heart')await layouts('detail');}
-   console.log('PASS',lang,'46 club profiles, 157 resource headings, all 10 boards incl. Projects, room plans, email, ICS, local publication and search');
+   console.log('PASS',lang,'46 club profiles, 157 resource headings, 8 standalone boards, room plans, email, ICS, local publication and search');
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
