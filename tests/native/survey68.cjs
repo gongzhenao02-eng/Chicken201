@@ -88,7 +88,7 @@ assert(maxDeviation<.015);
 // T6 and T7 have physically separate sections. Reset only between
 // sections, never between consecutive points of a single walk.
 const {execFileSync}=require('node:child_process');
-const ring=JSON.parse(execFileSync('python3',['-c',`
+const ring=JSON.parse(execFileSync(process.env.PYTHON || (process.platform==='win32'?'python':'python3'),['-c',`
 import sys, json
 sys.path.insert(0,'tools/native')
 from ring49 import Drive
