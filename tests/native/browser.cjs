@@ -6,6 +6,12 @@ const base=process.env.NATIVE_BASE;
 assert(base?.startsWith('http://127.0.0.1:'));
 const evidence='build/native/screens';
 fs.mkdirSync(evidence,{recursive:true});
+// The language button opens a picker. Selecting an edition commits it
+// synchronously unless an IME composition is in progress.
+async function chooseLanguage(page,code){
+  await page.locator(`.wj-gate[open] [data-lang="${code}"]`).click();
+  assert.equal(await page.locator('html').getAttribute('lang'),code==='zh'?'zh-CN':code);
+}
 (async()=>{
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   try {
@@ -87,16 +93,22 @@ fs.mkdirSync(evidence,{recursive:true});
       const search=page.getByRole('textbox');
       await search.fill('图书馆');
       await page.locator('#language').click();
+      await chooseLanguage(page,'en');
       assert.equal(await search.inputValue(),'图书馆');
       assert(await page.locator('article .row').filter({hasText:'Library'}).count()>0);
       await page.locator('#language').click();
+      await chooseLanguage(page,'zh');
       await search.fill('library-it');
-      await page.locator('article .row').first().click();
+      const service=page.locator('article .row').first();
+      const savedId=await service.getAttribute('data-semantic');
+      assert(savedId);
+      await service.click();
       await page.getByRole('button',{name:'收藏',exact:true}).click();
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
       await page.getByRole('button',{name:'我的校园',exact:true}).click();
       await page.getByRole('button',{name:'切换语言'}).click();
+      await chooseLanguage(page,'en');
       await page.keyboard.press('Escape');
       await page.keyboard.press('KeyN');
       await page.screenshot({path:evidence+'/'+name+'-en.png'});
@@ -120,10 +132,15 @@ fs.mkdirSync(evidence,{recursive:true});
       }
       await ctx.setOffline(true);
       await page.reload();
+      const english=page.locator('.wj-gate[open] [data-lang=en]');
+      await english.waitFor();
+      assert.equal(await english.getAttribute('aria-pressed'),'true');
+      await english.click();
       await page.getByRole('button',{name:'Continue as guest'}).click();
       await page.getByRole('button',{name:'Journal',exact:true}).click();
       await page.getByRole('button',{name:'Device bookmarks'}).click();
       assert.equal(await page.locator('article .row').count(),1);
+      assert.equal(await page.locator('article .row').getAttribute('data-semantic'),savedId);
       assert.deepEqual(errors,[]);
       assert(!requests.some(p=>p.endsWith('/frame')||p.endsWith('.jar')));
       fs.writeFileSync(evidence+'/'+name+'-requests.json',JSON.stringify(requests));
@@ -139,17 +156,20 @@ fs.mkdirSync(evidence,{recursive:true});
       await page.locator('[data-lang=en]').tap();
       await page.locator('#heading').filter({hasText:'Library east entrance'}).waitFor();
       await page.locator('#language').click();
+      await chooseLanguage(page,'zh');
       assert.equal(await page.locator('#heading').textContent(),'图书馆东门');
       await page.evaluate(()=>localStorage.removeItem('wj.lang'));
       await page.goto(base+'social.html?campus=1');
-      await page.locator('section.wj-inline [data-lang=en]').tap();
+      await page.locator('body > .wj-switch').tap();
+      await chooseLanguage(page,'en');
       assert.equal(new URL(page.url()).search,'?campus=1');
       await page.locator('[data-tab=posts]').click();
       await page.locator('#create-post').click();
       const draft=page.locator('#publish-post textarea');
       await draft.fill('Keep this 草稿');
       await draft.dispatchEvent('compositionstart');
-      await page.locator('#post-editor .wj-switch').evaluate(b=>b.click());
+      await page.locator('#post-editor .wj-switch').tap();
+      await page.locator('.wj-gate[open] [data-lang=zh]').tap();
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
       await draft.dispatchEvent('compositionend');
       await page.waitForFunction(()=>document.documentElement.lang==='zh-CN');
