@@ -60,6 +60,11 @@ const origin=new URL('/native/',base);
   }
   await ctx.setOffline(true);
   const files=['score118/day.mp3','score118/pages.mp3','score118/lake.mp3','score118/laps.mp3','score118/stars.mp3','pack/carefree.wav','pack/dream-culture.wav'];
+  // Rapid zone changes may cancel a pending media read. Exercise the
+  // actual indoor and outdoor tracks after shutting down the origin.
+  for(const name of 'court grass hall indoor key pages path rain sports stone turf water wood'.split(' ')){
+    files.push('pack/pond-'+name+'.wav');
+  }
   for(const rel of files){
     const info=await page.evaluate(async rel=>{
       // A short request, a suffix, and one invalid position.
@@ -75,6 +80,11 @@ const origin=new URL('/native/',base);
       }
       const bad=await read('bytes='+n+'-');
       if(bad.status!==416||bad.headers.get('content-range')!=='bytes */'+n)throw Error('Missing end range');
+      if(rel.startsWith('pack/pond-')){
+        const offline=new OfflineAudioContext(1,1,44100);
+        const decoded=await offline.decodeAudioData(data.buffer.slice(0));
+        if(!(decoded.duration>0&&decoded.numberOfChannels>0))throw Error('Silent decode failure '+rel);
+      }
       const checksum=await crypto.subtle.digest('SHA-256',data);
       return [...new Uint8Array(checksum)].map(b=>b.toString(16).padStart(2,'0')).join('');
     },rel);
