@@ -16,7 +16,7 @@ const submit=(f,label,fn)=>{
 export function dock(){
  const a=box('leafStrip');
  for(const [k,id] of [['guide','services'],['study','study'],['agenda','agenda'],['directory','search?kind=CLUB'],['mine','following'],['desk','organize'],['moderate','reports']])a.append(nav(W(k),id));
- a.prepend(Object.assign(el('a',{readCopy:()=> en()?'Explore':'发现'},'action'),{href:'/native/?app=explore'}));
+ a.prepend(Object.assign(el('a',W('explore'),'action'),{href:'/native/?app=explore'}));
  return a;
 }
 function hero(name,lead){
