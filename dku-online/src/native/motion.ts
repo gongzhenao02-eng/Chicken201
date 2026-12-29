@@ -1,6 +1,6 @@
 import {Travel} from './travel.mjs';
 type Point={x:number,y:number};
-type Door={id:string,active:boolean,dx:number,dy:number,trigger:Point,width:number,inside:Point,outside:Point,scene:string};
+type Door={id:string,active:boolean,dx:number,dy:number,trigger:Point,sill?:Point,width:number,inside:Point,outside:Point,scene:string};
 type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
 type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[],temporary?:number[][]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
 const emptyDoors:string[]=[];
@@ -123,11 +123,20 @@ export class Motion {
       const dx=inward&&pass?pass.nx:d.dx,dy=inward&&pass?pass.nz:d.dy;
       const depth=(inward?1:-1)*(u*dx+v*dy),side=Math.abs(v*dx-u*dy);
       const half=ab?1.27*this.data.meterScale:pass&&inward?pass.half:d.width/2;
-      if(depth<(inward?-this.data.motion.plane:recess?-7:-4.4)||depth>4.4||side>half)return;
+      // The crossing plane sits in front of the actual door. A player
+      // approaching along the facade can enter the recess sideways without
+      // ever crossing that plane. Let Q reach the leaf from the dry side,
+      // with the same lateral aperture, line of sight and destination tests.
+      // Half a grid cell accounts for the rounded standing raster at a sill.
+      const behind=inward?(pass?1.1*this.data.meterScale :
+        d.sill?Math.max(this.data.motion.plane,(p.x-d.sill.x)*dx+(p.y-d.sill.y)*dy+.5):this.data.motion.plane)
+        :recess?7:4.4;
+      if(depth< -behind||depth>4.4||side>half)return;
       // The two teacher-housing approaches overlap (24 and 31). At their
       // mapped landing, honour the selected door rather than an adjacent wall.
       const landing=pass?.point??d.outside;
-      const distance=inward?Math.min(u*u+v*v,(landing.x-this.x)**2+(landing.y-this.y)**2):u*u+v*v;
+      let distance=inward?Math.min(u*u+v*v,(landing.x-this.x)**2+(landing.y-this.y)**2):u*u+v*v;
+      if(inward&&distance>.16)distance+=Math.max(0,1+this.facing[0]*dx+this.facing[1]*dy)*4;
       if(distance>=best)return;
       // The displayed landing must be reachable without crossing a wall.
       for(let i=0;i<=8;i++)if(!this.clear(p.x+u*i/8,p.y+v*i/8))return;
@@ -215,6 +224,23 @@ export class Motion {
     // Guided walks also suppress portals but use the local landmark paths.
     const outside=this.scene==='campus',online=network&&!assist;
     substep:for(let i=0;i<n;i++){
+      // A player may already be between the trigger and door leaf after a
+      // lateral approach. Accept a deliberate inward step just like Q.
+      // Require a clear sight line now, before another step into the recess
+      // can put a projecting jamb between the player and the trigger.
+      if(outside&&!network&&!assist&&i===0&&(this.nearbyDoors().length||
+        this.data.commons55?.passages?.some(p=>Math.abs(this.x-p.x)<5&&Math.abs(this.y-p.y)<5))){
+        const hint=this.doorHint();
+        if(hint&&dx*Math.sin(hint.yaw)+dy*Math.cos(hint.yaw)< -.9*Math.hypot(dx,dy)){
+          const door=this.doors[hint.id];
+          const pass=hint.side?this.data.commons55?.passages?.find(p=>p.id===hint.id):undefined;
+          const p=pass??door.trigger;
+          if((this.x-p.x)*(pass?.nx??door.dx)+(this.y-p.y)*(pass?.nz??door.dy)< -c.plane){
+            const result=this.crossSolo(door,pass);
+            if(result)return result;
+          }
+        }
+      }
       // Two additional local entrances reuse the existing interior and
       // exit at the same jamb. Authoritative multiplayer retains its portals.
       if(outside&&!network&&!assist)for(const p of this.data.commons55?.passages??[]){

@@ -401,7 +401,16 @@ vec3 landmark58(vec3 cameraPosition,bool isOrthographic,vec3 viewAxis){
       reflection+=vec3(.497,.438,.39)*pow(max(.0,dot(sun,ray)),68.)*(1.-night)*(1.-cloud);
       float band=smoothstep(-.14,.32,ray.y);
       float blind=1.-.16*smoothstep(.76,.86,fract((p.y+.11)*9.1))*(1.-smoothstep(.016,.06,span));
-      col=mix(tint*.31,reflection*vec3(.716,.866,.936),.37+.4*fres+.124*band)*blind;
+      // The reveals are modelled. Offset the rear plane by the sight
+      // angle so the far jamb moves independently of the surface reflection.
+      float travel=.74/max(.29,abs(dot(n,v)));
+      vec3 rear=p-travel*v;
+      float bay=abs(n.x)>.65?rear.z:rear.x;
+      float stile=strip(abs(fract(bay/1.25+.5)-.5)*1.25,.042,span);
+      float bounce=smoothstep(.83,1.59,rear.y)*(1.-smoothstep(2.76,3.18,rear.y));
+      vec3 lining=mix(vec3(.14,.18,.2),vec3(.397,.434,.43),bounce)*(1.-.53*stile);
+      col=mix(mix(tint,lining,.77)*(1.-.84*night),
+              reflection*vec3(.796,.894,.963),.39+.36*fres+.14*band)*blind;
       col*=.82+.18*(1.-smoothstep(2.8,3.27,p.y));
     }else if(k==32.){
       col*=.96+.064*g.g;
@@ -436,7 +445,12 @@ vec3 landmark58(vec3 cameraPosition,bool isOrthographic,vec3 viewAxis){
         float edge92=pow(1.-clamp(dot(v,n),.0,1.),2.);
         col=mix(tintSky,average,.106+.36*cloud)*(.824+.298*faceLight)+grain;
         col+=vec3(.092,.087,.072)*smoothstep(.139,.83,noise56(p.xz*1.364+.113*grad));
-        col+=vec3(.292,.255,.217)*rim+1.214*hot+.535*band+.094*edge92;
+        // IMG_8997, bright stainless under an overcast sky. Compress
+        // only specular peaks so islands retain the reflected skyline.
+        col+=vec3(.174,.157,.129)*rim+.72*hot+.39*band+.052*edge92;
+        float polish=noise56(p.xz*vec2(1.46,64.))-.5;
+        col=col/(1.+.91*max(0.,max(max(col.r,col.g),col.b)-.757));
+        col+=.064*polish*(1.-smoothstep(.006,.035,span));
         col*=mix(vec3(1.),vec3(.91,.921,.942),cloud);
       }
       else{

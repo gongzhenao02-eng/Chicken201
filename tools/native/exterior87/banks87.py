@@ -84,7 +84,8 @@ def island(rng):
         return f.p(rx*r*cos(a),y,rz*r*sin(a))
     def strip(a, b, lo, hi, col, layer='M'):
         corner = p(b,*hi) if hi[0] else p(b,*lo)
-        face([p(a,*lo),p(a,*hi),corner,p(b,*lo)],col,layer)
+        # Blend leaf normals across sectors, leaving the coping hard.
+        face([p(a,*lo),p(a,*hi),corner,p(b,*lo)],col,layer,3 if hi[1]>.2 else 0)
     # Individual coping stones. Leave the reveal dark between stones.
     for i in range(40):
         a = i*tau/40
@@ -98,25 +99,29 @@ def island(rng):
     # flat-topped inner hedge. Keep a continuous silhouette between sectors.
     profiles = [
         ([(.972,.113),(.946,.263),(.79,.327)],('394c2e','546336')),
-        ([(.908,.204),(.881,.535),(.834,.692),(.557,.746)],('2e4627','48602a','536633')),
+        ([(.908,.204),(.881,.535),(.834,.692),(.557,.746)],('405728','50662e','596f38')),
         ([(.621,.441),(.606,1.281),(.582,1.529),(.533,1.673),(.32,1.761),(0,1.791)],
-         ('293325','393e25','474830','484731','484934'))]
+         ('39422b','434c2d','505132','514d34','535339'))]
     for profile, colors in profiles:
         for j, color in enumerate(colors):
             for i in range(48):
                 a,b = i*tau/48, (i+1)*tau/48
-                shade = tint(color,rng.uniform(.943,1.057))
+                shade = tint(color,rng.uniform(.974,1.026))
                 strip(a,b,profile[j],profile[j+1],shade,'L' if len(colors)>2 else 'M')
-    # Small discontinuities in the clipped edges catch oblique sunlight.
+    # Do not line the shoulders with upright rectangular cards. Keep a
+    # sparser irregular fringe of tapered tips with upward-facing normals.
     for r,y,col,count in ((.946,.24,'697f38',125),(.851,.651,'657538',135),
                           (.602,1.302,'585329',98),(.539,1.667,'5e522c',78)):
         for i in range(count):
             a = (i+rng.random())*tau/count
             scale = rng.uniform(.68,1.35)
             v = r+rng.uniform(.001,.011)
-            face([p(a-.011,v-.001,y-.059),p(a-.008,v+.009,y+.035*scale),
-                  p(a+.015,v+.002,y+.045*scale),p(a+.012,v-.002,y-.036)],
-                  tint(col,rng.uniform(.72,1.21)),'F')
+            shade=tint(col,rng.uniform(.93,1.11))
+            if not i%3:continue
+            a+=.019*cos(i*19.1)
+            y0=y+.042*sin(i*4.2)
+            blade(f,rx*(v-.006)*cos(a),rz*(v-.006)*sin(a),y0-.032,
+                  a+.93*sin(i*2.37),.058*scale,.101*scale,.043,shade,'F')
     # New growth is spread over the full top, rather than a ring of
     # equidistant dark squares. Use bent leaves from the nearby lakeshore.
     foliage=Random(1095)
@@ -132,8 +137,8 @@ def island(rng):
             x=rx*b*cos(a)
             z=rz*b*sin(a)
             for u in range(2):
-                blade(f,x,z,y-.054,a+1.9*u,foliage.uniform(.05,.119),
-                      foliage.uniform(.04,.157),foliage.uniform(.036,.105),
+                blade(f,x,z,y-.042,a+1.9*u,foliage.uniform(.048,.085),
+                      foliage.uniform(.071,.138),foliage.uniform(.026,.065),
                       foliage.choice(palette),'M' if u==0 else 'F')
     # The drive is one continuous coursed surface in the ground
     # material. A second square patch here cut across the joints.

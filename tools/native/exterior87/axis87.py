@@ -399,6 +399,85 @@ def _avenue():
             f.rect(x,-.166*direction,3.024,.046,.074,'695650','F')
 
 
+def _crossing_edges():
+    # IMG_8997: low grey dressed kerb, dropped through the zebra.
+    # Tie into the actual landmark apron and public-side path heights.
+    # All raised ends are outside the 5.72 m wide painted opening.
+    f=Frame((166.10,0),layer='M')
+    for z,floor,side in ((202.89,.054,-1),(212.17,.085,1)):
+        for sign in (-1,1):
+            for j in range(17):
+                a=2.94+j*1.12
+                b=a+1.111
+                def point(x,d,top):
+                    h=floor+.003+min(1.,(x-2.94)/1.73)*(.116-floor)
+                    return f.p(sign*x,h if top else .041,z+d*side)
+                for d,e,c in ((-.099,-.077,'a6a6a0'),(-.077,.11,'969893')):
+                    face([point(a,d,1),point(b,d,1),point(b,e,1),point(a,e,1)],c,'M')
+                for d in (-.099,.11):
+                    face([point(a,d,0),point(b,d,0),point(b,d,1),point(a,d,1)],'696c69','M')
+                for x in (a,b):
+                    face([point(x,-.099,0),point(x,-.099,1),point(x,.11,1),point(x,.11,0)],'626561','M')
+        # Estimated buff indicators on the two landings. Use a single
+        # fine-distance sector for the raised studs and keep the mat flush.
+        for i in range(12):
+            u=(i-5.5)*.386
+            v=z+.47*side
+            f.rect(u,v,.382,.391,floor+.005,'b6a076' if i%3 else 'b39d77')
+            for a in range(5):
+                for b in range(4):
+                    x=u+(a-2)*.074
+                    s=v+(b-1.5)*.089
+                    f.rect(x,s,.041,.048,floor+.009,'88744f','F')
+                    f.rect(x,s-.007,.032,.031,floor+.012,'d3bf91','F')
+    for side in (-1,1):
+        # The dark line sits on asphalt, outside the stop bars.
+        for j in range(7):
+            x=side*(5.8+j*2.37)
+            f.rect(x,203.099,2.345,.046,.047,'484847')
+            f.rect(x,211.914,2.345,.043,.047,'474849')
+            f.rect(x+1.18,207.5,.016,8.81,.046,'595856')
+        # The glass kiosk sits on an existing island. Finish the curb
+        # return on the base itself, away from the barrier and reader.
+        k=Frame((166.10+side*44.04,173.305),layer='F')
+        for j in range(6):
+            k.box((j-2.5)*1.095,.098,1.984,1.088,.028,.054,'636966','aaa9a0')
+        for j in range(4):
+            k.box(-side*3.298,.098,(j-1.5)*.965,.061,.028,.954,'636966','aaa9a0')
+
+
+def _sills():
+    # Existing door planes, not approximate building centres. IMG_9017/18
+    # and 9002 show the slotted shoe grate and silver returned frames.
+    # None of these surfacing parts contributes to the blocking mask.
+    adm=Frame((211.263,52.78),(0,1),layer='F')
+    adm.rect(0,1.02,5.76,1.38,.261,'464b4b')
+    for j in range(34):
+        adm.rect(0,.354+j*.0404,5.718,.012,.264,'747978')
+    for x in (-2.861,-1.433,0,1.433,2.861):
+        adm.rect(x,1.02,.017,1.379,.265,'9a9d99')
+    for x in (-1.93,-.19,.19,1.93):
+        # Keep the existing four stainless pulls, return them into the door.
+        for y in (.889,1.368):
+            adm.box(x,y,.069,.043,.034,.128,'a1a6a5','d9dcd7')
+    for f,w,y,h in ((adm,6.24,.258,2.731),
+                    (Frame((121.476,51.88),(0,-1),layer='F'),4.02,.092,2.543),
+                    (Frame((167.20,-10.574),layer='F'),4.18,.101,2.764)):
+        f.box(0,y,.061,w,.017,.11,'646963','b6b9b4')
+        for side in (-1,1):
+            f.box(side*(w*.5-.018),y,.047,.036,h-y,.083,'797f80','bbc0be')
+        f.box(0,h,.074,w,.047,.097,'858e90','c4c7c2',True)
+        for i in (-1.5,-.5,.5,1.5):
+            f.box(i*w*.25,h-.116,.064,.269,.061,.084,'969e9e','bfc1bf',True)
+    # Return the deep, dark library head to the reveal. A thin metal bead
+    # separates the soffit panels, retaining the surveyed folding screen.
+    for j in range(5):
+        x=121.72+.136*j
+        for z in (50.71,53.05):
+            adm_local=Frame((x,z),layer='F')
+            adm_local.box(0,2.708,0,.019,.029,2.327,'93938b','7c807b',True)
+
+
 def build():
     _tower()
     _poles()
@@ -408,3 +487,5 @@ def build():
     _library()
     _community()
     _avenue()
+    _crossing_edges()
+    _sills()

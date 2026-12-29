@@ -62,6 +62,12 @@ def collision(added):
    for j in range(round(cy)-15,round(cy)+16):
     if ((cx-i)/(rx*scale))**2+((cy-j)/(rz*scale))**2<=1.:grid[j,i]=1
  x1,z1,a,b=ISLAND
+ from grounds1227 import ROUND
+ xx,zz,rr=ROUND
+ c0=round(u+(xx-e)*scale);r0=round(v+(zz-s)*scale)
+ jj,ii=np.mgrid[r0-9:r0+10,c0-9:c0+10]
+ solid=(e+(ii-u)/scale-xx)**2+(s+(jj-v)/scale-zz)**2 < (rr+.18)**2
+ grid[jj[solid],ii[solid]]=0
  posts=[(x,z,.31,.31) for x,z in MASTS]+[(202.998,45.991,.393,.369)]
  # Only the old nine-by-five bench footprint is released. Keep
  # the neighbouring lantern cells and the adjacent square unchanged.
@@ -98,6 +104,8 @@ def collision(added):
   for i in range(round(cx)-15,round(cx)+16):
    for j in range(round(cy)-15,round(cy)+16):
     if ((cx-i)/(rx*scale))**2+((cy-j)/(rz*scale))**2<=1.:grid[j,i]=0
+ from east1227 import ground
+ ground(grid,data['anchor'],scale)
  closed=np.flatnonzero(grid<open_grid).tolist()
  opened=np.flatnonzero(grid>open_grid).tolist()
  return np.packbits(grid,bitorder='little').tobytes(),closed,opened

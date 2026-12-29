@@ -259,6 +259,14 @@ def loggia(S,put):
             r((j-3)*.543,.062,2.501+i*.477,.041,.016,.47,'898e8b')
     for j in range(-2,3):
         r(j*.809,.469,.607,.802,.014,.304,'b3b5ad')
+    # CC.MP4 08?14 s. The planted gallery is one level below the
+    # main south bar. Keep every threshold, ground column and sill below
+    # the first slab, including the step-free approach, at its old datum.
+    scale=(12.99-4.8)/(15.799-4.8)
+    s.tips=[(x,4.8+(y-4.8)*scale if y>4.8 else y,z) for x,y,z in s.tips]
+    for vertices in s.v:
+        y=vertices[:,1]
+        y[y>4.8]=4.8+(y[y>4.8]-4.8)*scale
     put('fw48Loggia',s,-208.2,56.3,38)
 
 
