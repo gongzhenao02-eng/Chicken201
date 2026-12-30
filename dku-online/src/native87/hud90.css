@@ -224,7 +224,7 @@ body.ab-inside-game .ab-tools{right:calc(var(--right90) + var(--rail90) + 12px);
   #fieldbook #pace .campus-icon{width:23px;height:23px}
   #pad:not([hidden]){width:clamp(88px,28vw,112px);left:var(--left90)}
   #head,#wayfinder,body:has(#wayfinder:not([hidden])) #head{
-    top:auto;bottom:calc(var(--bottom90) + var(--jump90) + 76px);
+    top:auto;bottom:var(--entrance122,calc(var(--bottom90) + var(--jump90) + 76px));
     max-width:calc(100vw - 2 * var(--rail90) - 28px);max-height:24dvh;font-size:12px
   }
   body:has(#wayfinder:not([hidden])) #head{display:none}
@@ -283,7 +283,7 @@ body.ab-inside-game .ab-tools{right:calc(var(--right90) + var(--rail90) + 12px);
   #travel-deck #dash{right:calc(var(--right90) + var(--rail90) + var(--jump90) + 17px)}
   #fieldbook #pace{right:calc(var(--right90) + var(--rail90) + var(--jump90) + var(--dash90) + 25px)}
   #fieldbook>button[data-action=interact]{right:calc(var(--right90) + var(--rail90) + 16px)}
-  #head,#wayfinder{top:auto;bottom:calc(var(--bottom90) + var(--jump90) + 14px)}
+  #head,#wayfinder{top:auto;bottom:var(--entrance122,calc(var(--bottom90) + var(--jump90) + 14px))}
 }
 @media(max-width:360px){
   :root{--panel90:47vw;--map90:61px;--rail90:52px;--gap90:8px;--jump90:54px;--dash90:48px;--edge90:8px}
@@ -440,4 +440,40 @@ output[data-travel122]:not(:empty){
 }
 @media(max-width:720px) and (orientation:portrait){
   output[data-travel122]:not(:empty){top:calc(var(--top90) + 32dvh);font-size:12px;max-width:68vw}
+}
+
+/* Reserve the two door rows when a prompt, route or notice docks low. */
+body:has(#door103:not([hidden])) :is(#head,#wayfinder,output){
+  --entrance122:calc(max(12px,env(safe-area-inset-bottom)) + 202px)
+}
+body:has(#door103:not([hidden])) output:not(:empty):not([data-travel122]){
+  bottom:var(--entrance122);padding:5px 12px;font-size:12px
+}
+
+/* When a shared lobby is available the second entrance sits on the same
+   row as Interact. Keep the action over the jump control on either hand. */
+@media(max-width:600px){
+  body:has(#lobby105:not([hidden])) #fieldbook>button[data-action=interact]{
+    left:auto;right:var(--right90);width:max(58px,var(--jump90));min-width:0;
+    height:48px;padding:2px;gap:2px;line-height:1.1;font-size:11px;
+    flex-direction:column;justify-content:center
+  }
+  .left body:has(#lobby105:not([hidden])) #fieldbook>button[data-action=interact]{
+    left:var(--left90);right:auto
+  }
+}
+@media(max-width:600px) and (orientation:landscape){
+  body:has(#lobby105:not([hidden])) #fieldbook>button[data-action=interact]{
+    right:calc(var(--right90) + var(--rail90) + 8px)
+  }
+}
+@media(max-width:600px) and (orientation:portrait){
+  body #door103:not([hidden]){
+    max-width:calc(100vw - 2 * (var(--rail90) + max(var(--left90),var(--right90)) + 6px));
+    padding-inline:8px
+  }
+  body #lobby105:not([hidden]){
+    max-width:calc(100vw - 2 * (var(--stick122) + max(var(--left90),var(--right90)) + 5px));
+    padding:4px 6px;line-height:1.2
+  }
 }
