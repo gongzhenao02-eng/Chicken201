@@ -255,13 +255,17 @@ export function warmShared(renderer,camera,world,residences,guides,fieldProgram=
     set.add(kit);
   }
   if(guides){
-    const toon=()=>new T.MeshToonMaterial({map,gradientMap:ramp});
+    // actors.mjs uses alpha hashing on the skinned outfit, including
+    // expression rigs. Pin that exact variant across campus / room swaps.
+    // Static mascots retain their unmodified shader. Role props use RGB.
+    const toon=(alphaHash=false)=>new T.MeshToonMaterial({map,gradientMap:ramp,alphaHash});
     // The gate guide has two animated expression targets in addition to
     // the usual skinned variant. Only the attribute counts affect this key.
     const face=new T.BufferGeometry();
     for(const key of ['position','normal'])face.morphAttributes[key]=[
       new T.Float32BufferAttribute([],3),new T.Float32BufferAttribute([],3)];
-    set.add(new T.SkinnedMesh(geometry,toon()),new T.Mesh(geometry,toon()),new T.SkinnedMesh(face,toon()));
+    set.add(new T.SkinnedMesh(geometry,toon(true)),new T.Mesh(geometry,toon()),new T.SkinnedMesh(face,toon(true)),
+      new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true})));
   }
   let closed=false;
   const ready=renderer.compileAsync(set,camera,world).then(()=>{

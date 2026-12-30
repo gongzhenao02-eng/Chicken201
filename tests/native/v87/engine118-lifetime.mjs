@@ -239,3 +239,51 @@ console.log('PASS Three r180 compile readiness, target restoration and timer can
  }finally{globalThis.setTimeout=schedule;globalThis.clearTimeout=cancel;}
  console.log('PASS view warmup, material removal, pending links, KHR fallback, context loss, error and cancellation');
 }
+
+// The guide at CCTE leaves the resident set between the gate and the
+// first window turn. Keep the same skinned program alive for the next
+// appearance, with neither a live actor nor any real scene textures.
+{
+ const {warmShared}=await import(new URL('warm105.mjs',src));
+ const world=new T.Scene();
+ for(const early of [false,true]){
+  let set,finish,reflections=0;
+  const r={
+   extensions:{has:k=>k==='KHR_parallel_shader_compile'},
+   properties:{get:()=>({currentProgram:{isReady:()=>true,getUniforms(){reflections++;}}})},
+   getContext:()=>({isContextLost:()=>false}),
+   compileAsync(group,camera,target){
+    assert.equal(camera,cam);assert.equal(target,world);
+    set=group;return new Promise(done=>{finish=done;});
+   }
+  };
+  assert.equal(warmShared({...r,extensions:{has:()=>false}},cam,world,null,{}),undefined);
+  assert.equal(warmShared(r,cam,world,null,null),undefined);
+  assert.equal(set,undefined);
+  const release=warmShared(r,cam,world,null,{});
+  assert.equal(set.parent,null);assert.equal(world.children.length,0);
+  const skins=set.children.filter(o=>o.isSkinnedMesh);
+  const plain=set.children.filter(o=>!o.isSkinnedMesh&&o.material.isMeshToonMaterial);
+  const props=set.children.filter(o=>o.material.isMeshLambertMaterial);
+  assert.deepEqual([skins.length,plain.length,props.length],[2,1,1]);
+  assert.equal(plain[0].material.alphaHash,false);
+  assert.equal(props[0].material.vertexColors,true);
+  assert.deepEqual(skins.map(o=>o.geometry.morphAttributes.position?.length||0).sort(),[0,2]);
+  for(const {material:m} of skins)assert(m.isMeshToonMaterial&&m.alphaHash&&m.map&&m.gradientMap);
+  const counts=new Map();
+  for(const {material:m,geometry:g} of set.children){
+   for(const o of [m,g,m.map,m.gradientMap]){
+    if(!o||counts.has(o))continue;
+    counts.set(o,0);o.addEventListener('dispose',()=>counts.set(o,counts.get(o)+1));
+   }
+  }
+  assert.equal(counts.size,8);
+  if(early)release();
+  finish();await new Promise(done=>setImmediate(done));
+  assert.equal(reflections,early?0:4);
+  if(!early)for(const count of counts.values())assert.equal(count,0);
+  release();release();await new Promise(done=>setImmediate(done));
+  for(const count of counts.values())assert.equal(count,1);
+ }
+ console.log('PASS persistent guide variants, prop, no KHR and release on either side of linking');
+}
