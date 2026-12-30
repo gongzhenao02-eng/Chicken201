@@ -287,3 +287,48 @@ console.log('PASS Three r180 compile readiness, target restoration and timer can
  }
  console.log('PASS persistent guide variants, prop, no KHR and release on either side of linking');
 }
+
+// The 9 shared residence interiors have 33 active exterior thresholds.
+// Prepare exactly their instanced variant, without any room data or atlas.
+{
+ const {lobbyApproach122}=await import(new URL('hallways107.mjs',src));
+ const ids=['residence-hall','faculty-residence-quad-west','faculty-residence-quad-north',
+   ...['i','ii'].map(i=>'employee-center-courtyard-'+i),
+   ...['i','ii','iii','iv'].map(i=>'undergraduate-student-residence-courtyard-'+i)];
+ const entries=data.doors.filter(d=>d.active&&ids.includes(d.scene));
+ assert.equal(entries.length,33);assert.equal(new Set(entries.map(d=>d.scene)).size,ids.length);
+ const grids={campus};
+ let prototype;
+ for(const {scene,outside:{x,y}} of entries){
+  const state={data,scene:'campus',prefs:{quality:'dynamic'},x:-5000,y:-5000};
+  let count=0,released=0;
+  const gate=lobbyApproach122(state,create=>{
+   count++;prototype??=create(T);return ()=>released++;
+  });
+  gate.update();
+  state.x=Infinity;gate.update();
+  Object.assign(state,{x,y,scene});gate.update();
+  state.scene='campus';state.prefs.quality='mobile';gate.update();
+  state.prefs.quality='low';document.hidden=true;gate.update();delete document.hidden;
+  assert.equal(count,0);
+  gate.update();state.y+=data.meterScale*4;gate.update();
+  assert.equal(count,1);assert.equal(released,0);
+  gate.dispose();gate.dispose();gate.update();
+  assert.equal(count,1);assert.equal(released,1);
+  grids[scene]??=read(scene+'.stand');
+ }
+ const motion=new Motion(data,grids);
+ assert.deepEqual(prototype.uniforms,{});
+ for(const id of ids){
+  motion.scene=id;
+  const shell=publicInterior(T,cube,motion,id,j);
+  assert(shell.isInstancedMesh&&shell.instanceColor);
+  const mat=shell.material;
+  assert.deepEqual(mat.defines,prototype.defines,id);
+  assert.equal(mat.vertexShader,prototype.vertexShader);
+  assert.equal(mat.fragmentShader,prototype.fragmentShader);
+  shell.dispose();mat.dispose();
+ }
+ prototype.dispose();
+ console.log('PASS 33 lobby approaches, 9 production shader matches, visibility, mobile and cleanup');
+}

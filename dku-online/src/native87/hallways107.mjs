@@ -626,6 +626,38 @@ function readingNiche122(add,axis,n,edge,i,accent,oak){
   }
 }
 
+// The shared lobbies use the same instanced material. Only link it on
+// approach. Enqueuing it at boot competes with the first campus frame.
+// The 60 m radius includes the setback of the inner-court doors; from
+// those doors the closest public threshold can be about 26 m away.
+export function lobbyApproach122(s,prepare){
+  const k=s.data.meterScale;
+  const points=s.data.doors.filter(d=>d.active&&d.outside&&
+    Number.isFinite(d.outside.x)&&Number.isFinite(d.outside.y)&&
+    /^(?:undergraduate-student-residence-courtyard-|employee-center-courtyard-|faculty-residence-quad-|residence-hall$)/.test(d.scene)
+  ).map(d=>d.outside);
+  if(!(k>0)||!points.length)return null;
+  const reach=(60*k)**2,step=(2*k)**2;
+  let x=Infinity,y=Infinity,done=false,release;
+  return {
+    update(){
+      if(done||s.scene!=='campus'||s.prefs.quality==='mobile')return;
+      if(!Number.isFinite(s.x)||!Number.isFinite(s.y))return;
+      if((s.x-x)**2+(s.y-y)**2<step||document.hidden)return;
+      x=s.x;y=s.y;
+      for(const p of points){
+        if((x-p.x)**2+(y-p.y)**2>reach)continue;
+        done=true;
+        release=prepare(T=>shellMaterial122(T,{},true));
+        break;
+      }
+    },
+    dispose(){done=true;release?.();release=null;}
+  };
+}
+function shellMaterial122(T,uniforms,art){
+  return new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,defines:art?{CAMPUS_ART118:1}:{}});
+}
 export function publicInterior(T,cube,s,id,locale){
   const {meterScale:k}=s.data,info=s.data.scenes[id],{w,h,rooms}=info,mask=s.grids[id];
   const [theme,primary,timber]=identity(id);
@@ -777,7 +809,7 @@ export function publicInterior(T,cube,s,id,locale){
     wood:{value:new T.Color(timber).convertLinearToSRGB()},accent:{value:new T.Color(primary).convertLinearToSRGB()},
     night:{value:0},stars:{value:0},cut:{value:0}};
   if(art)uniforms.venue={value:art.venue};
-  const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,defines:art?{CAMPUS_ART118:1}:{}});
+  const mat=shellMaterial122(T,uniforms,art);
   const mesh=new T.InstancedMesh(cube,mat,bars.length);
   const matrix=new T.Matrix4(),rgb=new T.Color();
   const size=new T.Vector3(),angles=new T.Euler();

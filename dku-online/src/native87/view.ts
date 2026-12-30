@@ -9,7 +9,7 @@ import {build119,planProgram119} from './interiors119.mjs';
 import {windowView122,setGlass122} from './windows122.mjs';
 import {resolveAir as outsideAir122} from './elements.mjs';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
-import {publicInterior,publicLens122} from './hallways107.mjs';
+import {publicInterior,publicLens122,lobbyApproach122} from './hallways107.mjs';
 import {drawRoom118} from './room118.mjs';
 import {rooms101} from './rooms101.mjs';
 import {hall94} from './hall94.mjs';
@@ -683,6 +683,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let queueLeaves=splitEntry&&regularCrowns&&!initialAB?.active();
   const releaseShared=!safe&&!software&&!initialAB?.active()?
     warmShared(r,chase,world,residences,guides,s.field111?fieldProgram:null,exhibition,s.atlas119?planProgram119:null):null;
+  const lobby122=!safe&&!software&&r.extensions.has('KHR_parallel_shader_compile')?
+    lobbyApproach122(s,program=>warmShared(r,chase,world,null,null,program)):null;
   const parallel=initialAB&&r.extensions.has('KHR_parallel_shader_compile');
   // A render target uses a different output space from the canvas.
   // Submit its variants alongside the main scene. Using a temporary
@@ -1351,6 +1353,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
         else detailWhenSettled();
       },900);
     }
+    if(lobby122&&!streaming&&!pause&&model.visible)lobby122.update();
     if(queueLeaves&&!streaming&&!pause&&!inAB&&model.visible){
       queueLeaves=false;
       leafTimer=setTimeout(()=>{
@@ -1429,7 +1432,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       }
     });
 
-    releaseShared?.();guides?.dispose();r.dispose();
+    lobby122?.dispose();releaseShared?.();guides?.dispose();r.dispose();
   }
   function pick(x,y){
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster();
