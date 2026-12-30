@@ -17,7 +17,7 @@ import {stairStrip,treadHeight} from './student-treads.mjs';
 import {remoteCast} from './student-peers.mjs';
 import {remember} from './student-presence.mjs';
 import {rideVisuals120} from './ride-model120.mjs';
-import {lanePlan122} from './people120.mjs';
+import {lanePlan122,fadeDyes122,actorPass122} from './people120.mjs';
 
 // The exporter supplies ordered, disjoint runs of millimetre heights.
 // Index those runs directly instead of expanding 368,274 individual cells.
@@ -179,11 +179,11 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   // scene. Only a lane with the same identity may reclaim its old skeleton.
   // Hair, bag, umbrella, bicycle and contact shadow share the distance fade.
   // Instances are allocated only for drawn neighbours and disposed with them.
+  const fades=fadeDyes122(T,dye);
   function mask122(o){
     const alpha=o.fade122??1;
     if(alpha<1&&!o.dye122){
-      o.dye122=dye.clone();o.dye122.alphaHash=true;
-      o.dye122.onBeforeCompile=dye.onBeforeCompile;
+      o.dye122=fades.create();
       o.mesh.material=o.dye122;
     }
     if(o.dye122){
@@ -661,13 +661,22 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     const src=lib[spec.people[j.avatar]?.code+'0']||lib.top0;
     if(src){
       group.add(new T.SkinnedMesh(src.geometry,dye));
+      fades.preview(group,src.geometry);
       const enhanced=compatible(student,src);
       group.add(new T.SkinnedMesh(enhanced?student.source.geometry:lib.top0.geometry,enhanced?fine.material:fabric));
     }
     group.add(new T.Mesh(shadow,shade));
     return group;
   }
-  return {update,stride,people,ground,fill,accessoryPreview,previewPrograms,student,dispose(){
+  // ANGLE can defer vertex-layout compilation until the first actual
+  // draw. Use one authored mesh per layout, never a live player's rig.
+  function primeDraw122(bike){
+    const src=lib[spec.people[j.avatar]?.code+'0'];
+    if(!src)return;
+    const modern=compatible(student,src),body=modern?student.source:lib.top0;
+    return actorPass122(T,fades,src,bike,body,modern?fine.material:fabric);
+  }
+  return {update,stride,people,ground,fill,accessoryPreview,previewPrograms,primeDraw122,student,dispose(){
     vehicles.dispose();
     if(student&&!options.lab)window.removeEventListener('storage',changedPreset);
     if(student)student.disposed=true;
@@ -676,6 +685,6 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     for(const node of Object.values(lib)){node.geometry.dispose();node.material.dispose();}
     for(const node of Object.values(student?.parts||{})){node.geometry.dispose();node.material.dispose();}
     soles.dispose();fine.material.dispose();
-    fabric.dispose();shadow.dispose();shade.dispose();dye.dispose();localDye.dispose();
+    fades.dispose();fabric.dispose();shadow.dispose();shade.dispose();dye.dispose();localDye.dispose();
   }};
 }

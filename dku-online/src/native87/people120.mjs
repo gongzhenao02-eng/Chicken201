@@ -91,6 +91,54 @@ export function lanePlan122(lanes){
  });
 }
 
+// Three keys an alpha-hashed fabric by both vertex layout and skinning.
+// On the first distant cyclist both links can otherwise block one frame.
+// Borrow the authored RGBA layout during the existing cast preview. Pin
+// only two materials, never the mesh, its skeleton or a live actor.
+export function fadeDyes122(T,dye){
+ const pins=[];
+ function create(){
+   const m=dye.clone();
+   m.alphaHash=true;
+   m.onBeforeCompile=dye.onBeforeCompile;
+   return m;
+ }
+ function preview(group,geometry){
+   // Separate materials keep both currentPrograms visible to compileAsync
+   // and reflectBindings. The compile-only group never joins the scene.
+   if(!pins.length)pins.push(create(),create());
+   group.add(new T.SkinnedMesh(geometry,pins[0]),new T.Mesh(geometry,pins[1]));
+ }
+ function dispose(){
+   for(const m of pins)m.dispose();
+   pins.length=0;
+ }
+ return {create,preview,dispose};
+}
+
+// Prime the driver's input layouts on the initial campus frame. Keep
+// skinning detached so it cannot cancel the off-screen translation.
+// The temporary skeletons own only their joint buffers and textures.
+export function actorPass122(T,fades,src,bike,body,cloth){
+ const group=new T.Group();
+ fades.preview(group,src.geometry);
+ const [rider,gear]=group.children;
+ if(bike)gear.geometry=bike;
+ const student=new T.SkinnedMesh(body.geometry,cloth);
+ group.add(student);
+ for(const [mesh,model]of [[rider,src],[student,body]]){
+   mesh.bindMode=T.DetachedBindMode;
+   mesh.bind(model.skeleton.clone(),model.bindMatrix);
+ }
+ for(const mesh of group.children)mesh.frustumCulled=false;
+ group.position.y=-1e5;
+ return {group,dispose(){
+   group.removeFromParent();
+   for(const mesh of group.children)mesh.skeleton?.dispose();
+   group.clear();
+ }};
+}
+
 // Lane identity is a property of the authoring record, never of the
 // current animation. In particular an athlete resting between laps keeps
 // the same hair, build, clothing and bag when they resume running.

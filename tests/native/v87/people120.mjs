@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
-import {outfit120,nearbyPeople120} from '../../../dku-online/src/native87/people120.mjs';
+import {outfit120,nearbyPeople120,fadeDyes122,actorPass122} from '../../../dku-online/src/native87/people120.mjs';
 const web=new URL('../../../dku-online/',import.meta.url),built=new URL('native/',web);
 const data=JSON.parse(readFileSync(new URL('pack/campus.json',built)));
 const assets=new URL('npc-director/assets/',built);
@@ -33,6 +33,67 @@ globalThis.document={getElementById:()=>({hidden:true,classList:{toggle(){}},sty
 globalThis.matchMedia=()=>({matches:false});
 globalThis.createImageBitmap=async()=>({width:256,height:256,close(){}});
 const T=await import('three');
+{
+ // One program for an RGBA-skinned actor, another for the rigid bicycle.
+ // The preview must own separate pins, not a live rider's fading opacity.
+ const dye=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ dye.onBeforeCompile=shader=>{shader.uniforms.irisFill={value:.185};};
+ const fades=fadeDyes122(T,dye);
+ const geometry=new T.BufferGeometry(),preview=new T.Group(),repeat=new T.Group();
+ geometry.setAttribute('color',new T.Float32BufferAttribute([1,1,1,1],4));
+ fades.preview(preview,geometry);fades.preview(repeat,geometry);
+ const [rider,bike]=preview.children,pins=preview.children.map(o=>o.material);
+ assert.equal(preview.children.length,2);
+ assert(rider.isSkinnedMesh&&bike.isMesh&&!bike.isSkinnedMesh);
+ assert.notEqual(pins[0],pins[1]);
+ const actor=fades.create();actor.opacity=.25;
+ let released=0;
+ for(const [i,m] of pins.entries()){
+   assert.equal(m,repeat.children[i].material);
+   assert.equal(preview.children[i].geometry,geometry);
+   assert.notEqual(m,actor);assert.equal(m.opacity,1);assert(m.alphaHash&&actor.alphaHash);
+   assert.equal(m.customProgramCacheKey(),actor.customProgramCacheKey());
+   assert.equal(m.onBeforeCompile,dye.onBeforeCompile);
+   assert.equal(m.side,T.DoubleSide);assert(m.vertexColors&&!m.toneMapped);
+   m.addEventListener('dispose',()=>released++);
+ }
+ geometry.addEventListener('dispose',()=>assert.fail('borrowed geometry'));
+ dye.addEventListener('dispose',()=>assert.fail('shared fabric'));
+ assert(!dye.alphaHash);
+ // Use real Three bind matrices. An attached bind would undo the hidden
+ // group's translation, allowing a warmup copy to appear at the origin.
+ const root=new T.Group(),source=new T.SkinnedMesh(geometry,dye);
+ const joint=new T.Bone(),frameGeometry=new T.BoxGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute([0,1,0],3));
+ geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute([0,0,0,0],4));
+ geometry.setAttribute('skinWeight',new T.Float32BufferAttribute([1,0,0,0],4));
+ source.bind(new T.Skeleton([joint]),new T.Matrix4());
+ const pass=actorPass122(T,fades,source,frameGeometry,source,dye);
+ root.add(pass.group);root.updateMatrixWorld();
+ assert.equal(pass.group.children.length,3);
+ assert.equal(pass.group.children[1].geometry,frameGeometry);
+ assert.equal(pass.group.children[0].material,pins[0]);
+ assert.equal(pass.group.children[1].material,pins[1]);
+ assert.equal(pass.group.children[2].material,dye);
+ let textures=0;
+ for(const m of pass.group.children){
+   assert(!m.frustumCulled);
+   if(!m.isSkinnedMesh)continue;
+   assert.notEqual(m.skeleton,source.skeleton);
+   assert.equal(m.bindMode,T.DetachedBindMode);
+   assert(m.localToWorld(m.getVertexPosition(0,new T.Vector3())).y<-90000);
+   m.skeleton.computeBoneTexture();
+   m.skeleton.boneTexture.addEventListener('dispose',()=>textures++);
+ }
+ assert.equal(source.skeleton.boneTexture,null);
+ assert.equal(source.getVertexPosition(0,new T.Vector3()).y,1);
+ pass.dispose();pass.dispose();
+ assert.equal(textures,2);assert.equal(released,0);
+ assert.equal(root.children.length,0);assert.equal(pass.group.children.length,0);
+ frameGeometry.dispose();source.skeleton.dispose();
+ actor.dispose();assert.equal(released,0);
+ fades.dispose();fades.dispose();assert.equal(released,2);
+}
 const {GLTFLoader}=await import(new URL('vendor/GLTFLoader.js',web));
 const {npcActors}=await import(new URL('src/native/npc-director/actors.mjs',web));
 const {roleItems120}=await import(new URL('src/native87/role-items120.mjs',web));

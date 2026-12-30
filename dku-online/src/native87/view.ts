@@ -650,6 +650,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const aura=new T.Group();
   for(const [inner,outer,color,opacity] of [[.64,.69,0xffd377,.72],[1.07,1.095,0x8ee0c5,.42]]){
     const mesh=new T.Mesh(new T.RingGeometry(inner,outer,64),new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
+    // Each ring is coplanar. A single double-sided draw covers both
+    // directions with no self-overlap and lets the warmup reflect the
+    // exact program used on the first switch out of first-person.
+    mesh.material.forceSinglePass=true;
     mesh.rotation.x=-Math.PI/2;aura.add(mesh);
   }
   const motes=new T.InstancedMesh(new T.OctahedronGeometry(.052,0),new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.78,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending}),48);
@@ -753,7 +757,12 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }finally{r.setRenderTarget(previousTarget);}
   skyReady.catch(()=>{});
   if(!mirrorReady)prepareMirror();
+  let firstDraw122;
   if(!safe&&!software&&parallel&&!initialAB.active()){
+    if(windows&&s.scene==='campus'){
+      firstDraw122=cast.primeDraw122(flowers.props?.bicycle);
+      if(firstDraw122)world.add(firstDraw122.group);
+    }
     const preview=cast.previewPrograms();
     r.compileAsync(preview,chase,world).then(()=>{
       if(!disposed&&!gl.isContextLost())reflectBindings(r,preview);
@@ -1361,6 +1370,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       },720);
     }
     if(accessory?.parent)accessory.removeFromParent();
+    if(firstDraw122){firstDraw122.dispose();firstDraw122=null;}
     if(s.bubble29&&!s.bubble29.hidden){
       const o=cast.people.get(j.avatar),b=s.bubble29;
       const v=projectTag.copy(o.pivot.position);v.y+=1.86*o.pivot.scale.y;v.project(cam);
@@ -1410,7 +1420,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     vistas122.dispose();mirrorProxies.clear();
     clearTimeout(leafTimer);leafPrograms?.dispose();flowers.disposeMasks92();
     residences?.dispose();exhibition?.dispose();night93.dispose();offscreen47.dispose();sites?.dispose();
-    sunlight.dispose();cast.dispose();finishes.dispose();release();
+    firstDraw122?.dispose();sunlight.dispose();cast.dispose();finishes.dispose();release();
     world.traverse(o=>{
       o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
       for(const mat of [o.material].flat().filter(Boolean)){
