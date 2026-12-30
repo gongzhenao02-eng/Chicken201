@@ -1,7 +1,8 @@
 // A single language-aware source for the HUD, keyboard and touch controls.
+import {vehicles} from './ride120.mjs';
 const modes={
-  walk:['步行','Walk','室内外 · 轻推摇杆慢走，按住 Shift 跑步。','Indoor and outdoor. Tilt gently to walk, Shift to run.'],
-  board:['滑板','Board','长距离通勤 · F 快速切换步行。','For long trips. F to return to walking.'],
+  walk:['步行','Walk','室内外 · 轻推摇杆慢走，按住 Shift 跑步，空格跳跃。','Indoor and outdoor. Tilt gently to walk, Shift to run.'],
+  board:['滑板','Board','灵活转弯 · 空格跳跃，反向蹬地刹停。上板自动跟随，F 下板。','Agile turns. Space to jump, reverse to brake. Mount in follow view, F to dismount.'],
   bike:['自行车','Bicycle','长直路 · 踩踏提速，急转时减速。','Open roads. Pedal up to speed and ease off in turns.'],
   scooter:['滑板车','Scooter','短途 · 起步快，转弯半径小。','Short trips. Quick starts and tight turns.']
 };
@@ -22,7 +23,8 @@ export function mobility120(rides,{button,say,body,show,stop,toast,canvas,headin
       return;
     }
     if(status)stop();else canvas.focus({preventScroll:true});
-    toast(name()+(rides.mounted?say('  ·  空格刹车  /  F 下车','  ·  Space to brake  /  F to dismount'):''));
+    toast(name()+(rides.mounted?say('  ·  空格刹车  /  F 下车','  ·  Space to brake  /  F to dismount'):
+      mode==='board'?say('  ·  空格跳跃  /  F 下板','  ·  Space to jump  /  F to dismount'):''));
   }
   function launcher(){
     const b=button(title()+'  ·  Shift + F',()=>show('rides120'));
@@ -32,13 +34,14 @@ export function mobility120(rides,{button,say,body,show,stop,toast,canvas,headin
     const panel=document.createElement('section'),note=document.createElement('p');
     panel.style.cssText='display:grid;gap:10px;width:100%;padding:4px 0 8px';
     note.setAttribute('role','status');note.setAttribute('aria-live','polite');
-    note.textContent=say('骑行时按住空格持续刹车，Shift 提速，C 短加速。进楼自动下车。','Hold Space to brake, Shift for speed, C for a short boost. Dismount automatically on entry.');
+    note.textContent=say('单人室外常速 / Shift，单位米/秒。自行车与滑板车按空格刹车，C 短加速。F 下车，进楼自动下车。联机和计时沿用各自规则。','Solo outdoors, normal / Shift in m/s. Space brakes bikes and scooters. C boosts briefly. F or entering a building dismounts. Room and race rules are unchanged.');
     for(const [id,entry] of Object.entries(modes)){
       const active=id===rides.mode;
       const row=button('',()=>choose(id,note)),text=document.createElement('span'),cap=document.createElement('strong');
       row.dataset.ride=id;row.setAttribute('aria-pressed',String(active));
       row.style.cssText='display:grid;gap:4px;width:100%;white-space:normal;text-align:left;border-radius:15px;padding:12px 16px;line-height:1.5;border:1px solid #a9c9bd;'+(active?'background:#133f46;color:#ffedbd':'background:#f3f7f3;color:#143d42');
-      cap.textContent=name(id)+(active?'  ✓':'');text.style.cssText='font-size:13px;font-weight:400';
+      const c=vehicles[id];
+      cap.textContent=name(id)+'   ·   '+c.pace.toFixed(2)+' / '+c.fast.toFixed(2)+' m/s'+(active?'  ✓':'');text.style.cssText='font-size:13px;font-weight:400';
       text.textContent=say(entry[2],entry[3]);row.append(cap,text);panel.append(row);
     }
     panel.append(note);body.append(panel);

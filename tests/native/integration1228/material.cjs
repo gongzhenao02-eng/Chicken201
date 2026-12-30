@@ -110,6 +110,23 @@ function distant(facets){
   }
   // Independently confirm that no specialised program dropped symbols in
   // any of the modelled branches. The full 53b451c test is run afterwards.
+  // The screen-space feather is the only intended change to these programs.
+  // Strip its two complete insertions and require a byte match to 3dbd10c
+  // across every path, including the minified arrival and sports programs.
+  const original={
+    site:'2aa5d1381832e974fcef40b141918f51408c431368ab874d66f07c0702bc3813',
+    envelope:'bdf9d11ed8bcee69495dff7ed548827f6944c7605b8dbb3b4db5b8ab5c1afca2',
+    arrival:'2b8556e3852246b5ab2b6a78c02e047a9e1f9059c0af514e4ea4ef8c42545619',
+    paving:'d6e84a14f29f5feee2ec13b46c092cc2b2a5f17099a6bb74488c4cc7396cdf49',
+    sport:'1439e65296440cd460ade9999ab1297e7963eb64fa0f686267ec0b3d997c14c0'
+  };
+  for(const [name,body] of Object.entries({...names,sport:sportShader})){
+    const plain=body
+      .replace(/^ *bool cutPixel122\(vec2 projected, float radius\)\{[^{}]*\}\n/m,'')
+      .replace(/^ *if\(depthJade==0\. && sight\.z>-.035 && campus_eye26\.w>0\. &&\n *!cutPixel122\(sight\.xy,campus_eye26\.w\)\)sight\.z=-1\.;\n/m,'');
+    assert.equal(createHash('sha256').update(plain).digest('hex'),original[name],name+' exterior contract');
+  }
+  console.log('PASS byte-for-byte Web118 shader bodies outside the cutaway, all five paths.');
   const lib=await import(url('native/palette105.mjs'));
   const full=lib.palettePrograms(base,finishes);
   const light=lib.pavingPrograms(mobileShader,finishes);

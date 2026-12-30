@@ -61,7 +61,8 @@ export class Passage {
       const speed=Math.min((this.route.seat||this.route.indoor119?this.route.speed:this.route.ab?(this.route.speed||2.8):3.65)*k,n*hz),a=u/n,b=v/n;
       const ox=s.x,oy=s.y;
       s.travel.vx=a*speed/k;s.travel.vz=b*speed/k;
-      s.step(a,b,false,speed,true,true);
+      const stair=this.route.stair119;
+      s.step(a,b,false,speed,true,true,stair&&this.cursor>=stair.start?stair:null);
       s.travel.height=s.travel.floor=s.travel.platform(s.x,s.y,s.scene);
       if(s.travel.cooldown>0)s.travel.cooldown--;
       if(s.travel.land>0)s.travel.land--;

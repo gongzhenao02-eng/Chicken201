@@ -1,3 +1,4 @@
+import {courtRecovery} from './courts122.mjs';
 import {outdoorSolids} from './outdoor107.mjs';
 // The overlay is prepared only after both the model and finishes have loaded.
 // The shipped grids, file digests, and non-campus scenes keep their original IDs.
@@ -68,6 +69,7 @@ export function terrain(s,{tower,dome,entry},refine=outdoorSolids){
     if(save.scene!=='campus'||!Number.isFinite(save.x)||!Number.isFinite(save.y))return;
     const x=Math.round(save.x),y=Math.round(save.y);
     if(x<0||x>=w||y<0||y>=data.scenes.campus.h||!moved.has(x+w*y))return;
+    if(courtRecovery(data,save,clear))return;
     let d=Infinity,a=x,best=y;
     const reach=Math.ceil(3.9*scale);
     for(let j=y-reach;j<=y+reach;j++)for(let i=x-reach;i<=x+reach;i++){

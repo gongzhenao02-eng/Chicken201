@@ -1,3 +1,4 @@
+import {courtSolids} from './courts122.mjs';
 // V117.11 model sections at 0.31, 0.76 and 1.41 m, rounded to centimetres.
 // These old tree sites also intersect the brook rails, perimeter posts,
 // bike hardware or planted beds. Retain their masks pending a separate
@@ -117,6 +118,15 @@ export function outdoorSolids(data,graph,bits,moved){
   for(const [x,,z,k,a] of objects.fw42Trellis||[])for(const dz of [-1.944,1.944]){
     stamp(x+Math.sin(a)*dz*k,z+Math.cos(a)*dz*k,0,.138*k);
   }
+  // Preserve the original topology of unreachable islands already filtered
+  // by boundary120 (one isolated grid cell behind B). Don't create a route
+  // from these excluded cells to a live path in the terrain overlay.
+  const isolated=new Set();
+  courtSolids(data,(x,y)=>{
+    const p=x+w*y;
+    if(![p-w,p+w,p-1,p+1].some(i=>bits[i>>3]&(1<<(i&7))))isolated.add(p);
+  });
+  courtSolids(data,(x,y)=>{if(!isolated.has(x+w*y))block(x,y);});
   if(!changed.size&&!vacant.size)return;
   // A bench against the shore or a row of planters can leave a narrow
   // strip where an old save can stand but never get out. Probe just the

@@ -1,4 +1,6 @@
+import {stairBoom122} from './stairs122.mjs';
 import {interiorArt118,art118Shader} from './interior-art118.mjs';
+import {entrance122,glassUniforms122,portalShader122} from './windows122.mjs';
 // These are the public, single-storey interiors. The immersive AB building
 // and the eight independent residence scenes own their own floor and camera.
 export function wallPlan(mask,w,h){
@@ -42,9 +44,77 @@ export function wallPlan(mask,w,h){
   return result;
 }
 
+// A floor mask ends at the first riser. Blend the walkable volumes first.
+// The door, fascia and rails still occupy real space on *both* sides of
+// that boundary. A rigid lens cap in only the hall leaves a blind strip.
+export function publicLens122(s,aim,sin,cos,angle,wanted,approach,header,pitch=angle){
+  const weight=approach?.weight??0;
+  let room=0;
+  if(approach){
+    room=approach.flight?stairBoom122(s,aim,sin,cos,angle,wanted,approach.flight):
+      s.field111.spiralBoom(aim,sin,cos,angle,wanted);
+  }
+  const hall=weight>=1?room:publicBoom(s,aim,sin,cos,angle,wanted,pitch);
+  // The sports spiral is a separate continuous model.
+  if(approach&&!approach.flight){
+    const cap=header?.(aim,sin,cos,angle,hall)??hall;
+    return cap+(room-cap)*weight;
+  }
+  const arm=hall+(room-hall)*weight;
+  if(!header)return arm;
+  // The two lobby shells have different ceiling heights and only one
+  // is resident at a time. Handover to the shared, two-storey shaft
+  // before changing floors. Height is relative to the displayed floor.
+  const t=s.atlas119?.flight?Math.min(1,Math.abs(aim.y-1.42)/.94):0;
+  if(t>=1)return arm;
+  const cap=header(aim,sin,cos,angle,arm);
+  return cap+(arm-cap)*t*t*(3-2*t);
+}
+
+// The exact grid cast below still guards every wall. At a grazing angle
+// a single corner can release the whole arm in one tick. Bound the close
+// misses too. Each vertex occurs once on a horizontal boundary segment.
+const sightCorners122=new WeakMap();
+function softenCorners122(g,x,z,sin,cos,c,reach,projection){
+  if(!g?.stairs?.length||c<=.000001)return reach;
+  // The approach straddles two collision representations. Keep the
+  // regular room framing beyond it, including views from desks at the
+  // opposite end of a large building.
+  let radius2=64;
+  for(const st of g.stairs){
+    const p=st.ends[g.level===st.lo?0:1].p;
+    radius2=Math.min(radius2,(x-p[0])**2+(z-p[1])**2);
+  }
+  if(radius2>=64)return reach;
+  let corners=sightCorners122.get(g);
+  if(!corners){
+    const points=[];
+    for(const q of wallPlan(g.mask,g.w,g.h))if(!q.axis){
+      const y=q.at/g.k;
+      points.push((q.mid-q.length/2)/g.k,y,(q.mid+q.length/2)/g.k,y);
+    }
+    corners=new Float32Array(points);
+    sightCorners122.set(g,corners);
+  }
+  let limit=(reach+.16)*c;
+  for(let i=0;i<corners.length;i+=2){
+    const u=corners[i]-x,v=corners[i+1]-z;
+    if(Math.abs(u)>limit||Math.abs(v)>limit)continue;
+    const dot=u*sin+v*cos;
+    const radius=Math.sqrt(u*u+v*v);
+    const sides=dot>0?Math.abs(v*sin-u*cos):radius;
+    // A steep lens turns a centimetre in plan into several centimetres
+    // on the arm. Bound the response in metres along the ray as well.
+    const slope=Math.min(2.75,4.15*projection,5.2/Math.max(.001,radius));
+    limit=Math.min(limit,radius+slope*sides+Math.min(1.18,2.4*projection)*(radius-dot));
+  }
+  const t=Math.min(1,(64-radius2)/44);
+  return reach+(Math.max(0,limit/c-.16)-reach)*t*t*(3-2*t);
+}
+
 // In a small room even a 3.48 m minimum camera distance spans several walls.
 // Traverse every crossed grid boundary, including short visits at corners.
-export function publicBoom(s,aim,sin,cos,angle,wanted){
+export function publicBoom(s,aim,sin,cos,angle,wanted,pitch=angle){
   const k=s.data.meterScale,{w,h}=s.data.scenes[s.scene],grid=s.grids[s.scene];
   const u=aim.x*k,v=aim.z*k,dx=k*sin*Math.cos(angle),dz=k*cos*Math.cos(angle);
   let i=Math.round(u),j=Math.round(v);
@@ -56,16 +126,45 @@ export function publicBoom(s,aim,sin,cos,angle,wanted){
     return x>=0&&z>=0&&x<w&&z<h&&!!(grid[n>>3]&(1<<(n&7)));
   };
   if(!open(i,j))return 0;
-  let limit=wanted;
-  if(angle>0)limit=Math.min(limit,Math.max(0,((s.atlas119?.current?.f.h??5.5)-.38-aim.y)/Math.sin(angle)));
+  const g=s.atlas119?.current,c=Math.cos(angle);
+  const cap=angle>0?Math.min(wanted,Math.max(0,((g?.f.h??5.5)-.38-aim.y)/Math.sin(angle))):wanted;
+  let limit=Math.min(cap,softenCorners122(g,aim.x,aim.z,sin,cos,c,wanted,Math.cos(pitch)));
+  if(angle<0)limit=Math.min(limit,Math.max(0,(aim.y-.19)/-Math.sin(angle)));
+  if(g?.stairs?.length&&angle===pitch&&pitch>.72&&c>0){
+    // For nearly vertical views the first grid crossing can be almost
+    // parallel to a long wall. Include the adjacent faces, even when
+    // both corners are outside the projected arm. The bound reaches
+    // the normal range before a cell leaves this neighbourhood.
+    // Use the player's pitch, not the steeper, temporary recovery arm.
+    const slope=(7+.56/(pitch-.72))*Math.max(1,.336/c);
+    for(let a=i-2;a<=i+2;a++)for(let b=j-2;b<=j+2;b++)if(!open(a,b)){
+      const x=Math.max(0,Math.abs(a-u)-.5),z=Math.max(0,Math.abs(b-v)-.5);
+      const gap=Math.sqrt(x*x+z*z)/k;
+      limit=Math.min(limit,gap*slope);
+    }
+  }
+  function stop(d){
+    // At a padded grid edge a steep ray may cross the cell in less
+    // than a millimetre. Use only space we can verify against the
+    // surveyed walls around the player. Headers are tested separately.
+    if(!g?.stairs?.length||angle<.52||c<=0)return d;
+    let gap=Math.min(.42,(angle-.52)*.53);
+    for(let n=0;n<g.solidCount&&gap>d*c;n++){
+      const [x,z,w,h,deg]=g.rects[n],a=aim.x-x,b=aim.z-z;
+      if(Math.abs(a)>(w+h)*.5+.6||Math.abs(b)>(w+h)*.5+.6)continue;
+      const r=deg*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
+      gap=Math.min(gap,Math.max(Math.abs(a*cs+b*sn)-w*.5,Math.abs(b*cs-a*sn)-h*.5)-.115);
+    }
+    return Math.min(cap,Math.max(d,gap/c));
+  }
   while(Math.min(tx,tz)<limit+.16){
     const d=Math.min(tx,tz),a=tx<=tz,b=tz<=tx;
-    if(a&&b&&(!open(i+stepX,j)||!open(i,j+stepZ)))return Math.max(0,d-.16);
+    if(a&&b&&(!open(i+stepX,j)||!open(i,j+stepZ)))return stop(Math.max(0,d-.16));
     if(a){i+=stepX;tx+=strideX;}
     if(b){j+=stepZ;tz+=strideZ;}
-    if(!open(i,j))return Math.max(0,d-.16);
+    if(!open(i,j))return stop(Math.max(0,d-.16));
   }
-  return limit;
+  return stop(limit);
 }
 
 function identity(id){
@@ -74,11 +173,17 @@ function identity(id){
   if(id==='water-pavilion')return [2,0x38635e,0x996845];
   if(id==='innovation-building'||id.includes('institute'))return [3,0x225a74,0x926451];
   if(id.includes('observatory'))return [4,0x223861,0x936049];
-  if(id.includes('residence')||id.includes('employee')||id.includes('graduate'))return [5,0x825341,0xb27750];
+  if(id.includes('residence')||id.includes('employee')||id.includes('graduate')){
+   const a=id.includes('employee')?[0x455f4c,0xb18b62]:id.includes('faculty')?[0x485d5d,0xa57a5b]:
+     id.endsWith('-iv')?[0x734654,0xac7657]:id.endsWith('-iii')?[0x385675,0xb28761]:
+     id.endsWith('-ii')?[0x416562,0xae815b]:[0x825341,0xb27750];
+   return [5,...a];
+ }
   if(id.includes('conference')||id.includes('administration'))return [6,0x334856,0x955e40];
   return [7,0x176b68,0xb07652];
 }
 const vertex=`
+varying vec4 clip122;
 varying vec3 P,N,box,local;
 #ifdef CAMPUS_ART118
 // Perspective interpolation can round a constant material index either way.
@@ -114,7 +219,7 @@ void main(){
    float rgb=instanceColor.z;
    finish118=vec3(floor(rgb/65536.),mod(floor(rgb/256.),256.),mod(rgb,256.))/255.;
    P=p.xyz;N=normalize(M*normal);local=position;
-   gl_Position=projectionMatrix*viewMatrix*p;return;
+   gl_Position=projectionMatrix*viewMatrix*p;clip122=gl_Position;return;
  }
  finish118=vec3(0.);
  #endif
@@ -124,9 +229,10 @@ void main(){
  }
  box=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
  P=p.xyz;N=normal;local=position;
- gl_Position=projectionMatrix*viewMatrix*p;
+ gl_Position=projectionMatrix*viewMatrix*p;clip122=gl_Position;
 }`;
 const fragment=`
+${portalShader122}
 varying vec3 P,N,box,local;
 #ifdef CAMPUS_ART118
 // Perspective interpolation can round a constant material index either way.
@@ -159,6 +265,7 @@ void main(){
  vec2 q=P.xz;float y=P.y,d=length(cameraPosition-P);
  float bath=lightAt(q);
  vec3 c;
+ float through=0.;
  if(role<.5){
    vec2 st=(q*scale+.5)*texel;
    float shade=texture2D(contact,st).r;
@@ -260,6 +367,14 @@ void main(){
        if(v<.88)c=mix(c,accent,.22);
        if(v>.97&&v<1.04)c+=.135;
        if(side>1.762||abs(v-2.65)<.027||line(u,1.2,.022)>.6)c=ink;
+       else if(theme==5.&&abs(v-1.005)>.039){
+        // Keep an entire 3.6 m bay on the same finish. A radial cutoff
+        // half-way through a pane used to bisect the last piece of glass.
+        vec3 panel=P;
+        if(along)panel.x=floor(u/3.6)*3.6+1.8;
+        else panel.z=floor(u/3.6)*3.6+1.8;
+        through=clearPane122(panel,.204)*(.907-.236*sheen);
+       }
      }else{
        c=mix(cream,wood,.115)*wall;
        c-=.115*line(u,1.2,.013);
@@ -322,6 +437,14 @@ void main(){
  }else if(role>=9.){
    c=art118(y,bath,d);
  #endif
+ }else if(role>8.25){
+   vec3 view=normalize(cameraPosition-P);
+   float fresnel=pow(1.-clamp(abs(dot(view,N)),0.,1.),3.);
+   float polish=.5+.5*sin(P.y*17.+P.x*4.7+P.z*4.7+view.y*8.);
+   vec3 metal=mix(vec3(.414,.461,.48),vec3(.774,.806,.81),polish);
+   c=label<1.5?metal:label<2.5?mix(ink,metal,.27):label<3.5?brass*(.8+.25*polish):wood;
+   c*=.93+.135*N.y;
+   c+=.18*fresnel+.065*bath;
  }else{
    // Fluted glass leaves, metal rails and a band of safety glazing.
    float a=box.x<box.z?local.z:local.x;
@@ -331,11 +454,23 @@ void main(){
    c+=.022*sin(332.*a)+.11*smoothstep(.76,.92,sin(8.*a+y*2.6));
    if(abs(y-1.46)<.064||abs(y-1.345)<.014)c=mix(cream,accent,.24);
    if(pane<.032||pane>.948||y<.17||y>2.59)c=ink;
-   if(abs(pane-.107)<.014&&y>.77&&y<1.32)c=brass;
+   if(theme==5.||theme==1.){
+     vec3 V=normalize(cameraPosition-P);
+     float sheen=pow(1.-clamp(abs(dot(V,N)),0.,1.),3.);
+     float strip=smoothstep(.047,.058,pane)*(1.-smoothstep(.18,.2,pane));
+     c+=.112*sheen+.055*sin(9.*V.y+4.*V.x+3.*V.z);
+     c*=1.-.11*strip*smoothstep(.86,.94,y)*(1.-smoothstep(1.4,1.48,y));
+     c*=.89+.11*smoothstep(.0,.09,abs(pane-.95));
+     if(pane>.032&&pane<.948&&y>.17&&y<2.59){
+      float band=abs(y-1.46)<.064||abs(y-1.345)<.014?.20:.925;
+      through=clearPane122(P,.093)*band*(1.-.168*sheen);
+     }
+   }else if(abs(pane-.107)<.014&&y>.77&&y<1.32)c=brass;
  }
  if(role!=4.)c*=mix(vec3(1.),vec3(.78,.735,.72),night);
  if(stars>.5)c=mix(c,c*vec3(.47,.67,1.3)+vec3(.03,.04,.12)*bath,role==4.?.12:.72);
  c=mix(c,mix(vec3(.77,.795,.81),vec3(.18,.27,.37),max(stars,night)),.34*smoothstep(38.,142.,d));
+ if(through>.002)c=mix(c,outside122(),through);
  gl_FragColor=vec4(c,1.);
 }`;
 
@@ -413,10 +548,88 @@ export function doorWall(mask,w,h,{inside,dx,dy,width}){
   return {x:x+(d+.5)*dx,z:z+(d+.5)*dy};
 }
 
+// The original 3.6 m wall rhythm, indexed from the world origin. Pick
+// recesses on long, solid runs with clear approach sight lines. Coordinates
+// are [axis, outward normal, stand-grid boundary, bay]. Leave the glazed
+// entrance strip (including both sidelights) and existing activity bays
+// intact. The furniture and finishes are illustrative.
+const readingWalls122={
+  'employee-center-courtyard-i':[[1,-1,169.5,2],[0,1,41.5,11],[1,1,19.5,12],[1,-1,242.5,13],[0,1,41.5,26]],
+  'employee-center-courtyard-ii':[[0,-1,109.5,16],[1,1,130.5,17],[0,1,39.5,18]],
+  'faculty-residence-quad-north':[[1,-1,2.5,1],[0,1,36.5,6]],
+  'faculty-residence-quad-west':[[1,-1,123.5,2],[1,1,42.5,3],[1,-1,133.5,4],[0,-1,79.5,6],[1,-1,19.5,12],
+    [1,-1,103.5,12],[0,1,112.5,15],[0,-1,79.5,20],[0,-1,2.5,21]],
+  'residence-hall':[[0,-1,100.5,2],[1,1,39.5,16],[0,1,20.5,28],[0,-1,100.5,46]],
+  'undergraduate-student-residence-courtyard-i':[[0,1,178.5,1],[1,-1,205.5,5],[0,1,28.5,13],
+    [0,-1,166.5,14],[1,1,29.5,19],[0,-1,15.5,27]],
+  'undergraduate-student-residence-courtyard-ii':[[0,-1,2.5,2],[1,1,31.5,4],[0,-1,166.5,13],
+    [1,-1,209.5,18],[0,1,28.5,19],[0,1,165.5,28]],
+  'undergraduate-student-residence-courtyard-iii':[[0,-1,30.5,1],[0,1,38.5,18],[0,-1,131.5,21],[0,1,173.5,35]],
+  'undergraduate-student-residence-courtyard-iv':[[1,-1,86.5,2],[0,1,42.5,3],[1,1,42.5,3],
+    [0,1,41.5,15],[0,-1,141.5,18],[0,1,186.5,31]]
+};
+function readingNiche122(add,axis,n,edge,i,accent,oak){
+  const centre=3.6*(i+.5),flip=i%2?-1:1;
+  const put=(u,y,v,w,h,d,color,role=9,option=0)=>{
+    const a=centre+u*flip,b=edge+n*v;
+    add(role,axis?b:a,y,axis?a:b,axis?d:w,h,axis?w:d,option,color);
+  };
+  const walnut=0x79513c,ink=0x26374a,brass=0xd6b173,paper=0xf2e8d5,linen=0xd2bb99;
+  // Panels and a soft light integrated into the soffit. All depths are
+  // positive, even at the outermost lip of the upholstered seat.
+  put(0,2.78,.861,3.602,5.56,.089,paper);
+  put(0,.044,.438,3.604,.114,.872,ink);
+  put(0,4.385,.411,3.602,2.365,.804,oak,10);
+  for(let j=-9;j<=9;j++)put(j*.184,4.381,.022,.033,2.348,.039,walnut,10);
+  for(const side of [-1,1]){
+    put(side*1.735,1.613,.429,.13,3.226,.846,walnut,10);
+    put(side*1.735,1.612,.018,.098,3.22,.021,oak,10);
+    put(side*1.651,1.6,.065,.034,3.2,.108,brass);
+  }
+  put(0,3.137,.424,3.596,.146,.836,walnut,10);
+  put(0,3.045,.245,3.204,.038,.162,0xffedca,11);
+  put(0,2.902,.718,3.324,.318,.227,accent);
+  put(0,2.747,.583,3.316,.028,.045,brass);
+  // Slender bookcase with a closed lower cabinet and task light.
+  put(-1.074,1.402,.789,1.144,2.68,.069,ink);
+  put(-.504,1.409,.529,.074,2.668,.619,oak,10);
+  put(-1.078,.434,.525,1.081,.683,.622,walnut,10);
+  for(const side of [-1,1]){
+    put(-1.078+side*.268,.431,.181,.525,.664,.066,oak,10);
+    put(-1.078+side*.067,.629,.132,.066,.036,.037,brass);
+  }
+  for(let row=0;row<5;row++){
+    const y=.791+row*.462;
+    put(-1.079,y,.521,1.115,.039,.613,oak,10);
+    if(row<4)put(-1.078,y+.208,.475,1.032,.377,.348,paper,12,row+i);
+  }
+  put(-1.073,2.707,.325,1.055,.046,.408,walnut,10);
+  put(-1.073,2.662,.338,1.014,.044,.196,0xffecc2,11);
+  // Piped cushions, inset kick and a narrow ledge for the framed prints.
+  put(.602,.214,.51,2.088,.226,.614,walnut,10);
+  put(.602,.326,.422,2.103,.072,.777,oak,10);
+  put(.602,.304,.029,2.098,.021,.019,brass);
+  for(let j=-1;j<=1;j++){
+    const a=.602+j*.698,c=j===0&&i%3===1?linen:accent;
+    put(a,.435,.345,.682,.146,.591,c);
+    put(a,.473,.046,.666,.011,.014,linen);
+    put(a,.797,.684,.681,.821,.21,c);
+    put(a,1.203,.684,.682,.019,.218,linen);
+  }
+  put(.591,1.274,.647,2.13,.069,.37,oak,10);
+  put(.591,1.325,.477,2.116,.054,.026,brass);
+  const count=i%3===0?1:2,w=count===1?1.714:.831;
+  for(let j=0;j<count;j++){
+    const x=.591+(j-(count-1)/2)*.954;
+    put(x,1.995,.74,w,1.157,.125,walnut,10);
+    put(x,1.995,.659,w-.065,1.091,.044,paper,i%3===0?19:25,(i+j)%4);
+  }
+}
+
 export function publicInterior(T,cube,s,id,locale){
   const {meterScale:k}=s.data,info=s.data.scenes[id],{w,h,rooms}=info,mask=s.grids[id];
   const [theme,primary,timber]=identity(id);
-  const bars=[],labels=[];
+  const bars=[],labels=[],panes=[];
   function add(role,x,y,z,a,b,c,label=0,offset=0,yaw=0,roll=0){
     bars.push([role,x,y,z,a,b,c,label,offset,yaw,roll]);
   }
@@ -426,10 +639,25 @@ export function publicInterior(T,cube,s,id,locale){
   const walls=wallPlan(art?.lining||mask,w,h);
   // All wall centres are on the obstructed side of a cell edge. The sill
   // lip covers the gap from the wood slabs up to the recessed wall face.
+  const niches=art&&readingWalls122[id];
   for(const section of walls){
     if(art?.wall(section))continue;
     const {axis,at,mid,length,normal}=section;
-    const a=mid/k,b=at/k+normal*.115,len=length/k+.094;
+    const left=(mid-length/2)/k,end=(mid+length/2)/k;
+    let start=left;
+    if(niches)for(const [dir,n,line,i] of niches){
+      if(axis!==dir||n!==normal||at!==line)continue;
+      const low=3.6*i,high=low+3.6;
+      if(low<start||high>end)continue;
+      cladding(axis,normal,at,(start+low)*.5,low-start+.094);
+      readingNiche122(add,axis,n,at/k,i,primary,timber);
+      start=high;
+    }
+    if(start===left)cladding(axis,normal,at,mid/k,length/k+.094);
+    else cladding(axis,normal,at,(start+end)*.5,end-start+.094);
+  }
+  function cladding(axis,normal,at,a,len){
+    const b=at/k+normal*.115;
     const strip=(role,height,depth,span,rise,gauge)=>{
       if(axis)add(role,depth,height,a,gauge,rise,span);
       else add(role,a,height,depth,span,rise,gauge);
@@ -438,6 +666,13 @@ export function publicInterior(T,cube,s,id,locale){
     if(len>1.85){
       strip(3,.87,b-normal*.064,len-.09,.065,.092);
       strip(4,4.225,b-normal*.068,len-.1,.045,.079);
+      if(theme===5){
+        // Anodised kick plate, wainscot cap and shadow gap meet the
+        // existing chamfered floor. Stay on the closed side of the grid.
+        strip(3,.075,b-normal*.086,len-.044,.136,.052);
+        strip(3,.806,b-normal*.078,len-.081,.046,.061);
+        strip(3,5.356,b-normal*.067,len-.06,.283,.076);
+      }
     }
   }
   for(const v of info.boxes.ebdabc)add(0,...v);
@@ -488,8 +723,36 @@ export function publicInterior(T,cube,s,id,locale){
       // Align the exit art to the wall. The ground strip still marks the
       // actual interaction plane, a few steps in front of the doors.
       const X=mid.x/k,Z=mid.z/k,width=d.width/k;
+      if(theme===5||id==='sports-complex'){
+        const p=entrance122(d,mid,k);
+        if(p)panes.push(p);
+      }
       add(8,X,1.34,Z,side?.04:width,2.68,side?width:.04);
       add(4,X,2.692,Z,side?.1:width,.02,side?width:.1);
+      if(theme===5){
+        // Paired glazed leaves. Return the jambs into the wall instead
+        // of widening a door, moving the interaction plane or its signs.
+        const bar=(metal,u,h,inset,span,rise,depth)=>add(8.5,
+          X+(side?0:u)+dx*inset,h,Z+(side?u:0)+dy*inset,
+          side?depth:span,rise,side?span:depth,metal);
+        bar(2,0,2.607,.012,width+.117,.133,.164);
+        bar(1,0,2.607,-.074,width+.132,.054,.019);
+        bar(2,0,1.273,-.018,.05,2.543,.049);
+        bar(1,0,.025,.006,width+.108,.042,.171);
+        for(const leaf of [-1,1]){
+          const end=leaf*(width*.5-.023),grip=leaf*Math.min(.136,width*.118);
+          bar(2,end,1.29,.013,.112,2.57,.158);
+          bar(1,end,1.29,-.069,.047,2.57,.014);
+          bar(1,leaf*width*.249,.105,-.024,width*.456,.113,.026);
+          for(const h of [.853,1.281]){
+            bar(1,grip,h,-.063,.041,.038,.086);
+            bar(3,grip,h,-.033,.067,.064,.026);
+          }
+          bar(1,grip,1.067,-.114,.035,.545,.037);
+          bar(2,leaf*width*.35,2.46,-.071,.30,.074,.091);
+          bar(3,leaf*width*.35,2.417,-.076,.215,.013,.05);
+        }
+      }
       sign(X-dx*.045,Z-dy*.045,side,d.title,'EXIT',width+.19,en);
     }else sign(x/k,y/k,side,d.title,'EXIT',3.24,en);
   }
@@ -509,7 +772,7 @@ export function publicInterior(T,cube,s,id,locale){
   const {map:atlas,sync}=signSheet(T,labels,locale);
   const ao=new T.DataTexture(contactField(mask,w,h),w,h,T.RedFormat);
   ao.magFilter=ao.minFilter=T.LinearFilter;ao.needsUpdate=true;
-  const uniforms={centre:{value:new T.Vector2(w*.5/k,h*.5/k)},contact:{value:ao},texel:{value:new T.Vector2(1/w,1/h)},player:{value:new T.Vector2()},
+  const uniforms={...glassUniforms122(T),centre:{value:new T.Vector2(w*.5/k,h*.5/k)},contact:{value:ao},texel:{value:new T.Vector2(1/w,1/h)},player:{value:new T.Vector2()},
     signs:{value:atlas},labelCount:{value:labels.length},scale:{value:k},theme:{value:theme},
     wood:{value:new T.Color(timber).convertLinearToSRGB()},accent:{value:new T.Color(primary).convertLinearToSRGB()},
     night:{value:0},stars:{value:0},cut:{value:0}};
@@ -525,6 +788,7 @@ export function publicInterior(T,cube,s,id,locale){
     mesh.setColorAt(i,rgb.setRGB(role,label,offset));
   }
   mesh.name='Public interior · '+id;
+  if(panes.length)mesh.userData.vista122={code:id,level:0,height:0,panes};
   mesh.userData.sync=sync;
   mesh.userData.roomBytes=canvasBytes(atlas)+w*h+2*mesh.instanceColor.array.byteLength;
   mat.addEventListener('dispose',()=>{atlas.dispose();ao.dispose();});

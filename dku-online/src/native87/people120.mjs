@@ -63,16 +63,46 @@ export function outfit120(id){
  if(id.startsWith('court:'))return athletes[id.slice(6)];
  if(id.startsWith('hall:'))return halls[id[5]]?.[id.endsWith(':guest')?1:0];
 }
-function outfitFor(key,o){
- if(!key.startsWith('ambient/'))return outfit120(key);
- const pool=o.last==='run'||o.last==='stretchUp'?runners:walkers;
- return pool[Number(key.slice(8))%pool.length];
+// The shared promenade is drawn on the original navigation raster. The
+// Web survey adds the H porch, visitor centre, new furniture and fence
+// returns. Align the affected straightaways once, before the first frame.
+// Key by the authored endpoints so another lane cannot inherit a fix when
+// the list is reordered. Units here are raster cells, as in promenade.py.
+const corridors122=new Map([
+ // [original start and extent, [new start, deviation from south in degrees, optional run]]
+ ['1278/1170/54',[1278,1168,0,48]], // keep the bike inside the south gate
+ ['1256/945/100',[1256,940]],['1192/774/100',[1202,774]], // square, library
+ ['777/596/33',[779,593]],['796/583/52',[801,579]], // AB facade
+ ['609/1013/52',[605,1019]],['593/1016/63',[593,1022]], // IB
+ ['1095/268/52',[1104,272]],['1095/271/52',[1095,281]], // H court and canopy
+ ['1693/151/52',[1696,151]],['1690/127/100',[1690,125]], // north gate
+ ['1361/991/52',[1361,993]],['1361/988/52',[1361,980]], // visitor centre
+ ['191/636/100',[211,640,-12]], // clear both west gate rails
+ ['337/900/75',[341,894,-9]],['340/917/71',[345,916,12]] // basketball nets
+]);
+export function lanePlan122(lanes){
+ return lanes.map(lane=>{
+   if(lane.loop)return lane;
+   const correction=corridors122.get(lane.x+'/'+lane.y+'/'+lane.length);
+   if(!correction)return lane;
+   const [x,y,degrees=0,length=lane.length]=correction;
+   const angle=degrees*Math.PI/180;
+   return {...lane,x,y,length,dx:angle?Math.sin(angle):lane.dx,dy:angle?Math.cos(angle):lane.dy};
+ });
 }
 
-// Hosts travel with the room that owns their fallback meshes. The director
-// never sees them, so a visual change cannot reset a schedule or quest.
+// Lane identity is a property of the authoring record, never of the
+// current animation. In particular an athlete resting between laps keeps
+// the same hair, build, clothing and bag when they resume running.
+export function laneLook122(i,lane){
+ const pool=lane?.role==='r'?runners:walkers;
+ return pool[i%pool.length];
+}
+
+// Hosts stay with their room. The original guide director remains the
+// authority for schedules, conversations and state changes.
 export function nearbyPeople120(s,cast,T){
- const attached=new WeakMap(),shortlist=[],bounds=new T.Sphere(new T.Vector3(),1.32);
+ const attached=new WeakMap(),shortlist=[],bounds=new T.Sphere(new T.Vector3(),1.55);
  function offer(owner,key,look,position,yaw,height,meshes,rank,movement,focus,prop){
    let item=attached.get(owner);
    if(!item||item.n.id!==key||item.n.cast!==look){
@@ -81,40 +111,56 @@ export function nearbyPeople120(s,cast,T){
    }
    item.yaw=yaw;item.focus=focus;item.movement=movement;item.rank=rank;
    shortlist.push(item);
+   return item;
  }
  function compare(a,b){return a.rank-b.rank;}
  return function select(x,z,frustum,hosts){
    shortlist.length=0;
    const small=['mobile','low'].includes(s.prefs?.quality)||globalThis.navigator?.connection?.saveData;
    const radius=small?14:23;
+   const inView=p=>{
+     bounds.center.copy(p);bounds.center.y+=.92;
+     return !frustum||frustum.intersectsSphere(bounds);
+   };
    for(const a of hosts||[]){
      const {position:p}=a,d=Math.hypot(p.x-x,p.z-z);
-     if(d>radius+6)continue;
-     bounds.center.copy(p);bounds.center.y+=.92;
-     if(d>6&&a.meshes[0]?.visible&&frustum&&!frustum.intersectsSphere(bounds))continue;
+     // These belong to the currently displayed floor (one or two people).
+     // A court can be seen end to end. Distance may release fine geometry,
+     // but dropping the actor here would uncover a different static outfit.
      const turn=d<4.2?Math.atan2(x-p.x,z-p.z):a.yaw;
-     offer(a,a.key,outfit120(a.key),p,turn,a.height,a.meshes,d-5,null,d<2.5,a.prop);
+     const rec=offer(a,a.key,outfit120(a.key),p,turn,a.height,a.meshes,d-5,null,d<2.5,a.prop);
+     rec.visible=inView(p);rec.d=d;rec.resident122=true;
    }
    for(const [key,o] of cast.people){
-     if(!o.pivot.visible||o.cat||o.enhanced||o.ride||o.rain)continue;
-     const look=outfitFor(key,o);if(!look)continue;
+     if(o.cat||o.enhanced||o.ride)continue;
+     const lane=key.startsWith('ambient/'),i=lane?Number(key.slice(8)):0;
+     const look=lane?laneLook122(i,s.data?.lanes?.[i]):outfit120(key);
+     if(!look)continue;
      const p=o.pivot.position,d=Math.hypot(p.x-x,p.z-z),focus=key===s.focus;
-     const lane=key.startsWith('ambient/');
-     if(!focus){
-       const warm=o.mesh.visible===false;
-       if(d>(lane?radius*.69:radius)+(warm?3:0))continue;
-       bounds.center.copy(p);bounds.center.y+=.92;
-       if(!warm&&d>4&&frustum&&!frustum.intersectsSphere(bounds))continue;
-     }
+     if(!focus&&d>(lane?72:63))continue;
      const motion=lane&&(o.last==='walk'||o.last==='run')?o.last:null;
      const gear=s.data.cast.people[o.id]?.style?.[7];
      const prop=lane?'':s.data.targets[key]?.idle||
        (gear==='PHONE'?'phone':['BOOK','NOTES','LAPTOP','PORTFOLIO','TABLET'].includes(gear)?'read':'');
-     offer(o,key,look,p,o.pivot.rotation.y,1.72*o.pivot.scale.y,
-       attached.get(o)?.meshes||[o.mesh],(focus?-100:d)+(lane?5:0)-(o.mesh.visible?0:1.8),motion,focus,prop);
+     const prior=attached.get(o);
+     const rec=offer(o,key,look,p,o.pivot.rotation.y,1.72*o.pivot.scale.y,
+       prior?.meshes||[o.mesh],(focus?-100:d)+(lane?3:0)-(prior?.detail?2.3:0),motion,focus,prop);
+     // Share Cast's draw boundary with its fitted replacement. Applying a
+     // second, smaller frustum sphere here could expose the stand-in at
+     // the side of the screen even with the preview already decoded.
+     rec.visible=o.pivot.visible;rec.d=d;rec.lane=lane;
+     rec.fade=o.fade122??1;
+     rec.owner=o;
    }
    shortlist.sort(compare);
-   shortlist.length=Math.min(shortlist.length,small?3:6);
+   // Only fine geometry and the frequency of pose sampling are budgeted.
+   // Every other visible person keeps their own compact skinned outfit.
+   let slots=small?3:6;
+   for(const rec of shortlist){
+     const limit=(rec.lane?.69:1)*radius+(rec.detail?3.4:0);
+     rec.detail=!!(rec.focus||(slots>0&&rec.visible&&rec.d<limit&&inView(rec.position)));
+     if(rec.detail)slots--;
+   }
    return shortlist;
  };
 }

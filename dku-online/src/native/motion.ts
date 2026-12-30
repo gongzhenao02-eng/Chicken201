@@ -1,15 +1,97 @@
+import {courts} from './courts122.mjs';
 import {Travel} from './travel.mjs';
 type Point={x:number,y:number};
 type Door={id:string,active:boolean,dx:number,dy:number,trigger:Point,sill?:Point,width:number,inside:Point,outside:Point,scene:string};
-type SideExit=Point & {id:string,nx:number,nz:number,half:number,point:Point};
+type SideExit=Point & {id:string,letter?:string,nx:number,nz:number,half:number,point:Point};
 type Data={commons55?:{clubs:(Point & {id:string})[],passages:SideExit[],temporary?:number[][]},anchor:number[],meterScale:number,bounds:number[],spawn:Point,scenes:Record<string,{w:number,h:number,doors:string[]}>,doors:Door[],motion:Record<string,number>,portal:number[],targets:Record<string,Point & {id:string,scene:string,kind:string}>,moments:Record<string,Point & {id:string,scene:string,radius:number}>};
 const emptyDoors:string[]=[];
 export class Motion {
   slidingAtDoor=false;
-  private returnVia:SideExit|null=null;
+  returnVia:SideExit|null=null;
+  private passages:SideExit[]=[];
+  registerCourts(fronts){
+    this.passages=[...(this.data.commons55?.passages??[])];
+    for(const bay of courts(this.data)){
+      const id=fronts[bay.letter]?.id;
+      if(id)this.passages.push({...bay,id});
+    }
+  }
+  private acceptsReturn(id:string){
+    return this.last===id&&(this.doors[id]?.scene===this.scene||this.dorm?.matches(this.scene,id)||this.gallery?.active()&&this.gallery.door===id);
+  }
+  // Recheck the exit at the moment of use, in case a local overlay changed.
+  landing(d:Door,via:SideExit|null=this.returnVia){
+    const side=via?.id===d.id&&this.clear(via.point.x,via.point.y,'campus')?via:null;
+    const point=side?.point??d.outside,nx=side?.nx??d.dx,nz=side?.nz??d.dy;
+    // A narrow lane, railing or water may be directly across from a door.
+    // Only adjust the solo exit heading. Keep the point, entry plane and
+    // network prediction unchanged. Prefer an open, full-width tangent.
+    if(this.terrain){
+      const k=this.data.meterScale;
+      const open=(dx:number,dz:number,steps:number)=>{
+        for(let i=1;i<=steps;i++){
+          const x=point.x+dx*i*.16*k,y=point.y+dz*i*.16*k;
+          if(!this.clear(x,y,'campus')||!this.clear(x-dz*.18*k,y+dx*.18*k,'campus')||
+             !this.clear(x+dz*.18*k,y-dx*.18*k,'campus'))return false;
+        }
+        return true;
+      };
+      if(!open(nx,nz,16)){
+        if(open(nz,-nx,32))return {point,nx:nz,nz:-nx};
+        if(open(-nz,nx,32))return {point,nx:-nz,nz:nx};
+      }
+    }
+    return {point,nx,nz};
+  }
   // Store identifiers, never Door objects. The AB overlay can swap its two
   // entries at runtime and Pond restores the original single-storey ones.
   private approachCells=new Map<number,string[]>();
+  private checkpoints:Point[]=[];
+  rememberGround(){
+    if(this.scene!=='campus'||this.travel.vertical||this.travel.height>.15)return;
+    const last=this.checkpoints.at(-1);
+    if(last&&(last.x-this.x)**2+(last.y-this.y)**2<9)return;
+    // A clear shoulder in all directions, outside any door recess.
+    if(this.doorHint()||!this.clear(this.x,this.y)||!this.clear(this.x-1,this.y)||!this.clear(this.x+1,this.y)||
+        !this.clear(this.x,this.y+1)||!this.clear(this.x,this.y-1))return;
+    this.checkpoints.push({x:this.x,y:this.y});
+    if(this.checkpoints.length>10)this.checkpoints.shift();
+  }
+  forgetGround(){this.checkpoints.length=0;}
+  // Restoring a recovered journal faces the doorway. A normal exit or a
+  // manual return to this exact mat keeps facing back out into the court.
+  porchHeading(){
+    if(this.scene!=='campus')return;
+    const p=this.passages.find(p=>Math.hypot(p.point.x-this.x,p.point.y-this.y)<.002);
+    if(p?.letter&&this.last!==p.id)return Math.atan2(p.nx,p.nz);
+    const d=this.doors[this.last];
+    if(d&&(p?.id===d.id||Math.hypot(d.outside.x-this.x,d.outside.y-this.y)<.002)){
+      const {nx,nz}=this.landing(d,p??null);
+      return Math.atan2(-nx,-nz);
+    }
+  }
+  safeReturn(){
+    const d=this.doors[this.last];
+    const door=d&&this.scene!=='campus'&&this.acceptsReturn(this.last)?this.landing(d):null;
+    if(door&&this.clear(door.point.x,door.point.y,'campus'))return {point:door.point,id:d.id,yaw:Math.atan2(-door.nx,-door.nz)};
+    for(let i=this.checkpoints.length-1;i>=0;i--){
+      const point=this.checkpoints[i];
+      if(this.clear(point.x,point.y,'campus')&&(this.scene!=='campus'||(point.x-this.x)**2+(point.y-this.y)**2>4))
+        return {point,id:'',yaw:0};
+    }
+    // A fresh session has no previous footsteps. Find a nearby public apron.
+    if(this.scene==='campus'){
+      const local=this.passages.find(p=>p.letter&&Math.hypot(p.x-this.x,p.y-this.y)<12*this.data.meterScale);
+      if(local&&this.clear(local.point.x,local.point.y,'campus'))
+        return {point:local.point,id:local.id,yaw:Math.atan2(-local.nx,-local.nz)};
+      for(let r=3;r<=16;r++)for(let i=0;i<24;i++){
+        const x=this.x+r*Math.sin(i*Math.PI/12),y=this.y+r*Math.cos(i*Math.PI/12);
+        if(this.clear(x,y)&&this.clear(x+1,y)&&this.clear(x-1,y)&&this.clear(x,y-1)&&this.clear(x,y+1))
+          return {point:{x,y},id:'',yaw:0};
+      }
+    }
+    return {point:this.data.spawn,id:'',yaw:0};
+  }
   private static cell(x:number,y:number){return Math.floor(x/20)+65536*Math.floor(y/20);}
   private nearbyDoors(){
     return this.scene==='campus'?(this.approachCells.get(Motion.cell(this.x,this.y))??emptyDoors):this.data.scenes[this.scene]?.doors??emptyDoors;
@@ -41,6 +123,7 @@ export class Motion {
   portraitYaw=0;portraitZoom=1;portraitBackdrop=true;
   scene='campus'; x:number; y:number; lock=''; last=''; portal=false; facing=[0,1];
   constructor(data:Data,grids:Record<string,Uint8Array>){
+    this.passages=data.commons55?.passages??[];
     this.travel=new Travel(data);
     this.data=data;this.grids=grids;this.x=data.spawn.x;this.y=data.spawn.y;
     this.doors=Object.fromEntries(data.doors.map(d=>[d.id,d]));
@@ -91,17 +174,17 @@ export class Motion {
     const grid=network&&scene==='campus'?(this.roomGrid??this.terrain?.original??this.grids.campus):this.grids[scene];
     return !!(grid[i>>3]&(1<<(i&7)));
   }
-  // Only the two photo-aligned side passages share an existing interior
-  // threshold. Preserve the return route without trusting saved coordinates.
+  // Side passages and courtyard doors share an interior threshold. The
+  // journal stores the door identity, never arbitrary exit coordinates.
   restoreSideDoor(j){
     this.returnVia=null;
-    if(this.scene==='campus'||this.doors[this.last]?.scene!==this.scene)return;
+    if(this.scene==='campus'||!this.acceptsReturn(this.last))return;
     if(j.progress.includes('sideDoor103/'+this.last))
-      this.returnVia=this.data.commons55?.passages?.find(p=>p.id===this.last)??null;
+      this.returnVia=this.passages.find(p=>p.id===this.last)??null;
   }
   sideDoorSave(j){
     const id=this.returnVia?.id;
-    const record=id&&this.scene===this.doors[id]?.scene&&this.last===id?'sideDoor103/'+id:'';
+    const record=id&&this.acceptsReturn(id)?'sideDoor103/'+id:'';
     if(!record&&!j.progress.some(k=>k.startsWith('sideDoor103/')))return j;
     const progress=j.progress.filter(k=>!k.startsWith('sideDoor103/'));
     if(record&&progress.length<500)progress.push(record);
@@ -148,7 +231,7 @@ export class Motion {
       if(!this.clear(dest.x,dest.y,inward?d.scene:'campus'))return;
       best=distance;found={id:d.id,side:!!pass,inward,yaw:Math.atan2(inward?dx:-dx,inward?dy:-dy)};
     };
-    if(inward)for(const p of this.data.commons55?.passages??[]){
+    if(inward)for(const p of this.passages){
       const d=this.doors[p.id];if(d?.active)check(d,p);
     }
     for(const key of this.nearbyDoors()){
@@ -159,7 +242,7 @@ export class Motion {
   }
   useDoor(alternate=false){
     const hint=this.doorHint();if(!hint)return '';
-    const passage=hint.side?this.data.commons55?.passages?.find(p=>p.id===hint.id):undefined;
+    const passage=hint.side?this.passages.find(p=>p.id===hint.id):undefined;
     return this.crossSolo(this.doors[hint.id],passage,alternate);
   }
   private crossSolo(d:Door,pass?:SideExit,alternate=false){
@@ -170,13 +253,20 @@ export class Motion {
       if(d.id===this.gallery?.door)return this.gallery.enter();
       const letter=this.dorm?.target(d.id,alternate);
       this.dorm?.guide('');
-      if(letter){const entered=this.dorm.enter(letter,d.id);if(entered)return entered;}
+      if(letter){
+        const entered=this.dorm.enter(letter,d.id);
+        if(entered){this.returnVia=pass??null;return entered;}
+      }
     }else if(this.ab?.active())this.ab.pendingExit=null;
     this.returnVia=inward?pass??null:null;
     this.travel.reset();
     this.x=dest.x;this.y=dest.y;this.scene=to;this.lock=this.last=d.id;
     this.portal=false;
-    this.facing=inward?[-d.dx,-d.dy]:[pass?.nx??d.dx,pass?.nz??d.dy];
+    if(inward)this.facing=[-d.dx,-d.dy];
+    else{
+      const {nx,nz}=this.landing(d,pass??null);
+      this.facing=[nx,nz];
+    }
     return d.id;
   }
   nearest(){
@@ -210,7 +300,7 @@ export class Motion {
     }
     return best;
   }
-  step(ax:number,ay:number,run=false,rate=0,network=false,assist=false){
+  step(ax:number,ay:number,run=false,rate=0,network=false,assist=false,stairGuide=null){
     this.slidingAtDoor=false;
     const c=this.data.motion, length=Math.hypot(ax,ay);
     if(!length)return '';
@@ -229,16 +319,19 @@ export class Motion {
     const outside=this.scene==='campus',online=network&&!assist;
     const portals=online&&this.roomDoors?this.roomDoors:this.doors;
     substep:for(let i=0;i<n;i++){
+      if(!outside&&!network&&this.field111?.advanceSpiral?.(dx,dy))continue;
+      if(!outside&&!online&&(!assist||stairGuide||this.atlas119?.flight)&&this.atlas119?.stairStep(dx,dy,stairGuide))continue;
+
       // A player may already be between the trigger and door leaf after a
       // lateral approach. Accept a deliberate inward step just like Q.
       // Require a clear sight line now, before another step into the recess
       // can put a projecting jamb between the player and the trigger.
       if(outside&&!network&&!assist&&i===0&&(this.nearbyDoors().length||
-        this.data.commons55?.passages?.some(p=>Math.abs(this.x-p.x)<5&&Math.abs(this.y-p.y)<5))){
+        this.passages.some(p=>Math.abs(this.x-p.x)<5&&Math.abs(this.y-p.y)<5))){
         const hint=this.doorHint();
         if(hint&&dx*Math.sin(hint.yaw)+dy*Math.cos(hint.yaw)< -.9*Math.hypot(dx,dy)){
           const door=this.doors[hint.id];
-          const pass=hint.side?this.data.commons55?.passages?.find(p=>p.id===hint.id):undefined;
+          const pass=hint.side?this.passages.find(p=>p.id===hint.id):undefined;
           const p=pass??door.trigger;
           if((this.x-p.x)*(pass?.nx??door.dx)+(this.y-p.y)*(pass?.nz??door.dy)< -c.plane){
             const result=this.crossSolo(door,pass);
@@ -248,9 +341,21 @@ export class Motion {
       }
       // Two additional local entrances reuse the existing interior and
       // exit at the same jamb. Authoritative multiplayer retains its portals.
-      if(outside&&!network&&!assist)for(const p of this.data.commons55?.passages??[]){
+      if(outside&&!network&&!assist)for(const p of this.passages){
         const u=this.x-p.x,v=this.y-p.y,depth=u*p.nx+v*p.nz;
         const change=dx*p.nx+dy*p.nz;
+        if(p.letter){
+          if(Math.abs(u)>6||Math.abs(v)>6||change>=-1e-7||this.travel.vertical)continue;
+          // A diagonal or tangent approach may arrive behind the crossing
+          // plane. Permit another inward step until the solid leaf.
+          if(depth+change>0||depth<-.85*this.data.meterScale)continue;
+          const side=v*p.nx-u*p.nz;
+          const f=Math.max(0,-depth/change);
+          if(Math.abs(side+f*(dy*p.nx-dx*p.nz))>p.half)continue;
+          const result=this.crossSolo(this.doors[p.id],p);
+          if(result)return result;
+          continue;
+        }
         if(depth<0||depth+change>=0)continue;
         const f=-depth/change;
         if(Math.abs((v+dy*f)*p.nx-(u+dx*f)*p.nz)>p.half||!this.clear(this.x+dx*f,this.y+dy*f))continue;

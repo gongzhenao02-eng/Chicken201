@@ -359,7 +359,7 @@ function theatre(p){
   // Keep the point at the stage but move its sign to the hall entrance.
   const title=['IB 1008 · 报告厅','IB 1008 · Lecture hall'];
   f.omitSigns.push(f.poi.length);
-  f.signs=[[16.5,26.7,2.75,2.64,title,Math.PI/2]];
+  f.signs=[[16.5,26.7,2.75,1.78,title,Math.PI/2]];
   mark(35.3,26.7,...title);
 }
 
@@ -497,6 +497,7 @@ function first(){
   mark(111.5,17,'IB 1042 · 媒体艺术机房','IB 1042 · Media arts lab');
   prop('printer',61.6,20.5,1.8,.74,-90);
   mark(63.2,20.5,'东廊打印区','East hallway print station');
+  (f.headerPositions??=[])[f.poi.length-1]=[63.2,20.5,Math.PI/2,2.39];
   prop('exhibit',60,33.55,2,.82,90);
   // Storage and delivery volume, represented by the public-facing envelope.
   h(15.5,120,131,[125]);v(120,7,15.5);v(131,7,35.5);
@@ -750,7 +751,7 @@ function details(f,level){
   function room(x,y,code,cn,en,doorX,doorY,angle=0){
     f.omitSigns.push(f.poi.length);
     f.poi.push([x,y,'IB '+code+' · '+cn,'IB '+code+' · '+en]);
-    plate(doorX,doorY,2.59,2.11,'IB '+code+' · '+cn,'IB '+code+' · '+en,angle);
+    plate(doorX,doorY,2.59,1.78,'IB '+code+' · '+cn,'IB '+code+' · '+en,angle);
     // Supports meet the door frame, not the centre of the walking lane.
     const dx=Math.cos(angle),dy=Math.sin(angle);
     for(const s of [-1,1])
@@ -762,7 +763,7 @@ function details(f,level){
   for(const [x,y,kind] of f.cores){
     if(kind!=='lift')continue;
     trim(x,y-.78,3.51,2.33,.054,.735,tone);
-    plate(x,y-.711,3.51,1.79,id+' · 创新楼',id+' · Innovation');
+    plate(x,y-.708,3.51,1.79,id+' · 创新楼',id+' · Innovation');
     for(const e of [-1,1])trim(x+e*.976,y-.785,1.174,.043,.044,2.334,steel,0,5);
   }
   plate(43.631,22.98,3.106,2.13,id+' · 创新楼',id+' · Innovation',-Math.PI/2);
@@ -806,7 +807,7 @@ function details(f,level){
       f.omitSigns.push(f.poi.length);
       f.poi.push([x,37.39,'IB '+code+' · 教学发展工位','IB '+code+' · CTL desk']);
       plate(x,38.72,1.595,1.18,'IB '+code,'IB '+code);
-      trim(x,38.737,1.146,.066,.065,.759,steel);
+      trim(x,38.737,1.1277,.066,.065,.722,steel);
       for(const s of [-1,1])trim(x+s*1.718,38.35,.999,.061,.821,.446,0x99aebc);
     }
   }

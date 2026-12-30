@@ -1,6 +1,7 @@
 // Stadium details are appended to the original batches, after every game
 // object. All additions stay over clear head height, against a perimeter,
 // or inside the footprint of a fixture already in the field guide.
+import {gap122,treads122} from './spiral122.mjs';
 const ice=0xf3f6f5,pearl=0xfff7df,chrome=0xa3b4bf,steel=0x536677,black=0x253544;
 const oak=0xb57e4b,gold=0xffbe27,terra=0xbf4e32;
 const pi=Math.PI,turn=pi/2;
@@ -102,8 +103,8 @@ export function dressCourt118(kit,put,level){
    for(const z of [10.73,41.3])duct(139,183,z,10.992);
    // Warm underside of the original spiral stair. The luminous edge
    // follows the outer stringer, not a free-standing navigation ribbon.
-   const unit=(2*pi-.54)/40;
-   const edge=(i,h)=>[91+4.794*Math.sin(i*unit),h,30+4.794*Math.cos(i*unit)];
+   const unit=(2*pi-2*gap122)/treads122;
+   const edge=(i,h)=>[91+4.794*Math.sin(gap122+i*unit),h,30+4.794*Math.cos(gap122+i*unit)];
    for(let i=4;i<40;i++)beam(...edge(i,(i+1)*.15-.30),...edge(i+1,(i+2)*.15-.30),.042,0xffdfae,.88);
  }
  // All panels face the aisle. Their thin backing and recessed trims fit

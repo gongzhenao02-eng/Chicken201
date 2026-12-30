@@ -2,7 +2,7 @@ import {JUMP,DASH} from './travel.mjs';
 
 // The stick and the two action buttons own different pointers. In particular,
 // do not focus a HUD menu on pointerdown or release someone else's capture.
-export function travelDeck(s,j,toggle,locale=globalThis.CampusLocale) {
+export function travelDeck(s,j,toggle,locale=globalThis.CampusLocale,views=null) {
   const deck=document.createElement('div');
   deck.id='travel-deck';
   deck.hidden=true;
@@ -55,14 +55,14 @@ export function travelDeck(s,j,toggle,locale=globalThis.CampusLocale) {
     if(deck.hidden===show)deck.hidden=!show;
     if(!show)return;
     const riding=!!s.ride120?.mounted;
-    const third=j.view===4,zh=j.lang==='zh',state=(locale?.state.lang??j.lang)+third+riding;
+    const campus=!!views?.outdoors(),third=j.view===4,zh=j.lang==='zh',state=(locale?.state.lang??j.lang)+third+riding+campus;
     if(previous!==state){
       previous=state;
       const translate=locale?.text??(text=>text);
       label(jump,riding?(zh?'刹车':translate('Brake')):zh?'跳跃':translate('Jump'),'Space');
       label(dash,riding?(zh?'加速':translate('Boost')):zh?'冲刺':translate('Dash'),'C');
       jump.querySelector('path').setAttribute('d',riding?'M10 8V24M14 8V24M19 8V24M23 8V24':'M6 16L16 6L26 16 M10 20L16 14L22 20 M4 24Q16 29 28 24');
-      label(lens,zh?(third?'俯视':'跟随'):translate(third?'Above':'Follow'),'T');
+      if(!campus)label(lens,zh?(third?'俯视':'跟随'):translate(third?'Above':'Follow'),'T');
       deck.dataset.view=third?'chase':'overview';
     }
     const t=s.travel;

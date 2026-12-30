@@ -27,7 +27,10 @@ export function installResidences(s){
     // conference48.BAYS. Keep the original east/west shortcuts and saves.
     const prefix='door:undergraduate-student-residence-courtyard-'+roman[index>>1].toLowerCase()+'-';
     const find=side=>s.data.doors.find(d=>d.active&&d.id.startsWith(prefix+side+'-'));
-    const front=find(index%2?'north':'south'),shortcut=find(index%2?'west':'east');
+    // Court I is mirrored. Its east gate is on the north wing (B),
+    // confirmed by both the entrance plaques and conference48.BAYS.
+    const west=index<2?index===0:index%2===1;
+    const front=find(index%2?'north':'south'),shortcut=find(west?'west':'east');
     const door=shortcut||front;
     if(!door)continue;
     entries[a]=door;
@@ -40,6 +43,7 @@ export function installResidences(s){
     const [l,b,r,t]=plans[a].bounds;
     s.data.scenes[name]={w:Math.ceil(r-l),h:Math.ceil(t-b),doors:[],boxes:{},slice:[0,0]};
   }
+  s.registerCourts?.(fronts);
   let host,root,target,info,menu,prev='',lastHint='',lastFocus='',epoch=0;
   const active=()=>scenes.has(s.scene),letter=()=>scenes.get(s.scene)||'';
   const pos=()=>[s.x/scale,-s.y/scale];
@@ -47,8 +51,9 @@ export function installResidences(s){
   const title=a=>a+'  ·  '+host.say(collection.get(a)[1],collection.get(a)[2]);
   const label=a=>{
     const i=letters.indexOf(a),court=roman[i>>1];
-    return host.say('庭院 '+court+(i%2?' · 北正门 / 西门':' · 南正门 / 东门'),
-      'Court '+court+(i%2?' · North / West':' · South / East'));
+    const west=entries[a].dx<0;
+    return host.say('庭院 '+court+(i%2?' · 北正门':' · 南正门')+(west?' / 西门':' / 东门')+' / 庭院门',
+      'Court '+court+(i%2?' · North':' · South')+(west?' / West':' / East')+' / Courtyard');
   };
   // Only east/west shortcuts are private-only. A guided walk to a resident
   // visiting the commons must still enter the shared building by default.
@@ -97,11 +102,13 @@ export function installResidences(s){
   }
   function leave(ordinary=false){
     const a=letter(),d=fronts[a]?.id===s.last?fronts[a]:entries[a];if(!d)return '';
-    const dest=ordinary?d.inside:d.outside,name=ordinary?d.scene:'campus';
+    const via=s.returnVia,landing=s.landing(d);
+    const dest=ordinary?d.inside:landing.point,name=ordinary?d.scene:'campus';
     if(!s.clear(dest.x,dest.y,name))return '';
     reset();
     Object.assign(s,{scene:name,x:dest.x,y:dest.y,last:d.id,lock:d.id});
-    face(Math.atan2(-d.dx,-d.dy)+(ordinary?Math.PI:0));
+    if(ordinary)s.returnVia=via;
+    face(ordinary?Math.atan2(d.dx,d.dy):Math.atan2(-landing.nx,-landing.nz));
     host.save();return d.id;
   }
   function advance(dx,dy){
@@ -141,6 +148,9 @@ export function installResidences(s){
     }
   }
   function migrate(j){
+    // Preserve old A/B room identities when remapping the two shortcuts.
+    for(const a of ['A','B'])if(entries[a]&&j.last===entries[a==='A'?'B':'A']?.id&&
+        (j.scene===sceneId(a)||j.scene===oldId(a)))j.last=entries[a].id;
     recoverContact(j);
     if(typeof j.scene!=='string'||!j.scene.startsWith('residence-15'))return;
     const a=gates.get(j.last);
@@ -167,6 +177,13 @@ export function installResidences(s){
     guided='';
     epoch++;prev=lastHint=lastFocus='';if(root)root.hidden=true;
     if(active())face(plans[letter()].spawn[2]);
+    else if(lobbies.has(s.last)){
+      // The north and south portals share a lobby. Restoring the default
+      // north-facing camera at both landings reverses S at the north one.
+      const d=s.doors[s.last];
+      if(s.scene===d.scene&&Math.hypot(s.x-d.inside.x,s.y-d.inside.y)<scale*2.6)
+        face(Math.atan2(d.dx,d.dy));
+    }
   }
   function visit(a,key){
     if(!active()||letter()!==a||!host.allowed()||!plans[a].zones[key])return;
@@ -175,7 +192,7 @@ export function installResidences(s){
     const [x,z]=path.at(-1),[u,v]=plan.zones[key],yaw=Math.atan2(x-u,v-z);
     if(!plan.clear(x,z)||targetAt(a,x,z,yaw)!==key)
       return host.toast(host.say('向空地移动一步再试。','Step into the open and try again.'));
-    reset();s.x=x*scale;s.y=-z*scale;face(yaw);host.stop();
+    const via=s.returnVia;reset();s.returnVia=via;s.x=x*scale;s.y=-z*scale;face(yaw);host.stop();
   }
   function interact(pick=''){
     if(!active())return false;
@@ -287,6 +304,7 @@ export function installResidences(s){
     matches:(scene,door)=>scenes.has(scene)?[entries[scenes.get(scene)].id,fronts[scenes.get(scene)].id].includes(door):
       !!s.gallery&&scene===s.gallery.scene&&door===fronts.F?.id,
     migrate,valid:(x,y,scene=s.scene)=>onFloor(scenes.get(scene),x/scale,-y/scale),
+    strideLevel:(x,z)=>plans[letter()]?.strideLevel?.(x,z),
     elevation:(x,z)=>plans[letter()]?.level(x,z)??0,get stamped(){return active()&&isDone(letter());}};
   s.dorm=api;return api;
 }

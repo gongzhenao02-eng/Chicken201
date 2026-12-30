@@ -1,4 +1,5 @@
 import {stageMap,reflectBindings} from '../warm105.mjs';
+import {glassUniforms122,setGlass122,portalShader122} from '../windows122.mjs';
 import {pinStaticTree} from '../blocks85.mjs';
 import * as T from 'three';
 import g from './plan.mjs';
@@ -211,7 +212,7 @@ const reflectionFragment=`
   outgoingLight=mix(outgoingLight,stoneImage,min(.317,.104+.278*graze)*abAmount*fade*mix(.52,1.,abPolish118));
  }
 `;
-function shade(o,night,grounds,reflection,stars,skySource){
+function shade(o,night,grounds,reflection,stars,skySource,glass){
  const old=o.material,k=old.name,tag=k.replace(/^Event\./,'');
  const pos=!!old.map,lit=k.startsWith('Lit.'),matType=lit?k.slice(4):tag;
  const mirror=k==='Lit.Terrazzo'||k==='Lit.Slab';
@@ -278,6 +279,18 @@ function shade(o,night,grounds,reflection,stars,skySource){
    float rim=smoothstep(1.28,1.608,abs(a))*.58+smoothstep(.824,1.15,abs(vert))*.59;
    outgoingLight=mix(campus,outgoingLight,min(.83,.124+.23*grazing+rim));
    outgoingLight+=vec3(.014,.022,.022)+vec3(strip*.68+grazing*.061);
+  `;
+  modify+=`
+   // Already lit by the exterior pass. Convert the captured output back
+   // to linear light before adding the highlight from the inside glazing.
+   float live=clearPane122(abP,.12);
+   // The 6.5 m return and the east doors share the same glass corner.
+   // Viewed obliquely the same projection must continue around the pier.
+   if(pane122.z>.5&&pane122.x>27.5&&abs(abP.z+7.54)<.08&&abP.x>21.4)live=veil122.x;
+   if(live>.001){
+    vec3 garden=sRGBTransferEOTF(vec4(outside122(),1.)).rgb;
+    outgoingLight=mix(outgoingLight,garden*.933+vec3(strip*.37),live*.966);
+   }
   `;
   if(stars)modify+=`
     if(starry93>.5){
@@ -353,6 +366,11 @@ function shade(o,night,grounds,reflection,stars,skySource){
     p.fragmentShader='uniform sampler2D abSky;\n'+p.fragmentShader;
    }
    p.vertexShader='varying vec3 abP; varying vec3 abN;\n'+p.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n abP=(modelMatrix*vec4(transformed,1.)).xyz; abN=normalize(mat3(modelMatrix)*normal);');
+   if(tag==='Vista'){
+    Object.assign(p.uniforms,glass);
+    p.vertexShader='varying vec4 clip122;\n'+p.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nclip122=gl_Position;');
+    p.fragmentShader=portalShader122+p.fragmentShader;
+   }
    if(lit)p.fragmentShader=p.fragmentShader.replace('#include <map_fragment>',`
     float lod=log2(max(1.,max(length(dFdy(vMapUv)*4096.),length(dFdx(vMapUv)*4096.))));
     diffuseColor*=textureLod(map,vMapUv,clamp(lod,.95,3.00));`);
@@ -402,10 +420,55 @@ export function makeBoom107(boxes){
      bin.push(b);
     }
  }
- return (aim,sin,cos,a,want)=>{
+ // Reuse the same spatial index for both the ordinary camera ray
+ // and the tapered clearance sweep around the two main flights.
+ const slopes=new Float64Array(7),offsets=new Float64Array(7);
+ return (aim,sin,cos,a,want,weight=0)=>{
   const key=cell(aim.x)+128*cell(-aim.z)+16384*cell(aim.y);
-  return boomLength(want>5.31?boxes:bins.get(key)||empty,aim,sin,cos,a,want);
+  const near=want>5.31?boxes:bins.get(key)||empty;
+  if(!weight)return boomLength(near,aim,sin,cos,a,want);
+  const soft=stairClearance122(near,aim,sin,cos,a,want,slopes,offsets);
+  if(weight===1)return soft;
+  const hard=boomLength(near,aim,sin,cos,a,want);
+  return hard+weight*(soft-hard);
  };
+}
+// Ease in as a player approaches either ramp or its shared landing.
+// All coordinates are those of the imported AB model (metres).
+function stairMix122(x,z){
+ const t=Math.max(0,g.start-1.44-x,x-g.A-1.58,g.Y1-1.14-z,z-g.Y2-1.14);
+ return t<1?1-t*t*(3-2*t):0;
+}
+// A glancing ray against one of the 192 short rail segments used to
+// shorten the arm from 3.48 m to 40 cm in one frame. Begin retracting
+// *before* contact. Minimise t + k * gap(t) for t >= 0 down the boom.
+// For a box, the gap is the maximum of zero and six linear distances.
+// Their upper envelope has its minimum at 0 or where a decreasing line
+// meets an increasing one. This avoids a fixed step or another grid.
+function stairClearance122(boxes,cam,sin,cos,a,want,m,b){
+ // Once the ray is lifting over a handrail its inner end can be
+ // close to the rail while the lens has more than a metre of headroom.
+ const up=Math.sin(a),u=Math.max(0,Math.min(1,(up-.41)/.54));
+ const k=4.8+18*u*u*(3-2*u),c=Math.cos(a),x=cam.x,y=-cam.z,z=cam.y;
+ m[0]=1-k*sin*c;m[1]=1+k*cos*c;m[2]=1-k*up;
+ for(let j=0;j<3;j++)m[j+3]=2-m[j];
+ m[6]=1;b[6]=0;
+ let best=want+.082;
+ for(const q of boxes){
+  const ax=q[0]-x,bx=x-q[3],ay=q[1]-y,by=y-q[4],az=q[2]-z,bz=z-q[5];
+  if(Math.max(ax,bx,ay,by,az,bz)>best+.102)continue;
+  b[0]=k*(ax-.102);b[1]=k*(ay-.102);b[2]=k*(az-.102);
+  b[3]=k*(bx-.102);b[4]=k*(by-.102);b[5]=k*(bz-.102);
+  let limit=0;
+  for(let i=0;i<7&&limit<best;i++){
+   if(m[i]<0)continue;
+   limit=Math.max(limit,b[i]);
+   for(let j=0;j<6&&limit<best;j++)if(m[j]<0)
+    limit=Math.max(limit,(m[i]*b[j]-m[j]*b[i])/(m[i]-m[j]));
+  }
+  best=Math.min(best,limit);
+ }
+ return Math.max(.018,best-.082);
 }
 function boomLength(boxes,cam,sin,cos,a,reach){
  const limit=reach;
@@ -546,8 +609,34 @@ function approachPrograms(world,r,root,reflection){
  return {step,dispose,finish(){restore();if(!queue.length&&probe)dispose();}};
 }
 
+// The Blender atrium includes setbacks absent from the public floor plan.
+// Vista faces are in metres and y already includes the landing height.
+// The two door centres are anchored to their own campus approach. Along
+// the classroom and bridge bands the offset follows the surveyed shell.
+function academicVista122(ab,s){
+ const panes=[];
+ for(const [id,dx,x,lo,hi] of [['west',-1,-17.4,-24.6,34],['east',1,28,-7.54,11.4]]){
+  const t=ab.entries?.[id]?.trigger;
+  if(!t)continue;
+  const z=(lo+hi)*.5;
+  panes.push({id,dx,dz:0,x,z,half:(hi-lo)*.5+.12,u:t.east,v:-t.north+z+g.portal[id][1],
+   clearance:dx<0?1.42:.38});
+ }
+ const add=(id,x,z,dx,dz,half,u,v,minY=-2,maxY=20)=>
+  panes.push({id,x,z,dx,dz,half:half+.12,u,v,minY,maxY,clearance:.39});
+ add('east-rooms',21.5,-24.77,1,0,17.23,-59,-32.02,-2,9.8);
+ add('east-rooms',21.5,-16.105,1,0,8.565,-59,-23.355,9.8);
+ add('bridge-east',13.1,-37.035,1,0,12.365,-59,-44.285,9.8);
+ add('bridge-west',-13.1,-28.47,-1,0,20.93,-112.24,-35.72,9.8);
+ add('north-return',17.3,-24.67,0,-1,4.2,-63.2,-56.3,9.8);
+ add('east-return',24.75,-7.54,0,-1,3.25,-65,-27);
+ add('south-studios',12.83,16.985,1,0,4.665,-59,38.02,-2,4);
+ return {code:'AB-Atrium',height:0,panes,
+  get level(){return Math.max(0,Math.min(2,Math.round((s.travel?.floor||0)/5.13)));}};
+}
 export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySource,signal,urgent=()=>false){
  if(signal?.aborted)return null;
+ const glass=glassUniforms122(T);
  let root,grounds,reflection,releaseArt,released=false,committed=false,wake,poll,approach=null;
  const live=()=>!released&&!r.getContext?.()?.isContextLost?.();
  const cancelled=new Promise(resolve=>wake=resolve);
@@ -601,7 +690,7 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
   const pickable=[];
   root.traverse(o=>{
    if(!o.isMesh)return;
-   shade(o,night,grounds,reflection,stars,skySource);
+   shade(o,night,grounds,reflection,stars,skySource,glass);
    if(o.material.name.startsWith('Event.'))tree.push(o);
    if(!['Glass','Frit','CobaltGlass'].includes(o.material.name))pickable.push(o);
   });
@@ -661,13 +750,16 @@ export async function mount(world,loader,s,r,chase,ab,mirrorTarget,stars,skySour
   if(mirrorTarget&&live()&&ab.active?.()===false&&/Windows/i.test(globalThis.navigator?.userAgent||'')&&
      r.extensions.has('KHR_parallel_shader_compile'))approach=approachPrograms(world,r,root,reflection);
   committed=ab.ready=true;
-  return {root,pick,reflect:reflection.reflect,prepare:cam=>approach?.step(cam),finish:()=>approach?.finish(),
+  return {root,pick,vista122:academicVista122(ab,s),glass122:(stats,map)=>setGlass122(glass,stats,map),
+   reflect(...args){setGlass122(glass,null,null);return reflection.reflect(...args);},
+   prepare:cam=>approach?.step(cam),finish:()=>approach?.finish(),
    dispose,update(active,mode){
    if(released)return;
+   if(!active&&glass.glass122.value)setGlass122(glass,null,null);
    if(active&&approach){approach.dispose();approach=null;}
    root.visible=!!active;night.value=mode==='night'?1:mode==='gold'?.37:0;toggle(ab.field.eventOn);
-  },boom(aim,sin,cos,a,want){
-   const limit=boom(aim,sin,cos,a,want);
+  },stairMix122,boom(aim,sin,cos,a,want,weight=0){
+   const limit=boom(aim,sin,cos,a,want,weight);
    return seasonal?Math.min(limit,boomLength(event,aim,sin,cos,a,want)):limit;
   }};
  }catch(error){

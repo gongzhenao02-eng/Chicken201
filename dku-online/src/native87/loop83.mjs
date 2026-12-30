@@ -1,3 +1,4 @@
+import {openRoof122} from './camera122.mjs';
 import {parkTransforms113} from './pacing113.mjs';
 import {parseCampus119} from './geometry85.mjs';
 import {shadows92} from './daylight.mjs';
@@ -640,6 +641,7 @@ function weatherStone(shader,air,relief){
 
 function stoneFinish(mat,air,relief){
   mat.onBeforeCompile=shader=>weatherStone(shader,air,relief);
+  openRoof122(mat,air.opening122);
 }
 
 // Submit both LoopStone targets while the binary model is still in flight.
@@ -695,6 +697,7 @@ export async function installLoop(world,loader,data,air,relief,lakeLayer,reading
       const mat=new T.MeshLambertMaterial({name:input.name,side:T.DoubleSide,vertexColors:true,
         color:input.color,map:input.map,transparent:input.transparent,opacity:input.opacity,depthWrite:!input.transparent});
       if(!input.map&&!input.transparent)stoneFinish(mat,air,relief);
+      else openRoof122(mat,air.opening122);
       materials.set(input,mat);
     }
     o.material=materials.get(input);

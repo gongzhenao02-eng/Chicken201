@@ -4,6 +4,7 @@ import {poolCut,sluiceDrop} from './ib-pools.mjs';
 import {shadows92} from './daylight.mjs';
 import {entryShader} from './compile86.mjs';
 import {depthSurface} from './depth105.mjs';
+import {openingMask122} from './camera122.mjs';
 import {reflectBindings} from './warm105.mjs';
 import {arrivalPrograms,palettePrograms,pavingPrograms} from './palette105.mjs';
 import {art} from './public-assets.mjs';
@@ -102,6 +103,7 @@ const fragmentShader=`
   ${shared}
   ${surfaceSource93}
   ${waterCuts}
+  ${openingMask122}
   // IMG_5015, 5031, 5040. Keep the stone grain in metres on both the
   // tread and the vertical return. Suppress subpixel inclusions in the distance.
   float graniteGrain(vec2 plane,float px,float slab){
@@ -829,6 +831,11 @@ const fragmentShader=`
         (profile26.x==26. && coord26.x< -292. && coord26.z>8. && coord26.z<212. && coord26.y<2.8) ||
         (coord26.y<.933 && coord26.x< -151. && coord26.x> -276. && coord26.z< -20. && coord26.z> -87.) ||
         coord26.y<campus_eye26.y-.774)?vec3(0.,0.,-1.):sight26;
+    // The orthographic vertex path sets depthJade to zero. Gate both the
+    // arrival and full surface with the same fade as the survey overlay.
+    // Keep the native perspective cut and all non-cutaway faces intact.
+    if(depthJade==0. && sight.z>-.035 && campus_eye26.w>0. &&
+       !cutPixel122(sight.xy,campus_eye26.w))sight.z=-1.;
     vec4 profile36=profile26;
     if(profile26.x==9. && profile26.y<.5){
         profile36.zw=detail26;
@@ -1682,8 +1689,10 @@ export async function surfaces(world,asset,data,renderer,outdoor,mobile=()=>fals
   // material callback, even if the player switches presets repeatedly.
   let lightReady=safe||!parallel,lightByKind=null;
   const companions=[],lightPins=[];
-  const canSpecialise=()=>/Windows/i.test(navigator.userAgent)&&!matchMedia('(pointer: coarse)').matches&&!query.has('noPalette');
   const initial=entry?await entry:null;
+  // A validated split entry is also used on some Windows touch laptops.
+  // No entry or a failed link leaves the existing coarse fallback intact.
+  const canSpecialise=()=>/Windows/i.test(navigator.userAgent)&&(!!initial||!matchMedia('(pointer: coarse)').matches)&&!query.has('noPalette');
   let staged=early?await early:null;
   // Keep the mainline's per-render dispatch, including mirror passes.
   // Select a ready family once per pass; individual instances can still

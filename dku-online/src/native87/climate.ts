@@ -1,4 +1,5 @@
 import {programs,programName} from './score118.mjs';
+import {foley122} from './foley122.mjs';
 import {resolutions} from './resolution.mjs';
 import {resolveAir} from './elements.mjs';
 const key='dku.pond21.prefs';
@@ -12,7 +13,7 @@ export function lightMode(s,j){
  const d=s.data.pond,p=s.prefs||d.prefs;
  return s.sight?.light||(p.mode==='legacy'?d.legacy[j.sky]:p.mode==='auto'?d.hours[Math.floor(Date.now()/3600000+8)%24]:p.mode);
 }
-export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
+export function climate(s,j,music,dialog,{body,button,show,toast,sound,read}){
  const d=s.data.pond,p=s.prefs={...d.prefs,season:'calendar',resolution:'auto'},layers=new Map();
  const variants=s.data.flightSurvey?.sunField?.variants??{};
  const original=p.quality;
@@ -33,10 +34,12 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  if(!/^[QEGJKL]$/.test(p.bind))p.bind='Q';
  for(const k of ['music','ui','ambience','steps'])p[k]=Math.min(1,Math.max(0,p[k]));
  let enabled=false,zone='',last=0;
+ const effects=s.foley122=foley122(s,p,read);
  function apply(){
    for(const k of ['contrast','large','left'])document.documentElement.classList.toggle(k,p[k]);
    try{localStorage.setItem(key,JSON.stringify(p));}catch{}
    music.update(p.music*(dialog.open?.35:1),p.mute);
+   effects.apply();
    if(p.mute||document.hidden)for(const a of layers.values())a.pause();
  }
  apply();
@@ -50,9 +53,6 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
  document.addEventListener('visibilitychange',apply);
  document.addEventListener('click',e=>{if(e.isTrusted){enabled=true;if(e.target.closest('button'))play('key',p.ui);}},true);
  window.addEventListener('keydown',e=>{if(e.isTrusted)enabled=true;});
- window.addEventListener('campus-footstep',e=>{
-   play(({water:'wood',grass:'turf',indoor:'hall',pages:'hall',court:'hall'})[zone]||'stone',p.steps,false,e.detail==='R'?1.04:.96);
- });
  function tick(talking=false){
    if(performance.now()-last<90||document.hidden)return;last=performance.now();
    let best=0,place='path';
@@ -116,13 +116,14 @@ export function climate(s,j,music,dialog,{body,button,show,toast,sound}){
    }).dataset.pref='track';
    for(const k of ['music','ambience','steps','ui']){
      const label=document.createElement('label'),input=document.createElement('input');
-     label.textContent=tr(k);input.type='range';input.value=String(Math.round(p[k]*100));
+     label.textContent=k==='steps'?say('脚步与骑行','Steps & wheels'):tr(k);
+     input.dataset.pref=k;input.type='range';input.value=String(Math.round(p[k]*100));
      input.oninput=()=>{p[k]=Number(input.value)/100;apply();};label.append(input);body.append(label);
    }
    button(tr('bind')+' · '+p.bind,()=>{p.bind='QEGJKL'[('QEGJKL'.indexOf(p.bind)+1)%6];apply();show('climate',true);body.querySelector('[data-pref=bind]').focus();}).dataset.pref='bind';
    button(tr('restore'),()=>{s.gallery?.disable();s.starry93=false;Object.assign(p,d.prefs,{resolution:'auto'});apply();sound();show('climate',true);});
  }
- return {menu,tick,apply};
+ return {menu,tick,apply,motion:effects.motion};
 }
 
 // A promotion can look safe on a 60 Hz display while actually having only a

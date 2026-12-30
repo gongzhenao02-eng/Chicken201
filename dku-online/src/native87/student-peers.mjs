@@ -4,7 +4,7 @@ import {wrap} from './stride.mjs';
 
 // The authoritative peer map belongs to Pond. This cache may be discarded at
 // any time. Never stop processing a peer's network state when skipping a pose.
-export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,stride,student}){
+export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,stride,student,mask122}){
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.39);
   const spec=s.data.cast,clips=spec.clips;
   const body={};
@@ -23,16 +23,15 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
     const eco=s.prefs?.quality==='low'||s.prefs?.quality==='mobile';
     const clock=stride.clock,range=eco?56:104;
     if(cam)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    // Show the saved outfit and hand contacts for nearby consenting peers.
-    // Cap detailed rigs in a crowded room. Use the matching avatar's existing
-    // three mesh LODs beyond that group, with hysteresis at its boundary.
+    // Consent determines the outfit at every distance. Budget only the
+    // expensive pose updates, never the clothing or profile of a peer.
     const detailed=new Set();
     if(student&&s.shareStudent){
       const choices=[];
       for(const p of s.peers.values()){
         if(!p.costume||p.sceneId!==s.scene)continue;
         const [xx,zz]=s.world(p.a,p.b),d=Math.hypot(xx-x,zz-z);
-        const radius=d-(people.get('peer-'+p.id)?.personal?.material?.isMaterial?1.05:0);
+        const radius=d-(people.get('peer-'+p.id)?.near122?1.05:0);
         if(radius<(eco?3.8:6.5)&&(!cam||frustum.intersectsSphere(sphere.set(sphere.center.set(xx,ground(xx,zz)+p.lift+1,zz),1.39))))
           choices.push([radius,p.id]);
       }
@@ -45,23 +44,24 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
       const k='peer-'+r.id;
       let o=people.get(k);
       const [a,b]=s.world(r.a,r.b),dist=Math.hypot(x-a,z-b);
-      const base=dist<=range?ground(a,b):0;
+      const reach=range+(o?5:0);
+      const base=dist<=reach?ground(a,b):0;
       const pos=sphere.center.set(a,base+r.lift+.98,b);
-      const visible=dist<=range&&(!cam||cam.layers.isEnabled(0)&&frustum.intersectsSphere(sphere));
+      const visible=dist<=reach&&(!cam||cam.layers.isEnabled(0)&&frustum.intersectsSphere(sphere));
       if(!visible){
         // Avoid reallocation at the frustum edge. Detached skeletons do not
         // participate in the world matrix walk or the reflection pass.
-        if(o&&clock-o.lastVisible<.84){
+        if(o&&clock-o.lastVisible<1.65){
           if(o.pivot.visible){o.pivot.visible=false;world.remove(o.pivot);o.tag.hidden=true;}
           keep.add(k);
         }
         continue;
       }
-      const custom=detailed.has(r.id);
-      const id=r.costume?.id|| (typeof r.avatar==='string'&&Object.hasOwn(s.data.avatars,r.avatar)?r.avatar:'01-qinghe');
-      if(o&&(o.id!==id||!!o.personal!==custom)){drop(k);o=null;}
+      const custom=!!(student&&s.shareStudent&&r.costume);
+      const id=custom?r.costume.id:(typeof r.avatar==='string'&&Object.hasOwn(s.data.avatars,r.avatar)?r.avatar:'01-qinghe');
+      if(o&&(o.id!==id||o.requested122!==custom)){drop(k);o=null;}
       if(!o){
-        o=spawn(k,id,custom);
+        o=spawn(k,id,custom);o.requested122=custom;
         o.remote=body;o.profile=cfg;
         o.start=++stagger%31/31;
         o.phase=o.start;
@@ -72,12 +72,15 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
         };
       }
       if(!o.pivot.visible){world.add(o.pivot);o.pivot.visible=true;o.last='';}
-      keep.add(k);o.lastVisible=clock;o.a=r.a;o.b=r.b;
+      keep.add(k);o.lastVisible=clock;o.a=r.a;o.b=r.b;o.near122=detailed.has(r.id);
       const [vx,vz,,vertical,dash,,land,,floor]=r.travel;
       const speed=Math.hypot(vx,vz);
       const moved=o.last?Math.hypot(a-o.lastX,b-o.lastZ):0;
       o.lastX=a;o.lastZ=b;
-      let offset=dist<.7?.88*(index%2?-1:1):0;
+      // Keep the overlap aid continuous and keyed by the remote id: another
+      // player leaving must not move this student to the other side.
+      const right=String(r.id).charCodeAt(String(r.id).length-1)%2;
+      let offset=.78*(right?-1:1)*(1-T.MathUtils.smoothstep(dist,.05,1.04));
       // Prevent the overlap aid shifting a remote student into a wall or through a railing.
       if(offset&&here!=null){
         const field=s.ab.field,p=field.sample(a,-b,r.travel[8]);
@@ -98,8 +101,14 @@ export function remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,strid
       const far=cam?.isPerspectiveCamera?Math.max(1,pos.applyMatrix4(cam.matrixWorldInverse).z*-1):1;
       const size=cam?.isPerspectiveCamera?Math.min(pixels,innerHeight*cam.projectionMatrix.elements[5]*.92/far):pixels;
       const level=size>(eco?270:180)?2:size>(eco?102:79)?1:0;
-      const near=level===2&&dist<(eco?3.9:6.4);
+      const near=level===2&&dist<(eco?3.9:6.4)&&(!custom||o.near122);
       const hz=near?60:level===2?36:level===1?(eco?15:24):size>35?12:7.5;
+      o.fade122=1-T.MathUtils.smoothstep(dist,range-6,range);
+      if(o.personal){
+        const mat=o.personal.material;
+        if(!mat.alphaHash){mat.alphaHash=true;mat.needsUpdate=true;}
+        mat.opacity=o.fade122;
+      }else mask122?.(o);
       const bucket=Math.floor(clock*hz+o.start);
       const air=vertical?1:land?2:0;
       const motion=!walking&&live&&!wave&&(custom||body[live])?live:'';

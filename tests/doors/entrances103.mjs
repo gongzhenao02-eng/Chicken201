@@ -21,10 +21,13 @@ s.terrain=terrain(s,sites);s.grids.campus=s.terrain.bits;
 s.fair=false;
 const nav=router(data,s.terrain.graph),pilot=new Passage(s);
 const halls=new Map(),letters='ABCDEFGH';
-for(let i=0;i<8;i++)for(const side of i%2?['west','north']:['east','south']){
- const prefix='door:undergraduate-student-residence-courtyard-'+['i','ii','iii','iv'][i>>1]+'-'+side+'-';
- const d=data.doors.find(q=>q.active&&q.id.startsWith(prefix));
- assert(d);halls.set(d.id,letters[i]);
+// conference48.BAYS and the numbered entrance plaques. Court I alone has
+// a southern WEST door and northern EAST door. Pin both numbers per wing
+// independently of the game's prefix lookup.
+const schedule=[[47,49],[46,48],[39,41],[38,40],[43,45],[42,44],[35,37],[34,36]];
+for(const [i,pair] of schedule.entries())for(const no of pair){
+ const d=data.doors.find(q=>q.active&&q.no===no);
+ assert(d);assert.match(d.title,i%2?/北/:/南/);halls.set(d.id,letters[i]);
 }
 assert.equal(halls.size,16);
 const active=data.doors.filter(d=>d.active);
@@ -53,6 +56,10 @@ function record(d,pass){
    x:pass?.x??d.trigger.x,y:pass?.y??d.trigger.y,tests:{}};
  rows.push(row);
  const outside=pass?.point??target.outside,[nx,ny]=row.normal;
+ // Keep the plane normal for entry. Expect the clear tangent on exits
+ // at the seven shallow aprons (including the east CCTW side passage).
+ const turn=pass?d.no===52:[17,35,42,46,71].includes(d.no);
+ const [ex,ey]=turn?[ny,-nx]:!pass&&d.no===72?[-ny,nx]:[nx,ny];
  place(s,data.spawn);
  if(!pass){
    const route=nav.plan(s,d.id);
@@ -78,15 +85,15 @@ function record(d,pass){
   place(s,data.spawn);Object.assign(s,{x:loaded.j.x,y:loaded.j.y,scene:loaded.j.scene,last:loaded.j.last});
   s.restoreSideDoor(loaded.j);
   check(row,'restoreSideExit',!loaded.blocked&&s.doorHint()?.side&&loaded.j.progress.includes(j.progress[0]));
-  check(row,'restoreUseOut',s.useDoor()===d.id&&equal(s,outside)&&face(s,nx,ny));
+  check(row,'restoreUseOut',s.useDoor()===d.id&&equal(s,outside)&&face(s,ex,ey));
   persist(s,loaded.j,storage);
   check(row,'clearReturnRecord',!JSON.parse(mem.get(mainKey)).progress.some(k=>k.startsWith('sideDoor103/')));
- }else check(row,'useOut',s.useDoor()===d.id&&s.scene==='campus'&&equal(s,outside)&&face(s,nx,ny));
+ }else check(row,'useOut',s.useDoor()===d.id&&s.scene==='campus'&&equal(s,outside)&&face(s,ex,ey));
  for(const run of [false,true]){
    const profile=run?'sprint':'walk';
    place(s,outside);
    check(row,profile+'In',move(s,-nx,-ny,run)===d.id&&s.scene===d.scene&&face(s,-d.dx,-d.dy));
-   check(row,profile+'Reverse',move(s,d.dx,d.dy,run)===d.id&&s.scene==='campus'&&equal(s,outside)&&face(s,nx,ny));
+   check(row,profile+'Reverse',move(s,d.dx,d.dy,run)===d.id&&s.scene==='campus'&&equal(s,outside)&&face(s,ex,ey));
    check(row,profile+'Reenter',move(s,-nx,-ny,run)===d.id&&s.scene===d.scene);
    check(row,profile+'Stationary',s.travel.step(s,0,0,run,0,true)===''&&s.scene===d.scene);
  }
@@ -130,7 +137,12 @@ for(const row of rows.filter(r=>r.soloHall)){
  check(row,'themeEntry',s.useDoor()===d.id&&s.scene===target&&s.last===d.id);
  check(row,'themeFocus',s.doorHint()===null&&s.useDoor()===''&&s.scene===target);
  const exit=a==='F'?move(s,0,1,true):rooms.leave();
- check(row,'themeExit',exit===d.id&&s.scene==='campus'&&equal(s,d.outside)&&face(s,d.dx,d.dy));
+ // The original door plane still controls entry. Only the three shallow
+ // fronts (B/F/G) must look down the open lane on a local return.
+ const tight=[46,42,35].includes(d.no),[x,y]=tight?[d.dy,-d.dx]:[d.dx,d.dy];
+ const open=Array.from({length:20},(_,i)=>(i+1)*.15*data.meterScale)
+   .every(offset=>s.clear(s.x+x*offset,s.y+y*offset,'campus'));
+ check(row,'themeExit',exit===d.id&&s.scene==='campus'&&equal(s,d.outside)&&face(s,x,y)&&open);
 }
 const report={buildings:new Set(active.map(d=>d.buildingId)).size,open:active.length,retired:data.doors.length-active.length,
  side:data.commons55.passages.length,checks:rows.reduce((n,r)=>n+Object.keys(r.tests).length,0),errors,rows};

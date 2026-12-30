@@ -33,6 +33,19 @@ export function paint119(canvas,g,here,points,route=[],sel=-1,camera=null){
   ctx.strokeStyle=t==='glass'?'#428698':t==='rail'?'#6997a1':'#1c4254';
   ctx.lineWidth=(t==='edge'?4.9:3.3)/k;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
  }
+ // Draw the actual ascent including half-landings and the return lane.
+ for(const {layout,path,lo,ends} of g.stairs){
+  if(layout){
+   const [a,z,c,d]=layout.hole;
+   ctx.fillStyle='#68588e18';ctx.fillRect(a,z,c-a,d-z);
+  }
+  ctx.strokeStyle=lo===g.level?'#47778b':'#9181aa';ctx.lineWidth=Math.max(.139,2.6/k);
+  ctx.beginPath();for(const [x,y]of path)ctx.lineTo(x,y);ctx.stroke();
+  const {p,dx,dy}=ends[lo===g.level?0:1];
+  const a=p[0]+dx*2.21,b=p[1]+dy*2.21;
+  ctx.beginPath();ctx.moveTo(a-dx*.55-dy*.37,b-dy*.55+dx*.37);ctx.lineTo(a,b);
+  ctx.lineTo(a-dx*.55+dy*.37,b-dy*.55-dx*.37);ctx.stroke();
+ }
  if(route?.length){
   ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
   for(const [x,y] of route)ctx.lineTo(x/g.k,y/g.k);
@@ -98,10 +111,16 @@ export function directory119(s,api,h){
  let index=null,withAB=false;
  let floorIndex=0,core=-1,selected=-1,instant=false,lastText='',currentBuilding=null;
  const mapButton=button(hud,'map','',()=>open(-1)),use=button(hud,'use','',()=>api.interact());
+ let skyReturn;
  const skyView=button(hud,'observe','',()=>{
   api.observing=!api.observing;
   skyView.setAttribute('aria-pressed',String(api.observing));
-  if(api.observing)Object.assign(h.steering.orbit,{goal:.20,yaw:.20,pitch:-.273,tilt:-.273});
+  const lens=h.steering.orbit;
+  if(api.observing){
+   const {goal,yaw,pitch,tilt}=lens;
+   skyReturn={goal,yaw,pitch,tilt};
+   Object.assign(lens,{goal:.20,yaw:.20,pitch:-.475,tilt:-.475});
+  }else if(skyReturn)Object.assign(lens,skyReturn);
  });
  function frame(visible,action){
   const hide=!visible||!!j.quiet;
@@ -113,7 +132,9 @@ export function directory119(s,api,h){
   if(skyView.hidden!==!g.f.dome)skyView.hidden=!g.f.dome;
   if(g.f.dome){
    const name=api.observing?say('退出观星','Leave sky view'):say('模拟星空','Star preview');
-   if(skyView.textContent!==name)skyView.textContent=name;
+   if(skyView.textContent!==name){
+    skyView.textContent=name;skyView.setAttribute('aria-pressed',String(api.observing));
+   }
   }
   if(txt!==lastText)mapButton.textContent=lastText=txt;
   if(use.hidden!==!action)use.hidden=!action;
@@ -334,6 +355,11 @@ export function directory119(s,api,h){
        hint.textContent=plan.trips.map(t=>name(t)+(t.via?' · '+decode(t.via):'')).join(' → ')+
           say('　步行约 ','　Walk ')+Math.ceil(plan.length)+' m';
       };
+      const viaStair=trip.trips.some(t=>t.via==='lift')&&api.journey(g,target,'stairs');
+      if(viaStair){
+       const alt=button(actions,'stair-guide',say('全程走楼梯','Take the stairs'),()=>start(viaStair));
+       alt.onfocus=alt.onmouseenter=()=>showRoute(viaStair);
+      }
       const viaLift=trip.trips.some(t=>t.via==='stair')&&api.journey(g,target,true);
       if(viaLift){
        const alt=button(actions,'lift-guide',say('优先电梯','Use lifts'),()=>start(viaLift));
@@ -388,6 +414,12 @@ dialog[data-page=plans119]>header{display:none}dialog[data-page=plans119]>articl
 @media(max-width:700px){#plans119 .pl-tabs button{min-width:33px;font-size:13px}}
 #plans119 [data-plan=guide]{background:#93411e;color:white}
 #planHUD119 [data-plan=observe]{background:#314374}
+/* Keep landing feet visible between the touch and OS controls. */
+@media(min-width:940px) and (min-height:570px) and (pointer:fine){
+ #planHUD119{bottom:max(22px,3.4vh);left:18px;transform:none;max-width:calc(50vw - 124px);display:flex}
+ #planHUD119 [data-plan=map]{flex:0 1 auto}
+ #planHUD119 [data-plan=use]{flex:0 1 auto;max-width:28vw;overflow:hidden;text-overflow:ellipsis}
+}
 #planHUD119 [data-plan=map]{max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #plans119 [data-plan=target]{background:#0c6b62;color:white;white-space:normal}
 @media(max-width:700px){#plans119 .pl-picker{grid-template-columns:100%}#plans119 .pl-search input{font-size:16px}}

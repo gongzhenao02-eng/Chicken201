@@ -32,10 +32,18 @@ export const wings={
       [f*(7.68+.275*(a+b)/2),(a+b)/2,.48,(b-a)*Math.hypot(1,.275),-f*Math.atan(.275)]))
   ],
   points:{guest:[8.57,4.4,-1.28],left:[-2.2,4.5,0],right:[12.28,5.7,-half],talk:[-5.3,2.5,half],back:[0,21,0]},
+  // Risers are far apart. Ease only within one stride of each nosing
+  // so a stationary viewer on the wide terrace is on the actual slab.
+  strideLevel(x,z){
+   if(z<4.5||z>16.55)return;
+   const n=Math.max(0,Math.min(8,Math.round((15.95-z)/1.35)));
+   const t=Math.max(0,Math.min(1,.5+(15.95-z-1.35*n)/.62));
+   return .17*(n+t*t*(3-2*t));
+  },
   height:terrace
  },
  E:{
-  name:['雨巷转角食堂','Corner noodle kitchen'],spawn:[5.1,2.1,.78],exit:[5.1,0,pi],ceiling:5.55,
+  name:['雨巷转角食堂','Corner noodle kitchen'],spawn:[5.1,2.1,.12],exit:[5.1,0,pi],ceiling:5.55,
   floor:[[.5,5,23,10],[-5,14.35,12,11.7]],
   blocks:[
    ...dining.map(([x,z])=>[x,z,1.62]),
@@ -69,7 +77,7 @@ export const wings={
   points:{guest:[-1.74,6.45,.55],left:[-6.8,4.95,.28],right:[5.19,5.55,-.49],talk:[-7.98,10.15,half],back:[0,19.76,0]}
  },
  H:{
-  name:['云上高架月台','Sky viaduct'],spawn:[0,2.5,-.38],exit:[0,0,pi],ceiling:12,
+  name:['云上高架月台','Sky viaduct'],spawn:[0,2.5,-.14],exit:[0,0,pi],ceiling:12,
   floor:[[0,4.42,13,8.84],[0,11.72,43,9.44],[9.05,16.65,5,3.52]],
   blocks:[
    [-4.88,4.91,1.53,2.51],[5.43,4.4,1.19,3.7],

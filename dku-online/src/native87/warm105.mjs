@@ -1,5 +1,47 @@
 import * as T from 'three';
 
+// r180's compileAsync schedules independent material lookups. On a quick
+// reload or a room handoff an old material can be disposed while another
+// program is still linking. Do not recreate empty property records or poll
+// programs belonging to the previous renderer. Keep the normal compile,
+// KHR readiness checks and profiler interface on this renderer instance.
+export function guardWarmup122(renderer,signal){
+  if(T.REVISION!=='180'||!renderer.compile||!renderer.properties?.has||
+     !renderer.properties.get||!renderer.extensions?.get)return;
+  const cancel=new Set(),gl=renderer.getContext();
+  signal.addEventListener('abort',()=>{
+    for(const stop of cancel)stop();
+  },{once:true});
+  renderer.compileAsync=function(scene,camera,target=null){
+    if(signal.aborted||gl.isContextLost())return Promise.resolve(scene);
+    const pending=renderer.compile(scene,camera,target);
+    return new Promise((resolve,reject)=>{
+      let timer;
+      function stop(error){
+        if(!cancel.delete(stop))return;
+        clearTimeout(timer);
+        if(error)reject(error);else resolve(scene);
+      }
+      function poll(){
+        timer=undefined;
+        if(!cancel.has(stop))return;
+        try{
+          if(signal.aborted||gl.isContextLost())return stop();
+          for(const mat of pending){
+            const program=renderer.properties.has(mat)?renderer.properties.get(mat).currentProgram:null;
+            if(!program||program.isReady())pending.delete(mat);
+          }
+          if(pending.size)timer=setTimeout(poll,10);
+          else stop();
+        }catch(error){stop(error);}
+      }
+      cancel.add(stop);
+      if(renderer.extensions.get('KHR_parallel_shader_compile'))poll();
+      else timer=setTimeout(poll,10);
+    });
+  };
+}
+
 // compileAsync checks KHR completion. Three r180 reflects uniforms/attributes
 // lazily on first use, which otherwise synchronizes with a busy GL queue.
 // Keep the fallback for renderers without this optional program interface.

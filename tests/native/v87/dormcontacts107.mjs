@@ -53,6 +53,17 @@ for(const f of [-1,1])for(let i=0;i<20;i++){
  const z=4+i*.5+.01;
  assert(Math.abs(plans.D.level(7.775*f,z)-(i+.5)*.175)<1e-8);
 }
+// The root and chase lens move smoothly. The unchanged step heights
+// still drive both foot probes, doorway checks, and the D upper rail.
+for(const [a,x,limit] of [['D',-7.75,.351],['D',7.75,.351],['C',0,.413]]){
+ const p=plans[a];let prev;
+ for(let i=0;i<=18000;i++){
+   const z=1+i*.001,surface=p.level(x,z),body=p.strideLevel(x,z)??surface;
+   assert(Math.abs(body-surface)<.088,a+' floor offset '+z);
+   if(prev!==undefined)assert(Math.abs(body-prev)<=limit*.001,a+' discontinuity '+z);
+   prev=body;
+ }
+}
 for(let i=0;i<=100;i++){
  const z=2+i*.05;
  assert(Math.abs(plans.H.level(0,z)-(z-2)*.15)<1e-8);
@@ -61,6 +72,25 @@ assert(!plans.C.clear(9.58,19.78)&&!plans.C.clear(-9.58,19.78));
 assert(!plans.H.clear(6.17,3.77)&&plans.H.clear(9.05,19.42));
 assert(clearHall(3.02,53+1.5)&&!clearHall(2.93,45.12)&&!clearHall(2.12,65.14));
 assert(hall.boom({x:0,z:-44,y:1.65},1,0,0,5)<4);
+// The closing leaves and D's brass gears extend inside the map
+// outline. The camera must stay in front of the entry and continue to
+// follow while walking out. Grazing a post must never cut to an eye.
+for(const [a,p] of Object.entries(plans)){
+ const [x,z,yaw]=p.spawn,[u,v]=p.exit;
+ const limit=(x,z,yaw)=>blocksView(a,{x,z:-z,y:p.level(x,z)+1.42},
+  Math.sin(yaw),Math.cos(yaw),.21,3.48);
+ for(const heading of [0,yaw]){
+  const reach=limit(x,z,heading);
+  assert(reach>=1.44&&z-v-reach*Math.cos(.21)*Math.cos(heading)>(a==='D'?.63:.32),a+' camera enters door');
+ }
+ assert(limit(u,v+.61,Math.PI)>2.1,a+' camera cut on departure');
+}
+let last;
+for(let i=-800;i<=0;i++){
+ const reach=blocksView('D',{x:i/100,z:-2.31,y:1.42},0,-1,.345,3.48);
+ assert(reach>1.35&&(!last||Math.abs(reach-last)<.055),'D post at '+i);
+ last=reach;
+}
 const aim={x:-3.1,y:2.02,z:-1.61};
 assert(blocksView('E',aim,0,-1,0,3.5)>3.3);
 assert(blocksView('E',{...aim,y:.8},0,-1,0,3.5)<1);

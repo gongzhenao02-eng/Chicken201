@@ -55,7 +55,7 @@ function academicDetail(f,level){
    part(x+dir*1.27,fy,1.32,.103,.183,2.64,grey);
    part(x+dir*1.42,fy+.17,1.29,.035,.078,.47,wood);
   }
-  f.signs.push([x,fy+.141,3.004,2.46,[zh,en]],[x,fy-.141,3.004,2.46,[zh,en]]);
+  f.signs.push([x,fy+.156,3.004,2.46,[zh,en]],[x,fy-.156,3.004,2.46,[zh,en]]);
   for(const dir of [-1,1])part(x+dir*(isBlue?2.74:3.61),fy,1.46,isBlue?2.82:4.62,.089,.065,isBlue?blue:0x6f939a);
   if(!isBlue)continue;
   const cy=9.78;
@@ -168,6 +168,10 @@ for(let i=0;i<3;i++){
  }else if(i===1){
   f.walls.push([54.55,21.15,63.45,21.15,'solid']);
   for(let n=0;n<6;n++)f.props.push(['print',55.32+n*1.46,20.99,1.03,.1,180]);
+  // The prints line the opposite wall. Keep the hanging marker across
+  // that aisle, clear of the lift fascia even when its approach changes.
+  f.headerPositions=[];
+  f.headerPositions[f.poi.length]=[60.45,19.5,Math.PI/2,2.72];
   f.poi.push([60.45,19.5,'电梯厅 · 六联展位','Lift lobby · six works']);
  }else{
   f.walls.push([53.6,23,53.6,29.8,'solid']);
@@ -186,6 +190,8 @@ for(const [i,rooms] of [['1015','1212'],['2015','2215'],['3015','3202','3209','3
  for(let y of [20,29,38])f.props.push(['desk',37,y,6,3,90],['plant',39,y+3,.92,.92]);
  for(let y of [19,24,34,38])f.props.push(['desk',5,y,5,2.5,90]);
  f.props.push(['partition',33,31,.12,17],['printer',28,8,1.2,1],['sofa',17,19,4,1]);
+ f.headerPositions=[];
+ f.headerPositions[f.poi.length]=[30.9,32,Math.PI/2,2.65];
  f.poi.push([30.9,32,'内院东廊','East gallery']);
  if(!i){
   f.props.push(['counter',22,51,6,1.2],['lounge',7,51,7,4]);
@@ -240,6 +246,10 @@ const pav=floor('临水餐厅','Waterside dining',[[0,0,21,12]],[[10.5,1.6],[1.4
 for(let x of [2.4,6.8,14.2,18.6])for(let y of [2.3,9.7])pav.props.push(['table',x,y,3,2.45]);
 pav.props.push(['counter',18.6,6,3.2,.82,90]);
 pav.poi.push([10.5,9.8,'南窗','South window'],[5.1,5.8,'临湖席','Lake tables']);npc(pav,'Water_Pavilion_446_0',19.8,6);
+// Keep the lake table marker on the dining side of the central rib. The old
+// suspended plate was clear in 3D but its inscription sat behind the arch
+// when viewed down the west exit aisle. The guide still uses the same POI.
+pav.headerPositions=[null,[4.76,3.53,Math.PI/2,2.32]];
 const observatory=floor('全景穹顶','Observing dome',[[0,0,5,5]],[[2.5,4.25],[2.5,.75]],[],3.25);
 observatory.dome=true;observatory.props.push(['telescope',2.5,2.5,1.1,1.1]);observatory.poi.push([1.15,2.6,'观测台','Observation pier']);
 npc(observatory,'Duke_Kunshan_Observatory_292_0',3.96,2.5);
@@ -251,6 +261,7 @@ const services=[1,2].map(n=>{
  f.blocks=a?[[0,14,29,40],[66,0,88,40],[27,6,41,15]]:[[10,0,61,21],[42,8,69,44]];
  f.walls=a?[[29,14,29,40],[66,0,66,40],[29,14,41,14]]:[[10,21,42,21],[42,21,42,44]];
  f.props.push(['counter',cx,28,8,1],['cabinet',cx-10,27,5,.8],['bench',cx-8,36,5,1]);
+ f.headerPositions=[[cx,30.2,0,2.91]];
  f.poi.push([cx,30,'服务台','Service desk']);npc(f,'Service_Building_'+(a?'I_621_0':'II_858_0'),cx,26.7);
  return {id:'service-building-'+(a?'i':'ii'),code:'SVB '+(a?'I':'II'),name:[a?'一期服务楼':'二期服务楼','Service Building '+n],floors:[f]};
 });
@@ -271,7 +282,7 @@ function repro(f,x,y,id,mode='room',old=false){
  if(!old)f.props.push(['printer',x,y,1.24,1]);
  stop(f,x,y+1.26,...pair);
  f.signs.push([x,y,2.43,1.97,pair]);
- for(const e of [-1,1])f.extra.push([x+.63*e,y,(2.6+f.h)*.5,.021,.023,f.h-2.6,0x51636c]);
+ for(const e of [-1,1])f.extra.push([x+.63*e,y,(2.6073+f.h)*.5,.021,.023,f.h-2.6073,0x51636c]);
 }
 for(const [l,f] of wing.floors.entries()){
  extend(f);
@@ -306,8 +317,8 @@ for(const [l,f] of wing.floors.entries()){
    [cx-.135,5.833,f.h-.92,.143,.067,.117,0xd2f9ff,0,4],
    [cx,7.51,.011,11.67,12.54,.017,l===1?0xaaacaa:0x99a4ac,0,10]);
  }
- if(!l)stop(f,57.85,12.45,'北翼研讨教室','North seminar classroom');
- for(let i=0;i<2;i++)stop(f,33.3+13*i,22.55,'南翼讨论区 '+(i+1),'South discussion room '+(i+1));
+ if(!l)f.poi.push([57.85,12.45,'北翼研讨教室','North seminar classroom']);
+ for(let i=0;i<2;i++)f.poi.push([33.3+13*i,22.55,'南翼讨论区 '+(i+1),'South discussion room '+(i+1)]);
 }
 for(const [l,f] of admin.floors.entries()){
  extend(f);
@@ -329,13 +340,13 @@ for(const [l,f] of research.floors.entries()){
  repro(f,20.4,55.6,ids[1],l===0?'near':'room');
  for(let n=0;n<3;n++){
   const y=[24,45,59][n];
-  stop(f,14.44,y,'西翼研究室 '+(n+1),'West research room '+(n+1));
+  f.poi.push([14.44,y,'西翼研究室 '+(n+1),'West research room '+(n+1)]);
   f.props.push(['instrument',4.62,y,2.06,7.3,0]);
   for(const side of [-1,1])f.extra.push([8.7,y+side*5.83,1.75,8.53,.118,1.496,0x6f9894]);
  }
  for(const y of [31,55]){
   f.props.push(['ledge',51,y-3.2,6.55,.64]);
-  stop(f,47.38,y,y===31?'东翼北讨论间':'东翼南讨论间',y===31?'East meeting room N':'East meeting room S');
+  f.poi.push([47.38,y,y===31?'东翼北讨论间':'东翼南讨论间',y===31?'East meeting room N':'East meeting room S']);
  }
 }
 for(const [l,f] of cc.floors.entries()){
@@ -350,7 +361,7 @@ for(const [l,f] of cc.floors.entries()){
   f.props.push(['table',72,125,5.63,3.26],['table',77.9,132.17,4.76,3.21],
    ['cabinet',65.9,128,5.46,.82,90]);
   stop(f,76.5,121.15,'行政餐厅','Executive dining');
-  f.signs.push([76.6,119,2.81,3.22,['行政餐厅','Executive dining']]);
+  f.signs.push([76.6,119,2.81,2.81,['行政餐厅','Executive dining']]);
  }else{
   f.walls.push([45,1,45,7.72,'solid'],[45,10.43,45,16,'solid'],[45,16,64,16,'glass']);
   // Glazed waterfront end of the virtual second floor.
@@ -363,7 +374,7 @@ for(const [l,f] of cc.floors.entries()){
   stop(f,46.5,9.08,'临湖健身房','Lakeside gym');
   stop(f,59.49,5.76,'临窗有氧区','Cardio by the windows');
   stop(f,49.24,5.19,'力量训练区','Strength training');
-  f.signs.push([45,9.07,2.94,3.03,['临湖健身房','Lakeside gym'],Math.PI/2]);
+  f.signs.push([45,9.07,2.94,2.39,['临湖健身房','Lakeside gym'],Math.PI/2]);
   // Three-sided teaching suite, with an uninterrupted centre aisle.
   for(const side of [-1,1])for(const y of [111.87,122.91])f.props.push(['studio',90.5+3.36*side,y,3.92,1.76]);
   stop(f,90.5,114.12,'阶梯式教学区','Tiered teaching suite');

@@ -1,3 +1,4 @@
+import {bindSpiral122,readSpiral122} from './spiral122.mjs';
 import {boundsFor} from './nets111.mjs';
 
 import {poolBounds} from './natatorium111.mjs';
@@ -175,8 +176,9 @@ export function installCourt(s){
  const floorMark=/^fieldLevel111\/[2-5]$/;
  const saved=v=>v.scene===sports&&Array.isArray(v.progress)?Number(v.progress.find(x=>floorMark.test(x))?.slice(-1))||1:1;
  // Validate imported journals independently of which floor is on screen.
- function valid(v){return test(raw,v.x,v.y);}
+ function valid(v){return !!readSpiral122(v,k)||test(raw,v.x,v.y);}
  function migrate(v){
+  if(readSpiral122(v,k))return;
   const grid=grids[saved(v)];
   if(v.scene!==sports||!info.doors.includes(v.last)||!Number.isFinite(v.x+v.y)||!valid(v)||test(grid,v.x,v.y))return;
   let dist=Infinity,xx,zz;
@@ -201,22 +203,25 @@ export function installCourt(s){
   };
  });
  function setDoors(){for(const d of solo?local:outer)s.doors[d.id]=d;}
- function select(n){
+ function changeLevel(n){
   level=n;s.grids[sports]=solo?grids[n]:raw;
  }
- function restore(j){migrate(j);select(saved(j));}
+ const active=()=>solo&&s.scene===sports;
+ const stair=bindSpiral122(s,k,changeLevel,()=>level,active);
+ function select(n){stair.reset();changeLevel(n);}
+ function restore(j){migrate(j);select(saved(j));stair.restore(j);}
  function stamp(j){
-  const n=solo&&s.scene===sports?level:1,i=j.progress.findIndex(x=>floorMark.test(x));
-  if(n===1){if(i>=0)j.progress.splice(i,1);}
-  else if(i>=0)j.progress[i]='fieldLevel111/'+n;
-  else if(j.progress.length<500)j.progress.push('fieldLevel111/'+n);
+  const n=active()?level:1,i=j.progress.findIndex(x=>floorMark.test(x)||x.startsWith('fieldStair122/'));
+  const token=active()&&stair.mark()||(n!==1?'fieldLevel111/'+n:'');
+  if(!token){if(i>=0)j.progress.splice(i,1);}
+  else if(i>=0)j.progress[i]=token;
+  else if(j.progress.length<500)j.progress.push(token);
  }
  function setSolo(on){
   if(on===solo)return;
   solo=on;setDoors();select(1);
   if(on)migrate(s);
  }
- const active=()=>solo&&s.scene===sports;
  setDoors();select(1);
- return s.field111={raw,guideFloor:grids[1],guidePath,active,valid,select,restore,setSolo,stamp,get layout(){return active()?layouts[level]:null;},get level(){return level;}};
+ return s.field111={raw,get spiral(){return stair.current;},advanceSpiral:stair.advance,spiralBoom:stair.boom,bindSpiral:stair.bind,guideFloor:grids[1],guidePath,active,valid,select,restore,setSolo,stamp,get layout(){return active()?layouts[level]:null;},get level(){return level;}};
 }

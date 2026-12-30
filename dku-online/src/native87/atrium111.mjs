@@ -1,22 +1,23 @@
 // A one-turn white ribbon connects the ground floor to the 6 m landing.
 // The landing is a transfer point. The atrium and the upper pass share the
 // exact same geometry, with the other floor's translation set by the caller.
+import {gap122,treads122} from './spiral122.mjs';
 const white=0xf6f5f0,snow=0xfffcf5,shadow=0xc1c9ce,stone=0xd4c8b7;
 const charcoal=0x344352,rail=0x8694a0,brass=0xe6af71,warm=0xffd488;
 const turn=Math.PI*2;
-export function buildStair({box,beam}){
-  const cx=91,cz=30,total=40,dy=6/total;
-  const da=(turn-.54)/total;
+export function buildStair({box,beam},plinth=true){
+  const cx=91,cz=30,total=treads122,dy=6/total;
+  const da=(turn-2*gap122)/total;
   const pt=(t,r,y)=>[cx+Math.sin(t)*r,y,cz+Math.cos(t)*r];
   const chord=(t,r,y,h,w,color,glow=0)=>beam(...pt(t,r,y),...pt(t+da,r,y+h),w,color,glow);
   // Divide each tapered tread radially. This avoids wide gaps at the
   // outside edge and keeps the inner edge free of protruding nosings.
   const inner=1.63,outer=4.71,band=(outer-inner)/4;
   for(let i=0;i<total;i++){
-    const a=i*da,t=a+da*.5,y=(i+1)*dy;
+    const a=gap122+i*da,t=a+da*.5,y=(i+1)*dy;
     for(let b=0;b<4;b++){
       const r=inner+band*(b+.5);
-      box(...pt(t,r,y-.075),2*(r+band*.51)*Math.tan(da/2),.15,band+.005,
+      box(...pt(t,r,y-.129),2*(r+band*.51)*Math.tan(da/2),.258,band+.005,
           i%2===0?stone:0xdfd3c1,t);
     }
     box(...pt(a,(inner+outer)/2,y+.003),.046,.008,outer-inner-.10,0xad9980,a);
@@ -31,21 +32,30 @@ export function buildStair({box,beam}){
       chord(a,r+.095*side,y+.69,dy,.033,warm,1);
       chord(a,r-.118*side,y+.721,dy,.046,brass);
     }
-    chord(a,2.15,y-.263,dy,.302,shadow);
-    chord(a,4.17,y-.263,dy,.302,shadow);
+    // A rotated square stringer can rise by half its diagonal. Allow
+    // another riser at the upper end of the chord, under the stone.
+    for(const r of [2.15,4.17])chord(a,r,y-.433,dy,.238,shadow);
     if(i%2===0)box(...pt(t,3.16,y-.23),.115,.148,2.4,white,t);
   }
-  // Upper threshold and the return of the guard along the light well.
-  box(cx-.895,5.835,cz+3.19,2.73,.33,3.55,white);
-  box(cx-.895,5.979,cz+3.19,2.66,.048,3.53,stone);
-  box(cx-.895,6.445,cz+1.493,2.73,1.064,.148,white);
-  box(cx+.404,6.445,cz+3.19,.141,1.083,3.55,white);
-  box(cx-.901,5.881,cz+4.97,2.646,.029,.024,warm,0,.95);
-  for(const d of [-1,1]){
-    const x=cx+d*.94-.92;
-    box(x,2.892,cz+2.55,.143,5.784,.192,white);
-    beam(x,4.91,cz+2.55,x,5.79,cz+3.89,.102,shadow);
+  // Matching half landings lead outward on either side of the centre screen.
+  // The supports remain inside the light well instead of crossing a tread.
+  for(const side of [-1,1]){
+    const y=side>0?0:6,x=cx+side*.892;
+    box(x,y-.155,cz+3.54,1.79,.299,2.96,white);
+    box(x,y-.014,cz+3.548,1.78,.028,2.94,stone);
+    box(x,y+.463,cz+2.033,1.78,1.026,.101,white);
+    box(cx+side*1.816,y+.435,cz+4.423,.089,.888,1.23,white);
+    box(cx+side*1.816,y+.93,cz+4.42,.101,.088,1.24,brass);
+    box(cx+side*.032,y+.433,cz+3.524,.064,.87,2.987,white);
+    box(cx+side*.067,y+.958,cz+3.536,.086,.075,3.026,brass);
+    box(x,y-.066,cz+5,.982,.033,.056,warm,0,.95);
+    beam(cx+side*1.791,y+.946,cz+3.912,cx+side*1.98,y+.976,cz+4.251,.089,brass);
+    for(let j=0;j<6;j++){
+      const a=side*(j+.5)*gap122/6;
+      box(...pt(a,3.172,y-.104),.36,.184,3.063,stone,a);
+    }
   }
+  if(!plinth)return;
   // A low annular plinth closes the open stairwell at ground level.
   for(let i=0;i<32;i++){
     const t=i*turn/32;

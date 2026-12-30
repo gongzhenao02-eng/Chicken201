@@ -553,10 +553,11 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
   const wax=[white,new T.Vector3(.842,.954,.938),new T.Vector3(.88,1.015,.93),white,
     new T.Vector3(1.138,1.059,.79),white,new T.Vector3(.722,.877,.868),new T.Vector3(.761,.898,.944),white];
   const masks92={value:leafMasks92(await leavesReady())};
+  const window122={value:new T.Vector4()};
   function lacquer(leaves,lantern=false,species=0,family41=0){
     return new T.ShaderMaterial({
       vertexColors:true,toneMapped:false,
-      uniforms:{...outdoor,starry93,masks92,
+      uniforms:{...outdoor,starry93,masks92,window122,
         interior86:{value:family41===4||family41===5?insideDye:family41===2?new T.Vector3(.94,1.025,1.06):white},
         mantle86:{value:family41===1||family41===6?middleDye:white},wax86:{value:wax[family41]||white},
         family41:{value:family41},species:{value:species},season,botanical:{value:leaves?1:0},bulb:{value:lantern?1:0},breeze:leaves?breeze:{value:new T.Vector2()}},
@@ -578,6 +579,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
         #endif
         varying vec3 fibres;
         varying vec3 albedo;
+        uniform vec4 window122;
+        varying vec3 sight122;
 // DKU_SHARED_GROVE
         void main(){
           branchUV=uv;
@@ -601,6 +604,9 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           vec4 pos=instanceMatrix*vec4(local,1.);
           // Sample before wind displacement. Paint stays attached to the mesh.
           crown94=vec4(pos.xyz,0.);
+          // Project against the avatar, not screen centre. This stays
+          // registered when the overhead lens leads or the user zooms.
+          sight122=mat3(viewMatrix)*(pos.xyz-window122.xyz);
           if(breeze.y>.5){
             local+=sway57(local,pos.xyz,origin28,uv,breeze,family41,color.rgb);
             pos=instanceMatrix*vec4(local,1.);
@@ -665,6 +671,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           gl_Position=projectionMatrix*eye;
         }`,
       fragmentShader:`varying vec3 albedo;
+        uniform vec4 window122;
+        varying vec3 sight122;
         uniform float family41,starry93;
         varying vec2 glint93;
         varying vec4 crown94;
@@ -710,6 +718,16 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
           #ifdef DKU_LEAF_CARDS
             if(!gl_FrontFacing&&fibres.z<1.5)discard;
           #endif
+          if(window122.w>0.&&family41>=1.&&family41<=8.&&sight122.z>-.09){
+            // Local clearing with a feathered edge. Keep the trunk and
+            // branches beyond the sight line rather than dropping a tree.
+            float radius=length(sight122.xy*vec2(1.,.77))/window122.w;
+            if(radius<.80)discard;
+            if(radius<1.08){
+              float stipple=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005838))));
+              if(stipple>smoothstep(.80,1.08,radius))discard;
+            }
+          }
           // Reject empty card area before the painted detail work.
           vec3 dye=albedo;
           float shape94=1.,seam94=0.;
@@ -1200,6 +1218,8 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
   function draw(s,j,aim,rx,ry,angle,dt,weather,yaw,player,reach=0,frustum=null,allowReflection=true,eyeSlope=0){
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     const {x,y,z}=aim,sa=Math.sin(angle),ca=Math.cos(angle),eco=weather.scale<.8;
+    const frameAvatar=s.scene==='campus'&&!s.sight&&!s.closeup&&!s.ab?.active()&&!eyeSlope;
+    window122.value.set(player.x,player.y-.28,player.z,frameAvatar?(reach?1.57:Math.min(3.6,1.47+.13*ry)):0);
     season.value.setHex(tint[weather.mode]);
     const {air}=weather,rainfall=air.sky[1];
     rain.visible=rainfall>.015&&air.wind>.1&&ry<24;
@@ -1391,7 +1411,7 @@ export async function court(world,data,outdoor,prepared=null,leavesReady=warmLea
             // Player-follow cameras suppress intervening crowns.
             // A free observation point has no avatar to uncover:
             // keep the avenues intact, including their staked trunks.
-            if(!sight&&cover>0&&side<2.46*cover+.48&&forward>0&&
+            if(!frameAvatar&&!sight&&cover>0&&side<2.46*cover+.48&&forward>0&&
               sa*forward<ca*(5.75*cover-player.y)+1.9*cover)continue;
             // Reserve the player's projected head and shoulders even in the
             // portrait lens. A catenary can cross the face several metres away.

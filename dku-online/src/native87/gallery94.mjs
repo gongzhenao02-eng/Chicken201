@@ -209,11 +209,11 @@ export function installGallery(s){
   }
   function move(z,yaw,id=entryId(),x=0){
     host.clear();s.travel.reset();s.scene=galleryScene;s.x=x*k;s.y=-z*k;s.lock=s.last=id;
-    s.returnVia=null;s.portal=false;focus=null;face(yaw);
+    s.portal=false;focus=null;face(yaw);
   }
   function enter(id=westDoor){
     if(id!==westDoor&&id!==s.dorm?.fronts?.F?.id)return '';
-    fail=false;load();move(3.35,0,id);host.j.marker='';s.path=[];
+    s.returnVia=null;fail=false;load();move(3.35,0,id);host.j.marker='';s.path=[];
     if(!host.j.quiet&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
       host.canvas.animate?.([{opacity:.28},{opacity:1}],{duration:360});
     return id;
@@ -222,12 +222,13 @@ export function installGallery(s){
     return leave(false);
   }
   function leave(commons){
-    const id=entryId(),door=s.doors[id],p=commons?door.inside:door.outside;
+    const id=entryId(),door=s.doors[id],landing=s.landing(door),p=commons?door.inside:landing.point;
     const scene=commons?door.scene:'campus';
     if(!s.clear(p.x,p.y,scene)){assetError();return '';}
     close();
     Object.assign(s,{scene,x:p.x,y:p.y,last:id,lock:id,portal:false});
-    s.travel.reset();face(Math.atan2(-door.dx,-door.dy)+(commons?Math.PI:0));host.save();return id;
+    if(!commons)s.returnVia=null;
+    s.travel.reset();face(commons?Math.atan2(door.dx,door.dy):Math.atan2(-landing.nx,-landing.nz));host.save();return id;
   }
   function advance(dx,dy){
     if(mode)return '';

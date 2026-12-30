@@ -9,6 +9,9 @@ python3 -B tests/native/v87/resource_catalog88.py
 python3 -B tests/native/npc_server_test.py
 node tests/native/npc-retarget.mjs --built
 node tests/native/v87/people120.mjs
+for check in courts122 aprons122 interior-art118 stairs122 spiral122 camera122 windows122 lanes122 foley122; do
+  node "tests/native/v87/$check.mjs"
+done
 for check in integration76 ab-tour save characters npc-director npc-life passage; do
   node "tests/native/$check.mjs"
 done
@@ -60,7 +63,7 @@ print('Verified',len(manifest),'offline resources')
 PY
 # resources117.py remains the archival check for the original V117 package.
 # Verify the integrated Web118 world, guide clips, staged code and offline set.
-python3 -B tests/native/v87/resources1228.py
+python3 -B tests/native/v87/resources1228.py --stage E
 python3 -B tests/native/aerial_1227.py
 python3 -B tests/native/planting_edges.py
 node tests/native/v87/door-recess.mjs

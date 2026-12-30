@@ -11,7 +11,8 @@ function canStage(){
   catch{return false;}
 }
 export async function art(path:string,signal?:AbortSignal){
-  if(path!=='starry93.webp'&&!/^gallery94\/(?:catalog\.json|(?:restore|s10|[0-9]{2}(?:-s)?)\.webp)$/.test(path)&&!/^(?:pack\/[a-zA-Z0-9_.-]+\.(?:json|bin|png|stand)|\.\.\/assets\/dku-campus-geometry\.glb)$/.test(path))throw Error('Unknown public file');
+  const foley=/^pack\/pond-(?:stone|turf|wood|hall|board122|bike122|scooter122)\.wav$/.test(path);
+  if(!foley&&path!=='starry93.webp'&&!/^gallery94\/(?:catalog\.json|(?:restore|s10|[0-9]{2}(?:-s)?)\.webp)$/.test(path)&&!/^(?:pack\/[a-zA-Z0-9_.-]+\.(?:json|bin|png|stand)|\.\.\/assets\/dku-campus-geometry\.glb)$/.test(path))throw Error('Unknown public file');
   const response=await fetch(path,signal?{signal}:undefined);
   if(response.ok&&canStage()&&!response.redirected&&response.url===new URL(path,base).href){
     const copy=response.clone();

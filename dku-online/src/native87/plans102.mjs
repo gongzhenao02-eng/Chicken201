@@ -12,6 +12,13 @@ function shape(q){
   shapeData.set(q,v);
   return v;
 }
+// Signed, conservative clearance for a moving lens. At a corner the
+// maximum of the two face distances is a lower bound on Euclidean gap.
+function faceGap(q,x,z){
+  const u=x-q.x,v=z-q.z;
+  return q.r?Math.sqrt(u*u+v*v)-q.w:
+    Math.max(Math.abs(u*q.c+v*q.s)-q.w,Math.abs(v*q.c-u*q.s)-q.d);
+}
 function contains(q,x,z,pad,legacy=false){
   const u=x-q.x,v=z-q.z;
   if(Math.abs(u)>q.dx+Math.abs(pad)||Math.abs(v)>q.dz+Math.abs(pad))return false;
@@ -21,6 +28,31 @@ function contains(q,x,z,pad,legacy=false){
   // Padding both axes independently leaves solid air at the four corners.
   if(pad<=0||legacy||a<=0||b<=0)return a<=pad&&b<=pad;
   return a*a+b*b<=pad*pad;
+}
+// Adjacent floor rectangles overlap in the walk raster. Only the exterior
+// edges can hit a camera. Subtract the covered segments once (not per
+// frame), notably the 22 narrow strips of the sloping theatre floor.
+function outlineGap(floors){
+  if(floors.length===1)return (x,z)=>-faceGap(floors[0],x,z);
+  const walls=[];
+  for(const q of floors)for(const vertical of [true,false])for(const dir of [-1,1]){
+    const axis=vertical?q.x+q.dx*dir:q.z+q.dz*dir;
+    let spans=[vertical?[q.z-q.dz,q.z+q.dz]:[q.x-q.dx,q.x+q.dx]];
+    for(const b of floors){
+      if(q===b||Math.abs(axis+dir*.00001-(vertical?b.x:b.z))>(vertical?b.dx:b.dz))continue;
+      const lo=vertical?b.z-b.dz:b.x-b.dx,hi=vertical?b.z+b.dz:b.x+b.dx;
+      spans=spans.flatMap(([l,r])=>[
+        ...(l<lo?[[l,Math.min(lo,r)]]:[]),...(r>hi?[[Math.max(hi,l),r]]:[])
+      ]);
+    }
+    for(const [l,r] of spans)walls.push(vertical?[axis,axis,l,r]:[l,r,axis,axis]);
+  }
+  return (x,z)=>{
+    let gap=Infinity;
+    for(const q of walls)gap=Math.min(gap,Math.max(q[0]-x,x-q[1],q[2]-z,z-q[3]));
+    for(const q of floors)if(contains(q,x,z,0))return gap;
+    return -gap;
+  };
 }
 for(const plan of Object.values(plans)){
   // Keep the V102–106 footprints only for exact validation of old journals.
@@ -44,6 +76,15 @@ for(const plan of Object.values(plans)){
   // V107/108 journals can stand on the site of a new student. Recover
   // these positions using the exact prior footprints, including the stairs.
   const [gx,gz]=plan.points.guest,guest=shape([gx,gz,.39,null,0,1.92]);
+  const solids=[...obstacles,guest],outline=outlineGap(floors);
+  plan.lensGap=(x,z,h)=>{
+    let gap=outline(x,z);
+    for(const q of solids){
+      if(Math.abs(q.x-x)>q.dx+1.4||Math.abs(q.z-z)>q.dz+1.4)continue;
+      gap=Math.min(gap,Math.max(faceGap(q,x,z),.08+2.1*(h-q.top-.08)));
+    }
+    return gap;
+  };
   const priorClear=plan.wasClear;
   plan.wasClear=(x,z)=>priorClear(x,z)||(contains(guest,x,z,.26)&&plan.outline(x,z)&&!obstacles.some(q=>contains(q,x,z,.26)));
   plan.clear=(x,z,r=.26,altitude=0)=>{
@@ -84,13 +125,29 @@ export function targetAt(a,x,z,yaw,pick=''){
 }
 export function blocksView(a,aim,sin,cos,angle,length){
   const plan=plans[a],m=Math.cos(angle),v=Math.sin(angle);
-  // The boom stays over the same floor, including the tiered cinema and tower.
-  for(let d=.1;d<=length;d+=.1){
+  // The closing door has a solid leaf, handles, two jambs and a lintel
+  // on the inside of the floor boundary. In D the brass gears project
+  // even further. Keep the lens on this side, including on a straight
+  // approach, without making the doorway impassable to the player.
+  const [u,w,yaw]=plan.exit,si=Math.sin(yaw),co=Math.cos(yaw);
+  const depth=a==='D'?.66:.355,span=a==='D'?2.408:1.61;
+  // Approaching an exit with the lens *inside* the room puts the
+  // optical target very close to the leaf. Allow the arm to extend
+  // away from it; the exit trigger is just in front of the clock face.
+  const recede=Math.max(0,m*(sin*si+cos*co))*.93;
+  // Start retracting before the ray touches a post. A binary clear()
+  // check made the arm collapse 1.8 m at the bottom of D's west flight.
+  let limit=length;
+  for(let d=.052;d<=limit+.072;d+=.052){
     const x=aim.x+d*m*sin,z=-aim.z-d*m*cos,y=aim.y+d*v;
     const h=y-plan.level(x,z);
-    if(h<.2||y>plan.ceiling-.2||!plan.clear(x,z,.08,h))return d-.1;
+    const door=Math.max(y-3.752,Math.abs((x-u)*co+(z-w)*si)-span,
+      (x-u)*si-(z-w)*co-depth+recede);
+    const gap=Math.min(door,h-.2,plan.ceiling-y-.2,plan.lensGap(x,z,h)-.08);
+    limit=Math.min(limit,Math.max(0,d-.058)+Math.max(0,gap)*4.2);
+    if(gap<=0)break;
   }
-  return length;
+  return limit;
 }
 export function outDoor(plan,x,z,dx,dz){
   const [u,v,yaw]=plan.exit,si=Math.sin(yaw),co=Math.cos(yaw);

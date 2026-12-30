@@ -186,7 +186,10 @@ function footPlan(o,s,frame,probe){
   const goal=new V(ax+hx*peel*scale,point.y,az+hz*peel*scale).sub(origin).applyAxisAngle(up,-yaw).divideScalar(scale);
   const level=Math.max(h,extent(o,s,a,ax+hx*peel*scale))+dh;
   // Retain swing clearance. A tread may be above the expected landing plane.
-  if(from)step+=Math.max(0,m.stop.lift)*remain;
+  // A held direction can alternate between moving and blocked at a
+  // bevel. Carry swing clearance once, never accumulate a new stop lift
+  // on the same shoe each frame or release it above the knee.
+  if(from)step+=clamp(m.stop.lift,0,.188)*remain;
   goal.y=Math.max(level,goal.y+(level-goal.y)*weight)+step;
   if(stair?.amount)goal.y+=(Math.max(level,level-dh+stair.clearance)-goal.y)*stair.amount;
   if(stair&&a.minTreadY!==undefined)goal.y=Math.max(goal.y,a.minTreadY);

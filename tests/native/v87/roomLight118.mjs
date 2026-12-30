@@ -21,7 +21,16 @@ const {plans}=await import(new URL('src/native87/plans102.mjs',web));
 const prior=old&&(await import(new URL('src/native87/rooms101.mjs?v117',web))).rooms101;
 if(old){
  const loaded=await import(new URL('src/native87/plans102.mjs?v117',web));
- assert.equal(JSON.stringify(loaded.plans),JSON.stringify(plans));
+ // Four arrival bearings now aim through the free vestibule. Pin both
+ // the original and the new angles, retaining exact equality on all other
+ // plan fields (including arrival coordinates, exits, contacts and art).
+ const reference=JSON.parse(JSON.stringify(loaded.plans));
+ for(const [id,from,to] of [['B',-.26,-.12],['D',.23,-.19],['E',.78,.12],['H',-.38,-.14]]){
+   assert.equal(reference[id].spawn[2],from,id+' reference bearing');
+   assert.equal(plans[id].spawn[2],to,id+' return bearing');
+   reference[id].spawn[2]=to;
+ }
+ assert.deepEqual(JSON.parse(JSON.stringify(plans)),reference);
 }
 hooks.deregister();
 const ctx=new Proxy({},{get(){return ()=>ctx;}});

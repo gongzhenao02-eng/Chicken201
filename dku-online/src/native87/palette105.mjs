@@ -86,7 +86,9 @@ export function specialise(source,tags,distant,full=false){
 
 // This optimisation depends on where material kinds are assigned, not just
 // GLSL syntax. On any source drift use the original two exterior programs
-// until the contracts in tests/native/perf117/palette.cjs have been reviewed.
+// until tests/native/integration1228/material.cjs and programs.cjs have
+// been reviewed. The orthographic feather changes neither material tags
+// nor assignments in any of the five Web118 programs.
 // These signatures detect accidental edits. Asset integrity stays with the
 // normal release manifest.
 function revision(text){
@@ -101,7 +103,7 @@ function distantKinds(finishes){
 }
 
 export function palettePrograms(base,finishes){
-  if(revision(base(1))!==3876541290||revision(base(9))!==1642504856)return null;
+  if(revision(base(1))!==1613238089||revision(base(9))!==2969565939)return null;
   const distant=distantKinds(finishes);
   if(!distant)return null;
   const shaders=new Map();
@@ -124,7 +126,7 @@ const paving=[
 paving.push(Array.from({length:63},(_,i)=>i).filter(k=>!paving.some(g=>g.includes(k))));
 
 export function pavingPrograms(source,finishes){
-  if(revision(source)!==3182672883)return null;
+  if(revision(source)!==2321871352)return null;
   const distant=distantKinds(finishes);
   if(!distant)return null;
   const shaders=new Map();
@@ -138,7 +140,7 @@ export function pavingPrograms(source,finishes){
 // Only the tags that can enter the turf / track branch need its code.
 // Include the entire distant palette and both alternatives for tag 36.
 export function arrivalPrograms(source,finishes){
-  if(revision(source)!==2895794801)return null;
+  if(revision(source)!==1471540688)return null;
   const distant=distantKinds(finishes);
   if(!distant)return null;
   const tags=Array.from({length:64},(_,i)=>i-1);

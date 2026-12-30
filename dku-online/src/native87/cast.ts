@@ -17,6 +17,7 @@ import {stairStrip,treadHeight} from './student-treads.mjs';
 import {remoteCast} from './student-peers.mjs';
 import {remember} from './student-presence.mjs';
 import {rideVisuals120} from './ride-model120.mjs';
+import {lanePlan122} from './people120.mjs';
 
 // The exporter supplies ordered, disjoint runs of millimetre heights.
 // Index those runs directly instead of expanding 368,274 individual cells.
@@ -144,6 +145,16 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     pivot.scale.setScalar(recipe.heightScale??1);
     // Layer 1 contains just the current local character and its contact shadow.
     if(key===j.avatar||key==='cat-0'){mesh.layers.enable(1);spot.layers.enable(1);}
+    if(!enhanced&&!cat&&key!==j.avatar){
+      // The stand-in and the compact outfit share a pivot, not a rig.
+      // Three normally propagates matrices into invisible subtrees too.
+      // Keep the shadow and carried objects current while the other rig
+      // owns the pose, then resume before the first visible bone upload.
+      const propagate=root.updateMatrixWorld;
+      root.updateMatrixWorld=function(force){
+        if(pivot.visible&&mesh.visible)propagate.call(this,force);
+      };
+    }
     pivot.add(root,mesh,spot);world.add(pivot);
     const obj={pivot,mesh,rig,spot,id,cat,enhanced,tier:0,last:'',age:0,mix:{},previous:{},seed:Number(recipe.code.slice(1))*.137,
       joints:Object.fromEntries(bones.map(b=>[b.name,b])),rest:Object.fromEntries(bones.map(b=>[b.name,b.position.clone()]))};
@@ -157,6 +168,8 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
           return treadHeight(obj.treads,x)-pivot.position.y;
         }
         const dx=x-pivot.position.x,dz=z-pivot.position.z,u=s.data.meterScale;
+        if(s.atlas119?.flight||s.field111?.spiral)
+          return s.travel.platform(x*u,z*u,s.scene)-pivot.position.y;
         return ground(x,z)+s.travel.platform(s.x+dx*u,s.y+dz*u,s.scene)-pivot.position.y;
       };
     }
@@ -164,18 +177,34 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   }
   // Keep at most one extra screen of ambient walkers, detached from the
   // scene. Only a lane with the same identity may reclaim its old skeleton.
+  // Hair, bag, umbrella, bicycle and contact shadow share the distance fade.
+  // Instances are allocated only for drawn neighbours and disposed with them.
+  function mask122(o){
+    const alpha=o.fade122??1;
+    if(alpha<1&&!o.dye122){
+      o.dye122=dye.clone();o.dye122.alphaHash=true;
+      o.dye122.onBeforeCompile=dye.onBeforeCompile;
+      o.mesh.material=o.dye122;
+    }
+    if(o.dye122){
+      o.dye122.opacity=alpha;
+      if(o.extra)o.extra.material=o.dye122;
+    }
+    o.spot.scale.set(.82*Math.sqrt(alpha),.52*Math.sqrt(alpha),1);
+  }
+  function release122(o){o.dye122?.dispose();o.rig.dispose();}
   const parked=new Map();
   function clearParked(){
-    for(const o of parked.values())o.rig.dispose();
+    for(const o of parked.values())release122(o);
     parked.clear();
   }
   function retire(key){
     if(!key.startsWith('ambient/')){drop(key);return;}
     const o=people.get(key);
     world.remove(o.pivot);people.delete(key);parked.set(key,o);
-    if(parked.size>10){
+    if(parked.size>14){
       const oldest=parked.keys().next().value;
-      parked.get(oldest).rig.dispose();parked.delete(oldest);
+      release122(parked.get(oldest));parked.delete(oldest);
     }
   }
   function laneActor(key,look){
@@ -186,7 +215,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     return o;
   }
   function drop(id){
-    const o=people.get(id);o.tag?.remove();o.halo?.geometry.dispose();o.halo?.material.dispose();world.remove(o.pivot);o.rig.dispose();people.delete(id);
+    const o=people.get(id);o.tag?.remove();o.halo?.geometry.dispose();o.halo?.material.dispose();world.remove(o.pivot);release122(o);people.delete(id);
     o.personal?.material.dispose();
   }
   // Shared colour buffers contain neutral tints and a separately weighted hem.
@@ -360,15 +389,19 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
   }
   const locals=Object.entries(spec.people).filter(([k])=>s.data.targets[k]);
   let scene='',id='',px=0,pz=0;
-  // Only nearby, visible local extras get skeletons. Their clock and paths
+  // Only local neighbours get skeletons. Their clock and paths
   // never enter the player simulation, target registry or peer collection.
-  const projection=new T.Vector3(),localBounds=new T.Sphere(new T.Vector3(),2.35);
+  const crowdFrustum=new T.Frustum(),crowdMatrix=new T.Matrix4(),localBounds=new T.Sphere(new T.Vector3(),2.35);
+  const walks122=lanePlan122(s.data.lanes||[]);
   function promenade(keep,dt,pixels,weather,props,cam){
     if(!weather||!props||scene!=='campus'||s.closeup||s.prefs?.crowds===false||j.quiet||weather.still)return;
     const eco=weather.scale<.8,rain=weather.air.sky[1]>.18,time=weather.air.clock,k=s.data.meterScale;
-    const radius=eco?29:56;
-    let count=0;
-    for(const [i,lane] of s.data.lanes.entries()){
+    // Prewarm from behind the camera too. The absolute population and
+    // walking clock do not depend on scene order or on a transient GPU dip.
+    const small=['low','mobile'].includes(s.prefs?.quality);
+    const radius=small?49:61;
+    if(cam)crowdFrustum.setFromProjectionMatrix(crowdMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    for(const [i,lane] of walks122.entries()){
       const {x,y,dx,dy,length,speed,role}=lane;
       if(!lane.modes.includes(weather.mode)||rain&&role!=='w')continue;
       const duration=length/(k*speed);
@@ -381,7 +414,8 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
         [a,b]=s.world(p[0]+(q[0]-p[0])*(u-i),p[1]+(q[1]-p[1])*(u-i));
         yaw=Math.atan2(q[0]-p[0],q[1]-p[1]);
       }else{
-        if(Math.abs(x+dx*length/2-s.x)>radius*k+dx*length/2||Math.abs(y+dy*length/2-s.y)>radius*k+dy*length/2)continue;
+        if(Math.abs(x+dx*length/2-s.x)>(radius+7)*k+Math.abs(dx)*length/2||
+           Math.abs(y+dy*length/2-s.y)>(radius+7)*k+Math.abs(dy)*length/2)continue;
         const period=duration+1.8,u=(time+2*period*lane.phase)%(2*period),back=u>=period;
         leg=u%period;
         const q=Math.min(1,leg/duration),walk=length*(back?1-q:q);
@@ -390,14 +424,16 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
         yaw=Math.atan2(dx,dy)+Math.PI*((back?1:0)+turn*turn*(3-2*turn));
       }
       const d=Math.hypot(a-px,b-pz);
-      if(d>radius||d<.95)continue;
+      const key='ambient/'+i;
+      if(d>radius+(people.has(key)?7:3))continue;
       const h=ground(a,b);
-      if(cam){
-        projection.set(a,h+1,b).project(cam);
-        if(projection.z>1||projection.z< -1||Math.abs(projection.x)>1.36||Math.abs(projection.y)>1.6)continue;
-        if(d<5&&Math.abs(projection.x)<.25&&Math.abs(projection.y)<.64&&cam.position.distanceToSquared(projection.set(a,h+1,b))<cam.position.distanceToSquared(projection.set(px,1,pz)))continue;
-      }
-      const key='ambient/'+i,o=laneActor(key,lane.look);
+      const o=laneActor(key,lane.look);
+      // Projection decides drawing only, never identity or residency.
+      o.fade122=1-T.MathUtils.smoothstep(d,radius-5,radius+2);
+      localBounds.center.set(a,h+1,b);
+      o.pivot.visible=o.fade122>0&&(!cam||cam.layers.isEnabled(0)&&
+        crowdFrustum.intersectsSphere(localBounds));
+      o.pivot.userData.actor122=key;
       keep.add(key);
       o.pivot.position.set(a,h,b);
       o.pivot.rotation.y=yaw;
@@ -408,16 +444,19 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
         o.extra.geometry=props[accessory];o.extra.visible=true;
         if(o.ride){o.extra.rotation.y=-Math.PI/2;o.extra.position.z=.176;}
       }else if(o.extra)o.extra.visible=false;
+      mask122(o);
       const act=leg>=duration?(role==='r'?'stretchUp':'idle'):role==='r'?'run':'walk';
       const phase=lane.loop?time*speed/(spec.clips.run.seconds*3.54):o.ride?Math.min(leg,duration)*1.34:leg>=duration?(leg-duration)/1.8:leg/spec.clips[act].seconds;
-      if(o.last!==act||o.wet!==rain||d<12||time-o.stepped>(eco?.135:.069)){
+      // Once the outfit rig takes over, leave the stand-in parked in its
+      // current pose instead of paying for two moving skeletons.
+      if(!o.mesh.visible||!o.pivot.visible){o.last=act;continue;}
+      if(o.last!==act||o.wet!==rain||d<12||!o.stepped||time-o.stepped>(eco?.135:.069)){
         paint(o,act,phase%1,o.last?Math.max(dt,time-o.stepped):1,Math.min(pixels,eco?20:550/d));
         o.stepped=time;o.wet=rain;
       }
-      if(++count>=(eco?4:10))break;
     }
   }
-  const peers=remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,stride,student});
+  const peers=remoteCast({s,j,world,people,spawn,drop,paint,dress,ground,stride,student,mask122});
   const localLayer={vertical:0,dash:0,land:0};
   function update(x,z,dt,moving,sitting,pixels,weather=null,props=null,cam=null,frustum=null,
                   displayHeight=s.travel.height,displayVelocity=s.travel.vertical,ridePose=null){
@@ -471,14 +510,21 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     obj.riding120=!!ride;
     const ax=.24*Math.sin(stride.yaw),az=.24*Math.cos(stride.yaw);
     s.grade=ground(x+ax,z+az)-ground(x-ax,z-az);
-    obj.onSteps=false;
+    const roomFloor=!s.closeup&&s.dorm?.active()?s.dorm.strideLevel?.(x,-z):undefined;
+    obj.onSteps=roomFloor!==undefined;
+    const onIndoorStair=s.atlas119?.flight||s.field111?.spiral;
+    const datum=s.atlas119?.current||s.field111?.layout||(s.dorm?.active()?s.scene:null);
+    if(obj.datum122!==datum){
+      obj.locks={};obj.lastHipY=obj.floorY=undefined;
+      obj.stepOffset=obj.drop=0;obj.datum122=datum;
+    }
     obj.treads=s.ab?.active()&&obj.enhanced&&s.stroll&&!s.closeup?stairStrip(s.ab.treads,x,z,s.travel.floor):null;
     stride.treadSize=obj.treads?.depth||0;
-    if(s.ab?.active()||obj.enhanced&&s.stroll&&!s.closeup&&s.scene==='campus'){
+    if(s.ab?.active()||obj.enhanced&&s.stroll&&!s.closeup&&(s.scene==='campus'||onIndoorStair)){
       const k=s.data.meterScale;
       const at=(f)=>s.travel.platform(s.x+ax*k*f,s.y+az*k*f,scene);
       const rise=at(1)-at(-1);
-      if(s.ab?.active())s.grade=rise;
+      if(s.ab?.active()||onIndoorStair)s.grade=rise;
       if(obj.enhanced&&s.stroll&&!s.closeup){
         const ahead=at(3.1),behind=at(-2.65),base=s.travel.floor;
         const grade=[rise,ahead-base,base-behind].find(h=>Math.abs(h)>.056&&Math.abs(h)<.55);
@@ -497,6 +543,12 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     stride.advanced=obj.enhanced?student.clips:null;
     let {name,p}=stride.tick(x-px,z-pz,dt,moving&&!changed,sitting,s,id,s.focus,j.quiet,
       side=>!s.travel.vertical&&!s.travel.dash&&window.dispatchEvent(new CustomEvent('campus-footstep',{detail:side})));
+    // An idle walking clip folds the board bone to zero. Keep the
+    // authored glide stance through stops, kick turns and airborne frames.
+    if(s.ride120?.localBoard&&!s.closeup&&!sitting){
+      name=s.running&&moving&&!travel.vertical?'skate':'glide';
+      p=stride.phase;stride.requested='';stride.yaw=s.ride120.yaw;
+    }
     if(ride){
       stride.yaw=ride.yaw;stride.requested='';name='idle';p=stride.clock%1;
     }
@@ -508,8 +560,9 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
     obj.bank=(obj.bank||0)+(lean-(obj.bank||0))*(1-Math.exp(-dt*14));
     localLayer.vertical=displayVelocity;localLayer.dash=travel.dash;localLayer.land=travel.land;
     obj.travel=s.closeup||ride?null:localLayer;obj.board=!s.stroll;
-    obj.spot.position.y=.032+(s.closeup?-jumpLift:s.travel.floor-flight)/obj.pivot.scale.y;
-    obj.pivot.position.set(x,ground(x,z)+flight,z);obj.pivot.rotation.y=stride.yaw+(s.closeup?s.portraitYaw:0);
+    const floorY=ground(x,z),strideY=roomFloor??floorY;
+    obj.spot.position.y=.032+(s.closeup?-jumpLift:s.travel.floor-flight+floorY-strideY)/obj.pivot.scale.y;
+    obj.pivot.position.set(x,strideY+flight,z);obj.pivot.rotation.y=stride.yaw+(s.closeup?s.portraitYaw:0);
     if(obj.enhanced)alignSeat(obj,s,stride,sitting,name,p,dt);
     dress(obj,moving,name);
     paint(obj,name,p,changed?1:dt,pixels);
@@ -554,21 +607,21 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
       if(!pt||pt.scene!==scene||s.atlas119?.active()&&!s.atlas119.current.anchors[key]||s.field111?.active()&&s.field111.level!==1||pt.directory&&!pt.live)continue;
       let [a,b]=s.world(pt.live?.x??pt.x,pt.live?.y??pt.y);
       const d=Math.hypot(x-a,z-b);
-      if(d>Math.max(25,Math.min(115,760/Math.max(pixels,1)*3.4)))continue;
+      const limit=recipe.kind==='cat'?Math.max(25,Math.min(115,760/Math.max(pixels,1)*3.4)):
+        s.scene==='campus'?(['low','mobile'].includes(s.prefs.quality)?43:58):37;
+      if(d>limit+(people.has(key)?5:0)&&key!==s.focus)continue;
       const active=key===s.focus;
       // Keep a warm rig while it is within range. A camera pan should not
       // allocate or dispose a skeleton at each crossing of the screen edge.
       // Cats roam away from the anchor and must keep their simulation alive.
       if(frustum&&!active&&recipe.kind!=='cat'&&d>6){
         localBounds.center.set(a,ground(a,b)+1,b);
-        if(!frustum.intersectsSphere(localBounds)){
-          const parked=people.get(key);
-          if(parked){parked.pivot.visible=false;keep.add(key);}
-          continue;
-        }
       }
       const o=people.get(key)||spawn(key),t=stride.clock+o.seed*7;
-      o.pivot.visible=true;keep.add(key);
+      keep.add(key);
+      if(!o.cat){o.fade122=active?1:1-T.MathUtils.smoothstep(d,limit-6,limit);mask122(o);}
+      o.pivot.visible=o.cat||o.fade122>0&&(!frustum||active||d<=6||frustum.intersectsSphere(localBounds));
+      if(!o.pivot.visible){o.pivot.position.set(a,ground(a,b),b);continue;}
       let act=active?'ask':'idle',turn=d<10||active?Math.atan2(x-a,z-b):Math.sin(o.seed)*1.22;
       if(o.cat){
         act=stride.requested==='pet'&&d<8?'interact':j.quiet?'tail':['pace','turn','sit','stretch','tail','leave'][Math.floor(t/3)%6];
@@ -593,7 +646,7 @@ export async function company(world,s,j,options:{lab?:boolean,classic?:boolean}=
       const diff=wrap(turn-o.pivot.rotation.y);
       o.pivot.rotation.y+=Math.sign(diff)*Math.min(Math.abs(diff),4*dt);
       const clip=(o.cat?spec.catClips:spec.clips)[act];
-      paint(o,act,t/clip.seconds%1,dt,pixels);
+      if(o.mesh.visible)paint(o,act,t/clip.seconds%1,dt,pixels);
     }
     promenade(keep,dt,pixels,weather,props,cam);
     for(const k of people.keys())if(!keep.has(k))retire(k);

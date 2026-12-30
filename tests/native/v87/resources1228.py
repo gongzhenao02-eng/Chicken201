@@ -126,7 +126,7 @@ def verify_story(web, files, old, optimized):
     require('pack/iris.bin' not in files and 'pack/loop83.bin' in files, 'Streaming pack')
 
 
-def verify_world(root, web, files, lock):
+def verify_world(root, web, files, lock, playtest=False):
     build = root/'build/native'
     pack = web/'pack'
     data = read(pack/'campus.json')
@@ -182,6 +182,11 @@ def verify_world(root, web, files, lock):
         info = data['flightSurvey'][name]
         require(info.pop('sha256') == files['pack/'+info['file']] and
                 info.pop('bytes') == (pack/info['file']).stat().st_size, name)
+    if playtest:
+        from playtest122 import WHEELS
+        # Stamp and file size checked above, waveform reproduced in verify().
+        for name in WHEELS:
+            require(data['assets'].pop(name) == {}, name)
     require(canonical(data) == lock['scene'], 'Campus data changed beyond platform packaging')
     return world, tree['chunks']
 
@@ -398,18 +403,25 @@ def verify_generated(web, files, expected, stock, old, lock, world, pages, cover
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, default=HERE.parents[2])
-    parser.add_argument('--stage', choices='ABCD', default='C')
+    parser.add_argument('--stage', choices='ABCDE', default='C')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
     root = args.root.resolve()
     web = root/'dku-online/native'
-    optimized = args.stage in ('C','D')
+    optimized = args.stage in ('C','D','E')
+    playtest = args.stage == 'E'
+    if playtest:
+        import playtest122
+        TYPES.extend(playtest122.TYPES)
+        COPIED.extend(playtest122.MODULES)
     old, stock, expected, lock = reference(root, args.stage)
     manifest = read(root/'build/native/static.json')
     files = manifest['files']
     permitted = set(expected)
     if optimized:
         permitted.update(EXTRA)
+    if playtest:
+        permitted.update(playtest122.additions(web))
     verify_install(root, web, manifest, permitted)
     if optimized:
         permitted.update(verify_guides(root, web, files))
@@ -417,8 +429,10 @@ def main():
     needed = {k for k in permitted if not PART.fullmatch(k)}
     require(actual == needed, 'Missing or unexpected resources ' + str(sorted(actual ^ needed)))
     verify_story(web, files, old, optimized)
-    world, pages = verify_world(root, web, files, lock)
+    world, pages = verify_world(root, web, files, lock, playtest)
     covered = verify_modules(root, web, files, optimized)
+    if playtest:
+        covered.update(playtest122.verify(root, web, files))
     alternate = verify_generated(web, files, expected, stock, old, lock, world, pages, covered)
     result = dict(stage=args.stage, count=len(files), bytes=manifest['bytes'], revision=manifest['revision'],
                   world=world, sourceVerified=sorted(covered), otherEncodings=alternate,

@@ -36,6 +36,7 @@ import {seatPlan,nearbySeat} from './student-seat.mjs';
 import {gallery} from './lookouts.mjs';
 import {atelier,postcard} from './atelier.mjs';
 import {travelDeck} from './deck.mjs';
+import {viewChoices122,viewState122,viewBar122} from './camera122.mjs';
 import {JUMP,DASH} from './travel.mjs';
 import {controls,LocalPose} from './orbit.mjs';
 import {climate,lightMode} from './climate.mjs';
@@ -220,8 +221,15 @@ async function start(){
   j.lang=contentLanguage();
   let lap:Lap,steeringReady=false;
   const cadence=campusCadence117();
+  function orientOnMat(){
+    const yaw=s.porchHeading();
+    if(yaw==null)return;
+    s.facing=[-Math.sin(yaw),-Math.cos(yaw)];
+    Object.assign(steering.orbit,{yaw,goal:yaw,tilt:0,pitch:0});
+    camera?.center();
+  }
   function apply(){
-    cadence.resetGuides();
+    s.forgetGround();cadence.resetGuides();
     lap=new Lap();
     s.travel.reset();
     arena.restore(j);
@@ -229,7 +237,7 @@ async function start(){
     atlas?.restore(j);
     boundary.restore(j);
     s.restoreSideDoor(j);
-    if(steeringReady){hall.restore();dorm.restore();walkAfterLoad=guideAfterLoad="";}
+    if(steeringReady){hall.restore();dorm.restore();orientOnMat();walkAfterLoad=guideAfterLoad="";}
     if(s.ab?.active())s.ab.restore(j);
     else s.travel.height=s.travel.floor=s.travel.platform(s.x,s.y,s.scene);
   }
@@ -281,9 +289,12 @@ async function start(){
   function clear(keepTour=false){
     if(s.ab)s.ab.pendingExit=null;
     if(keepTour!==true||!abUI?.pauseTour())abUI?.cancel();
-    pilot.cancel();keys.clear();s.travel.stop();moving=false;steering?.clear();
+    pilot.cancel();keys.clear();s.travel.stop();moving=false;steering?.clear();s.foley122?.quiet();
   }
-  function toast(str:string){output.textContent=str;clearTimeout(timer);timer=window.setTimeout(()=>output.textContent='',6000);}
+  function toast(str:string,travel=false){
+    output.toggleAttribute('data-travel122',travel);output.textContent=str;clearTimeout(timer);
+    timer=window.setTimeout(()=>output.textContent='',travel?1900:6000);
+  }
   const autosave=periodicSave(save);
   let writeFailed=false;
   function activate(id){
@@ -294,7 +305,7 @@ async function start(){
     npcDirector?.saveLife();npcDirector?.loadLife(id);
     autosave.cancel();
     rides.select('walk');encounters.leave();link.leave();snapshot.clear();stack.length=0;source=null;changed=null;tag='';near='';sitting=false;s.portal=false;
-    recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();
+    recovered=restore(s,notebook(id));Object.assign(j,recovered.j,{lang:contentLanguage()});apply();views.restore();
     warning=recovered.blocked?'error':'';
   }
   const account=identity({body,s,j,save,activate,show,stop,toast,title,journal:path=>tablet.journal(path),warning:()=>recovered.blocked||writeFailed});
@@ -383,7 +394,7 @@ async function start(){
   const music=score118(s,j,()=>lightMode(s,j));
   const meter=frameMeter(canvas,()=>cadence.diagnostics());
   s.meter85=meter;
-  const season=climate(s,j,music,dialog,{body,button,show,toast,sound});
+  const season=climate(s,j,music,dialog,{body,button,show,toast,sound,read});
   // Keep the avatar and travel toggle in the existing HUD's focus order.
   const field=document.getElementById('fieldbook')!,badge=field.querySelector<HTMLImageElement>('[data-action=me] img')!;
   const pace=document.createElement('button');
@@ -391,16 +402,22 @@ async function start(){
   field.append(pace);
   let shownBadge='',shownPace='';
   pace.onclick=()=>show('rides120');
+  const views=viewState122(s,j,()=>steering,()=>camera?.center(),save);
   let overview=0;
   function toggleLens(){
     if(s.ab?.visiting&&!dialog.open&&!npcUi?.isOpen())return abUI?.swap();
     if(s.closeup||dialog.open||npcUi?.isOpen())return;
+    if(views.outdoors()){views.toggle();canvas.focus({preventScroll:true});return;}
     if(j.view===4)j.view=overview;
     else{overview=j.view;j.view=4;}
     j.zoom=1;steering.orbit.tilt=steering.orbit.pitch=0;
     camera?.center();canvas.focus({preventScroll:true});save();
   }
-  const deck=travelDeck(s,j,toggleLens,L);
+  const deck=travelDeck(s,j,()=>{
+    if(!views.outdoors())return toggleLens();
+    views.select('over');canvas.focus({preventScroll:true});
+  },L,views);
+  const viewBar=viewBar122(views,L,canvas);
   function insignia(){
     if(shownBadge!==j.avatar){
       shownBadge=j.avatar;badge.src='pack/'+j.avatar+'.png';
@@ -687,7 +704,7 @@ async function start(){
     s.travel.reset();steering.reset();sitting=false;
     Object.assign(s,{x:q.x,y:q.y,loopJump:true,lock:'',last:'',portal:false,seatTarget:null,returnVia:null,gesture:'',demo:'',sight:null});
     pose.reset();near='';s.facing=[-Math.sin(q.yaw),-Math.cos(q.yaw)];
-    j.view=4;j.zoom=1;j.marker='';s.path=[];tag='';
+    j.marker='';s.path=[];tag='';
     steering.orbit.goal=steering.orbit.yaw=q.yaw;camera.center();
     stop();toast(say(q.cn,q.en));
   }
@@ -1373,6 +1390,19 @@ async function start(){
         !s.closeup&&!wantAB&&!hall.modal&&!s.travel.vertical&&!s.inMeeting?.()
     }),standalone);
   }
+  function returnToSafety(){
+    if(link.active()||lap.active||s.inMeeting?.()||studio.active()||hall.modal||s.ab?.visiting||!camera||paused)
+      return toast(say('请先结束当前活动。','Finish the current activity first.'));
+    const {point,id,yaw}=s.safeReturn();
+    if(!s.clear(point.x,point.y,'campus'))return;
+    cancelAB();clear();cadence.resetGuides();rides.select('walk');s.travel.reset();
+    sitting=false;near='';npcNear=null;s.seatTarget=null;s.closeup=false;
+    Object.assign(s,{scene:'campus',x:point.x,y:point.y,last:id,lock:id,portal:false,returnVia:null,
+      path:[],loopJump:true,facing:[-Math.sin(yaw),-Math.cos(yaw)]});
+    atlas?.arrive();pose.reset();camera.center();tag='';
+    Object.assign(steering.orbit,{yaw,goal:yaw,tilt:0,pitch:0});
+    stop();sound();toast(say('已回到校园安全点，保留探索进度。','Back on safe ground. Progress kept.'));
+  }
   function general(){
     resolutionMenu();
     const user=group(say('个人与偏好','Personal'));
@@ -1381,15 +1411,17 @@ async function start(){
     item(user,'language',L.name(),()=>L.toggle());
     playerPanel();
     const controls=group(say('漫游','Exploration'));
-    const eye=button(say('校园第一人称视角','First-person campus view'),()=>{
-      s.eyeLevel=!s.eyeLevel;
-      if(s.eyeLevel)j.view=4;
-      try{localStorage.setItem('dku.eye-level',s.eyeLevel?'on':'off');}catch{}
-      eye.setAttribute('aria-pressed',String(s.eyeLevel));
-      steering.orbit.tilt=steering.orbit.pitch=0;
-      camera?.center();save();
-    });
-    eye.className='pref-switch';eye.setAttribute('aria-pressed',String(s.eyeLevel));controls.append(eye);
+    const controls122=[];
+    for(const [mode,cn,en] of viewChoices122){
+      const b=button(say('校园视角 · '+cn,'Campus view · '+en),()=>{
+        views.select(mode);
+        for(const v of controls122)v.setAttribute('aria-pressed',String(v.dataset.viewMode===mode));
+      });
+      b.className='pref-switch';b.dataset.viewMode=mode;
+      b.setAttribute('aria-pressed',String(views.preference()===mode));controls.append(b);controls122.push(b);
+    }
+    const safe=button(say('回到最近的校园安全点 · Shift + Home','Return to safe ground · Shift + Home'),returnToSafety);
+    safe.dataset.returnSafe='';controls.append(safe);
     for(const id of ['sky','scene','music','quiet','reset']){
       const actions={sky:'Change lighting',scene:'Switch camera view',reset:'Return to starting point'};
       const label=actions[id]?L.text(actions[id]):id==='music'?say('背景音乐','Background music'):tr(id);
@@ -1651,7 +1683,8 @@ async function start(){
         for(const [keys,label] of [
           ['WASD / ↑ ↓ ← →',L.text('Move')],['Shift',L.text('Run')],[s.prefs.bind,tr('interact')],
           ['L',welcome.title()],['J',mystery.title()],['K',say('同伴互动','Meet players')],['Shift + F',mobility.title()],
-          ['Tab',labelFor('map')],['N',L.text('Change lighting')],['F8 / T',L.text('Switch camera view')],
+          ['Tab',labelFor('map')],['N',L.text('Change lighting')],['1 / 2 / 3',say('第一人称 / 跟随 / 俯视','First person / Follow / Overhead')],
+          ['F8 / T',say('循环全部机位 / 俯视快切','Cycle views / Toggle overhead')],
           ['Shift + P',say('性能统计','Performance stats')],['F2',L.text('Take a photo')],['␣',say('跳跃','Jump')],['C',say('冲刺','Dash')],['O',tr('lookouts')]
         ])line(keys+' · '+label);
         line('Shift + '+s.prefs.bind+' · '+say('门旁有人或物品时，直接通过这扇门。','Use the door when a person or object is nearby.'));
@@ -1844,7 +1877,9 @@ async function start(){
     if(doorLabel!==label){
       doorLabel=label;
       const letter=hint.inward&&dorm.target(hint.id);
-      const place=hint.side?(hint.id.includes('community-center')?
+      const place=hint.side&&hint.id.includes('undergraduate-student-residence')?
+        (letter?dorm.title(letter):title(hint.id))+say(' · 庭院门',' · Courtyard'):
+        hint.side?(hint.id.includes('community-center')?
         say('社区中心西楼东侧门','Community Center West · side entrance'):
         say('学生公寓南侧门','Residence Hall · south entrance')):letter?dorm.title(letter):title(hint.id);
       const verb=hint.inward?say('进入','Enter'):say('离开','Exit');
@@ -1893,7 +1928,7 @@ async function start(){
       case 'start':case 'go':stop();sound();break;
       case 'interact':if(atlas?.interact()||arena.interact())break;else if(npcNear)npcUi?.open(npcNear.n.id);else if(near)show(near);else tryDoor();break;
       case 'sky':hall.disable();s.starry93=false;s.prefs.mode='legacy';season.apply();j.sky=(j.sky+1)%4;stop();break;
-      case 'scene':if(s.ab?.visiting)abUI.swap();else{steering.orbit.tilt=steering.orbit.pitch=0;j.view=(j.view+1)%5;}stop();break;
+      case 'scene':if(s.ab?.visiting)abUI.swap();else if(views.outdoors())views.cycle();else{steering.orbit.tilt=steering.orbit.pitch=0;j.view=(j.view+1)%5;}stop();break;
       case 'quiet':j.quiet=!j.quiet;stop();break;
       case 'music':{
         music.toggle();stop();
@@ -1958,6 +1993,15 @@ async function start(){
     if(s.ab?.active()&&abUI?.going()&&['Escape','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyC','Space'].includes(e.code)){
       abUI.cancel();if(e.code==='Escape')return;
     }
+    if(views.outdoors()&&!s.closeup&&!s.sight&&
+       (e.code==='KeyT'||e.code==='F8'||/^Digit[123]$/.test(e.code))){
+      e.preventDefault();
+      if(e.repeat)return;
+      if(e.code==='KeyT')toggleLens();
+      else if(e.code==='F8')views.cycle();
+      else views.select(viewChoices122[Number(e.code.at(-1))-1][0]);
+      return;
+    }
     if(pilot.route&&!s.ab?.active()){pilot.cancel();if(e.code==='Escape')return;}
     if(e.code==='Key'+s.prefs.bind){
       if(!e.repeat&&!(e.shiftKey&&tryDoor()))action('interact');
@@ -1976,6 +2020,7 @@ async function start(){
       return;
     }
     if(e.code==='KeyT'){if(!e.repeat)toggleLens();return;}
+    if(e.code==='Home'&&e.shiftKey){e.preventDefault();if(!e.repeat)returnToSafety();return;}
     if(e.code==='Home'&&!s.closeup){e.preventDefault();if(!e.repeat)steering.reset();return;}
     if(e.code==='KeyF'&&!e.repeat){e.preventDefault();if(e.shiftKey)show('rides120');else mobility.toggle();return;}
     if(e.code==='KeyK'&&!e.repeat){e.preventDefault();show('encounters120');return;}
@@ -2002,13 +2047,13 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{clear(true);prev=performance.now();if(document.hidden)save();});
   window.addEventListener('pagehide',e=>{save();if(!e.persisted)camera?.dispose();});
   steering=controls(canvas,field,s,j,()=>!!camera&&!paused&&!tablet.openNow&&!hall.modal&&!scenes.active()&&!studio.active()&&!dialog.open&&!npcUi?.isOpen()&&!document.hidden,
-    (k,x,y)=>camera.zoom(k,x,y),()=>camera?.center());
+    (k,x,y)=>{camera.zoom(k,x,y);views.zoom();},()=>camera?.center());
   const relay=lobbyRelay({data:relayData,s,j,say,save,show,stop,dorm,hall,toast});
   const changeLanguage=()=>L.choose(j.lang==='zh'?'en':'zh');
   hall.bind({s,j,canvas,steering,save,toast,clear,relay,changeLanguage});steeringReady=true;
   meet=meetings({s,j,link,steering,toast,save,canvas,pilot,stop,show});
   s.inMeeting=()=>link.detailed();
-  const mobility=mobility120(rides,{button,say,body,show,stop,toast,canvas,
+  const mobility=mobility120(rides,{button,say,body,show,stop,toast:(message)=>toast(message,true),canvas,
     heading:()=>s.eyeCamera?steering.orbit.intent(0,-1):s.facing});
   const encounters=encounters120(s,j,{link,button,line,show,stop,toast,body,title,say,save,mark,
     visible:()=>!hidden&&!paused&&!loading&&!dialog.open&&!tablet?.openNow&&!s.closeup&&!studio.active()&&!npcUi?.isOpen()});
@@ -2103,6 +2148,7 @@ async function start(){
     mystery.frame(visibleWorld);
     welcome.frame(visibleWorld&&!hall.modal);
     arena.frame(visibleWorld);
+    views.sync();
     s.eyeCamera=s.eyeLevel&&!studio.active()&&!s.closeup&&s.scene==='campus'&&j.view===4;
     dorm.frame(!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
     hall.frame(dt,!dorm.active()&&!coveredByTablet&&!!camera&&!paused&&!hidden&&!dialog.open&&!arrival.open&&!scenes.active()&&!studio.active()&&!npcUi?.isOpen());
@@ -2146,6 +2192,7 @@ async function start(){
     // Hold local simulation during an unfinished arrival. Keep the route
     // queued and service network/UI events, without walking on a stale view.
     else if(active&&!camera.streaming){
+      if(!lap.active&&!link.active()&&!sitting&&!s.closeup&&!pilot.route)s.rememberGround();
       acc+=dt;
       const advanced=acc>=1/60;
       while(acc>=1/60){
@@ -2192,10 +2239,12 @@ async function start(){
     if(npcNear)near='';
     showDoor(active&&!hidden?currentDoor():null);
     perf94?.mark('npcMs');
+    season.motion(dt,active&&!camera.streaming&&!sitting);
     season.tick(talking);
 
     const showOverlay=!coveredByTablet&&!hidden&&!talking&&!dialog.open;
     deck(active&&!hidden&&!s.closeup);
+    viewBar(active&&!hidden&&!s.closeup);
     hud.update((showOverlay&&!studio.active()?1:0)|(s.starry93||j.sky===2?2:0)|(near||npcNear||shownDoor?4:0)|(j.lang==='en'?8:0)|(moving?16:0)|(j.quiet?32:0));
     abUI?.frame(active?dt:0,active&&!hidden&&!s.closeup);updateTrip();
     const showDetails=showOverlay&&!studio.active();
@@ -2308,7 +2357,7 @@ async function start(){
     console.error(err);
     unavailable(err.code==='CAMPUS_MODEL'?'pack':/webgl.*context/i.test(err.message)?'webgl':'render');return;
   }
-  settleJournal(s,j);
+  settleJournal(s,j);orientOnMat();
   if(s.terrain){
     navigation=router(data,boundary.graph(s.terrain.graph),privateEntrance);
     tag=''; // Replan any saved marker against the updated walkable areas.

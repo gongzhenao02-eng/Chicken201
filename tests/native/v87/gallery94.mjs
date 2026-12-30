@@ -88,7 +88,7 @@ function session(){
  runInNewContext(listener,{
   atlas:{open:()=>panels.push('atlas')},link:inactive,show:k=>panels.push(k),
   window:{addEventListener:(_,fn)=>{dispatch=fn;}},s,j,hall,wantAB:false,arrival:{},album:inactive,tablet:{openNow:false},dialog:{open:false},canvas,
-  scenes:inactive,studio:inactive,npcUi:null,keys:new Set(),heldDuringTalk:new Set(),pilot:{},perf94:null,
+  views:{outdoors:()=>s.scene==='campus'},scenes:inactive,studio:inactive,npcUi:null,keys:new Set(),heldDuringTalk:new Set(),pilot:{},perf94:null,
   shortcuts:{KeyM:'map',KeyN:'sky'},abUI:{tourKey:code=>{if(code!=='KeyJ')return false;tours++;return true;}},
   action(k){if(!hall.handle(k)&&k==='sky')hall.disable();}
  });

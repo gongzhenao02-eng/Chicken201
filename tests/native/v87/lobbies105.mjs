@@ -51,7 +51,12 @@ function walkThrough(d,online=false){
 }
 function outside(d){
   assert.equal(s.scene,'campus');assert.equal(s.last,d.id);
-  assert(s.facing[0]*d.dx+s.facing[1]*d.dy>.999);
+  // B, F and G open onto shallow alleys. Check the clear exit axis
+  // independently of the plane normal used to enter the building.
+  const tight=[46,42,35].includes(d.no);
+  const [x,y]=tight?[d.dy,-d.dx]:[d.dx,d.dy];
+  assert(s.facing[0]*x+s.facing[1]*y>.999);
+  assert(s.clear(s.x+x*3*data.meterScale,s.y+y*3*data.meterScale));
   assert(Math.hypot(s.x-d.outside.x,s.y-d.outside.y)<.001);
   assert.equal(s.doorHint()?.id,d.id);
 }

@@ -1,11 +1,15 @@
 import {pressure113,adapterHints,parkTransforms113} from './pacing113.mjs';
 import {guideMotion} from './guideMotion105.mjs';
 import {prepareBuffers} from './stream105.mjs';
-import {prepareCrowns,warmShared,stageMap,reflectBindings,skinLayout105} from './warm105.mjs';
+import {prepareCrowns,warmShared,stageMap,reflectBindings,skinLayout105,guardWarmup122} from './warm105.mjs';
 import {fieldHouse,fieldProgram} from './arena111.mjs';
+import {approach122} from './stairs122.mjs';
+import {follow122,landingView122,loadColumns122,openRoof122,shoulder122} from './camera122.mjs';
 import {build119,planProgram119} from './interiors119.mjs';
+import {windowView122,setGlass122} from './windows122.mjs';
+import {resolveAir as outsideAir122} from './elements.mjs';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
-import {publicInterior,publicBoom} from './hallways107.mjs';
+import {publicInterior,publicLens122} from './hallways107.mjs';
 import {drawRoom118} from './room118.mjs';
 import {rooms101} from './rooms101.mjs';
 import {hall94} from './hall94.mjs';
@@ -85,6 +89,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // entry shader. Keep the low-cost framebuffer on mobile / safe launches.
   const edgeSampling=!safe&&!['mobile','low'].includes(s.prefs.quality);
   const r=new T.WebGLRenderer({canvas,antialias:edgeSampling,alpha:false});
+  const buildingLifetime=new AbortController();
+  guardWarmup122(r,buildingLifetime.signal);
   const perf94=profiler94(s);
   perf94?.attach(r);
   const gl=r.getContext(),apple=appleDesktop(gl,navigator),adapt=outdoorHeight();
@@ -99,6 +105,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.035;
   const world=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
   const outdoor=elements(T);
+  outdoor.fields.opening122={value:new T.Vector4()};
   const exhibition=s.gallery?hall94(world,s,j,windows&&!safe&&!software?r:null):null;
   const residences=s.dorm?rooms101(world,s,j,windows&&!safe&&!software?r:null):null;
   const night93=createStarry93(s.data);
@@ -163,8 +170,11 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   prepared.catch(()=>{}); // rethrown by court, including early request failures
   // Submit the shared entry programs while geometry is in flight.
   // On synchronous drivers use the single ordinary compilation pass.
-  const splitEntry=windows&&!safe&&!software&&!matchMedia('(pointer: coarse)').matches&&!params.has('noPalette');
   const warmLinks=warmExterior&&navigator.hardwareConcurrency>8;
+  // A Windows touch laptop can have the very same D3D11 driver as the
+  // desktop input path. Reuse its measured warm-link policy. Keep coarse
+  // controls, touch resolution and other adapters on their usual paths.
+  const splitEntry=windows&&!safe&&!software&&(warmLinks||!matchMedia('(pointer: coarse)').matches)&&!params.has('noPalette');
   const arrivalPrime=!compact()&&!s.ab?.active()&&r.extensions.has('KHR_parallel_shader_compile')?primeArrival(r,chase,world,dome,splitEntry?s.data.finishes:null,warmLinks):null;
   const releaseMarks=arrivalPrime?primeLandmarks(r,chase,world,skySource93):null;
   const offscreen47=new T.WebGLRenderTarget(16,10,{depthBuffer:true});
@@ -184,13 +194,16 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     finally{loader.unregister(skipRetiredGroves);}
   }catch(error){
     prepared.then(lib=>lib.stream.dispose(),()=>{});
-    perf94?.detach();r.dispose();
+    buildingLifetime.abort();perf94?.detach();r.dispose();
     throw Object.assign(Error('Campus model unavailable: '+error.message,{cause:error}),{code:'CAMPUS_MODEL'});
   }
   const model=asset.scene;
+  let field122=null;
+  loadColumns122(art).then(field=>{field122=field;}).catch(()=>{
+    console.warn('Using conservative stand grid for camera clearance');
+  });
   stage(1);
   let indoor=null,abLoad=null,nearEye=false;
-  const buildingLifetime=new AbortController();
   function loadAB(){
     const {signal}=buildingLifetime;
     if(!s.ab||signal.aborted)return;
@@ -236,10 +249,13 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   const selectPeople=npcDirector?nearbyPeople120(s,cast,T):null;
   const guides=npcDirector?npcActors({world,canvas,s,director:npcDirector,cast:npcCast,ground:cast.ground,
     decorate:(rec,scene,root)=>roleItems120(rec,scene,root,contact),
-    guideMotion,prepareGeometry:software?null:skinLayout105,
+    guideMotion,previews122:true,prepareGeometry:software?null:skinLayout105,
     stageTexture:safe||software?null:(map,next,valid)=>stageMap(r,map,next,()=>valid()&&!gl.isContextLost())}):null;
   flowers.bindSurvey(finishes);
   const shore=await upgrade;
+  world.getObjectByName('Waterfront')?.traverse(o=>{
+    if(o.material?.isMeshStandardMaterial)openRoof122(o.material,outdoor.fields.opening122);
+  });
   cover84.value=finishes.relief57.value;
   // The perimeter and the main terrain share one reflection target. Null
   // the source on both during a reflection, including the first wet frame.
@@ -547,6 +563,44 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   // Gameplay, high-DPI captures and the redraw at the original resolution
   // must all submit the same packed room prefix. The CPU scene is restored
   // after each draw, while the GPU may still contain that compact prefix.
+  const vistas122=windowView122(T,world,r,s);
+  const borrow122=[model,drawLoop.root,world.getObjectByName('Waterfront'),world.getObjectByName('Landmarks'),
+    dome,ambient,key,fill,night93.lamps];
+  // Reuse the same render layers, batch lists, region stream and daylight
+  // maps as a pedestrian at this entrance. Only the window lens is virtual.
+  function background122(camera,weather,mode,yaw,angle,stars,dt,x,z){
+    const view=vistas122.project(camera,weather,yaw,stars,x,z,aim,s.ab?.active()?indoor?.vista122:shell107?.userData.vista122);
+    if(!view)return false;
+    yaw=view.yaw;
+    const {lens,eye,frustum:area,campus,tan,top}=view;
+    const air=outsideAir122(s.data.pond,s.prefs,mode,weather.air.clock,Date.now()/1000,false,scale<.8,weather.still);
+    if(stars||s.prefs.mode!==mode){
+      air.sun=weather.air.sun;air.rim=weather.air.rim;air.zenith=weather.air.zenith;
+    }
+    const span=top?lens.top:1.6,aspect=top?lens.right/span:lens.aspect,visible=model.visible;
+    model.visible=true;
+    try{
+      drawLoop(eye,true,scale<.8,!top,area);
+      shore(eye,true,scale<.8,air.season===3);sites?.update(eye,true,scale<.8);
+      cull(eye.x,eye.y,eye.z,span*aspect,span,Math.sin(angle),Math.cos(angle),Math.sin(yaw),Math.cos(yaw),area,eye,
+        scale<.8?.76:1);
+      adjustDistricts(eye,scale<.8?86:138,area);
+      drawBlocks(area);
+      flowers(campus,j,eye,span*aspect,span,angle,dt,{...weather,air,wind:air.wind},yaw,eye,top?0:.001,area,false,tan);
+      const ready=regions.visible(flowers.active86,eye,!top,yaw,0);
+      trimSurvey(area);trimLandmarks(area);
+      finishes.update(eye.x,eye.y,eye.z,lens,h,mode,!top,true,span);
+      outdoor.fields.opening122.value.w=0;
+      outdoor.update(air,lens,cast,s.travel,false);
+      dome.position.copy(eye);dome.visible=true;night93.lamps.visible=stars;
+      sunlight.update(air);
+      trimSurvey.suspendEmpty();
+      vistas122.draw(borrow122,flowers.active86,ready,spatial117);
+    }finally{
+      trimSurvey.restoreEmpty();model.visible=visible;dome.visible=false;night93.lamps.visible=false;
+    }
+    return true;
+  }
   const renderPrimary=()=>r.render(world,cam);
   const submitMain=()=>shell107&&cam.layers.test(shell107.layers)
     ?drawRoom118(shell107,cam,frustum,renderPrimary):renderPrimary();
@@ -742,6 +796,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   }
   function furnish(layout,interior){
     if(layout===currentLayout)return;
+    if(shell107?.userData.vista122)setGlass122(shell107.material.uniforms,null,null);
     shell107=null;
     if(currentLayout&&furniture.children.length){
       const parts=furniture.children.slice();
@@ -792,6 +847,10 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
   let scene='',time=0,light=-1,w=0,h=0,dpr=0,quality='',resolution='',target=0;
   const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let frozen=false,prior='',wasInAB=false;
+  // Finish a cold, visible outfit while the destination is still covered.
+  // Never stall walking or ordinary camera turns for an asset.
+  let arriving122=true,arrivalUntil122=0;
+  let trackedFlight=null,trackedBase=0;
   if(s.ab?.active())await loadAB();
   stage(3);
   const projectTag=new T.Vector3(),eyeLevel=terrainEye();
@@ -806,15 +865,14 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const [x,z]=s.world(displayX,displayY);
     if(s.ab&&!abLoad&&(s.ab.active()||s.scene==='campus'&&s.ab.nearEntry()))loadAB();
     const inAB=!!s.ab?.active(),inside=inAB&&!s.closeup,first=inside&&s.ab.first;
-    // Keep the whole wheelbase visible. Dismounting restores the saved
-    // eye-level setting, without changing the input-relative orbit yaw.
-    const riding=!!s.ride120?.mounted&&!s.sight&&!s.closeup;
-    const eye=s.eyeCamera&&!s.sight&&!riding;
+    const riding=s.scene==='campus'&&!s.stroll&&!s.sight&&!s.closeup;
+    const observing=!!s.atlas119?.observing&&s.atlas119.current?.f.dome&&!s.closeup;
+    const eye=(s.eyeCamera||observing)&&!s.sight;
     const room=s.dorm?.letter()||'';
     const inHall=!!(room||s.gallery?.active())&&!s.closeup;
     orbit.inAB=inside||inHall||eye;
     const kitty=Object.hasOwn(s.data.cast.catClips,s.demo);
-    const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(inside||inHall||j.view===4||!!sight);
+    const sight=s.sight,wide=j.view===1,third=!s.closeup&&!sight?.overview&&(inside||inHall||observing||j.view===4||!!sight);
     const swapped=third!==(cam===chase);
     cam=third?chase:ortho;
     const t=s.travel;
@@ -830,22 +888,37 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     const growth=lookSize?.height??1,legs=(lookSize?.legs??1)-1;
     const portraitFit=growth*(1+legs*.48);
     const height=s.closeup?(kitty?.45:((.92+.85*portrait)*portraitFit+legs*.28*portrait)*s.data.cast.people[j.avatar].heightScale+(jumping?.42:0)):wide?0:third?1.42:1.18;
-    const floor=cast.ground(x,z);
+    const floor=room?(s.dorm.strideLevel?.(x,-z)??cast.ground(x,z)):cast.ground(x,z);
     const eyeGround=eyeLevel(floor,x,z,dt,!eye||!third||!dynamic||sitting||inAB||inHall||
       s.scene!=='campus'||scene!==s.scene||swapped||s.loopJump||streaming);
-    follow.set(x,inHall?1.47+(room?s.dorm.elevation(x,-z):0):inAB?(s.closeup?height+t.floor:displayHeight+(first?1.60:1.343)):floor+height+(s.closeup?0:displayHeight*.33),z);
+    follow.set(x,inHall?1.47+(room?floor:0):inAB?(s.closeup?height+t.floor:displayHeight+(first?1.60:1.343)):floor+height+(s.closeup?0:s.atlas119?.flight||s.field111?.spiral?displayHeight:displayHeight*.33),z);
     if(riding&&dynamic&&!wide){
       const lead=third?.11:.16;
       const velocity=ridePose??t;
       follow.x+=velocity.vx*lead;follow.z+=velocity.vz*lead;
     }
-    if(swapped||inAB&&s.ab.snap||s.loopJump){focus.copy(follow);offset.setScalar(0);s.loopJump=false;}
+    const relocated=!!s.loopJump;
+    // A new room changes the local zero at the midpoint of a continuous
+    // flight. Translate the smoothed pivot to that datum without resetting
+    // its velocity or extending the camera arm by a whole turn's travel.
+    const run=s.atlas119?.flight,flight=run??s.field111?.spiral;
+    const base=run?(s.atlas119.current.level-run.lo)*run.H:flight?.base??0;
+    const crossing=flight&&flight===trackedFlight&&base!==trackedBase&&scene===s.scene&&
+      !swapped&&!s.closeup&&Math.hypot(follow.x-focus.x,follow.z-focus.z)<.94;
+    if(crossing)focus.y+=trackedBase-base;
+    trackedBase=base;trackedFlight=flight;
+    if(scene!==s.scene||relocated||planChange){arriving122=true;arrivalUntil122=0;}
+    if(swapped||inAB&&s.ab.snap||s.loopJump){
+      if(!crossing)focus.copy(follow);
+      offset.setScalar(0);s.loopJump=false;
+    }
     if(planChange||scene!==s.scene||wasInAB!==inAB||s.scene==='sports-complex'&&currentLayout!==(s.field111?.layout||s.data.scenes[s.scene].boxes)){
       wasInAB=inAB;
       scene=s.scene;
       model.visible=scene==='campus';
       furnish(inAB||inHall?null:s.atlas119?.current||s.field111?.layout|| (scene==='campus'&&sites?sites.boxes:s.data.scenes[scene].boxes),scene!=='campus');
-      focus.copy(follow);offset.set(0,0,0);
+      if(!crossing)focus.copy(follow);
+      offset.set(0,0,0);
     }
     pressure.sample(performance.now(),model.visible&&dt>0&&!document.hidden&&!streaming&&!s.closeup&&!s.sight);
     const weather=climate(dt);
@@ -922,8 +995,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       focus.x+=(x-focus.x)*catchUp;
       focus.z+=(z-focus.z)*catchUp;
     }
-    const lens=third?0:s.closeup?(kitty?.85:(jumping?1.58*Math.max(1,portraitFit):1.12*portraitFit)/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[riding?8.1:s.stroll?5.9:21,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
-    const snap=planChange||!dynamic||s.closeup||swapped||prior!==scene||dt===0||inAB&&s.ab.snap;
+    const lens=third?0:s.closeup?(kitty?.85:(jumping?1.58*Math.max(1,portraitFit):1.12*portraitFit)/s.portraitZoom/(s.dress29?.factor??1)):Math.max(2.48,(model.visible?[riding?8.1:6.85,42,19,5.8]:[s.stroll?5.8:16,26,13,5.5])[j.view]*(1+(j.view===1?0:.09*pull))/j.zoom);
+    const snap=(relocated||planChange)&&!crossing||!dynamic||s.closeup||swapped||prior!==scene||dt===0||inAB&&s.ab.snap;
     let half=snap?lens:ortho.top+(lens-ortho.top)*(1-Math.exp(-dt*12));
     if(Math.abs(lens-half)<.001)half=lens;
     prior=scene;
@@ -931,7 +1004,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     // the player's shoulders. Preserve orbit, distance and the walk position.
     const guest=room&&!sight?s.dorm.visitor:null;
     const shot=guest?'visitor':inHall&&!room&&!sight?s.gallery?.stellaShot:'';
-    const angle=shot?0:eye?T.MathUtils.clamp(orbit.tilt,-1.31,1.27):inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:s.field111?.active()&&third?T.MathUtils.clamp(orbit.tilt+.063,-1.095,1.21):stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=guest?guest[2]:shot==='curator'?Math.PI+.135:shot==='frame'?Math.PI/2:sight?.yaw??(s.closeup?0:orbit.yaw);
+    let angle=shot?0:eye?T.MathUtils.clamp(orbit.tilt,-1.31,1.27):inHall?T.MathUtils.clamp(orbit.tilt+.095,-1.13,1.17):inside?T.MathUtils.clamp(orbit.tilt+(first?0:.137),-1.31,1.27):sight?.angle??(s.closeup?.14:s.field111?.active()&&third?T.MathUtils.clamp(orbit.tilt+.063,-1.095,1.21):stars&&third&&model.visible?Math.max(.04,orbit.elevation(j.view)-.151):orbit.elevation(j.view)),yaw=guest?guest[2]:shot==='curator'?Math.PI+.135:shot==='frame'?Math.PI/2:sight?.yaw??(s.closeup?0:orbit.yaw);
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     let reach=inAB?2.15:500;
     nearEye=false;
@@ -984,18 +1057,26 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }else if(third){
       if(eye){
         // Match the AB lens and keep the player's own mesh behind the near plane.
-        aim.set(x,eyeGround+displayHeight+(sitting?1.12:1.62),z);
+        if(observing)aim.set(2.5,2.35,1.68);
+        else aim.set(x,eyeGround+displayHeight+(sitting?1.12:1.62),z);
         reach=.001;nearEye=true;
         chase.near=.038;chase.aspect=w/h;
         chase.fov=T.MathUtils.clamp(72-Math.log2(j.zoom)*13,39,98);
         half=1.6;
       }else if(inside||inHall){
         const desired=T.MathUtils.clamp(3.48/Math.pow(j.zoom,.74),1.044,5.31);
-        const limit=inHall?(room?s.dorm:s.gallery).boom(aim,sin,cos,angle,desired):first?0:indoor?.boom(aim,sin,cos,angle,desired)??desired;
+        const stairMix=inside&&!first?indoor?.stairMix122?.(x,-z)??0:0;
+        const limit=inHall?(room?s.dorm:s.gallery).boom(aim,sin,cos,angle,desired):
+          first?0:indoor?.boom(aim,sin,cos,angle,desired,stairMix)??desired;
         distance=snap||first?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*9)));
-        nearEye=first||distance<1.014;
+        const raised=stairMix&&distance<2.83?
+          landingView122(distance,angle,(a,d)=>indoor.boom(aim,sin,cos,a,d,stairMix),stairMix):null;
+        nearEye=first||!raised&&distance<1.014;
         reach=nearEye ? .001 : distance;
-        if(nearEye){
+        if(raised){
+          aim.x-=sin*raised.lead;aim.z-=cos*raised.lead;aim.y-=raised.drop;
+          angle=raised.angle;reach=raised.reach;
+        }else if(nearEye){
           aim.x=x;aim.z=z;
           if(!first)aim.y+=.241;
           // A standing viewer can lean over the recessed glass rail while
@@ -1006,7 +1087,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
               ramp(-x,10.12,10.68)*ramp(z,19.86,20.43)*(1-ramp(z,25.94,26.52));
             aim.x-=sin*lean;aim.z-=cos*lean;aim.y-=.44*lean*lean;
           }
-        }else aim.y-=.143*T.MathUtils.clamp((2.97-distance)/1.74,0,1);
+        }else aim.y-=(1-stairMix)*.143*T.MathUtils.clamp((2.97-distance)/1.74,0,1);
         chase.near=.038;chase.aspect=w/h;
         chase.fov=T.MathUtils.clamp((nearEye?72:room?71:62)+Math.max(0,1.28-chase.aspect)*25+(nearEye?0:Math.max(0,2.79-distance)*7)-(first?Math.log2(j.zoom)*13:0),39,98);
         half=Math.max(.91,reach*Math.tan(chase.fov*Math.PI/360));
@@ -1015,33 +1096,63 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
           aim.x=x;aim.z=z;
         }
         const wanted=T.MathUtils.clamp(4.8/Math.pow(j.zoom,.72),2.65,8);
-        const limit=publicBoom(s,aim,sin,cos,angle,wanted);
+        const stairs=approach122(s,x,z);
+        if(!stairs&&!speaker)shoulder122(s.atlas119?.current,aim,sin,cos,wanted,w/h);
+        const roomLimit=(a,d)=>publicLens122(s,aim,sin,cos,a,d,stairs,shell107.userData.headerLimit,angle);
+        const limit=roomLimit(angle,wanted);
         distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*8)));
-        nearEye=distance<1.08;
-        if(nearEye){aim.x=x;aim.z=z;aim.y=1.62+t.height;}
-        reach=nearEye?.001:distance;
+        // Probe both elevations at the same range. Feeding the blended
+        // limit back as the next range applied the landing weight twice.
+        // The arm must stay raised all the way across the jamb and
+        // adjoining hall. Leaving the stair blend used to drop it straight
+        // to eye-height when the avatar passed the end of a partition.
+        const raised=distance<2.83&&(stairs||s.atlas119?.current?.stairs.length&&!speaker&&!sight)?
+          landingView122(distance,angle,(a,d)=>roomLimit(a,Math.max(wanted,d))):null;
+        nearEye=!raised&&distance<1.08;
+        if(raised){
+          aim.x-=sin*raised.lead;aim.z-=cos*raised.lead;aim.y-=raised.drop;
+          angle=raised.angle;reach=raised.reach;
+        }else{
+          if(nearEye){aim.x=x;aim.z=z;aim.y=1.62+t.height;}
+          reach=nearEye?.001:distance;
+        }
         chase.near=.036;chase.aspect=w/h;
         chase.fov=nearEye?73:T.MathUtils.clamp(56+Math.max(0,3.5-distance)*12+Math.max(0,1.24-chase.aspect)*23,56,92);
-        half=Math.max(.9,distance*Math.tan(chase.fov*Math.PI/360));
+        half=Math.max(.9,reach*Math.tan(chase.fov*Math.PI/360));
       }else{
-        const wanted=T.MathUtils.clamp(((riding?6.15:5.35)+pull*1.26)/Math.pow(j.zoom,.72),3.55,10);
-        // Sweep the boom across the same stand grid as the player. Contract
-        // immediately, then ease out after a corner to avoid camera pumping.
-        chase.near=.09;chase.far=1500;
-        const boom=orbit.boom(s,wanted,angle,displayX,displayY);
-        const limit=s.terrain?.cameraLimit(aim,sin,cos,angle,boom)??boom;
-        distance=snap?limit:Math.min(limit,distance+(limit-distance)*(1-Math.exp(-dt*6)));
-        reach=distance;
-        // Reserve room for the dock when a wall draws the lens in. Keep
-        // this correction out of the smoothed world-space follow target.
-        aim.y-=.36*T.MathUtils.clamp((5.2-distance)/1.72,0,1);
-        // Match the native 3.08 m minimum frame height at close obstacles.
-        const lensFloor=360/Math.PI*Math.atan(1.54/distance);
-        chase.aspect=w/h;chase.fov=Math.max((stars&&model.visible?57:48)+pull*3.4,lensFloor);
-        half=distance*Math.tan(chase.fov*Math.PI/360);
+        const wheels=riding&&s.ride120?.mounted;
+        const desired=T.MathUtils.clamp(((wheels?5.95:5.28)+pull*.71)/Math.pow(j.zoom,.72),3.05,10.25);
+        chase.near=.054;chase.far=1500;chase.aspect=w/h;
+        // Hold the avatar below centre with room for the next turn. Keep
+        // the optical pivot in the player's free column at close quarters.
+        aim.y-=.105;
+        if(Math.hypot(aim.x-x,aim.z-z)>.08&&field122?.blocked(aim.x,aim.y,aim.z)){
+          aim.x=x;aim.z=z;
+        }
+        const wanted=s.terrain?.cameraLimit(aim,sin,cos,angle,desired)??desired;
+        const view=follow122(field122,s,aim,sin,cos,angle,wanted,distance,snap,dt);
+        distance=view.depth;nearEye=view.eye;
+        if(nearEye){
+          aim.set(x,floor+displayHeight+1.62,z);
+          reach=.001;chase.fov=73;chase.near=.038;half=1.6;
+        }else{
+          aim.x-=sin*view.lead;aim.z-=cos*view.lead;
+          angle=Math.atan2(view.up,view.back+view.lead);
+          reach=Math.hypot(view.up,view.back+view.lead);
+          const fit=1.72+(wheels?.28:0)+.44*T.MathUtils.clamp(1.1-chase.aspect,0,.65);
+          const lensFloor=360/Math.PI*Math.atan(fit/reach);
+          chase.fov=Math.min(95,Math.max((stars&&model.visible?57:49)+pull*2.6,lensFloor));
+          half=reach*Math.tan(chase.fov*Math.PI/360);
+        }
       }
     }else{
       aim.add(offset);
+      if(model.visible&&s.scene==='campus'&&!s.closeup&&j.view===0){
+        // ~58% down the screen measured at the pelvis. Offset along
+        // optical forward, independent of aspect, compass or walk intent.
+        const ahead=Math.max(0,.17*half-.31*Math.cos(angle))/Math.sin(angle);
+        aim.x-=sin*ahead;aim.z-=cos*ahead;
+      }
       ortho.top=half;ortho.bottom=-half;ortho.left=-half*w/h;ortho.right=-ortho.left;
     }
     if(shell107){
@@ -1063,8 +1174,30 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     perf94?.mark('cameraMs');
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    drawLoop(third?cam.position:aim,model.visible,scale<.8,!!third,frustum);
     cam.layers.set(portraitSession?1:0);
+    const updatePeople122=()=>{
+      cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum,displayHeight,displayVelocity,ridePose);
+      if(s.ab?.snap)s.ab.snap=false;
+      perf94?.mark('castMs');
+      const hosts=room?residences?.residents:s.gallery?.active()?exhibition?.residents:shell107?.userData.residents;
+      if(arriving122&&!arrivalUntil122)arrivalUntil122=performance.now()+270;
+      const staging122=arriving122&&performance.now()<arrivalUntil122;
+      guides?.update(cam,dt,{...s.npcContext,frustum,arriving:staging122,show:!s.closeup&&!sight&&s.npcContext?.show,
+        locals:!s.closeup&&!sight?selectPeople(x,z,frustum,hosts):null,quiet:j.quiet});
+      if(staging122&&guides?.awaiting122){loadingArea(true);frozen=false;return false;}
+      arriving122=false;loadingArea(false);
+      perf94?.mark('npcMs');
+      if(cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
+      return true;
+    };
+    // A fresh room can wait on resident models. Avoid writing a naked
+    // window pass to the main canvas on a frame we cannot finish.
+    const loadingRoom122=arriving122&&!!s.atlas119?.current;
+    if(loadingRoom122&&!updatePeople122())return false;
+    const windowPass122=background122(cam,weather,mode,yaw,angle,stars,dt,x,z);
+    if(shell107?.userData.vista122)setGlass122(shell107.material.uniforms,vistas122.stats,vistas122.map);
+    if(windowPass122){shore(cam.position,false,scale<.8,daylight.season===3);sites?.update(cam.position,false,scale<.8);}
+    drawLoop(third?cam.position:aim,model.visible,scale<.8,!!third,frustum);
     garden.visible=portraitSession;
     if(portraitSession){
       const span=Math.max(half,cam.right/imageRatio);
@@ -1082,32 +1215,28 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       if(model.visible)drawBlocks(frustum);
       flowers(s,j,aim,half*w/h,half,angle,dt,weather,yaw,sight?aim:follow,third?reach:0,third?frustum:null,nearCourt47(cam),
         eye&&third&&model.visible&&!sight&&!s.closeup&&!inAB&&s.scene==='campus'?Math.tan(chase.fov*Math.PI/360):0);
-      if(!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause,yaw,speed)){
+      if(!windowPass122&&!regions.visible(flowers.active86,third?cam.position:aim,!!third&&!sight&&!inAB&&!pause,yaw,speed)){
         perf94?.waiting(flowers.active86);
         loadingArea(true);frozen=false;return false;
       }
       trimSurvey(frustum);
     }
     perf94?.mark('visibilityMs');
-    loadingArea(false);
-    cast.update(x,z,dt,moving,sitting,h*1.92*Math.max(.4,Math.cos(angle))/(2*half),weather,flowers.props,cam,frustum,displayHeight,displayVelocity,ridePose);
-    if(s.ab?.snap)s.ab.snap=false;
-    perf94?.mark('castMs');
-    const hosts=room?residences?.residents:s.gallery?.active()?exhibition?.residents:shell107?.userData.residents;
-    guides?.update(cam,dt,{...s.npcContext,frustum,show:!s.closeup&&!sight&&s.npcContext?.show,
-      locals:!s.closeup&&!sight?selectPeople(x,z,frustum,hosts):null,quiet:j.quiet});
-    perf94?.mark('npcMs');
-    if(cast.people.has(j.avatar))cast.people.get(j.avatar).pivot.visible=!(sight||nearEye||kitty);
+    if(!loadingRoom122&&!updatePeople122())return false;
     finishes.update(x,floor+(s.closeup?0:displayHeight),z,cam,h,mode,portraitSession||!!sight,s.closeup||!!sight,half);
+    const opening122=outdoor.fields.opening122.value;
+    if(model.visible&&!third&&!sight&&!s.closeup)opening122.copy(finishes.eye.value);
+    else opening122.w=0;
     aura.visible=model.visible&&!s.closeup&&!sight;aura.position.set(x,floor+t.floor+.045,z);aura.rotation.y=time*.12;
     aura.children[0].scale.setScalar(1+.035*Math.sin(time*2.1));aura.children[1].scale.setScalar(1+.06*Math.sin(time*1.35+.8));
     const land=dynamic&&t.land?Math.sin(Math.PI*t.land/t.config.landTicks):0;
     const push=dynamic&&t.dash?Math.sin(Math.PI*t.dash/t.config.dashTicks):0;
     const impact41=.38*land+.22*push;
-    const weight41=third?Math.min(1,.4+1.65*impact41):1;
-    aura.scale.setScalar((third?.73:1)+impact41);
+    const weight41=third?Math.min(1,.28+1.55*impact41):
+      j.view===1?.74:Math.min(.72,.265+impact41);
+    aura.scale.setScalar((third?.68:j.view===1?1:.75)+impact41);
     aura.children[0].material.opacity=.72*weight41;
-    aura.children[1].material.opacity=.42*weight41;
+    aura.children[1].material.opacity=.27*weight41;
     motes.visible=model.visible&&!j.quiet&&!s.closeup&&!sight&&half<24;
     if(motes.visible){
       for(let i=0;i<48;i++){
@@ -1136,6 +1265,8 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     reflect47(cam,daylight,time);
     perf94?.pass('floorReflection');
     if(inAB&&!portraitSession&&!safe)indoor?.reflect(cam,time,dt);
+    if(inAB)indoor?.glass122(vistas122.stats,vistas122.map);
+    vistas122.finishPanes();
     perf94?.pass(null);
     if(model.visible&&!portraitSession&&!inAB){
       trimLandmarks(frustum);
@@ -1154,6 +1285,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       perf94?.pass('main');
       if(model.visible&&third&&!portraitSession&&!inAB)trimSurvey.suspendEmpty();
       if(model.visible&&third&&!portraitSession&&!inAB)spatial117.draw(cam,frustum,submitMain);
+      else if(windowPass122)vistas122.present(submitMain);
       else submitMain();
     }finally{
       trimSurvey.restoreEmpty();
@@ -1275,7 +1407,7 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
       o.material.dispose();
       if(o.isInstancedMesh)o.dispose();
     }
-    mirrorProxies.clear();
+    vistas122.dispose();mirrorProxies.clear();
     clearTimeout(leafTimer);leafPrograms?.dispose();flowers.disposeMasks92();
     residences?.dispose();exhibition?.dispose();night93.dispose();offscreen47.dispose();sites?.dispose();
     sunlight.dispose();cast.dispose();finishes.dispose();release();
@@ -1314,5 +1446,5 @@ export async function view(canvas:HTMLCanvasElement,s:Motion,j:Journal,orbit,npc
     }catch{return canvas;}
     finally{r.setDrawingBufferSize(w,h,old);submitMain();}
   }
-  return {draw,zoom,regions,apple,safe,software,paceTablet,get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
+  return {draw,zoom,regions,apple,safe,software,paceTablet,get lens122(){return {camera:cam,nearEye,field:field122,distance,guides,vistas:vistas122.stats};},get streaming(){return streaming;},stats85:r.info.render,dispose,cast,pick,print,loadAB,water:(x,z,jet)=>outdoor.fields.touch33.value.set(x,z,0,jet?1:0),center:()=>offset.setScalar(0)};
 }

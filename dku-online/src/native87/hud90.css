@@ -333,3 +333,111 @@ dialog[data-page] .resolution-info{
 dialog[data-page] .resolution-info bdi{
  margin-inline-start:auto;white-space:nowrap;font-weight:600;color:#23334a;font-variant-numeric:tabular-nums
 }
+
+/* Campus lenses. Each selection is a full touch target, including the
+   active one. Leave the original AB / interior toggle in its own position. */
+#views122:not(.campus)>button:not(#lens){display:none}
+#travel-deck #views122.campus{
+  position:fixed;z-index:8;pointer-events:auto;display:flex;align-items:center;
+  right:calc(var(--right90) + var(--rail90) + var(--map90) + 22px);top:var(--top90);
+  border:var(--rim90);box-shadow:var(--shade90);background:var(--glass90);
+  padding:4px;border-radius:19px;gap:2px
+}
+#travel-deck #views122.campus button{
+  position:static;display:flex;flex-direction:row;align-items:center;justify-content:center;
+  gap:5px;min-height:42px;height:auto;width:auto;min-width:62px;padding:0 11px;
+  border-radius:14px;color:#f1faff;border:1px solid transparent;background:none;
+  font:600 13px/1.25 var(--wj-body);box-shadow:none
+}
+#travel-deck #views122.campus button svg{width:22px;height:22px;color:inherit}
+#travel-deck #views122.campus button[aria-pressed=true]{
+  color:#093947;background:#a5f1de;border-color:#c9fff5;box-shadow:inset 0 1px #fff8
+}
+#travel-deck #views122.campus button[aria-pressed=false]:hover{background:#dcfaff22}
+@media(max-width:950px),(max-height:600px){
+  #travel-deck #views122.campus{border-radius:16px;padding:3px}
+  #travel-deck #views122.campus button{flex-direction:column;gap:0;min-height:44px;min-width:47px;padding:1px 4px;font-size:10px;border-radius:12px}
+  #travel-deck #views122.campus button svg{width:21px;height:21px}
+}
+@media(max-height:580px) and (orientation:landscape){
+  #travel-deck #views122.campus{right:calc(var(--right90) + 2 * var(--tool90) + var(--map90) + var(--rail90) + 22px)}
+}
+@media(max-width:660px) and (orientation:landscape){
+  #travel-deck #views122.campus{left:calc(var(--left90) + var(--panel90) + 9px);right:auto}
+  #travel-deck #views122.campus button{min-width:40px;padding:1px 2px}
+}
+@media(max-width:615px) and (orientation:landscape){
+  #travel-deck #views122.campus{top:calc(var(--top90) + var(--map90) + 10px);left:auto;right:calc(var(--right90) + var(--rail90) + 5px)}
+}
+
+/* Two independent touch targets occupy the strip between the controls.
+   Keep the tablet and travel menu below the rider's feet on narrow screens. */
+@media(max-width:600px) and (orientation:portrait){
+  body{
+    --stick122:clamp(88px,28vw,112px);
+    --free122:calc(100vw - var(--left90) - var(--right90) - var(--stick122) - var(--dash90) - var(--jump90) - var(--gap90));
+    --mid122:calc(var(--left90) + var(--stick122) + var(--free122) / 2)
+  }
+  .left body{--mid122:calc(100vw - var(--right90) - var(--stick122) - var(--free122) / 2)}
+  body #os-wake,body #fieldbook #pace,.left #fieldbook #pace{
+    left:var(--mid122);right:auto;bottom:var(--bottom90);
+    width:clamp(42px,(var(--free122) - 18px) / 2,103px);
+    transition-property:background-color,border-color,color,box-shadow;
+    min-width:0;height:48px;padding:0 3px;font-size:12px;gap:4px;
+    border-radius:15px;white-space:nowrap;line-height:1.1
+  }
+  body #os-wake,.left #fieldbook #pace{transform:translateX(calc(-100% - 3px))}
+  body #fieldbook #pace,.left #os-wake{transform:translateX(3px)}
+  body #fieldbook #pace .campus-icon{width:21px;height:21px;flex-shrink:0}
+  body #fieldbook #pace span{min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden}
+}
+@media(max-width:456px) and (orientation:portrait){
+  body #os-wake,body #fieldbook #pace,.left #fieldbook #pace{
+    flex-direction:column;font-size:clamp(9px,2.75vw,11px);gap:2px;padding-inline:1px
+  }
+  body #os-wake svg{height:21px}
+}
+@media(max-width:760px) and (orientation:landscape){
+  body #os-wake{
+    transition-property:background-color,border-color,color,box-shadow;
+    bottom:var(--bottom90);left:calc(var(--left90) + clamp(82px,24dvh,110px) + 14px);
+    transform:none;font-size:12px;height:43px;padding:0 10px;gap:5px
+  }
+  .left #os-wake{left:auto;right:calc(var(--right90) + var(--rail90) + clamp(82px,24dvh,110px) + 21px)}
+}
+@media(max-width:529px) and (orientation:landscape){
+  body #os-wake{font-size:0;width:44px;gap:0;padding:0}
+  body #fieldbook #pace{padding-inline:5px;max-width:85px;min-width:63px}
+  body #fieldbook #pace span{min-width:0;text-overflow:ellipsis;overflow:hidden}
+}
+
+/* Separate the camera controls, mission prompt and mini map. */
+@media(max-width:615px) and (orientation:landscape){
+  body button.w-hud121:not([style]){left:var(--left90);transform:none;top:calc(var(--top90) + var(--profile90) + 55px);max-width:var(--panel90);font-size:12px;padding:8px 12px}
+}
+@media(max-width:690px) and (orientation:portrait){
+  #travel-deck #views122.campus{
+    top:calc(var(--top90) + var(--profile90) + 6px);left:var(--left90);right:auto;
+    flex-direction:row;width:var(--panel90);gap:1px
+  }
+  #travel-deck #views122.campus button{flex:1;min-width:0;min-height:42px;padding:1px 3px}
+  body:has(#views122.campus) #sceneMeta:not([hidden]){top:calc(var(--top90) + var(--profile90) + 62px)}
+}
+@media(max-width:740px) and (orientation:portrait){
+  body button.w-hud121:not([style]){
+    right:calc(var(--right90) + var(--rail90) + 4px);left:auto;transform:none;
+    top:calc(var(--top90) + var(--map90) + 15px);padding:7px 8px;font-size:11px;
+    max-width:calc(100vw - var(--right90) - var(--left90) - var(--panel90) - var(--rail90) - 14px);
+    line-height:1.4;border-radius:14px;overflow-wrap:anywhere
+  }
+}
+
+/* Confirmation never covers the deck, wheels, or either foot. */
+output[data-travel122]:not(:empty){
+  top:calc(var(--top90) + var(--profile90) + 13px);bottom:auto;
+  pointer-events:none;background:var(--glass90);color:#f4fffc;border:var(--rim90);
+  font:600 13px/1.5 var(--wj-body);padding:8px 16px;box-shadow:var(--shade90)
+}
+@media(max-width:720px) and (orientation:portrait){
+  output[data-travel122]:not(:empty){top:calc(var(--top90) + 32dvh);font-size:12px;max-width:68vw}
+}

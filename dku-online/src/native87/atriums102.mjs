@@ -34,7 +34,7 @@ export const atriums={
  },
  B:{
    name:['环游珊瑚水柱','Orbit the coral cylinder'],ceiling:9.3,
-   spawn:[0,3.24,-.26],exit:[0,.265,pi],
+   spawn:[0,3.24,-.12],exit:[0,.265,pi],
    floor:[[0,12,11.76]],
    blocks:[[...basin,2.55],[6.48,6.47,2.41,1.29,-2.33],[.6,20.81,2.22,1.22],[-5,6.4,.385],[-8.61,13.94,2.08],
      ...kelpPlanters],
@@ -49,7 +49,7 @@ export const atriums={
  },
  D:{
    name:['双梯机械井','The twin stairwells'],ceiling:16,
-   spawn:[.52,2.65,.23],exit:[0,.08,pi],
+   spawn:[.52,2.65,-.19],exit:[0,.08,pi],
    floor:[[0,10,20,20]],
    blocks:[[0,9.63,3.42],[-5.55,8.94,.26,10.73],[5.55,8.94,.26,10.73],[0,14,11.19,.39],
       [-3.23,4.78,1.95,1.13],[5.74,18.47,2.65,1.31],[-3.28,17.24,.385],[-.5,19.42,4.77,.91]],
@@ -58,6 +58,9 @@ export const atriums={
       ...[-1,1].flatMap(f=>[[f*5.55,4,.161],[f*5.55,14,.161],[f*5.55,9,.161],
         [f*5.68,.111,7.5,.23],[f*5.68,19.89,7.5,.23],[f*9.92,10,.16,20]])],
    points:{guest:[3.37,5.9,-.64],left:[-3.23,4.78,0],right:[5.74,18.47,0],talk:[-3.28,17.24,.27],back:[-.5,19.42,0]},
+   // Keep the tread profile for shoe probes and crossing checks. Rails
+   // follow the stringer. The pelvis and lens follow it as well.
+   strideLevel:(x,z)=>Math.abs(x)>5.55&&z>3.5&&z<14.5?dRise(z):undefined,
    height:towerLevels
  }
 };

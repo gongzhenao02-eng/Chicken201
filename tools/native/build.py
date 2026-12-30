@@ -336,6 +336,8 @@ if release87:
     if '--v118' in sys.argv:
         subprocess.run(['node','tools/native/floor-index105.mjs',str(web/'ab'/'paths.mjs')],check=True)
         subprocess.run(['node','tools/native/npc-assets/guide-motion105.mjs',str(npc_assets),str(web),str(root/'guide-motion105.json')],check=True)
+        from crowd122 import bake as bake_crowd
+        bake_crowd(decoded_npcs,npc_assets)
     with (web/'style.css').open('a',encoding='utf-8') as styles:
         for sheet in ['hud90.css','resource-hub91.css','relay105.css']:
             styles.write('\n'+Path('dku-online/src/native87',sheet).read_text(encoding='utf-8'))
@@ -414,6 +416,10 @@ if release87:
     bake_light(local_pack,geometry_model,local_rules,root/'iris84.bin')
     from exterior87.surround import bake as bake_surround, FILE as surround_file
     bake_surround(local_pack,geometry_model,local_rules,root/'iris84.bin')
+    from exterior87.camera122 import bake as bake_camera, FILE as camera_file
+    bake_camera(local_pack,geometry_model,local_rules,root/'iris84.bin')
+    from foley122 import bake as bake_foley
+    foley_files = bake_foley(local_pack,local_rules)
     compile_navigation(local_rules,local_pack)
     write(local_pack/'campus.json',local_rules)
     # The CC and visitor guides must follow the new forecourts. AB uses
@@ -449,7 +455,7 @@ routes=json.dumps(rules['links'],ensure_ascii=True).replace('<',r'\u003c')
 from community import build_community
 inputs.extend(build_community(web,template.replace(marker,'const originalPages='+routes+';')))
 inputs.extend([web/'community/boot.js',web/'community/schedule.js'])
-inputs += [web/name for name in ('site.mjs','outdoor107.mjs','landmarks.mjs','pack/landmarks.bin')]
+inputs += [web/name for name in ('site.mjs','outdoor107.mjs','courts122.mjs','landmarks.mjs','pack/landmarks.bin')]
 # Keep the optional character rigs, gestures and editor in the Web release.
 # They are not part of the server movement revision or the Godot pack.
 inputs += [web/name for name in (
@@ -478,10 +484,12 @@ if release87:
     inputs.extend(web/'score118'/(key+'.mp3') for key in ('day','pages','lake','laps','stars'))
     inputs.extend([web/'ab'/'art118.mjs',web/'score118.mjs',web/'interior-art118.mjs',web/'room118.mjs',web/'court118.mjs',web/'roomLight118.mjs',web/'salon118.mjs',web/'interior-bays118.mjs',web/'walk118.mjs'])
     inputs.extend(web/name for name in ('atlas119.mjs','gsc119.mjs','campus119.mjs','community119.mjs','footprint119.mjs',
-                                        'ib119.mjs','lib119.mjs','map119.mjs','interiors119.mjs'))
+                                        'ib119.mjs','lib119.mjs','map119.mjs','interiors119.mjs','stairs122.mjs','windows122.mjs'))
     inputs.extend(sorted(web.glob('*120.mjs')))
     inputs.extend(sorted(web.glob('welcome121*.mjs')))
     inputs.extend([web/'leaf117.mjs',web/'pack/leaf-mask117.bin'])
+    inputs.extend([web/'foley122.mjs',web/'foley-data122.mjs'])
+    inputs.extend(web/'pack'/name for name in foley_files)
     inputs.remove(web/'pack/iris.bin')
     inputs.extend([web/'starry93.mjs',web/'starry93.webp',web/'meet100.mjs',web/'gallery94.mjs',web/'hall94.mjs',web/'profile94.mjs',web/'platform94.mjs',web/'residences101.mjs',web/'plans102.mjs',web/'atriums102.mjs',web/'wings102.mjs',web/'wayfinding102.mjs',web/'rooms101.mjs',web/'story101.mjs'])
     if '--v118' in sys.argv:
@@ -506,12 +514,12 @@ if release87:
     inputs.append(web/'pack/night94.bin')
     regions=read(web/'pack/iris86.json')
     inputs.extend(web/'pack'/entry['file'] for entry in regions['chunks'])
-    inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin',web/'pack'/light_file,web/'pack'/surround_file,web/'daylight.mjs'])
+    inputs.extend([web/'pack/iris86.json', web/'pack/loop83.bin',web/'pack'/light_file,web/'pack'/surround_file,web/'pack'/camera_file,web/'camera122.mjs',web/'daylight.mjs'])
     inputs.extend(web/(name+'.mjs') for name in (
         'water-lines','waterways','ib-pools','approaches','blocks85','circuit83','hud90','resource-hub91','compile86','geometry85','loop83','occlusion86',
         'spatial117','cadence117','telemetry117','regions86','region-codec88','resolution','stats85','trim85','walkmask106','hallways107','stella108','annex108',
         'objects109','journal109','secrets109','twentyfour109','arcade109','letters109','echoes109','prints109','tokens109','names110',
-        'arena111','field111','playbook111','floor111','roof111','atrium111','players111','gym111','nets111','natatorium111','rally111','drills111'))
+        'arena111','field111','playbook111','floor111','roof111','atrium111','spiral122','players111','gym111','nets111','natatorium111','rally111','drills111'))
     if any(flag in sys.argv for flag in ('--v116','--v117','--v118')):
         from fast116 import optimized
         inputs.extend(web/name for name in optimized(web))

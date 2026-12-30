@@ -106,7 +106,9 @@ export function fieldLines(T,level){
  return tex;
 }
 // Face-local UV addressing is stable through rotation and upper-floor offsets.
+import {portalShader122} from './windows122.mjs';
 export const vertex111=`
+varying vec4 clip122;
 varying vec3 vP,vN,vC,vL;
 varying vec2 vUV;
 flat varying float role;
@@ -116,9 +118,10 @@ void main(){
  vN=normalize(mat3(instanceMatrix)*normal);
  role=floor(instanceColor.r*.5+.001);
  vC=instanceColor-vec3(role*2.,0.,0.);
- gl_Position=projectionMatrix*modelViewMatrix*p;
+ gl_Position=projectionMatrix*modelViewMatrix*p;clip122=gl_Position;
 }`;
 export const fragment111=`
+${portalShader122}
 varying vec3 vP,vN,vC,vL;
 varying vec2 vUV;
 flat varying float role;
@@ -256,5 +259,12 @@ void main(){
   if(h>7.)col+=vec3(.94,.74,.31)*smoothstep(.991,.999,noise2(floor(vec2(side,h)*2.)));
  }
  col=mix(col,vec3(.8,.873,.947)*(1.-dark*.45),min(.34,.000021*dot(cameraPosition-p,cameraPosition-p)));
+ if(veil122.x>.0&&((veil122.z>.5&&(role==10.||role==2.&&h>5.9))||(veil122.z<.5&&role==2.&&h<2.683&&h>.082))){
+  float weight=clearPane122(p,.33);
+  if(weight>.002){
+   float film=role==2.&&abs(h-1.37)<.061?.22:.916;
+   col=mix(col,outside122(),weight*film*(1.-.21*spec));
+  }
+ }
  gl_FragColor=vec4(col,1.);
 }`;

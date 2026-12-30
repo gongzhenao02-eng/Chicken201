@@ -1,5 +1,6 @@
 import {dressCourt118} from './court118.mjs';
 import {wallPlan,doorWall} from './hallways107.mjs';
+import {glassUniforms122,entrance122} from './windows122.mjs';
 import {sports,limits,stations,readCard,footprints,balcony,groundFit} from './playbook111.mjs';
 import {canvasMap,fieldLines,vertex111,fragment111} from './floor111.mjs';
 import {buildNets} from './nets111.mjs';
@@ -164,18 +165,20 @@ function buildPlan(T,s,withRigs){
  }else{
   const [a,b,c,d]=limits[level];
   const top=level===5?4.75:18;
-  if(level===4){
-   // A recessed return stair is visible on the top floor. The floor picker
-   // remains available at the same landing in both directions.
-   gap(limits[4],[86,96,25,35]);
-   const down=kit(0,-6);buildStair(down);
+  if(level!==5){
+   // Cut both the balcony and the stairwell. Project the return half of the
+   // same spiral into every upper floor at the same absolute elevation.
+   if(level===3){gap([a,84,c,d],balcony);gap([84,b,c,d],[86,96,25,35]);}
+   else gap(limits[level],[86,96,25,35]);
+   buildStair(kit(0,-6),level===2);
    floor(86,96,25,35,-6);
    for(const x of [86,96]){railing(x,30,10,0,half);box(x,-3,30,.15,6,10,white);}
    railing(91,25,10,0);
    for(const z of [25,35])box(91,-3,z,10,6,.13,white);
-   railing(87.2,35,2.4,0);railing(93.8,35,4.4,0);
-  }else if(level===3){
-   gap(limits[level],balcony);
+   railing(87.63,35,3.26,0);railing(94.37,35,3.26,0);
+   if(level===4)railing(91.9,35,1.82,0);
+  }
+  if(level===3){
    const [l,r,t,bottom]=balcony;
    const court=kit(0,-6);
    floor(38,84,1,49,-6);
@@ -186,15 +189,15 @@ function buildPlan(T,s,withRigs){
     railing((l+r)/2,z,r-l,0);box(62,-3,z+(z===t?-4:4),43,6,.29,white);
    }
    buildStand(court);buildNets(court,3);
-  }else floor(a,b,c,d);
+  }else if(level===5)floor(a,b,c,d);
   for(const x of [a,b])wall(x,(c+d)/2,d-c,x===a?half:-half,top);
   for(const z of [c,d])wall((a+b)/2,z,b-a,z===c?0:Math.PI,top);
   if(level!==5){
    if(level<4){
-    buildStair(root);
+    buildStair(root,false);
     box(91,5.84,40,10,.32,10,white);
     for(const x of [86,96])railing(x,40,10,6,half);
-    railing(87.2,35,2.4,6);railing(93.8,35,4.4,6);
+    railing(87.63,35,3.26,6);railing(94.37,35,3.26,6);
    }
    buildGym(root,level);
    const board=(x,z,zh,en)=>{
@@ -246,9 +249,14 @@ function buildPlan(T,s,withRigs){
   sign(62+Math.sin(a)*3.17,level===1?9.87:3.87,25.5+Math.cos(a)*3.17,5.8,2.95,a,'score');
  }
  if(level<5){
-  sign(91,2.48,35.31,2.28,.65,0,level+'F   /   旋梯',level+'F   /   STAIRS');
-  for(const x of [90.24,91.76])box(x,4.23,35.31,.024,3.54,.024,steel);
-  if(level===4)box(91,6,35.31,2.76,.1,.14,steel);
+  if(level>1)sign(90.14,3.18,35.31,1.61,.376,0,'下行  ↓ '+(level-1)+'F','Down  ↓ '+(level-1)+'F');
+  if(level<4)sign(91.86,3.18,35.31,1.61,.376,0,'上行  ↑ '+(level+1)+'F','Up  ↑ '+(level+1)+'F','#106257');
+  for(const x of [89.46,90.78,91.22,92.54]){
+   if(level===1&&x<91||level===4&&x>91)continue;
+   box(x,4.54,35.31,.033,2.42,.033,steel);
+  }
+  box(91,5.77,35.31,3.46,.108,.156,steel);
+  if(level===1)railing(90.13,35,1.69,0);
   for(const station of stations.slice(0,3))if((station.level||1)===level)
    sign(station.at[0],2.27,station.at[1],1.73,.355,0,station.name);
  }
@@ -386,7 +394,7 @@ export function fieldHouse(T,cube,s,j,withRigs=false){
  ao.scale(1024/216,256/54);ao.fillStyle='#000';ao.fillRect(0,0,216,54);ao.fillStyle='white';ao.filter='blur(2px)';
  for(const [x0,x1,z0,z1] of shadows)ao.fillRect(x0-.16,z0-.16,x1-x0+.32,z1-z0+.32);
  const lines=fieldLines(T,level),[x,y,w,h]=lines.userData.rect;
- const uniforms={night:{value:0},stars:{value:0},cut:{value:0},player:{value:new T.Vector2()},level:{value:level},clock111:{value:0},
+ const uniforms={...glassUniforms122(T),night:{value:0},stars:{value:0},cut:{value:0},player:{value:new T.Vector2()},level:{value:level},clock111:{value:0},
   paintRect:{value:new T.Vector4(x/4096,y/1024,4096/w,1024/h)},panelGrid:{value:new T.Vector2(cols,rows)},
   panels:{value:atlas},paint:{value:lines},shade:{value:contact}};
  const mat=fieldProgram(T,uniforms);
@@ -407,6 +415,24 @@ export function fieldHouse(T,cube,s,j,withRigs=false){
     meshes:[group],yaw:Math.atan2(spot[0]-x,spot[1]-z)});
  }
  mesh.name='DKU Sports Complex · '+level;
+ if(level<5){
+  const panes=[],{doors,w,h}=s.data.scenes[sports];
+  if(level===1)for(const key of doors){
+   const d=s.doors[key];if(!d?.active)continue;
+   const p=entrance122(d,doorWall(s.field111.raw,w,h,d)||d.inside,s.data.meterScale,true);
+   if(p)panes.push(p);
+  }
+  // Survey bounds are the role-10 glazing bands in court118, including
+  // the inset pool gallery. The single-player plan is reversed in X/Z.
+  const [a,b,near,far]=[null,[139.6,182.98,9,43],[95.3,145.5,4,47],
+    [132.4,182.25,4,47],[24.1,184,5,46]][level];
+  for(const dz of [-1,1]){
+   const v=dz<0?-9.994:-46.313;
+   panes.push({id:'SC/'+level+'/'+dz,dx:0,dz,x:(a+b)/2,z:dz<0?near:far,
+    half:(b-a)/2+.06,u:0,v,band:true,clearance:2.68});
+  }
+  mesh.userData.vista122={code:'SC',level:level-1,height:(level-1)*6,reverse:true,panes};
+ }
  // Estimate both CPU backing and GPU mipmaps when considering a detached
  // layout for reuse. The root matrix is charged separately by view.ts.
  mesh.userData.roomBytes=10*(atlas.image.width*atlas.image.height+1024*256+lines.image.width*lines.image.height)

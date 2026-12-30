@@ -30,6 +30,7 @@ const hall = {
     ['column', 36.2, 13.9, .57, .57], ['sofa', 41.25, 15.1, 5.3, 1.05, 90],
     ['table', 39.7, 15, 2.8, .87, 90], ['plant', 40.9, 18.85, .95, .95]
   ],
+  headerPositions:[[30.6,6.42,0,3.25]],
   poi: [[30.6, 6.42, '1110 住宿生活办公室', '1110 Residence Life'],
     [39.55, 5.55, '房间分配与研究生支持', 'Room assignments & graduate support'],
     [17.7, 6.8, '公共活动区', 'Shared activity space'],

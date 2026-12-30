@@ -30,8 +30,8 @@ const make=async source=>{
   return {world,draw,batches,stars,materials:new Set(sheets.map(b=>b.material)).size,
     bytes:0,ranges:0,main:[],mirror:[]};
 };
-// Preserve the historical placement and clipping oracle. The only
-// intentional change to its shader is the surveyed grain filter (1227).
+// Preserve the historical placement and clipping oracle, accounting for
+// the 1227 grain filter and the precise local avatar cutout below.
 const legacyGrain='            dye*=1.+.29*(noise56(fibres.xy*21.3)-.5);';
 const filteredGrain=`          {
             vec2 grain=fibres.xy*21.3;
@@ -40,13 +40,42 @@ const filteredGrain=`          {
           }`;
 assert.equal(original.split(legacyGrain).length,2);
 assert.equal(current.split(filteredGrain).length,2);
-const prev=await make(original.replace(legacyGrain,filteredGrain)),next=await make(current);
+// These shots use third person, overview and free observation. Retain
+// whole trees on avatar shots. Only covered pixels give way in the shader.
+const priorCover='if(!sight&&cover>0&&';
+assert.equal(original.split(priorCover).length,2);
+const expected=original.replace(legacyGrain,filteredGrain)
+  .replace(priorCover,"if((s.scene!=='campus'||s.closeup||s.ab?.active())&&!sight&&cover>0&&");
+const prev=await make(expected),next=await make(current);
+const aperture122=[`        uniform vec4 window122;
+        varying vec3 sight122;
+`,`          // Project against the avatar, not screen centre. This stays
+          // registered when the overhead lens leads or the user zooms.
+          sight122=mat3(viewMatrix)*(pos.xyz-window122.xyz);
+`,`          if(window122.w>0.&&family41>=1.&&family41<=8.&&sight122.z>-.09){
+            // Local clearing with a feathered edge. Keep the trunk and
+            // branches beyond the sight line rather than dropping a tree.
+            float radius=length(sight122.xy*vec2(1.,.77))/window122.w;
+            if(radius<.80)discard;
+            if(radius<1.08){
+              float stipple=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005838))));
+              if(stipple>smoothstep(.80,1.08,radius))discard;
+            }
+          }
+`];
+function historicalShader(m,id){
+ const body=m[id];
+ if(!m.uniforms?.window122||!id.endsWith('Shader'))return body;
+ const diff=[aperture122[0],aperture122[id==='vertexShader'?1:2]];
+ for(const h of diff)assert.equal(body.split(h).length,2,'changed avatar cutout');
+ return body.replace(diff[0],'').replace(diff[1],'');
+}
 const keys=Object.keys(prev.batches);
 assert.deepEqual(Object.keys(next.batches),keys);
 for(const k of keys){
   const a=prev.batches[k].material,b=next.batches[k].material;
   for(const id of ['name','transparent','toneMapped','forceSinglePass','side','depthWrite','vertexShader','fragmentShader'])
-    assert.equal(a[id],b[id],k+' '+id);
+    assert.equal(a[id],historicalShader(b,id),k+' '+id);
   for(const id of ['cover','cycle','family41','species','botanical','bulb'])assert.equal(a.uniforms?.[id]?.value,b.uniforms?.[id]?.value,k);
 }
 assert(next.materials<prev.materials);

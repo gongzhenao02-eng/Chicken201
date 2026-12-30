@@ -64,6 +64,7 @@ function barLights(f, y, xs, width = 4) {
 }
 
 // The wide blue stair sits in the open western hall, apart from the end cores.
+const westStairEnd=26.8;
 // Short returns at the top of the rails leave a walkable landing to the south.
 function westHall(f, store, upper) {
   along(f, 9.7, [[0, 6.2], [9, 11.6]]);
@@ -76,20 +77,13 @@ function westHall(f, store, upper) {
     across(f, 11.6, [[9.7, 13]], 'glass');
   }
   if (upper) {
-    f.voids.push([22, 5.5, 26.8, 8.7]);
-    f.extra.push([24.4, 5.6, .62, 4.8, .16, 1.24, blue]);
-    // Return flight below the central landing, visible through the floor.
-    for (let i = 0; i < 12; ++i) {
-      const y = 5.68 + i * .25;
-      f.extra.push([23.25, y, -2.22 + i * .18, 2.12, .25, .18, white],
-        [25.55, y, -2.22 - i * .18, 2.12, .25, .18, white],
-        [24.4, y, -1.73 + i * .18, .13, .25, 1.15, blue]);
-    }
+    // The same shaft now cuts the upper slab and the ceiling below.
+    f.legacyWell=[22,5.5,westStairEnd,8.7];
   } else {
-    across(f, 5.5, [[22, 26.8]]);
+    across(f, 5.5, [[22, westStairEnd]]);
     f.props.push(['art', 24.4, 6, 4.4, .42]);
   }
-  for (const x of [22, 26.8]) {
+  for (const x of [22, westStairEnd]) {
     f.props.push(['partition', x, 10.6, .28, 3.7]);
     f.extra.push([x, 10.6, .7, .31, 3.7, 1.4, blue]);
   }
@@ -100,6 +94,9 @@ function westHall(f, store, upper) {
 }
 
 function retail(f, gift) {
+  // Wayfinding points stay inside the shop. The header spans the actual
+  // 3.6 m opening, set out from the glass on the lobby side.
+  f.portal={poi:f.poi.length+(gift?0:1),x:13.34,y:16,width:3.24,angle:Math.PI/2,gift};
   const first=f.props.length;
   f.props.push(['shelf', .8, 18.9, 6, .8, -90], ['shelf', 7.7, 12.3, 7, .8],
     ['counter', 11, 19.5, 3.7, .92, 90], ['cabinet', 4.2, 20.1, 2.2, 1.2],
@@ -107,6 +104,9 @@ function retail(f, gift) {
   for (const x of [4.2, 7.7]) f.props.push([gift ? 'exhibit' : 'shelf', x, 16.1, 3.8, .96, 90]);
   if (!gift) f.props.push(['shelf', 10.3, 25, 4, .7], ['cabinet', 5, 22.7, 4, .75]);
   shopDisplay(f,first,gift);
+  // Keep the food-court signs parallel to their service counters.
+  f.headerPositions=f.poi.map(([x,y])=>[x,y,0,3.06]);
+  if(!gift)f.headerPositions.push([16.6,8.17,0,2.91],null,[11.16,5.42,Math.PI/2,2.02]);
   barLights(f, 17.4, [3.2, 8.8]);
 }
 
@@ -243,7 +243,16 @@ function westGround() {
     ['plant', 14, 18.7, .84, .84], ['plant', 74.8, 19.3, .94, .94]);
   f.poi.push([73.13,8.5,'智能快递柜','Parcel lockers'],
     [55.38,14.68,'Pangleshu 餐档','Pangleshu']);
-  f.omitSigns=[f.poi.length-1]; // Shared window already carries the pick-up sign.
+  // The espresso counter has a full-depth timber soffit. Fix a face to
+  // each side rather than crossing it with a hanging directory.
+  const cafe=f.props.find(p=>p[0]==='cafe'),i=f.poi.findIndex(p=>p[2]==='社区咖啡');
+  // The back of the soffit opens onto the passage only beyond the stair
+  // wall. Center the shorter return plaque on the exposed wood, leaving
+  // 80 mm of trim at each end. Keep the full front header on the shop axis.
+  const end=cafe[1]+cafe[3]/2,caption=f.poi[i].slice(2);
+  f.signs=[[cafe[1],cafe[2]-.371,3.04,3.31,caption,0],
+    [(westStairEnd+end)/2,cafe[2]+.371,2.88,end-westStairEnd-.16,caption,0]];
+  f.omitSigns=[i,f.poi.length-1]; // Shared window already carries the pick-up sign.
   espresso(f, f.props.length-4);
   // The mail counter returns around the southeast of the service core.
   along(f, 64, [[12, 16]]);
@@ -303,6 +312,7 @@ function westThird() {
   f.poi.push([17.5, 14.3, 'W3001 开放餐厅', 'W3001 Open dining'],
     [8.2, 20, '临窗用餐区', 'Window seating'], [75.3, 15.4, '连廊西厅', 'Bridge lounge']);
   f.poi.push([41.8,13,'称重结算台','Weigh-and-Pay checkout']);
+  f.headerPositions=f.poi.map(([x,y])=>y===13?[x,y,0,3.06]:null);
   diningRow(f, 16.8, [4.8, 11.4, 18, 24.6, 31.2, 37.8, 44.4, 51, 57.6, 64.2], true);
   diningRow(f, 21.15, [4.4, 23.9, 68, 74]);
   columns(f, 20, [12, 21, 30, 39, 48, 57, 62]);
@@ -523,6 +533,8 @@ function eastGround() {
   f.props.push(['desk', 28.8, 4.1, 2.5, 1.2], ['table', 28.1, 13.1, 2.16, 1.34],
     ['cabinet', 28.7, 18.5, 3.6, .76], ['counter', 33.1, 12.7, 6.95, 1.08, -90],
     ['exhibit', 33.65, 5.2, 3.68, 1], ['sofa', 34, 22, 3.6, 1.1, 180]);
+  f.headerPositions=[];
+  f.headerPositions[f.poi.length]=[34.3,11.2,Math.PI/2,2.92];
   f.poi.push([34.3, 11.2, '校友联络处', 'Alumni outreach']);
   // Open seating and art in the long hall. Retain the old activity NPCs.
   f.props.push(['art', 14.6, 24, 5.5, .38], ['art', 23.6, 24, 4, .38],
@@ -537,6 +549,7 @@ function eastGround() {
     'npc:ccte-reception': [47, 18.8],
     'npc:indoor_Community_Center_E_1170_1': [21.8, 25.5]
   };
+  f.headerPositions[f.poi.length]=[44.1,18.7,Math.PI/2,2.91];
   f.poi.push([44.1, 18.7, '一站式服务', 'One-stop services'], [18.7, 28.4, '南侧休息区', 'South lounge'],
     [26, 25.5, '展廊', 'Gallery'], [53.8, 28.4, 'E1019 职业发展中心', 'E1019 Career Services']);
   // Offices wrap an open desk area at the southeast corner.
@@ -568,6 +581,7 @@ function theatre(f, balcony) {
   if (balcony) {
     f.voids.push([13.1, 1.45, 35.5, 18.6]);
     f.poi.push([24.25, 22.9, 'E3110 剧场 · 后排', 'E3110 Theatre · rear seating']);
+    (f.headerPositions??=[])[f.poi.length-1]=[24.25,22.9,0,2.43];
   } else {
     f.h = theatreHeight;
     f.poi.push([24.25, 11.1, 'E2120 剧场 · 舞台前区', 'E2120 Theatre · stalls']);
@@ -776,6 +790,9 @@ function eastFourth() {
     [40.55, 18.4, 'E4111 / 4121 国际学生服务', 'E4111 / 4121 International Student Services'],
     [44.6, 15.65, 'E4132 打印点', 'E4132 ePrint'],
     [63.8, 26.5, 'E4126 个案管理', 'E4126 Case Management']);
+  f.headerPositions=[];
+  f.headerPositions[2]=[61.3,11.2,0,2.97];
+  f.headerPositions[f.poi.length-1]=[63.8,26.5,0,2.82];
   across(f, 30.6, [[16, 21.8], [25, 31.5]], 'glass');
   along(f, 31.5, [[24, 25.5], [29, 32.5]], 'glass');
   f.props.push(['counter', 22.8, 32.75, 7.5, 1.14, 180], ['cabinet', 19.2, 37.3, 4.63, .93],
@@ -990,6 +1007,11 @@ function shopDisplay(f,first,gift) {
     for(let j=0;j<rows;j++){
       const z=.18+j*.458;
       put(0,0,z,w,d,.052,white);
+      for(const side of island?[-1,1]:[1]){
+        put(0,side*d*.5,z+.009,w-.08,.033,.061,0x48545c,5);
+        put(0,side*(d*.5+.019),z+.012,w-.11,.009,.03,0xf4e9ca);
+        put(0,side*d*.412,z-.029,w-.1,.046,.015,0xfff6e4,4);
+      }
       const count=Math.floor(w/(gift ? .584 : .493)),stride=(w-.154)/count;
       for(let k=0;k<count;k++){
         const color=palette[(j*7+k*3)%palette.length], u=(k+.5-count*.5)*stride;
@@ -1002,10 +1024,18 @@ function shopDisplay(f,first,gift) {
           put(u,.067,z+.135,.192,.193,.221,color);
           put(u+.124,.067,z+.147,.072,.049,.111,color);
         } else {
-          // Alternating cartons and packages, both faces visible on the islands.
-          const h=.192+((k+j)%3)*.064;
-          put(u,island?0:.073,z+.025+h/2,stride*.899,d*.595,h,color);
-          put(u,island?0:.073,z+.048+h*.51,stride*.658,d*.62,.049,0xf4e7ca);
+          // Parcel seams and print live on a single shelf batch, with actual
+          // bottle necks, cardboard folds and cap silhouettes in front.
+          const v=island?0:.104,bottle=(k+2*j)%4===0;
+          const h=bottle?.207:.193+((k+j)%3)*.057;
+          put(u,v,z+.026+h/2,stride*.961,d*.64,h,color,14);
+          if(bottle){
+            for(const side of island?[-1,1]:[1])for(let b=-1;b<=1;b++){
+              put(u+b*stride*.32,v+side*d*.25,z+h+.054,.082,.09,.069,color);
+              put(u+b*stride*.32,v+side*d*.25,z+h+.097,.067,.079,.027,j%2?white:ink);
+            }
+          }else if((j+k)%2)put(u,v,z+h+.036,stride*.912,d*.51,.019,white);
+          put(u-stride*.32,d*.5+.024,z,.119,.009,.053,k%3?white:0xf4b536);
         }
       }
     }
@@ -1026,7 +1056,15 @@ function shopDisplay(f,first,gift) {
   const counter=detail(f,first+2);
   counter(0,0,.459,3.639,.81,.918,gift?0x264c6d:0x458a78);
   counter(0,0,.946,3.699,.912,.074,white);
+  counter(0,0,.067,3.654,.836,.119,iron,5);
+  counter(0,0,.889,3.664,.838,.028,0xf4c686,5);
+  for(let k=0;k<24;k++)counter(-1.713+.149*k,-.412,.507,.047,.026,.704,0xb2b48d,3);
   counter(.328,0,1.114,.097,.093,.292,iron);
+  counter(.32,.223,1.004,.53,.153,.026,iron);
+  counter(-.217,-.334,1.054,.175,.129,.161,ink);
+  counter(-.217,-.403,1.068,.139,.018,.091,white,9);
+  counter(1.231,.026,1.006,.82,.55,.059,0x375265);
+  for(let i=-2;i<=2;i++)counter(1.228+.152*i,.046,1.113,.139,.241,.159,palette[i+2]||white,14);
   counter(.328,0,1.336,.662,.075,.359,iron);
   counter(.328,.041,1.336,.61,.018,.306,blue,9);
   counter(-.817,0,1.016,.82,.583,.072,chrome,5);

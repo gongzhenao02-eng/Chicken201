@@ -29,6 +29,11 @@ function mounted(f,x,y,z,w,angle=0){
   f.omitSigns.push(f.poi.length-1);
   f.signs.push([x,y,z,w,f.poi.at(-1).slice(2),angle]);
 }
+// These hanging rows name a group of doors. Keep them parallel to the
+// corridor instead of straddling the smaller plaque over the nearest door.
+function corridorSign(f,x,y,angle=0,width=3.18){
+  (f.headerPositions??=[])[f.poi.length-1]=[x,y,angle,width];
+}
 function rug(f,x,y,w,d,c){extra(f,x,y,.013,w,d,.024,c);}
 function beam(f,x,y,w,d,c=light){
   extra(f,x,y,f.h-.14,w+.02,d+.02,.28,paper);
@@ -97,7 +102,8 @@ function classrooms(f,cuts) {
 function registerCores(f) {
   // Strips above each threshold help distinguish the lift and stair lobbies.
   for(const [x,y,t] of f.cores.slice(0,6)){
-    beam(f,x,y,2.7,.14,t==='lift'?0xaff5ee:light);
+    if(t==='stair')continue;
+    beam(f,x,y,2.7,.14,0xaff5ee);
     rug(f,x,y,2.6,1.35,t==='lift'?0x647f83:0x928575);
     if(t==='lift'){
       for(const s of [-1,1])extra(f,x+.946*s,y-.819,1.221,.042,.052,2.442,pewter,0,5);
@@ -194,6 +200,7 @@ function lobby() {
   prop(f,'shelf',49.5,12.2,7.8,.65);
   prop(f,'cabinet',46,14.4,2.85,.62,90);
   spot(f,49.5,15.4,'1008 教参和预约取书','1008 Course reserves');
+  corridorSign(f,49.5,15.4);
   // L-shaped information desk just north of the central aisle.
   custom(f,'counter',44.4,20.85,11.35,.94);
   custom(f,'counter',38.25,19.1,3.25,.94,270);
@@ -285,7 +292,7 @@ function information(f){
       extra(f,x+.6+i*.17,17.198,3.24+height/2,.13,.018,height,i%3?0xa3c5c6:amber,0,4);
     }
   }
-  mounted(f,43.22,17.19,3.5,3.75);
+  mounted(f,43.22,17.203,3.5,3.75);
   // Backlit cut-outs running above the north service wall.
   for(let i=0;i<43;i++)for(let j=0;j<3;j++){
     if((j*67+i*19)%7<3)continue;
@@ -327,8 +334,8 @@ function stairLounge(f){
   }
 }
 
-// White stair cheeks, oak treads and continuous inclined rails. The stair is
-// a visual object, while the landing remains the original floor-change target.
+// White stair cheeks, oak treads and continuous inclined rails. The paired
+// walk surfaces in stairs122 follow these runs and intermediate landings.
 function flight(f,x,y,dx,dy,length,width,z0,z1,n){
   const rise=(z1-z0)/n,tread=length/n,yaw=Math.atan2(dy,dx);
   const slope=Math.atan2(z1-z0,length),span=Math.hypot(length,z1-z0);
@@ -392,6 +399,7 @@ function collaboration() {
   // Teaching wing in the south and a stepped lecture hall along the east.
   classrooms(f,[11.45,20.4,29,45,54]);
   spot(f,25,40.5,'2123–2105 教室','2123–2105 Classrooms');
+  corridorSign(f,25,40.5);
   run(f,'W',[17.6,30.7],57.3,71,{gap:3});
   prop(f,'screen',64.2,18.3,8.5,.32);
   prop(f,'stage',64.2,19.75,9.3,2.05);
@@ -681,7 +689,7 @@ function teaHouse(f){
   for(const x of [8.4,14])for(const y of [21.8,26.35])terraceTable(f,x,y);
   for(let x=4.208;x<18;x+=.312)extra(f,x,24.125,.01,.306,13.318,.019,(Math.round(x*6)%3===1)?0xb49a76:0xc3a985,0,3);
   spot(f,11,24,'空中花园','Outdoor garden');
-  mounted(f,18.209,24,3.872,2.23,halfPi);
+  mounted(f,18.188,24,3.796,2.23,halfPi);
 }
 function reading() {
   const f=level('书库、茶室与空中花园','Stacks, tea house and garden',4.65,
@@ -710,6 +718,7 @@ function reading() {
   run(f,'E',[17.55,21.05,24.55,28.05],65,70.3);
   for(const y of [17.55,21.05,24.55])discussion(f,'E',65,y,70.3,y+3.5);
   spot(f,71.6,23,'3002–3004 自习室','3002–3004 Study rooms');
+  corridorSign(f,71.6,23,halfPi);
   run(f,'E',[32.1,35.65,39.2],67.1,71);
   for(const y of [33.8,37.4])prop(f,'table',68.4,y,1.36,1.17);
   run(f,'W',[31.85,35.55,39.25],33.25,38.2);
@@ -782,6 +791,7 @@ function digital() {
     beam(f,x,34.55,.13,3.32);
   }
   spot(f,40.55,39.05,'4110 / 4109 小组自习室','4110 / 4109 Team rooms');
+  corridorSign(f,40.55,39.05);
   run(f,'E',[31.45,37.85],48,54,{material:'solid'});
   prop(f,'lab',49.35,34.6,4.32,1.04,270);
   prop(f,'cabinet',52.36,32.1,2.1,.68);
@@ -910,7 +920,7 @@ function lintel(f,n,x,y,face,tone){
     extra(f,x+d*Math.cos(a),y+d*Math.sin(a),(f.h+2.864)/2,.044,.053,f.h-2.864,pewter,a);
   extra(f,x,y,2.521,1.498,.096,.027,light,a,4);
   const name=String(n);
-  f.signs.push([x+.093*dx,y+.093*dy,2.706,1.289,[name,name],a]);
+  f.signs.push([x+.103*dx,y+.103*dy,2.706,1.289,[name,name],a]);
 }
 function roomIndex(f,index){
   for(const [number,x,y,u,v,face] of studyBanks[index]){

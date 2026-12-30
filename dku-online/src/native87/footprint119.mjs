@@ -1,5 +1,6 @@
 // East and south, in metres. All views, collision tests and routes use the same
 // wall centre-lines. Keep the old campus graph separate from indoor floors.
+import {stairs122} from './stairs122.mjs';
 const contains=([a,b,c,d],x,y)=>x>=a&&x<=c&&y>=b&&y<=d;
 const any=(rects,x,y)=>rects?.some(r=>contains(r,x,y));
 export const inPlan=(f,x,y)=>(!f.dome||Math.hypot(x-2.5,y-2.5)<=2.16)&&any(f.outline,x,y)&&!any(f.voids,x,y);
@@ -27,9 +28,10 @@ export function partitions(f,above){
  }
  return {cells,edges};
 }
-export function prepare(building,level,k){
+export function prepare(building,level,k,legacy=false){
  const f=building.floors[level],above=building.floors[level+1];
  const {cells,edges}=partitions(f,above);
+ const {stairs,cuts,cores}=legacy?{stairs:[],cuts:[],cores:f.cores}:stairs122(building,level);
  const w=Math.ceil(Math.max(...f.outline.map(a=>a[2]))*k)+1;
  const h=Math.ceil(Math.max(...f.outline.map(a=>a[3]))*k)+1;
  const mask=new Uint8Array(Math.ceil(w*h/8));
@@ -77,8 +79,17 @@ export function prepare(building,level,k){
  for(const [a,b,c,d] of [...edges,...f.walls||[]])block((a+c)/2,(b+d)/2,Math.hypot(c-a,d-b),.15,Math.atan2(d-b,c-a)*180/Math.PI);
  for(const [a,b,c,d] of f.blocks||[])block((a+c)/2,(b+d)/2,c-a,d-b);
  for(const [,x,y,u,v,r] of f.props||[])block(x,y,u,v,r);
- for(const [i,[x,y]] of (f.cores||[]).entries())if(!f.customCores?.includes(i))block(x,y-1.65,2.4,1.6);
- const starts=f.entries?.length?f.entries:f.cores;
+ for(const [i,[x,y,t]] of (cores||[]).entries()){
+  if(f.customCores?.includes(i)||t==='stair'&&stairs.length)continue;
+  // The door trim and call panel project beyond the shaft. Allow for a
+  // half-cell of rounding as well as the shoulder clearance, leaving the
+  // back and both sides where they were. Keep the V118 mask for imports.
+  if(t==='lift'&&!legacy)block(x,y-1.54,2.4,1.82);
+  else block(x,y-1.65,2.4,1.6);
+ }
+ const solidCount=rects.length;
+ for(const [a,b,c,d] of cuts)block((a+c)/2,(b+d)/2,c-a,d-b);
+ const starts=f.entries?.length?f.entries:cores;
  if(!starts?.length)throw Error(building.code+' has no entrance');
  function closest([x,y],connected){
   const u=x*k,v=y*k;
@@ -131,8 +142,8 @@ export function prepare(building,level,k){
   }
   return origin;
  }
- return {b:building,f,k,level,mask,w,h,rects,edges,cells,test,seats,adjustments,unreachable,closestWalkable,area:tail/k/k,
-  entries:fix(f.entries),cores:fix(f.cores),poi:fix(f.poi),bridge:f.bridge?anchor(f.bridge,'link'):null,anchors};
+ return {b:building,f,k,level,mask,w,h,rects,solidCount,edges,cells,test,seats,adjustments,unreachable,closestWalkable,area:tail/k/k,
+  entries:fix(f.entries),cores:fix(cores),stairs,cuts,poi:fix(f.poi),bridge:f.bridge?anchor(f.bridge,'link'):null,anchors};
 }
 // 4-neighbour routes are computed only on demand. Do not cut corners through
 // the handrails at an atrium or across two overlapping partitions.

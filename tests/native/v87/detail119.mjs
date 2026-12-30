@@ -29,7 +29,7 @@ for(const b of buildings119)for(const [i,f] of b.floors.entries()){
  structure119(g,(x,y,z,w,d,h,c,a=0,r=0,pitch=0,roll=0)=>{
   assert([x,y,z,w,d,h,c,a,r,pitch,roll].every(Number.isFinite));
   assert(Math.min(w,d,h)>0);
-  assert(Number.isInteger(r)&&r>=0&&r<=13,'unexpected material '+r);
+  assert(Number.isInteger(r)&&r>=0&&r<=14,'unexpected material '+r);
   items.push([x,y,z,w,d,h,c,a,r,pitch,roll]);
  },(x,y,z,w,pair,angle=0)=>{
   assert([x,y,z,w,angle].every(Number.isFinite)&&w>0);

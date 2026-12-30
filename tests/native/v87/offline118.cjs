@@ -62,7 +62,7 @@ const origin=new URL('/native/',base);
   const files=['score118/day.mp3','score118/pages.mp3','score118/lake.mp3','score118/laps.mp3','score118/stars.mp3','pack/carefree.wav','pack/dream-culture.wav'];
   // Rapid zone changes may cancel a pending media read. Exercise the
   // actual indoor and outdoor tracks after shutting down the origin.
-  for(const name of 'court grass hall indoor key pages path rain sports stone turf water wood'.split(' ')){
+  for(const name of 'court grass hall indoor key pages path rain sports stone turf water wood board122 scooter122 bike122'.split(' ')){
     files.push('pack/pond-'+name+'.wav');
   }
   for(const rel of files){

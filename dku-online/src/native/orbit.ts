@@ -1,6 +1,6 @@
 // Camera angles are local presentation state. Pond only sees the resulting
 // world-space intent. Positive yaw places the camera east of its target.
-const presets=[.532,1.53,.79,.307,.255];
+const presets=[Math.PI/4,1.53,.79,.307,.255];
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(x,hi));
 export class Orbit {
@@ -111,16 +111,19 @@ export class LocalPose {
   private scene='';
   private ax=0;private ay=0;private ah=0;private floor=0;private av=0;
   private bx=0;private by=0;private bh=0;
+  private flight=null;private spiral=null;private base=0;
   // Visual state only. Steering, braking, jumps, input and the journal read
   // the authoritative motion. Reuse the two poses even at high refresh rates.
   private oldRide={mode:'',yaw:0,steer:0,distance:0,pedals:0,vx:0,vz:0};
   private wheel={mode:'',yaw:0,steer:0,distance:0,pedals:0,vx:0,vz:0,braking:false,boosting:false};
   ride:typeof this.wheel|null=null;
-  reset(){this.scene='';this.ride=null;}
+  reset(){this.scene='';this.ride=null;this.flight=this.spiral=null;}
   begin(s){
     const t=s.travel;
     this.scene=s.scene;this.ax=s.x;this.ay=s.y;
     this.ah=t.height;this.av=t.vertical;this.floor=t.floor;
+    this.flight=s.atlas119?.flight;this.spiral=s.field111?.spiral;
+    this.base=this.flight?(s.atlas119.current.level-this.flight.lo)*this.flight.H:this.spiral?.base??0;
     const r=s.ride120,a=this.oldRide;
     a.mode=r?.mounted?r.mode:'';
     if(a.mode){
@@ -133,7 +136,16 @@ export class LocalPose {
     this.ride=null;
     const t=s.travel,m=s.data.motion;
     this.x=s.x;this.y=s.y;this.height=t.height;this.vertical=t.vertical;
-    if(this.scene!==s.scene||s.loopJump||s.ab?.snap||s.seatTarget||s.closeup||
+    // Crossing the middle of a flight rebuilds the room and sets loopJump.
+    // Rebase the earlier pose into the new storey. Only a short physical
+    // step on the exact same link may survive the discontinuity guard.
+    const stair=this.flight&&this.flight===s.atlas119?.flight;
+    const spiral=this.spiral&&this.spiral===s.field111?.spiral;
+    const offset=stair?this.base-(s.atlas119.current.level-this.flight.lo)*this.flight.H:
+      spiral?this.base-this.spiral.base:0;
+    const continuous=(stair||spiral)&&Math.abs(this.floor+offset-t.floor)<.35;
+    if(this.scene!==s.scene||s.loopJump&&(!continuous||
+       Math.hypot(s.x-this.ax,s.y-this.ay)>.14*s.data.meterScale)||s.ab?.snap||s.seatTarget||s.closeup||
        this.bx!==s.x||this.by!==s.y||this.bh!==t.height){
       this.reset();return;
     }
@@ -147,7 +159,18 @@ export class LocalPose {
       const x=s.x+dx*blend,y=s.y+dy*blend;
       // A fast turn can span several collision substeps. A straight chord
       // must not put the visible actor in a blocked grid cell at a corner.
-      if(!s.clear(x,y))return;
+      // A stairwell is deliberately absent from the flat walk mask.
+      // Re-check the same strip that accepted the step so a 120/240 Hz
+      // renderer never inserts a false brake between two simulation ticks.
+      if(stair&&continuous){
+        const ground=s.atlas119.stairHeight(x,y);
+        if(ground==null)return;
+        this.height=ground+Math.max(0,t.height-t.floor+(this.ah-this.floor-t.height+t.floor)*blend);
+      }else if(spiral&&continuous){
+        // Consecutive samples belong to one constrained arc, even where
+        // the horizontal floor underneath is closed.
+        this.height=t.height+(this.ah+offset-t.height)*blend;
+      }else if(!s.clear(x,y))return;
       this.x=x;this.y=y;
     }
     const r=s.ride120,a=this.oldRide;

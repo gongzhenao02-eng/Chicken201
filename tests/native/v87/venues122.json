@@ -1,0 +1,85 @@
+{
+  "version": 122,
+  "floors": [
+    {
+      "parts": [
+        {
+          "count": 7595,
+          "hash": "d5803757122c17ab9fab3f8b2c6f701866f96b662fcaf72e4680abc4aca09ba2"
+        },
+        {
+          "count": 457,
+          "hash": "c1b61b8cbe5c2925722539028058e7801662d0a4aadd1ae500c9c8ba3f40cebe"
+        }
+      ],
+      "outside": {
+        "count": 6732,
+        "hash": "2872954515c49d11f0c06694194af972b39a8232a00da7dc197a3f2f31670158"
+      }
+    },
+    {
+      "parts": [
+        {
+          "count": 2786,
+          "hash": "33c2898e9ccaa0f1aff546d4f4e2cc4190dfccdda328f16b5fecf15fd5e7548d"
+        },
+        {
+          "count": 2,
+          "hash": "4e02fbd623a2e97f0a2d9f00605257a298e32d7ea09fb64b60c92b5a9585f483"
+        }
+      ],
+      "outside": {
+        "count": 1167,
+        "hash": "1e333392aac9b68ad25f58587e5119be8ec1cc6f66bf28650e42f3941f7b9e9a"
+      }
+    },
+    {
+      "parts": [
+        {
+          "count": 6774,
+          "hash": "9647c894d4ee42d1178381a4bde3eedb7f72abdd770f6323f28a683fcc6345ad"
+        },
+        {
+          "count": 76,
+          "hash": "75e9f3538e96e54c51974e7633a2cbafd6c3d320537f4220286e9df9ba07bf2b"
+        }
+      ],
+      "outside": {
+        "count": 5219,
+        "hash": "eb0afb6da27c32a284c54ae5a59e0cc71eb08e3cbfc1b7375f1ef240319d66d1"
+      }
+    },
+    {
+      "parts": [
+        {
+          "count": 4961,
+          "hash": "5f434831768349f2dccecc22bf05be20a38d4bf5e81f4783f638f5033865407e"
+        },
+        {
+          "count": 79,
+          "hash": "42e97e1ac51ad0f8d11a1077970441d93019c6c037faa3ecfcf03cc0e5c8010e"
+        }
+      ],
+      "outside": {
+        "count": 4115,
+        "hash": "3a210d228b2bfbdab1e3eb6b84295e605ca43ac619046b9417993db636cdf56d"
+      }
+    },
+    {
+      "parts": [
+        {
+          "count": 128,
+          "hash": "392be45f8937e9c62754dce4a86f6882a525af8df19004d133544d0d39138227"
+        },
+        {
+          "count": 1,
+          "hash": "45a63cf4bec4e3659c1005940e0d0221b8befaad5258dd37baaf5826a7701e12"
+        }
+      ],
+      "outside": {
+        "count": 128,
+        "hash": "9feaeec1caac3517bdd81fc137f97d428c94126cb24b5432bac9768c61a391f2"
+      }
+    }
+  ]
+}

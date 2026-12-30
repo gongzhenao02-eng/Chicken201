@@ -21,6 +21,7 @@ globalThis.document={createElement(tag){assert.equal(tag,'canvas');return {getCo
 const cube=new T.BoxGeometry(),raw=read('sports-complex.stand'),campus=read('campus.stand');
 const j={lang:'zh',progress:[]};
 
+const {setGlass122}=await import(new URL('windows122.mjs',src));
 const {drawRoom118}=await import(new URL('room118.mjs',src));
 const source=readFileSync(new URL('view.ts',src),'utf8');
 const begin=source.indexOf('const recentRooms=new Map()'),end=source.indexOf('const aim=new T.Vector3(),focus=',begin);
@@ -33,14 +34,17 @@ const cam=new T.PerspectiveCamera(),lens=new T.Frustum().setFromProjectionMatrix
 for(const guides of [null,{}]){
  const furniture=new T.Group(),layouts=[{},{}],m=new T.Matrix4(),made={};
  let live=0,released=0,maxBytes=0,maxPixels=0,freedTextures=0;
- const kit={T,cube,m,s,j,drawRoom118,cam,lens,furniture,guides,fieldHouse,publicInterior,finishes:{furnishing:()=>new T.MeshBasicMaterial()}};
- const create=new Function('env','const {T,cube,m,s,j,drawRoom118,cam,lens,furniture,guides,fieldHouse,publicInterior,finishes}=env;'+body+';return {show(layout){furnish(layout,s.scene!=="campus");if(shell107)drawRoom118(shell107,cam,lens,()=>{});return recentBytes;},release};');
+ const kit={T,cube,m,s,j,drawRoom118,setGlass122,cam,lens,furniture,guides,fieldHouse,publicInterior,finishes:{furnishing:()=>new T.MeshBasicMaterial()}};
+ const create=new Function('env','const {T,cube,m,s,j,drawRoom118,setGlass122,cam,lens,furniture,guides,fieldHouse,publicInterior,finishes}=env;'+body+';return {show(layout){furnish(layout,s.scene!=="campus");if(shell107)drawRoom118(shell107,cam,lens,()=>{});return recentBytes;},release};');
  const runner=create(kit),seen=new Set(),textures=new Set(),first=new Map();
  const trip=['library','campus',1,3,1,'campus'];
  for(const next of [...trip,...trip,...trip,'library']){
    s.scene=typeof next==='number'?'sports-complex':next;
    if(s.field111.active())s.field111.level=next;
+   const prev=furniture.children.find(p=>p.userData.vista122)?.material?.uniforms;
+   if(prev?.glass122)prev.glass122.value={name:'Test window'};
    const bytes=runner.show(s.field111.active()?layouts[next===1?0:1]:s.data.scenes[s.scene].boxes);
+   if(prev?.glass122)assert.equal(prev.glass122.value,null,'cached room released the borrowed view');
    maxBytes=Math.max(bytes,maxBytes);
    const head=furniture.children[0];
    if(!seen.has(head))made[s.scene]=(made[s.scene]||0)+1;
@@ -180,3 +184,58 @@ finally{
  T.TextureLoader.prototype.loadAsync=loadTexture;
 }
 console.log('PASS Three r180 compile readiness, target restoration and timer cancellation');
+
+// Whole-scene warmup can outlive individual materials, unlike the
+// dedicated AB warmup above. Test both KHR paths and concurrent jobs.
+{
+ const {guardWarmup122}=await import(new URL('warm105.mjs',src));
+ const timers=new Set(),cam={};
+ const run=fn=>{timers.delete(fn);fn();};
+ const pump=()=>{for(const fn of [...timers])run(fn);};
+ globalThis.setTimeout=(fn,ms)=>{assert.equal(ms,10);timers.add(fn);return fn;};
+ globalThis.clearTimeout=fn=>timers.delete(fn);
+ try{
+  for(const parallel of [true,false]){
+   const life=new AbortController(),alive=new Map();
+   const ready={},retired={},waiting={},broken={};
+   let polls=0,compiled=0,lost=false;
+   const r={
+    compile(scene,camera,target){
+     assert.equal(camera,cam);assert.equal(target,scene.target);
+     compiled++;return new Set(scene.materials);
+    },
+    properties:{has:m=>alive.has(m),get:m=>{assert(alive.has(m),'disposed GL entry recreated');return alive.get(m);}},
+    extensions:{get:k=>{assert.equal(k,'KHR_parallel_shader_compile');return parallel?{}:null;}},
+    getContext:()=>({isContextLost:()=>lost})
+   };
+   alive.set(ready,{currentProgram:{isReady:()=>true}});
+   alive.set(retired,{currentProgram:{isReady:()=>false}});
+   alive.set(waiting,{currentProgram:{isReady:()=>++polls>=3}});
+   alive.set(broken,{currentProgram:{isReady:()=>{throw Error('link failure');}}});
+   guardWarmup122(r,life.signal);
+   const s={target:{},materials:[ready,retired,waiting]};
+   let finished=false;
+   const pending=r.compileAsync(s,cam,s.target).then(v=>{finished=true;return v;});
+   assert.equal(polls,parallel?1:0);assert.equal(timers.size,1);
+   if(!parallel)pump();
+   alive.delete(retired);pump();await Promise.resolve();
+   assert(!finished);assert.equal(timers.size,1);
+   pump();assert.equal(await pending,s);assert.equal(polls,3);assert.equal(timers.size,0);
+   const exception=r.compileAsync({target:null,materials:[broken]},cam);
+   pump();await assert.rejects(exception,/link failure/);
+   assert.equal(timers.size,0);
+   polls=0;const interrupted=r.compileAsync(s,cam,s.target);lost=true;
+   pump();assert.equal(await interrupted,s);assert.equal(timers.size,0);
+   lost=false;polls=0;
+   const many=[r.compileAsync(s,cam,s.target),r.compileAsync(s,cam,s.target)];
+   const left=[...timers];assert.equal(left.length,2);
+   life.abort();assert.equal(timers.size,0);
+   alive.clear();
+   for(const fn of left)fn();
+   assert.deepEqual(await Promise.all(many),[s,s]);
+   assert.equal(await r.compileAsync(s,cam,s.target),s);
+   assert.equal(compiled,5);assert.equal(timers.size,0);
+  }
+ }finally{globalThis.setTimeout=schedule;globalThis.clearTimeout=cancel;}
+ console.log('PASS view warmup, material removal, pending links, KHR fallback, context loss, error and cancellation');
+}

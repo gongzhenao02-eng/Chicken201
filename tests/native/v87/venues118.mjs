@@ -53,6 +53,23 @@ const cube=new T.BoxGeometry();
 const baseline=JSON.parse(readFileSync(new URL('venues118.json',import.meta.url)));
 const updated=JSON.parse(readFileSync(new URL('venues119.json',import.meta.url)));
 assert.equal(updated.version,119);
+const stairs=JSON.parse(readFileSync(new URL('venues122.json',import.meta.url)));
+assert.equal(stairs.version,122);
+// The outside hashes come from the verified 3dbd10c release. The exception
+// is the 10 m stairwell plus the named floor slabs split to make that hole.
+// Guard full results too, including the rails, treads and previously solid slab.
+function awayFromWell(mesh,level){
+ const hash=createHash('sha256');
+ let count=0;
+ for(let i=0;i<mesh.count;i++){
+  const a=mesh.instanceMatrix.array.subarray(16*i,16*i+16),x=a[12],h=a[13],z=a[14];
+  const strip=level===2?[107.5,77,121.5,91]:level===3?[134,82.5,85,141.5,91]:[];
+  if(level<5&&x>=85&&x<=97&&z>=24&&z<=36)continue;
+  if(Math.abs(h+.083)<1.e-5&&strip.includes(x)&&[25.5,14.5,41].includes(z))continue;
+  hash.update(a);hash.update(mesh.instanceColor.array.subarray(3*i,3*i+3));count++;
+ }
+ return {count,hash:hash.digest('hex')};
+}
 function measure(mesh,reference){
  const nodes=[mesh,...mesh.children];
  if(reference)assert.equal(reference.length,nodes.length);
@@ -123,12 +140,13 @@ for(let level=1;level<=5;level++){
    ref.material.dispose();ref.dispose();
  }
  const mesh=fieldHouse(T,cube,s,j);
- // Only the aligned court and the matching upper-tier opening moved. Other
- // floors still have to pass the V118 prefix check, as well as the new full
- // mesh reference, which also covers the trim and all V119 additions.
- if(level!==1&&level!==3)assert.deepEqual(measure(mesh,fixture),fixture);
- assert.deepEqual(measure(mesh),updated.floors[level-1]);
- checkCourt(mesh,fixture[0].count,level);
+ const expected=stairs.floors[level-1],old=updated.floors[level-1];
+ if(level===5)assert.deepEqual(measure(mesh),fixture);
+ assert.deepEqual(measure(mesh).slice(1),old.slice(1),'original secondary batches');
+ assert.deepEqual(awayFromWell(mesh,level),expected.outside,'changed away from stairwell');
+ assert.deepEqual(measure(mesh),expected.parts);
+ const fittings=old[0].count-fixture[0].count;
+ checkCourt(mesh,mesh.count-fittings,level);
  before+=fixture.reduce((v,m)=>v+m.count,0);
  after+=[mesh,...mesh.children].reduce((v,m)=>v+m.count,0);
  const clock=()=>{mesh.userData.sync();return mesh.material.uniforms.clock111.value;};
@@ -146,7 +164,7 @@ cornice118((hex,x,y,z,w,h,d)=>{
  assert(y-h/2>2.3||Math.abs(x)-w/2>half-.26||z-d/2>83.80);
  trim.push(new T.Box3().setFromCenterAndSize(v(x,y,-z),v(w,h,d)));
 },sections);
-console.log('PASS V119 fixtures',after,'in five floors with',after-before,'extra instances since V117.6, reduced motion,',trim.length,'gallery pieces.');
+console.log('PASS V122 stairs and V119 surrounds',after,'in five floors with',after-before,'extra instances since V117.6, reduced motion,',trim.length,'gallery pieces.');
 
 // Mount the real gallery and follow its public texture queue. Stub only
 // decoding and canvas painting. Test the visible meshes and original picker.

@@ -34,7 +34,7 @@ const unit=new T.Box3(new T.Vector3(-.5,-.5,-.5),new T.Vector3(.5,.5,.5));
 const box=new T.Box3(),matrix=new T.Matrix4();
 const camera=new T.PerspectiveCamera(66,1.65,.04,550);
 const frustum=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
-let solids=0,exits=0,poses=0,interactions=0,views=0,angles=0;
+let reading=0,solids=0,exits=0,poses=0,interactions=0,views=0,angles=0;
 // The sports hall has a separate runtime. Its former single-floor layout
 // serves as a control for the untouched material and sign paths here.
 for(const id of [...halls,'sports-complex']){
@@ -80,7 +80,7 @@ for(const id of [...halls,'sports-complex']){
   assert.equal(u.contact.value.image.height,h);
   const hist={},finishes=new Map();
   let tilted=0,legs=0;
-  const blockers=[];
+  const blockers=[],alcoves=[];
   for(let i=0;i<mesh.count;i++){
     mesh.getMatrixAt(i,matrix);
     assert(matrix.determinant()>0,id+' invalid instance '+i);
@@ -88,6 +88,10 @@ for(const id of [...halls,'sports-complex']){
     hist[role]=(hist[role]||0)+1;
     if(role===6||role===24)assert(mesh.instanceColor.array[i*3+1]<u.labelCount.value,id+' missing sign');
     box.copy(unit).applyMatrix4(matrix);
+    // Locate the actual 3.204 m task light, the width of the soffit.
+    if(role===11&&Math.abs(matrix.elements[13]-3.045)<1e-4&&
+      Math.abs(Math.max(box.max.x-box.min.x,box.max.z-box.min.z)-3.204)<1e-4)
+      alcoves.push([matrix.elements[12],matrix.elements[14]]);
     if(box.max.y>1.27&&box.min.y<1.82)blockers.push(box.clone());
     if(role<9)continue;
     // A new solid below the original 2.68m door lintel must fit entirely
@@ -112,6 +116,26 @@ for(const id of [...halls,'sports-complex']){
         assert.equal(mask[n>>3]&(1<<(n&7)),0,id+' solid '+i+' in walk cell '+x+','+z);
       }
     }
+  }
+  if(alcoves.length){
+    const count={
+      'employee-center-courtyard-i':5,'employee-center-courtyard-ii':3,
+      'faculty-residence-quad-north':2,'faculty-residence-quad-west':9,'residence-hall':4,
+      'undergraduate-student-residence-courtyard-i':6,'undergraduate-student-residence-courtyard-ii':6,
+      'undergraduate-student-residence-courtyard-iii':4,'undergraduate-student-residence-courtyard-iv':6
+    }[id];
+    assert.equal(alcoves.length,count,id+' fitted reading bays');
+    assert(u.venue.value===8&&hist[12]>=count*4,id+' cabinet contents');
+    for(const {x,z,dx,dz,half} of mesh.userData.vista122.panes){
+      let nearest=Infinity;
+      for(const [a,b] of alcoves){
+        const normal=(x-a)*dx+(z-b)*dz,side=(x-a)*dz-(z-b)*dx;
+        assert(Math.abs(normal)>.56||Math.abs(side)>half+1.8,id+' obstructed door or sidelight');
+        nearest=Math.min(nearest,Math.hypot(normal,side));
+      }
+      assert(nearest<27,id+' bay beyond public approach');
+    }
+    reading+=count;
   }
   if(scenes.includes(id)){
     assert.equal(u.venue.value,scenes.indexOf(id)+1);
@@ -223,6 +247,7 @@ for(const id of [...halls,'sports-complex']){
   assert.equal(mesh.userData.roomBytes,beforeDraw,id+' visibility buffers released');
   console.log(id,mesh.count,'instances',cached,'cached bytes');
 }
+assert.equal(reading,45);
 cube.dispose();
 assert(solids>8000&&poses>400&&interactions>100);
 assert.equal(views,32);

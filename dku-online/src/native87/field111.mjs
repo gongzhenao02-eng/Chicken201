@@ -1,3 +1,4 @@
+import {spiralPath122} from './spiral122.mjs';
 import {installCourt,readCard,writeCard,stations,stops,venue,sports,ninth,inside,stairs,limits,footprints,balcony} from './playbook111.mjs';
 import {mountRally} from './rally111.mjs';
 import {mountDrill} from './drills111.mjs';
@@ -85,6 +86,12 @@ function floorPaper(canvas,s,f,n,marks){
  for(const [a,c,d,e] of footprints(n)){
   const width=c-a,height=e-d;
   rect(a,d,Math.max(.5,width),Math.max(.5,height),width>30&&height>20?'#d4e5e6':ink);
+ }
+ if(n<5){
+  ctx.beginPath();for(const p of spiralPath122)ctx.lineTo(p.x,p.z);
+  ctx.lineWidth=.96;ctx.strokeStyle='#f0d597';ctx.stroke();
+  rect(91.26,34.7,.99,2.4,n<4?'#239e9c':ink);
+  rect(89.74,34.7,.99,2.4,n>1?'#ae7951':ink);
  }
  if(n===1){
   rect(151.5,16.6,25,20,blue);
@@ -195,7 +202,7 @@ export function installField(s){
  const label=pair=>host.say(...pair);
  const title=()=>f.level===5?label(names[5]):f.level+'F  ·  '+label(venue);
  function bind(h){
-  host=h;j=h.j;
+  host=h;j=h.j;f.bindSpiral(h.steering.orbit);
   el(document.head,'style',style);
   hud=el(document.body,'div');hud.id='hud111';hud.hidden=true;
   mapButton=button(hud,'map','',()=>open('map'));
@@ -232,17 +239,18 @@ export function installField(s){
    return null;
   }
   if(f.level===1&&dist(183.33,35.35)<2.07)return ninth;
-  if(dist(91,34.6)<3.25)return stairs;
+  if(f.spiral||dist(91,34.6)<3.25)return stairs;
   for(const p of stations)if((p.level||1)===f.level&&dist(...p.at)<(p.name?3.33:3.92))return p;
   return null;
  }
  function frame(visible){
   if(!f.active()||!visible||j.quiet){if(!hud.hidden)hud.hidden=true;return;}
-  const t=target(),key=[j.lang,f.level,t?.id,s.prefs.bind].join('/');
+  const t=target(),key=[j.lang,f.level,t?.id,s.prefs.bind,!!f.spiral].join('/');
   if(hud.hidden)hud.hidden=false;
   if(key===cue)return;
   cue=key;
   mapButton.textContent='M   '+(f.level===5?label(names[5]):f.level+'F  ·  '+host.say('场馆导览','Directory'));
+  if(f.spiral)mapButton.textContent+=host.say(' · 沿旋梯前进或后退',' · Forward / back on stairs');
   act.hidden=!t;if(t)act.textContent=s.prefs.bind+'   '+(t.name||label(t.label));
  }
  function open(next,id=0){

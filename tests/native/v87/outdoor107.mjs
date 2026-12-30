@@ -122,7 +122,10 @@ for(let j=0;j<mask.length;j++){
     const save={x,y,scene:'campus'};
     after.relocate(save);
     assert(s.clear(save.x,save.y));
-    assert.equal(now.labels[save.y*w+save.x],surviving.get(prior.labels[i]));
+    // A recovered porch save uses the rotated mat centre, often between
+    // grid nodes. Match Motion.clear's nearest-cell lookup in both axes.
+    const cell=Math.round(save.y)*w+Math.round(save.x);
+    assert.equal(now.labels[cell],surviving.get(prior.labels[i]));
     cells++;changed-=m;
   }
 }

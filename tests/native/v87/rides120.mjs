@@ -50,8 +50,7 @@ assert.equal(tick(0).name,'brake');
 for(let i=0;i<14;i++)tick(0);
 assert.equal(stride.playing,'idle');
 
-// No change to network prediction. The offline board still uses the original
-// high speed and jump/dash mechanics.
+// No change to network prediction. Only the manual solo board uses SI speeds.
 for(const stroll of [true,false]){
   place();
   const reference=new Motion(data,grids);reference.stroll=s.stroll=stroll;
@@ -62,8 +61,14 @@ for(const stroll of [true,false]){
     for(const key of ['vx','vz','height','vertical'])near(t[key],reference.travel[key]);
   }
 }
-place();mount('board');go(4,0,-1);near(speed(),data.motion.walk/k);
-go(1,0,-1,true,1);assert(t.vertical>0);near(speed(),data.motion.run/k);
+place();mount('board');go(4,0,-1);assert(speed()>0&&speed()<1);
+go(45,0,-1);near(speed(),4);go(24,0,-1,true);near(speed(),6);
+go(1,0,-1,true,1);assert(t.vertical>0);near(speed(),6);
+go(41,0,-1,true);assert(!t.vertical);near(speed(),6);
+go(7,0,-1,true,2);near(speed(),6.65);assert(t.cooldown&&t.dash);
+go(8,0,-1,true);assert(!t.dash);go(60,0,0);assert(!t.moving);
+r.sync(true);assert(!r.localBoard);
+go(1,0,-1);near(speed(),data.motion.walk/k);go(1,0,-1,true);near(speed(),data.motion.run/k);
 
 let crossings=0;
 for(const mode of ['bike','scooter']){
